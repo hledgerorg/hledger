@@ -2,7 +2,7 @@
 Checking assert directives: standing rules declared in the journal,
 each a query which must match no rows, or some rows, of the equivalent balance report
 (over the whole journal, or in every period of a period expression).
-See the hledger manual's "assert directive" section, and doc/PLAN-assert-directive.md.
+See the hledger manual's "assert directive" section, and doc/SPEC-assert.md.
 
 The rows are calculated here by direct accumulation over the journal's postings,
 replicating what @hledger bal -E QUERY@ would show, rather than by running the balance report,
