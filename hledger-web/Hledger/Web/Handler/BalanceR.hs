@@ -136,6 +136,9 @@ getBalanceR = do
               _ -> let (_, b, _) = Balance.multiBalanceReportAsSpreadsheetParts oneLineNoCostFmt roptsR mbrClipped in b
         let isTree = accountlistmode_ ropts == ALTree
             mfold = fold_depth_ ropts
+            -- In list mode, the depth limit's - and + steps beside the account
+            -- heading (in tree mode, carets open the folded accounts instead).
+            stepper = if deepest > 1 && not isTree then depthStepper trs (urlrender BalanceR) (qParams ++ pageParams) deepest else mempty
             -- In flat mode the account names' shared prefix is shown once,
             -- as a group heading, and each row shows only the rest, its
             -- remaining parent path dimmed (see splitAccountNames).
@@ -176,7 +179,7 @@ getBalanceR = do
         Yesod.toWidget $ H.h2 $ H.toHtml $ withFilter title
         for_ pctErr $ Yesod.toWidget . pctError trs
         reportChart trs (withFilter title) chart
-        Yesod.toWidget $ reportTable isTree mfold header [(acctsPrefix, body', [])] totals
+        Yesod.toWidget $ reportTable isTree mfold stepper header [(acctsPrefix, body', [])] totals
 
 -- | The heading for a report: --title if one was given, otherwise the
 -- given default.

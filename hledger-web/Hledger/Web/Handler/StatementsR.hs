@@ -187,6 +187,9 @@ statementPage here tabtitle spec mequity = do
             zerosHidden = hideEmpty && not (noRows $ compoundBalanceReport rspecR{_rsReportOpts = roptsR{empty_ = True}} j (cbcqueries spec))
         let isTree = accountlistmode_ ropts == ALTree
             mfold = fold_depth_ ropts
+            -- In list mode, the depth limit's - and + steps beside the account
+            -- heading (in tree mode, carets open the folded accounts instead).
+            stepper = if deepest > 1 && not isTree then depthStepper trs (urlrender here) (qParams ++ pageParams) deepest else mempty
             -- No type row among the controls: the statements choose their
             -- own account types.
             -- The years the search matches in, ignoring all date
@@ -223,7 +226,7 @@ statementPage here tabtitle spec mequity = do
           then Yesod.toWidget $ emptyNotice trs zerosHidden (q == Any)
           else do
             reportChart trs (withFilter $ cbrTitle cbr) chart
-            Yesod.toWidget $ reportTable isTree mfold [header] sections (relink cbrpNetRows)
+            Yesod.toWidget $ reportTable isTree mfold stepper [header] sections (relink cbrpNetRows)
 
 -- | What an empty statement shows instead of a table: that its accounts
 -- all have zero balances, which are hidden; or, for the whole journal,

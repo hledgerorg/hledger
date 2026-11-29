@@ -62,7 +62,7 @@ import Hledger.Cli.Commands.Cashflow (cashflowSpec)
 import Hledger.Cli.Commands.Incomestatement (incomestatementSpec)
 import Hledger.Cli.CompoundBalanceCommand (CompoundBalanceCommandSpec(..))
 import Hledger.Web.Param (Param(..), lookupParam)
-import Hledger.Web.ReportPage (AmountMode(..), accumParam, amountModeOf, calcParam, intervalPeriodExpr, listParam, parseValue, registerKeptParams, reportLinks, setAmountMode, sortParam)
+import Hledger.Web.ReportPage (AmountMode(..), accumParam, amountModeOf, calcParam, deepestDepth, depthStepper, intervalPeriodExpr, listParam, parseValue, registerKeptParams, reportLinks, setAmountMode, sortParam)
 import Hledger.Web.Settings (Extra(..), webmanualurl, widgetFile)
 import Hledger.Web.Settings.StaticFiles
 import Hledger.Web.WebOptions
@@ -243,6 +243,7 @@ instance Yesod App where
       fmap (name,) . mfilter (keepable name) <$> lookupGetParam name
 
     hideEmptyAccts <- hideEmptyAccounts
+    urlrender <- getUrlRenderParams
 
     -- The sidebar's links keep the search, minus any account term,
     -- which the reports ignore, and the sticky report state the page
@@ -286,8 +287,18 @@ instance Yesod App where
           _ ->
             (tr trs "Net flows:",
              tr trs "The sum of every account: open positions in each commodity, and the cash that paid for them. Zero when nothing crosses commodities.")
+        -- In list mode, the depth limit's - and + steps above the
+        -- sidebar's accounts, as beside the report tables' account
+        -- heading, on the pages that keep a depth: they stay on this
+        -- page, changing only its depth. (In tree mode the sidebar's
+        -- carets fold it instead.)
+        deepest = deepestDepth j
+        sidebarStepper
+          | not sidebarFold, "depth" `elem` keptParamNames here, deepest > 1 =
+              Just $ depthStepper trs (urlrender here) ([("q", qparam) | not (T.null qparam)] ++ keptParams) deepest
+          | otherwise = Nothing
         accounts =
-          balanceReportAsHtml RegisterR here sidebarReports sidebarParams (registerKeptParams sidebarParams) hideEmptyAccts totlabel tottitle trs j qparam account $
+          balanceReportAsHtml RegisterR here sidebarReports sidebarParams (registerKeptParams sidebarParams) hideEmptyAccts totlabel tottitle sidebarStepper trs j qparam account $
           styleAmounts (journalCommodityStylesWith HardRounding j) $
           underAll $ balanceReport rspec' j
         -- A sidebar folded at depth 0: the row a depth 0 report shows,

@@ -44,6 +44,7 @@ module Hledger.Web.ReportPage (
   reportLinks,
   intervalLinks,
   reportTable,
+  depthStepper,
   chartReportSpec,
   splitAccountNames,
 ) where
@@ -71,7 +72,7 @@ import Hledger.Utils.I18n (Translations, tr, trc, trf)
 import Hledger
 import Hledger.Cli.Anchor (dateTerm, renderPeriodHeading)
 import Hledger.Web.Param (Param(..), linksRowClass, paramPhrase, paramSettings, parseParam)
-import Hledger.Web.Widget.Common (AmountMode(..), removeDates, valueWord)
+import Hledger.Web.Widget.Common (AmountMode(..), depthTitle, removeDates, valueWord)
 import Hledger.Query qualified as Query
 import Hledger.Write.Html (Html, formatCell, nl)
 import Hledger.Write.Spreadsheet (Cell(..), Class(..), NumLines, textFromClass)
@@ -657,6 +658,28 @@ splitAccountNames rws = (mprefix, map (map split) rws)
           }
       | otherwise = c
 
+-- | A small control beside a report table's account heading, stepping
+-- the depth limit one level down or up as the - and + keys do: the Depth
+-- row's links, which are tucked away among the options, where the eye is
+-- when reading the table. Given a url maker, the parameters the links
+-- keep (the search and the page's own, any depth among them), and the
+-- deepest account depth, at which there is no limit. It shows the depth
+-- reached, and stops at 0 and at the deepest.
+depthStepper :: Translations -> ([(Text, Text)] -> Text) -> [(Text, Text)] -> Int -> Html
+depthStepper trs url kept deepest =
+  H.span ! A.class_ "depth-stepper" $ do
+    step (current - 1) "\x2212"
+    H.span ! A.class_ "depth-current" $ H.toHtml $ trf trs "Depth {depth}" [("depth", T.pack (show current))]
+    step (current + 1) "+"
+  where
+    current = maybe deepest (min deepest) $ readMay . T.unpack =<< lookup "depth" kept
+    step n glyph
+      | n < 0 || n > deepest = H.span ! A.class_ "depth-step disabled" $ glyph
+      | otherwise =
+          H.a ! A.class_ "depth-step" ! A.title (H.textValue $ depthTitle trs deepest n)
+              ! A.href (H.textValue $ url $ filter ((/= "depth") . fst) kept ++ [("depth", T.pack (show n)) | n < deepest]) $
+            glyph
+
 -- | Where a report page folds its tree at the depth limit (see
 -- reportParams), the report spec for its chart, given the page's search:
 -- one clipping the tree there instead, as the command line does, since a
@@ -673,14 +696,22 @@ chartReportSpec q rspec@ReportSpec{_rsReportOpts = ropts} =
 -- In tree mode the rows carry indent and depth classes, the indent
 -- becomes css padding so hledger.js can put a fold caret at each group,
 -- and the table says what depth to fold to initially, if any.
+-- The given html is shown beside the account column's heading (eg
+-- depthStepper).
 reportTable ::
-  Bool -> Maybe Int ->
+  Bool -> Maybe Int -> Html ->
   [[Cell NumLines Text]] -> [(Maybe Text, [[Cell NumLines Text]], [[Cell NumLines Text]])] -> [[Cell NumLines Text]] -> Html
-reportTable isTree mfold header sections footer =
+reportTable isTree mfold headingExtra header sections footer =
   H.div ! A.class_ "table-responsive report-table" $
     maybe id (\n t -> t ! H.dataAttribute "depth-fold" (H.toValue n)) mfold
       (H.table ! A.class_ "balancereport table table-condensed") $ do
-      H.thead $ rows Nothing header
+      H.thead $ case header of
+        (c:cs) : hs -> do
+          tr' Nothing $ do
+            formatCell (cellHtml c){cellContent = H.toHtml (cellContent c) <> headingExtra}
+            traverse_ (formatCell . cellHtml) cs
+          rows Nothing hs
+        _ -> rows Nothing header
       traverse_ section sections
       unless (null footer) $ H.tfoot $ rows Nothing footer
   where
@@ -693,8 +724,8 @@ reportTable isTree mfold header sections footer =
         traverse_ (uncurry row) $ zip (foldClasses body) body
         rows (Just "subtotal") subtotals
     rows mcls = traverse_ (row mcls)
-    row mcls r =
-      maybe id (\c -> (! A.class_ c)) mcls H.tr (traverse_ (formatCell . cellHtml) (stripIndents r)) <> nl
+    row mcls r = tr' mcls $ traverse_ (formatCell . cellHtml) (stripIndents r)
+    tr' mcls cells = maybe id (\c -> (! A.class_ c)) mcls H.tr cells <> nl
     -- With a depth limit, the rows below it are served already folded,
     -- so the table paints at its folded height and nothing moves after
     -- paint; hledger.js's carets toggle the same class from there.

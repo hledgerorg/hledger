@@ -299,4 +299,4 @@ getHoldingsR = do
         Yesod.toWidget $ H.h2 $ H.toHtml $ withFilter title
         -- the chart, as holdings --chart draws it: a bar per holding, or per lot
         reportChart trs (withFilter title) $ holdingsReportAsChart ropts "" rpt
-        Yesod.toWidget $ reportTable isTree Nothing header [(mprefixHeading, body, [])] totals
+        Yesod.toWidget $ reportTable isTree Nothing mempty header [(mprefixHeading, body, [])] totals

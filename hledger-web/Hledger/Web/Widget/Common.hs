@@ -15,6 +15,7 @@ module Hledger.Web.Widget.Common
   , pricesLinks
   , commodityLinks
   , depthLinks
+  , depthTitle
   , equityLinks
   , amountLinks
   , zeroBalanceLinks
@@ -95,10 +96,10 @@ helplink topic label _ = H.a ! A.href u ! A.target "hledgerhelp" $ toHtml label
 -- route, label, and title, with the parameters their links carry), then
 -- the accounts, linking to their registers with the given parameters
 -- (see 'Hledger.Web.ReportPage.registerKeptParams'). The current page's
--- row is marked.
+-- row is marked. Any given depth stepper is shown above the accounts.
 balanceReportAsHtml ::
-  Eq r => r -> r -> [(r, Text, Text)] -> [(Text, Text)] -> [(Text, Text)] -> Bool -> Text -> Text -> Translations -> Journal -> Text -> Maybe (AccountName, Bool) -> BalanceReport -> HtmlUrl r
-balanceReportAsHtml registerR here reports reportParams kept hideEmpty totlabel tottitle trs j qparam maccount (items, total) =
+  Eq r => r -> r -> [(r, Text, Text)] -> [(Text, Text)] -> [(Text, Text)] -> Bool -> Text -> Text -> Maybe H.Html ->Translations -> Journal -> Text -> Maybe (AccountName, Bool) -> BalanceReport -> HtmlUrl r
+balanceReportAsHtml registerR here reports reportParams kept hideEmpty totlabel tottitle mstepper trs j qparam maccount (items, total) =
   $(hamletFile "templates/balance-report.hamlet")
   where
     l = ledgerFromJournal Any j
@@ -216,18 +217,22 @@ depthLinks :: Translations -> r -> [(Text, Text)] -> Text -> Int -> HtmlUrl r
 depthLinks trs route kept qparam deepest =
   -- TRANSLATORS: the label before a report's depth links, and the links' text and tooltips.
   linksRowClass "depth" (tr trs "Depth:")
-    [ (T.pack (show n), depthTitle n, link n, marked n) | n <- [0 .. deepest] ]
+    [ (T.pack (show n), depthTitle trs deepest n, link n, marked n) | n <- [0 .. deepest] ]
   where
     current = readMay . T.unpack =<< lookup "depth" kept
     marked n | n == deepest = maybe True (>= deepest) current
              | otherwise    = current == Just n
-    -- TRANSLATORS: the tooltips of a report's depth links.
-    depthTitle n
-      | n == 0       = tr trs "Show only the total"
-      | n == deepest = tr trs "Show accounts at every depth"
-      | otherwise    = trf trs "Show accounts down to depth {depth}" [("depth", T.pack (show n))]
     link n =
       (route, [("q", qparam) | not (T.null qparam)] ++ filter ((/= "depth") . fst) kept ++ [("depth", T.pack (show (n :: Int))) | n < deepest])
+
+-- | The tooltip of a link to the given depth limit, given the deepest
+-- account depth (which removes the limit).
+depthTitle :: Translations -> Int -> Int -> Text
+depthTitle trs deepest n
+  -- TRANSLATORS: the tooltips of a report's depth links.
+  | n == 0       = tr trs "Show only the total"
+  | n >= deepest = tr trs "Show accounts at every depth"
+  | otherwise    = trf trs "Show accounts down to depth {depth}" [("depth", T.pack (show n))]
 
 -- | Links to the same report page showing amounts as recorded, at cost,
 -- or at market value, keeping the given parameters; the mode being
