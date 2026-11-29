@@ -1442,11 +1442,11 @@ hledgerWebTest = do
     yit "links the sidebar's amounts where their account names go" $ do
       get JournalR
       statusIs 200
-      bodyContains ("<a href=\"" ++ base ++ "/register?account=assets%3Abank%3Achecking\" title=\"Show the transactions that make up this balance\">")
+      bodyContains ("<a href=\"" ++ base ++ "/register?account=assets%3Abank%3Achecking\" title=\"Show this account&#39;s transactions matched by the search\">")
       -- an empty search adds no search to the account links
       bodyNotContains "/register?q=&amp;account"
       -- an unfiltered journal's total is zero, and does not link
-      bodyNotContains "Show the transactions that make up this total"
+      bodyNotContains "Show the transactions matched by the search"
 
     yit "keeps the search, minus its account term, on the sidebar's Journal link" $ do
       request $ do
@@ -1487,7 +1487,7 @@ hledgerWebTest = do
         setUrl JournalR
         addGetParam "q" "expenses"
       statusIs 200
-      bodyContains ("<a href=\"" ++ base ++ "/register?q=expenses\" title=\"Show the transactions that make up this total\">")
+      bodyContains ("<a href=\"" ++ base ++ "/register?q=expenses\" title=\"Show the transactions matched by the search\">")
 
   -- The register: a period's transactions, with a running total from zero,
   -- or with accum=historical, the account's balance from before the period.
@@ -1515,7 +1515,7 @@ hledgerWebTest = do
       statusIs 200
       bodyContains ">Period Total</a>"
       htmlAnyContain "#main-content tbody td.amount" "-10"
-      bodyNotContains ">90<"
+      htmlNoneContain "#main-content tbody td.amount" "90"
       bodyNotContains "Balance brought forward"
       bodyNotContains "name=\"accum\""
       -- the balance column's heading switches to historical mode
@@ -2250,8 +2250,8 @@ hledgerWebTest = do
       statusIs 200
       bodyContains "href=\"register?account=assets:zeroed\""
       -- a zero sidebar amount has an empty register, and no link
-      bodyNotContains "account=assets%3Azeroed\" title=\"Show the transactions that make up this balance\""
-      bodyContains "account=assets%3Akept\" title=\"Show the transactions that make up this balance\""
+      bodyNotContains "account=assets%3Azeroed\" title=\"Show this account&#39;s transactions matched by the search\""
+      bodyContains "account=assets%3Akept\" title=\"Show this account&#39;s transactions matched by the search\""
       -- and says so in the row of links; hiding them is the empty parameter
       bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/balance\" title=\"Show accounts whose balances are zero\"")
       bodyContains ("href=\"" ++ defbaseurl defhost defport ++ "/balance?empty=0\" title=\"Hide accounts whose balances are zero\"")

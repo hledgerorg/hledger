@@ -215,6 +215,7 @@ instance Yesod App where
           {accountlistmode_ = ALTree  -- always the account tree; tree mode only adds folding (data-fold below)
           ,empty_           = True    -- show zero items by default
           ,interval_        = NoInterval  -- one balance per account, over the search's own span
+          ,balanceaccum_    = Historical  -- the balance at the end of that span, not the change within it
           ,infer_prices_    = infer_prices_ (_rsReportOpts rspec) || inferparam
           ,fold_depth_      = mfilter (const sidebarFolds) $ dsFlatDepth $ queryDepth q
           }

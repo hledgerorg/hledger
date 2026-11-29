@@ -2026,11 +2026,11 @@ msgid "only"
 msgstr ""
 
 #: hledger-web/templates/balance-report.hamlet
-msgid "Show the transactions that make up this balance"
+msgid "Show this account's transactions matched by the search"
 msgstr ""
 
 #: hledger-web/templates/balance-report.hamlet
-msgid "Show the transactions that make up this total"
+msgid "Show the transactions matched by the search"
 msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet

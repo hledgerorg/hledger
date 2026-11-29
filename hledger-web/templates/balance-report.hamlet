@@ -27,7 +27,7 @@ $forall (acct, adisplay, aindent, abal) <- items
         ^{mixedAmountAsHtmlElided trs abal}
       $else
         <a href="@?{acctlink acct}"
-           title=#{tr trs "Show the transactions that make up this balance"}>
+           title=#{tr trs "Show this account's transactions matched by the search"}>
           ^{mixedAmountAsHtmlElided trs abal}
 <tr .total>
   <td .total-label title=#{tottitle}>#{totlabel}
@@ -35,5 +35,5 @@ $forall (acct, adisplay, aindent, abal) <- items
     $if mixedAmountLooksZero total
       ^{mixedAmountAsHtmlElided trs total}
     $else
-      <a href="@?{totallink}" title=#{tr trs "Show the transactions that make up this total"}>
+      <a href="@?{totallink}" title=#{tr trs "Show the transactions matched by the search"}>
         ^{mixedAmountAsHtmlElided trs total}
