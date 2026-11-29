@@ -69,11 +69,11 @@ getHoldingsR = do
     when (AddPermission `elem` perms) $ addModal AddR j today
     -- TRANSLATORS: the browser tab title of this page.
     setTitleI (HMsg "holdings - hledger-web")
-    case reportParams rspecOrig qparam q qopts hideEmpty params >>= checkValue of
+    case reportParams rspecOrig (journalDateSpan False j) qparam q qopts hideEmpty params >>= checkValue of
       Left err -> Yesod.toWidget $ do
         H.h2 $ H.toHtml $ withFilter $ reportTitle roptsOrig $ tr trs "Holdings"
         paramError trs err
-      Right ReportParams{rpRopts, rpRspec, rpInterval, rpValue} -> do
+      Right ReportParams{rpRopts, rpRspec, rpValue} -> do
         let ropts = rpRopts{empty_ = closedShown}
             -- Unlike the other report pages, a depth limit clips the tree
             -- here too, as on the command line, rather than folding it:
@@ -95,7 +95,7 @@ getHoldingsR = do
             -- What links staying on this page keep: each report-shaping
             -- parameter that is not at its default, the interval too, which
             -- this page does not use but passes along.
-            intervalParams = [("interval", w) | Just w <- [intervalPeriodExpr rpInterval]]
+            intervalParams = [p | p@("interval", _) <- params]
             valParams   = valueParams roptsOrig rpValue
             listParams  = paramSettings listParam (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
             sortParams  = paramSettings sortParam False (sort_amount_ ropts)

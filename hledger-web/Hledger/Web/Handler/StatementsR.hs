@@ -88,7 +88,7 @@ statementPage here tabtitle spec mequity = do
     -- the add form, which the a key opens
     when (AddPermission `elem` perms) $ addModal AddR j today
     setTitleI (HMsg tabtitle)
-    case reportParams rspecOrig qparam q qopts hideEmpty params of
+    case reportParams rspecOrig (journalDateSpan False j) qparam q qopts hideEmpty params of
       Left err -> Yesod.toWidget $ do
         H.h2 $ H.toHtml $ withFilter $ effectiveTitle roptsOrig $ tr trs $ cbctitle spec NoInterval
         paramError trs err
@@ -121,7 +121,8 @@ statementPage here tabtitle spec mequity = do
             -- What links staying on this page keep: the period as given, the
             -- accumulation mode when it is not the report's own, and each
             -- report-shaping parameter that is not at its default.
-            intervalParams = [("interval", w) | Just w <- [intervalPeriodExpr rpInterval]]
+            -- (only a chosen interval: the automatic one follows the report's span)
+            intervalParams = [p | p@("interval", _) <- params]
             accumParams = paramSettings accumParam (cbcaccum spec) accum
             valParams = valueParams roptsOrig rpValue
             listParams  = paramSettings listParam (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
@@ -149,7 +150,7 @@ statementPage here tabtitle spec mequity = do
               removeAttributes [paramName accumParam, "value", "equity"] pageParams
             -- TRANSLATORS: the name of a depth 0 report's one row, all accounts in one.
             relink = map (map (labelAllAccounts (trc trs "accounts" "All") . addLinkParams registerParams))
-            headinglink = urlrender here . headingParams rpInterval qparam params
+            headinglink = urlrender here . headingParams qparam params
             CompoundBalanceReportParts{cbrpLeadingHeaders, cbrpDataHeaders, cbrpSections, cbrpNetRows} =
               compoundBalanceReportAsSpreadsheetParts oneLineNoCostFmt "account" roptsR (cbcqueries spec) cbr
             -- The heading row with the classes the stylesheet aligns the

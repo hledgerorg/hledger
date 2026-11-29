@@ -15,6 +15,8 @@ module Hledger.Web.ReportPage (
   reportParams,
   startupUrlState,
   intervalPeriodExpr,
+  autoInterval,
+  paramSwitch,
   paramError,
   reportProbe,
   pctError,
@@ -72,6 +74,7 @@ import Hledger.Utils.I18n (Translations, tr, trc, trf)
 import Hledger
 import Hledger.Cli.Anchor (dateTerm, renderPeriodHeading)
 import Hledger.Web.Param (Param(..), linksRowClass, paramPhrase, paramSettings, parseParam)
+import Data.Time.Calendar (diffDays)
 import Hledger.Web.Widget.Common (AmountMode(..), depthTitle, removeDates, valueWord)
 import Hledger.Query qualified as Query
 import Hledger.Write.Html (Html, formatCell, nl)
@@ -107,16 +110,21 @@ data ReportParamError
 -- The interval parameter is a reporting interval as in a period
 -- expression ("monthly", "every 2 weeks"), with no dates: the report's
 -- dates are the search's date: terms (App.normaliseUrlState moves the
--- intervals typed there to this parameter). An empty one is no interval.
+-- intervals typed there to this parameter). "none" is no interval, said
+-- explicitly. Without the parameter (or a startup interval), the page
+-- picks one to suit the span it reports on, the search's dates within
+-- the given journal span (see autoInterval); it is not added to the
+-- page's links, so it follows the span as that changes.
 reportParams ::
-  ReportSpec -> Text -> Query -> [QueryOpt] -> Bool -> [(Text, Text)] ->
+  ReportSpec -> DateSpan -> Text -> Query -> [QueryOpt] -> Bool -> [(Text, Text)] ->
   Either ReportParamError ReportParams
-reportParams rspecOrig qparam q qopts hideEmpty params = do
+reportParams rspecOrig jspan qparam q qopts hideEmpty params = do
   let roptsOrig = _rsReportOpts rspecOrig
       param k = lookup k params
-  ivl <- case mfilter (not . T.null) (param "interval") of
-    Nothing -> Right (interval_ roptsOrig)
-    Just t  -> either (Left . BadInterval . errorBundlePretty) Right $ parseInterval t
+  mivl <- case mfilter (not . T.null) (param "interval") of
+    Nothing -> Right Nothing
+    Just "none" -> Right (Just NoInterval)
+    Just t  -> either (Left . BadInterval . errorBundlePretty) (Right . Just) $ parseInterval t
   rpAccum <- readParam accumParam (param $ paramName accumParam)
   rpValue <- parseValue (param "value")
   mlist   <- readParam listParam (param $ paramName listParam)
@@ -127,7 +135,11 @@ reportParams rspecOrig qparam q qopts hideEmpty params = do
   calc    <- fromMaybe CalcChange <$> readParam calcParam (param $ paramName calcParam)
   infer <- parseFlag "infer" (param "infer")
   dat2  <- parseFlag "date2" (param "date2")
-  let rpInterval = fromMaybe ivl $ intervalFromQueryOpts qopts
+  let ivl = case (mivl, interval_ roptsOrig) of
+        (Just i, _)           -> i
+        (Nothing, NoInterval) -> autoInterval $ spanIntersect jspan $ queryDateSpan dat2 q
+        (Nothing, startupivl) -> startupivl
+      rpInterval = fromMaybe ivl $ intervalFromQueryOpts qopts
       ropts1 =
         maybe id setAmountMode rpValue roptsOrig {
           -- -E means the opposite in hledger-ui and hledger-web: hide
@@ -251,6 +263,31 @@ startupUrlState rspec@ReportSpec{_rsReportOpts = ropts} = (params, rspec')
 parseInterval :: Text -> Either HledgerParseErrors Interval
 parseInterval = parsewith (skipNonNewlineSpaces *> reportingintervalp <* skipNonNewlineSpaces <* eof) . T.toLower
 
+-- | The reporting interval a report page uses when none is chosen, to
+-- suit the span it reports on: monthly for up to two years, quarterly
+-- for up to six, yearly beyond, which keeps the table to about two dozen
+-- columns. Monthly when the span is unknown.
+autoInterval :: DateSpan -> Interval
+autoInterval spn = case (spanStart spn, spanEnd spn) of
+  (Just b, Just e)
+    | days > 6 * 366 -> Years 1
+    | days > 2 * 366 -> Quarters 1
+    where days = diffDays e b
+  _ -> Months 1
+
+-- | A parameter's modes as a compact inline switch, eg "List | Tree"
+-- beside a report table's account heading: paramLinks' links, given a
+-- url maker and the parameters to keep, with the mode shown marked.
+paramSwitch :: Eq a => Param a -> Translations -> ([(Text, Text)] -> Text) -> [(Text, Text)] -> a -> a -> Html
+paramSwitch p trs url kept dflt current =
+  H.span ! A.class_ (H.textValue $ "param-switch " <> paramName p <> "-switch") $
+    for_ (paramModes p) $ \a ->
+      let (label, title) = paramLabel p trs a
+      in if a == current
+           then H.span ! A.class_ "current" $ H.toHtml label
+           else H.a ! A.href (H.textValue $ url $ kept' ++ paramSettings p dflt a) ! A.title (H.textValue title) $ H.toHtml label
+  where kept' = filter ((/= paramName p) . fst) kept
+
 -- | A period expression naming the given reporting interval, none for
 -- NoInterval: the inverse of parseInterval.
 intervalPeriodExpr :: Interval -> Maybe Text
@@ -306,7 +343,7 @@ intervalLinks trs route kept qparam current =
     -- TRANSLATORS: the interval links above a report: each link's text, and its tooltip.
     intervals :: [(Text, Text, Maybe Text, Interval)]
     intervals =
-      [ (trc trs "interval" "None", tr trs "Show one column for the whole period", Nothing,          NoInterval)
+      [ (trc trs "interval" "None", tr trs "Show one column for the whole period", Just "none",      NoInterval)
       , (tr trs "Yearly",    tr trs "Show a column per year",               Just "yearly",    Years 1)
       , (tr trs "Quarterly", tr trs "Show a column per quarter",            Just "quarterly", Quarters 1)
       , (tr trs "Monthly",   tr trs "Show a column per month",              Just "monthly",   Months 1)
@@ -429,6 +466,7 @@ optionsSummary trs deepest = mapMaybe phrase . sortOn (rowOrder . fst)
       ["equity", "interval", paramName accumParam, "depth", paramName listParam, "value", "infer", "empty", "lots", "closed",
        "total", "avg", "costs", paramName sortParam, "pct", paramName calcParam, "date2"]
     phrase = \case
+      ("interval", "none") -> Nothing
       ("interval", w)     -> Just $ fromMaybe w $ lookup w
         [ ("yearly", tr trs "Yearly"), ("quarterly", tr trs "Quarterly"), ("monthly", tr trs "Monthly")
         , ("weekly", tr trs "Weekly"), ("daily", tr trs "Daily") ]
@@ -605,15 +643,14 @@ columnHeading ropts colspans spn =
 
 -- A column heading opens this report for that column's period, in
 -- place of any date terms in the search, which the column narrows
--- anyway. The interval is kept (the drilled view is one column of it),
--- so the report's subdivision survives navigating on from there.
-headingParams :: Interval -> Text -> [(Text, Text)] -> DateSpan -> [(Text, Text)]
-headingParams ivl qparam params spn =
+-- anyway. A chosen interval is kept (the drilled view is one column of
+-- it), so the report's subdivision survives navigating on from there.
+headingParams :: Text -> [(Text, Text)] -> DateSpan -> [(Text, Text)]
+headingParams qparam params spn =
   [("q", T.unwords qt) |
       let qt = dateTerm False spn ++ removeDates qparam,
       not (null qt)] ++
-  removeAttributes ["q", "interval"] params ++
-  [("interval", w) | Just w <- [intervalPeriodExpr ivl]]
+  removeAttributes ["q"] params
 
 removeAttributes :: [Text] -> [(Text, Text)] -> [(Text, Text)]
 removeAttributes attrs =

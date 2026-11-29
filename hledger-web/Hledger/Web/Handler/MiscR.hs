@@ -61,7 +61,7 @@ getChartCssR = do
 getRootR :: Handler Html
 getRootR = do
   checkServerSideUiEnabled
-  redirect JournalR
+  redirect BalancesheetR
 
 getManageR :: Handler Html
 getManageR = do

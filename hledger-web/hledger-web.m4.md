@@ -128,8 +128,8 @@ or the `z` key shows or hides them.
 
 Report options and a query given at startup set the view hledger-web opens with,
 by putting them in its url (see [URL parameters](#url-parameters)).
-Eg `hledger-web -V -M` opens `/journal?interval=monthly&value=end`,
-and `hledger-web --cleared -3 assets` opens `/journal?q=assets status:*&depth=3`.
+Eg `hledger-web -V -M` opens `/balancesheet?interval=monthly&value=end`,
+and `hledger-web --cleared -3 assets` opens `/balancesheet?q=assets status:*&depth=3`.
 They are only a starting point: they can be changed in the web UI,
 and they don't affect other urls or the JSON API.
 Report options that hledger-web has no equivalent for are ignored.
@@ -291,6 +291,8 @@ The main ones, with their keyboard shortcuts:
 - **Interval** (`D`, `W`, `M`, `Q`, `Y`): one column for the whole period,
   or one per day, week, month, quarter or year
   (see [Report intervals](hledger.md#report-intervals)).
+  Until you choose one, the reports pick an interval to suit the period shown:
+  monthly for up to two years, quarterly for up to six, yearly beyond.
   Click a column's heading to see the report for just its dates.
 - **Show** (`H`): balance changes in each period, or ending balances
   (which include everything before the period).
@@ -382,7 +384,7 @@ These are the parameters, most corresponding to hledger options:
 - `q` - the search
 - `account` - the account whose register to show (with its subaccounts, unless `subs=0`)
 - `page` - which page of transactions to show, in the journal and register (1 is the newest)
-- `interval` - `daily`, `weekly`, `monthly`, `quarterly` or `yearly` (like `-D`, `-W`, `-M`, `-Q`, `-Y`)
+- `interval` - `daily`, `weekly`, `monthly`, `quarterly` or `yearly` (like `-D`, `-W`, `-M`, `-Q`, `-Y`), or `none` for one column; without it the reports pick one
 - `depth` - a number (like `--depth`)
 - `accum` - `change`, `historical` or `cumulative` (like `--change`, `-H`, `--cumulative`)
 - `value` - `none`, `cost`, or `then`, `end`, `now` or a date, optionally followed by `,COMMODITY` (like `--value`)

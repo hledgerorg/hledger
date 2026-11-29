@@ -159,7 +159,7 @@ web opts j = do
   let starturl
         | null (startup_params_ opts) = u
         | otherwise =
-            u ++ "/journal" ++ BC.unpack (renderSimpleQuery True
+            u ++ "/balancesheet" ++ BC.unpack (renderSimpleQuery True
               [(TE.encodeUtf8 k, TE.encodeUtf8 v) | (k, v) <- startup_params_ opts])
   when (server_mode_ opts /= ServeJson && not (null $ startup_params_ opts)) $
     printf "Web UI with the startup options: %s\n" starturl

@@ -49,7 +49,7 @@ getBalanceR = do
     when (AddPermission `elem` perms) $ addModal AddR j today
     -- TRANSLATORS: the browser tab title of this page.
     setTitleI (HMsg "balance - hledger-web")
-    case reportParams rspecOrig qparam q qopts hideEmpty params of
+    case reportParams rspecOrig (journalDateSpan False j) qparam q qopts hideEmpty params of
       Left err -> Yesod.toWidget $ do
         H.h2 $ H.toHtml $ withFilter $ reportTitle roptsOrig $ tr trs "All accounts"
         paramError trs err
@@ -83,7 +83,8 @@ getBalanceR = do
             colspans = prDates mbr
             -- What links staying on this page keep: the period as given, and each
             -- report-shaping parameter that is not at its default.
-            intervalParams = [("interval", w) | Just w <- [intervalPeriodExpr rpInterval]]
+            -- (only a chosen interval: the automatic one follows the report's span)
+            intervalParams = [p | p@("interval", _) <- params]
             accumParams = paramSettings accumParam PerPeriod accum
             valParams = valueParams roptsOrig rpValue
             listParams  = paramSettings listParam (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
@@ -112,7 +113,7 @@ getBalanceR = do
               removeAttributes [paramName accumParam, "value"] pageParams
             -- TRANSLATORS: the name of a depth 0 report's one row, all accounts in one.
             relink = map (map (labelAllAccounts (trc trs "accounts" "All") . addLinkParams registerParams))
-            headinglink = urlrender BalanceR . headingParams rpInterval qparam params
+            headinglink = urlrender BalanceR . headingParams qparam params
             -- The heading, and the report's rows in three parts, for the
             -- table's thead, tbody, and tfoot.
             (title, header, body, totals) = case rpInterval of
