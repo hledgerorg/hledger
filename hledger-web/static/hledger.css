@@ -799,6 +799,7 @@ ul {
 #sidebar-menu .main-menu .only {
     visibility: hidden;
     padding: 1px;
+    font-size: 12px;
 }
 
 #sidebar-menu .main-menu tr:hover .only {
