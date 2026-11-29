@@ -28,6 +28,7 @@ import Hledger.Cli.Commands.Cashflow (cashflowSpec)
 import Hledger.Cli.Commands.Incomestatement (incomestatementSpec)
 import Hledger.Cli.CompoundBalanceCommand
 import Hledger.Utils.I18n (Translations, i18n, tr, trc, trf)
+import Hledger.Write.Chart (BarLayout(..), setChartLayout)
 import Hledger.Write.Spreadsheet qualified as Spr
 
 import Hledger.Web.Import
@@ -92,7 +93,7 @@ statementPage here tabtitle spec mequity = do
       Left err -> Yesod.toWidget $ do
         H.h2 $ H.toHtml $ withFilter $ effectiveTitle roptsOrig $ tr trs $ cbctitle spec NoInterval
         paramError trs err
-      Right ReportParams{rpRopts, rpRspec, rpInterval, rpAccum, rpValue} -> do
+      Right ReportParams{rpRopts, rpRspec, rpInterval, rpAccum, rpValue, rpChartLayout} -> do
         let accum = fromMaybe (cbcaccum spec) rpAccum
             override = mfilter (/= cbcaccum spec) rpAccum
             ropts = rpRopts{balanceaccum_ = accum}
@@ -131,6 +132,7 @@ statementPage here tabtitle spec mequity = do
             sortParams  = paramSettings sortParam False (sort_amount_ ropts)
             pctParams   = [("pct", "1") | percent_ ropts]
             calcParams  = paramSettings calcParam CalcChange (balancecalc_ ropts)
+            chartParams = paramSettings chartParam Diverging rpChartLayout
             inferParams = [("infer", "1") | infer_prices_ ropts, not (infer_prices_ roptsOrig)]
             date2Params = [("date2", "1") | date2_ ropts, not (date2_ roptsOrig)]
             emptyParams = [("empty", if hideEmpty then "0" else "1") | hideEmpty /= empty_ roptsOrig]
@@ -140,7 +142,7 @@ statementPage here tabtitle spec mequity = do
               dbg1 "statement pageParams" $
               equityParams ++ intervalParams ++ accumParams ++ valParams ++ listParams ++
               totalParams ++ avgParams ++ sortParams ++ pctParams ++ calcParams ++
-              inferParams ++ date2Params ++ emptyParams ++ lotsParams ++ depthParams q
+              inferParams ++ date2Params ++ emptyParams ++ lotsParams ++ chartParams ++ depthParams q
             qParams = [("q", qparam) | not (T.null qparam)]
             -- The figures' registers convert amounts as the report does. One
             -- showing them as recorded must say so when the register's
@@ -222,14 +224,15 @@ statementPage here tabtitle spec mequity = do
               | rpInterval /= NoInterval ] ++
               [ paramLinks sortParam trs here (qParams ++ pageParams) False (sort_amount_ ropts)
               , percentLinks trs here (qParams ++ removeAttributes ["pct"] pageParams) (percent_ ropts)
-              , paramLinks calcParam trs here (qParams ++ pageParams) CalcChange (balancecalc_ ropts) ]
+              , paramLinks calcParam trs here (qParams ++ pageParams) CalcChange (balancecalc_ ropts)
+              , paramLinks chartParam trs here (qParams ++ pageParams) Diverging rpChartLayout ]
         Yesod.toWidget controlRows
         Yesod.toWidget $ H.h2 $ H.toHtml $ withFilter $ cbrTitle cbr
         for_ pctErr $ Yesod.toWidget . pctError trs
         if empty
           then Yesod.toWidget $ emptyNotice trs zerosHidden (filterQuery (not . queryIsDepth) q == Any)
           else do
-            reportChart trs (withFilter $ cbrTitle cbr) chart
+            reportChart trs (withFilter $ cbrTitle cbr) $ setChartLayout (Just rpChartLayout) chart
             Yesod.toWidget $ reportTable isTree mfold stepper [header] sections (relink cbrpNetRows)
 
 -- | What an empty statement shows instead of a table: that its accounts

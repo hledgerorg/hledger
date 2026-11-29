@@ -76,6 +76,9 @@ Flags:
      --socket=SOCKET        listen on the given unix socket instead of an IP
                             address and port (only on unix)
      --base-url=BASEURL     set the base url (default: http://IPADDR:PORT)
+     --chart=KIND           lay out the statements' charts with each period's
+                            sections in one bar, above and below zero
+                            (diverging, the default), or side by side (grouped)
      --lang=LANG            show the web UI in this language (en, de, es, ru,
                             zh); or with auto, use each viewer's browser
                             language if available, otherwise the server's.
@@ -339,6 +342,8 @@ eg a bar per account, or with an interval, each account over time,
 and for the statements, each section and the net total.
 In tree mode it shows the accounts down to the depth limit.
 With several commodities, use the legend, or the `[` and `]` keys, to choose the one charted.
+The statements' charts stack each period's sections in one bar, above and below zero;
+the Chart row in Options (or `--chart=grouped` at startup) shows them side by side instead.
 
 The `c` key hides or shows the chart, and `d` the table (the report's data).
 You can also click the Chart and Data buttons at their top right corners,
@@ -404,6 +409,7 @@ These are the parameters, most corresponding to hledger options:
 - `equity` - `1` or `0`, on the balance sheet (the old `/balancesheetequity` address leads to `equity=1`)
 - `lots` - `1` to show lots (like `--lots`)
 - `closed` - `1`, on the holdings page, to show closed positions
+- `chart` - `grouped`, on the statement pages, to chart each period's sections side by side (like `--chart=grouped`)
 
 # RELOADING
 

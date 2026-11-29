@@ -1720,6 +1720,26 @@ hledgerWebTest = do
       bodyContains ">Cash flows — assets:bank</th>"
       bodyNotContains "<tfoot>"
 
+    yit "lays out the chart's sections side by side with chart=grouped, which the links keep" $ do
+      get IncomestatementR
+      statusIs 200
+      bodyContains "<p class=\"report-links chart\"><span class=\"row-label\">Chart:</span>"
+      bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/incomestatement?depth=1\" title=\"Chart each period&#39;s sections in one bar")
+      request $ do
+        setMethod "GET"
+        setUrl IncomestatementR
+        addGetParam "chart" "grouped"
+      statusIs 200
+      bodyContains "<span class=\"options-summary\">Depth 1 · Grouped chart</span>"
+      bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/incomestatement?depth=1&amp;chart=grouped\"")
+      bodyContains "/balancesheet?chart=grouped\""
+      request $ do
+        setMethod "GET"
+        setUrl IncomestatementR
+        addGetParam "chart" "bogus"
+      statusIs 200
+      bodyContains "The chart parameter has a value this page does not know"
+
     -- The balance sheet's Equity row shows balancesheetequity's report,
     -- with an equity=1 parameter its own links keep, and its registers don't.
     yit "serves the balance sheet with equity, for equity=1" $ do

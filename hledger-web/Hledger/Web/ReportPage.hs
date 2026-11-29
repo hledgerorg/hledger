@@ -25,6 +25,7 @@ module Hledger.Web.ReportPage (
   readParam,
   accumParam,
   calcParam,
+  chartParam,
   listParam,
   sortParam,
   optionsSummary,
@@ -77,6 +78,7 @@ import Hledger.Web.Param (Param(..), linksRowClass, paramPhrase, paramSettings, 
 import Data.Time.Calendar (diffDays)
 import Hledger.Web.Widget.Common (AmountMode(..), depthParam, depthTitle, removeDates, valueWord)
 import Hledger.Query qualified as Query
+import Hledger.Write.Chart (BarLayout(..))
 import Hledger.Write.Html (Html, formatCell, nl)
 import Hledger.Write.Spreadsheet (Cell(..), Class(..), NumLines, textFromClass)
 
@@ -92,9 +94,12 @@ data ReportParams = ReportParams {
       -- ^ The reporting interval: from the interval parameter, else none.
     rpAccum    :: Maybe BalanceAccumulation,
       -- ^ The accum parameter, if one was given.
-    rpValue    :: Maybe AmountMode
+    rpValue    :: Maybe AmountMode,
       -- ^ The value parameter, if one was given. rpRopts converts amounts
       --   as it says.
+    rpChartLayout :: BarLayout
+      -- ^ The chart parameter: the bar layout of a chart with sections
+      --   (the statements'), diverging by default.
 }
 
 -- | A parameter the page cannot use, with what was given; or a
@@ -127,6 +132,7 @@ reportParams rspecOrig jspan qparam q qopts hideEmpty params = do
     Just t  -> either (Left . BadInterval . errorBundlePretty) (Right . Just) $ parseInterval t
   rpAccum <- readParam accumParam (param $ paramName accumParam)
   rpValue <- parseValue (param "value")
+  rpChartLayout <- fromMaybe Diverging <$> readParam chartParam (param $ paramName chartParam)
   mlist   <- readParam listParam (param $ paramName listParam)
   total   <- parseFlag "total" (param "total")
   avg     <- parseFlag "avg" (param "avg")
@@ -443,6 +449,22 @@ sortParam = Param
       True  -> (tr trs "By amount", tr trs "Sort rows by their amounts, largest first (-S)")
   }
 
+-- | The chart parameter: how a statement's chart lays out its sections,
+-- all in one bar above and below zero (the default), or side by side.
+chartParam :: Param BarLayout
+chartParam = Param
+  { paramName  = "chart"
+  , paramModes = [Diverging, Grouped]
+  , paramWord  = \case
+      Diverging -> "diverging"
+      Grouped   -> "grouped"
+  -- TRANSLATORS: the label before a statement's chart layout links, and the links' text and tooltips.
+  , paramRowLabel = \trs -> tr trs "Chart:"
+  , paramLabel = \trs -> \case
+      Diverging -> (tr trs "Diverging", tr trs "Chart each period's sections in one bar, above and below zero (--chart=diverging)")
+      Grouped   -> (tr trs "Grouped", tr trs "Chart each period's sections side by side (--chart=grouped)")
+  }
+
 -- | Of the parameters the page links keep, those the sidebar's register
 -- links keep: the states the register reads, ie the depth limit (which
 -- clips its sidebar), the amounts mode, the accounts mode, inferred
@@ -470,7 +492,7 @@ optionsSummary trs deepest = mapMaybe phrase . sortOn (rowOrder . fst)
 
     rowOrder k = fromMaybe maxBound $ elemIndex k
       ["equity", "interval", paramName accumParam, "depth", paramName listParam, "value", "infer", "empty", "lots", "closed",
-       "total", "avg", "costs", paramName sortParam, "pct", paramName calcParam, "date2"]
+       "total", "avg", "costs", paramName sortParam, "pct", paramName calcParam, "date2", paramName chartParam]
     phrase = \case
       ("interval", "none") -> Nothing
       ("interval", w)     -> Just $ fromMaybe w $ lookup w
@@ -490,6 +512,8 @@ optionsSummary trs deepest = mapMaybe phrase . sortOn (rowOrder . fst)
       (k, w) | k == paramName listParam -> paramPhrase listParam trs w
       (k, w) | k == paramName sortParam -> paramPhrase sortParam trs w
       ("pct", "1")        -> Just $ tr trs "Percentages"
+      -- TRANSLATORS: the grouped chart layout, in the list of options in effect.
+      ("chart", "grouped") -> Just $ tr trs "Grouped chart"
       (k, w) | k == paramName calcParam -> paramPhrase calcParam trs w
       -- TRANSLATORS: options in effect, listed on the closed options disclosure.
       ("total", "1")      -> Just $ trc trs "column" "Total"

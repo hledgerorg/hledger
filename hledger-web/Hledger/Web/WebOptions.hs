@@ -101,6 +101,11 @@ webflags =
       "BASEURL"
       "set the base url (default: http://IPADDR:PORT)"
   , flagReq
+      ["chart"]
+      (\s opts -> if s `elem` ["diverging", "grouped"] then Right $ setopt "chart" s opts else Left "--chart's value should be diverging or grouped")
+      "KIND"
+      "lay out the statements' charts with each period's sections in one bar, above and below zero (diverging, the default), or side by side (grouped)"
+  , flagReq
       ["lang"]
       (\s opts -> Right $ setopt "lang" s opts)
       "LANG"
@@ -214,7 +219,7 @@ rawOptsToWebOpts rawopts =
       , allow_ = access
       , cliopts_ = cliopts{reportspec_ = stockrspec}
       , socket_ = sock
-      , startup_params_ = startupparams
+      , startup_params_ = startupparams ++ [("chart", "grouped") | maybestringopt "chart" rawopts == Just "grouped"]
       }
   where
     stripTrailingSlash = reverse . dropWhile (== '/') . reverse -- yesod don't like it
