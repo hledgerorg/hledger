@@ -52,7 +52,7 @@ module Hledger.Web.ReportPage (
 ) where
 
 import Control.Exception qualified as E
-import Control.Monad (guard, mfilter, unless)
+import Control.Monad (guard, mfilter, unless, when)
 import Data.Foldable (find, for_, traverse_)
 import Data.List (elemIndex, mapAccumL, sortOn, stripPrefix)
 import Data.Maybe (fromMaybe, listToMaybe, mapMaybe)
@@ -700,13 +700,14 @@ splitAccountNames rws = (mprefix, map (map split) rws)
 -- row's links, which are tucked away among the options, where the eye is
 -- when reading the table. Given a url maker, the parameters the links
 -- keep (the search and the page's own, any depth among them), and the
--- deepest account depth, at which there is no limit. It shows the depth
--- reached, and stops at 0 and at the deepest.
-depthStepper :: Translations -> ([(Text, Text)] -> Text) -> [(Text, Text)] -> Int -> Html
-depthStepper trs url kept deepest =
+-- deepest account depth, at which there is no limit. It stops at 0 and
+-- at the deepest, and if asked shows the depth reached between the steps.
+depthStepper :: Bool -> Translations -> ([(Text, Text)] -> Text) -> [(Text, Text)] -> Int -> Html
+depthStepper labelled trs url kept deepest =
   H.span ! A.class_ "depth-stepper" $ do
     step (current - 1) "\x2212"
-    H.span ! A.class_ "depth-current" $ H.toHtml $ trf trs "Depth {depth}" [("depth", T.pack (show current))]
+    when labelled $
+      H.span ! A.class_ "depth-current" $ H.toHtml $ trf trs "Depth {depth}" [("depth", T.pack (show current))]
     step (current + 1) "+"
   where
     current = maybe deepest (min deepest) $ readMay . T.unpack =<< lookup "depth" kept

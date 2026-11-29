@@ -291,12 +291,13 @@ instance Yesod App where
         -- In list mode, the depth limit's - and + steps above the
         -- sidebar's accounts, as beside the report tables' account
         -- heading, on the pages that keep a depth: they stay on this
-        -- page, changing only its depth. (In tree mode the sidebar's
-        -- carets fold it instead.)
+        -- page, changing only its depth. Here it is just the steps: the
+        -- table's shows the depth. (In tree mode the sidebar's carets
+        -- fold it instead.)
         deepest = deepestDepth j
         sidebarStepper
           | not sidebarFold, "depth" `elem` keptParamNames here, deepest > 1 =
-              Just $ depthStepper trs (urlrender here) ([("q", qparam) | not (T.null qparam)] ++ keptParams) deepest
+              Just $ depthStepper False trs (urlrender here) ([("q", qparam) | not (T.null qparam)] ++ keptParams) deepest
           | otherwise = Nothing
         accounts =
           balanceReportAsHtml RegisterR here sidebarReports sidebarParams (registerKeptParams sidebarParams) hideEmptyAccts totlabel tottitle sidebarStepper trs j qparam account $

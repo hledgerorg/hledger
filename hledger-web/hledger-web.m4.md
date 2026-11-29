@@ -302,7 +302,8 @@ The main ones, with their keyboard shortcuts:
   (see [Depth](hledger.md#depth)). Depth 0 shows only the totals.
   In list mode, the − and + beside the table's Account heading
   and above the sidebar's accounts step it too.
-- **Accounts** (`t`): a list, or a tree with subtotals. In a tree, the accounts
+- **Accounts** (`t`): a list, or a tree with subtotals; the List and Tree links
+  beside the table's Account heading switch too. In a tree, the accounts
   below the depth limit are folded, and their carets open them in place
   (at depth 0, all of them, under each section's total, and in the sidebar under All).
 - **Amounts** (`B`, `V`): as recorded, at cost, or at market value at the end of each period

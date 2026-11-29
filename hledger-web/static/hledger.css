@@ -1056,6 +1056,11 @@ body.fullwindow #fullwindow-exit {
    steps (depthStepper), kept quiet like the heading: the links are
    there when you look for them. Not uppercased, so "Depth 2" reads as
    a setting, not a column name. */
+.param-switch { margin-left: 1.5em; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.param-switch > * + * { margin-left: 0.5em; padding-left: 0.5em; border-left: 1px solid var(--border); }
+.param-switch .current { font-weight: 600; color: var(--text, inherit); }
+/* The account heading keeps its controls beside it, whatever the columns. */
+.report-table thead th.account { white-space: nowrap; }
 .depth-stepper { margin-left: 1.5em; text-transform: none; letter-spacing: 0; white-space: nowrap; }
 .depth-stepper .depth-step { display: inline-block; min-width: 1.4em; text-align: center; font-weight: 600; text-decoration: none; }
 .depth-stepper .depth-step.disabled { opacity: .35; }
