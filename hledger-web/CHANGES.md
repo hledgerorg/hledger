@@ -18,6 +18,253 @@ See also the hledger changelog.
 
 # 49dc110f
 
+# 2.0 (since 1.52.4)
+
+All changes since hledger-web 1.52.4 (superseding the 1.99.x preview release changelogs).
+See also the hledger changelog, for changes affecting all the hledger tools
+(lot tracking, commodity aliases, new queries, translations, faster starts and reloads, etc.)
+
+## Highlights
+
+The most notable changes since hledger-web 1.52; each is described below.
+
+- More reports: balance, balance sheet, income statement, cashflow and holdings pages, with an Options panel for reshaping them,
+  and a shareable url for every view. (Reports)
+- Charts at the top of each report, drawn by hledger's new chart engine. (Reports)
+- The journal and register are paged, so large journals stay fast, and the register can show historical balances. (Reports)
+- A dark mode, tidier tables, and better tooltips and sidebar. (Appearance)
+- Keyboard navigation and shortcuts, similar to hledger-ui's. (Navigation and keys)
+- Translations: pages are shown in the viewer's language, when available. (Translations)
+- Security hardening: a Content-Security-Policy and other security headers, nothing loaded from third parties,
+  and read-only access by default on a non-local address. (Security, Breaking changes)
+- Safer changes: adds, edits and uploads which would make the journal unreadable are refused. (Fixes)
+- Lighter pages: the javascript libraries are replaced by standard browser features. (Other improvements)
+
+- More reports (balance sheet, income statement, cashflow, holdings and more), with report options and charts. (Reports)
+- Paged journal and register views. (Reports)
+- A dark mode, and a tidier look. (Appearance)
+- Keyboard navigation, like hledger-ui's. (Navigation and keys)
+- Translations. (Translations)
+- Security hardening. (Security)
+- Changes that would make the journal unreadable are refused. (Fixes)
+- Less javascript. (Other improvements)
+
+## Security
+
+- hledger-web now sends a Content-Security-Policy header with every page.
+  This tells your browser to load scripts, styles, images and fonts only from hledger-web itself,
+  and to run only hledger-web's own scripts; so if anything script-like ever reached a page,
+  eg through data in your journal, the browser would refuse to run it.
+  In normal use you should notice no difference.
+  (Arthur Cinader, [#2703])
+
+- hledger-web now sends the `X-Frame-Options: SAMEORIGIN` and `X-Content-Type-Options: nosniff` security headers
+  on every response, so other sites can't frame its pages for clickjacking, and browsers won't second-guess content types.
+  (Arthur Cinader)
+
+- Nothing is loaded from third parties any more; two dead third-party script tags, and the unused (always disabled)
+  Google Analytics hook, have been removed.
+  (Arthur Cinader)
+
+- (The XSS and include-injection fixes of 1.52.2 and 1.52.3 are of course included.)
+
+## Breaking changes
+
+- When listening on a non-local address (set with `--host`), hledger-web now allows only read-only access by default.
+  Add `--allow=add` or `--allow=edit` to allow changes.
+
+- Startup options and query arguments now set up the opening page, as url parameters,
+  instead of acting as invisible server-side defaults and filters.
+  So every view is described by its url, and a shared link shows the same view to everyone.
+  But a startup query no longer restricts what hledger-web serves:
+  it becomes the first page's search, which a viewer can edit or clear, and the JSON API serves the whole journal.
+  To serve a restricted view, serve a restricted file.
+  (Arthur Cinader)
+
+- Pages are now shown in the viewer's language, when a translation is available (see Translations below).
+  `--lang en` keeps hledger-web in English.
+
+- Some keyboard shortcuts have changed, to match hledger-ui (see Navigation and keys below).
+
+- In JSON output, postings' `ptype` field is renamed to `preal`.
+
+- `--tldr` is renamed to `--examples` (see the hledger changelog).
+
+## Fixes
+
+- The add form, JSON API (PUT /add), edit and upload now refuse a change which would make the journal unreadable.
+  They check it as the next read (with hledger-web's startup options) would, and on failure leave the file unchanged.
+  Eg /add can no longer add unbalanced transactions, the add form now checks balance assertions,
+  and edit and upload now respect `--strict` and `-I`.
+  ([#2864], [#2869])
+
+- hledger-web no longer exits prematurely when its page is in a background browser tab
+  (browsers may run background tabs' timers much less often).
+  Now it exits 15 minutes after its last page is closed (was 2 minutes), and a page pings as soon as it is foregrounded again.
+  And when a page can't reach the server, it shows a notice saying hledger-web is no longer running and how to continue,
+  instead of failing silently on the next click.
+  (Arthur Cinader, [#2722])
+
+- The register now shows the to/from account names when restricted by a `type:` query, instead of blank cells.
+  (Arthur Cinader)
+
+- The upload form now shows the name of the chosen file.
+  (Arthur Cinader)
+
+- /favicon.ico and /robots.txt no longer return 404 when hledger-web is run outside its source directory.
+  robots.txt now also asks crawlers not to index the site.
+  (Arthur Cinader)
+
+- Browsers now check for updated scripts and styles, so they don't keep using old ones after an upgrade.
+
+## Reports
+
+- hledger's balance, balance sheet, income statement, cashflow and holdings reports are now available in hledger-web.
+  Every amount links to the register it is derived from, column headings link to the report for that period,
+  and a "Report:" row links the report pages to one another.
+  The balance sheet has Equity as an option, and the balance report is called All accounts, as in hledger-ui.
+  The holdings report is for journals using lots; in tree mode, accounts are heading rows with subtotals,
+  and lots fold beneath their holdings. When its report period has a start date, it shows the gains during that period.
+  (Henning Thielemann, Arthur Cinader, Simon Michael)
+
+- The report pages have an Options panel, offering most of hledger's report options and filters
+  (report interval, changes or end balances, depth, valuation, lots etc.), so reports can be reshaped in the browser.
+  The options are kept as you move between pages, and every view has a shareable url.
+  (Arthur Cinader, Simon Michael)
+
+- Reports show a chart at the top, drawn by hledger's new chart engine (see the hledger changelog).
+  `c` and `d` toggle display of the chart and the data (persistently), so you can use hledger-web with either or both visible.
+  When there's more than one commodity, `[` and `]` step between their charts.
+  This replaces the old register chart; jQuery and Flot are no longer used.
+  (Simon Michael, Arthur Cinader, [#2800], [#2784])
+
+- The journal and register views are now paged, showing the newest 1000 matching transactions and page navigation links.
+  When the matches span more than one year, a years row links to each year (grouped by decade when there are more than twenty).
+  Account links from a transaction open the account register at the appropriate page.
+  (Arthur Cinader, [#586])
+
+- The register can start from the balance brought forward (`accum=historical`), so its running balance is the account's balance
+  rather than a total of the transactions shown. The oldest row shows the brought-forward balance, and links to the earlier transactions.
+  A running balance of many commodities shows just the row's own commodities, eliding the others.
+  (Arthur Cinader, [#2784])
+
+- Tree mode now folds items at the requested depth, and you can click individual items to expand them.
+  Boring parent accounts are squashed, and the depth limit corresponds to account depth, as on the command line.
+  In list mode, account names show their parent path dimmed, and a prefix shared by all the accounts is shown once.
+  (Arthur Cinader, Simon Michael)
+
+- Links in the journal, register and sidebar now behave consistently: an account name opens its view,
+  an amount opens the register it comes from, and a date narrows to that day.
+  The sidebar's amounts are now links, and its Journal link keeps the current search.
+  (Arthur Cinader)
+
+- Report urls are simpler, and queries and parameters are used more consistently,
+  eg `/register?account=assets:bank` or `interval=monthly`. Old bookmarks still work.
+  (Simon Michael, Henning Thielemann)
+
+- Search supports hledger's new query types: `::` (`find:`), `change:` and `balance:`, and `amt:` with a commodity symbol.
+  The search help is updated. (See the hledger changelog.)
+
+- Percentages that can't be calculated now show plain amounts with an explanation, instead of an error page.
+  (Arthur Cinader)
+
+## Appearance
+
+- hledger-web now has a dark mode, enabled automatically when the browser or system is in dark mode.
+  (Arthur Cinader, [#2706])
+
+- The journal and register tables have been tidied up: digits in amounts are shown with equal width, so numbers line up neatly
+  in a column; column headers are small and muted; and the zebra striping is replaced by a faint highlight on the row under the pointer.
+  Amounts and their commodity symbol no longer break across lines.
+  (Arthur Cinader, [#2718])
+
+- Transaction tooltips, shown when hovering over a transaction in the journal or a register, are now drawn in a fixed-width font,
+  so amounts and comments line up as in the journal; long lines wrap, and the tooltip stays within the window.
+  (Arthur Cinader, [#2716])
+
+- The sidebar keeps its scroll position when you click an account or navigate, and on wider screens
+  the sidebar and the main content scroll independently. A long or multi-commodity balance no longer covers its account name.
+  Pages keep their scroll position too.
+  (Arthur Cinader, [#2679])
+
+- Journal and register headings name the search's dates, like other pages.
+
+- hledger-web now has its own favicon: a gold coin struck with an equals sign.
+  (Arthur Cinader)
+
+## Navigation and keys
+
+- Navigation links are now also shown at the top of the page, so you can navigate with the sidebar closed.
+  (Arthur Cinader)
+
+- `g` then a key goes to another page, via a dropdown menu, so you can navigate to most places with the keyboard.
+
+- Keyboard shortcuts for adjusting report options are provided, similar to hledger-ui's.
+  (Arthur Cinader, Simon Michael)
+
+- `a` (open the add form) now works on all pages. `f` toggles full window mode, showing only the report.
+  `/` puts the cursor at the end of the search field. `escape` exits the search field or full window mode, in addition to cancelling things.
+
+- Keyboard focus is managed better; after a page load or a search, keyboard scrolling and shortcuts work
+  without having to click the page first.
+
+- The help popup has been cleaned up, and links to hledger-web's manual on the website.
+  (Arthur Cinader, Simon Michael)
+
+## Translations
+
+- hledger-web can be shown in 12 languages (see the hledger changelog).
+  The language is chosen by a `_LANG` query parameter (which saves a browser cookie), a previously saved cookie,
+  or the browser's Accept-Language header; or it can be fixed at startup with the `--lang` option.
+  See the manual's LANGUAGE section.
+  (Arthur Cinader)
+
+## Other improvements
+
+- `--port 0` lets the OS choose a free port. The chosen port is reported in the startup message and used in the default base url,
+  so scripts can discover it. This works in the default `--serve-browse` mode too.
+  (Arthur Cinader, [#2559])
+
+- hledger-webs running at different ports on one host remember their own report and display options.
+  (Simon Michael, Arthur Cinader)
+
+- Changes to CSV rules files now trigger a reload, like changes to data files.
+
+- The web UI's javascript has been modernised, replacing all the vendored libraries (jQuery, Bootstrap's scripts, Flot and others)
+  with standard browser features: autocomplete suggestions use a native `<datalist>`,
+  the button beside the date field opens the browser's own date picker (typed smart dates like "today" still work),
+  and the add and help dialogs use the native `<dialog>` element. Pages load much less javascript.
+  (Arthur Cinader, [#2702])
+
+- The `-?` and `--webman` flags are added (see the hledger changelog).
+
+- hledger-web now requires wai-app-static >=3.1.9 and yesod-form >=1.4.12, and no longer depends on lucid ([#2737]).
+  megaparsec 9.8.0 is excluded, to avoid a position marker bug in error messages
+  ([megaparsec#572](https://github.com/mrkkrp/megaparsec/issues/572)).
+
+## Docs
+
+- The manual has new WEB UI, REPORTS, URL PARAMETERS and LANGUAGE sections, an updated JSON API section,
+  and says `--allow=edit` / `--allow=add` instead of the old "capability" terms.
+
+[#586]: https://github.com/hledgerorg/hledger/issues/586
+[#2559]: https://github.com/hledgerorg/hledger/issues/2559
+[#2679]: https://github.com/hledgerorg/hledger/issues/2679
+[#2702]: https://github.com/hledgerorg/hledger/issues/2702
+[#2703]: https://github.com/hledgerorg/hledger/issues/2703
+[#2706]: https://github.com/hledgerorg/hledger/issues/2706
+[#2716]: https://github.com/hledgerorg/hledger/issues/2716
+[#2718]: https://github.com/hledgerorg/hledger/issues/2718
+[#2722]: https://github.com/hledgerorg/hledger/issues/2722
+[#2737]: https://github.com/hledgerorg/hledger/issues/2737
+[#2784]: https://github.com/hledgerorg/hledger/issues/2784
+[#2800]: https://github.com/hledgerorg/hledger/issues/2800
+[#2864]: https://github.com/hledgerorg/hledger/issues/2864
+[#2869]: https://github.com/hledgerorg/hledger/issues/2869
+
+
+# 2.0 (since 1.99.6)
+
 ## Fixes
 
 - Fixed: the add form, JSON API (PUT /add), edit and upload now refuse a change which would make the journal unreadable.

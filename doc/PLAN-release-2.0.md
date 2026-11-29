@@ -67,7 +67,18 @@ In order.
   change:/balance: prefixes, files and accounts --locations in commands.
   The new links point to /2.0/hledger.html, which exists only after the release's manuals snapshot;
   the older /1.99.6/ links should switch to /2.0/ at release too.
-- [ ] Write the 1.x -> 2.0 changelogs (from 1.52.4)
+- [x] Draft the 1.x -> 2.0 changelogs (from 1.52.4), all five (Nov 28; to review).
+  Each changelog now has, below the commit hash heading: `# 2.0 (since 1.52.4) 2026-12-01` (the overall changes)
+  and `# 2.0 (since 1.99.6) 2026-12-01` (the recent changes), then the old 1.99.x sections, still to be dropped.
+  Rules used: net change from 1.52.4 only (no fixes for preview-only bugs, nothing already in 1.52.x,
+  nothing added then removed); successive changes merged; features new in 2.x described as they are in 2.0;
+  breaking changes collected at the top (hledger's follow the Upgrading page); shared changes are pointers to the hledger changelog.
+  hledger's overall view is grouped by workflow (Nov 28; the recent view has the same order, with flat headings): Breaking changes, Highlights (overall view only), Running hledger,
+  Getting data in, Journal format, Investments, Reporting, Performance, Other; the former sections are third-level headings within these.
+  In the overall view, Highlights comes before Breaking changes; new errors are last within Breaking changes;
+  and items within each section go roughly in the order a user meets them, simplest first, with fixes after features and lot-related items last.
+  tools/relnotes demotes changelog headings by two levels, so check how the third-level headings look in the release notes.
+  Any later change to a "since 1.99.6" section may need making in the "since 1.52.4" section too.
 - [ ] Decide how CHANGES.md and relnotes.md present the two views
 - [ ] Move the 1.99.1-1.99.5 release notes to relnotes199.md; hide the 1.99.1-1.99.5 changelog sections (at release time)
 

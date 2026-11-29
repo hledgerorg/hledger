@@ -11,24 +11,457 @@ User-visible changes in the hledger command line tool and library.
 
 # 49dc110f
 
+# 2.0 (since 1.52.4)
+
+All changes since hledger 1.52.4 (superseding the 1.99.x preview release changelogs).
+hledger 2 is the first hledger release developed with AI assistance;
+see the <https://hledger.org/relnotes.html> intro and <https://hledger.org/AI.html>.
+For more help with upgrading, see <https://hledger.org/upgrading.html>.
+
+## Highlights
+
+The most notable changes since hledger 1.52; each is described in its section below.
+
+- Lot tracking and capital gains: cost basis, lot movements and gains are tracked, checked and inferred;
+  and a new `holdings` report shows your investments' performance. (Investments)
+- Charts: most reports can be shown as charts in the terminal, or as SVG or HTML, with `--chart`; `--view` opens any report in a viewer. (Reporting)
+- Translations: hledger, hledger-ui and hledger-web can be shown in 12 languages, and new languages are easy to add. (Running hledger)
+- Assert rules: standing rules about your data, written as queries and checked like balance assertions. (Journal format)
+- New queries: `::` (short for `find:`) searches in all fields, and `change:` and `balance:` select report rows by their amounts. (Reporting)
+- Easier setup and importing: `init` creates starter files, `get` fetches data and prices, and `import` needs no arguments;
+  CSV rules gain `merge`, functions, `ifs` tables and amount expressions. (Getting data in)
+- Journal format: amount expressions, commodity aliases, account alias tags, and CSV files included in journals. (Journal format)
+- Custom commands, defined in your config file; a reorganised `help`; and an improved `repl` and `run`. (Running hledger)
+- Speed: hledger is 2-3x faster than 1.52, and uses up to a third less memory. (Performance)
+
 ## Breaking changes
 
-In brief; each is described more fully in its section below.
+hledger 2 reads hledger 1 data, and most users will need no changes.
+But here are the breaking changes you might encounter.
+(These are described more fully in the sections below.)
 
-- register now hides zero-amount postings unless `-E` is used.
-  (Reports)
+Changes in how files are read:
+
+- Config files can no longer select the command to run with a bare first word in the general section.
+  (Now such a word is read as a query argument.) The command must be given on the command line.
+  (Config files)
+
+- A repeated commodity declaration now adds to the earlier one instead of replacing it,
+  and with several `-f` files the last file's display style is used, not the first's.
+  (Journal format)
+
+- Amounts which hledger infers no longer affect commodities' display precision, or the precision used to balance the entry.
+  So some reports show fewer decimal places.
+  (Journal format)
+
+- `alias` directives are now applied before `apply account`, as in Ledger.
+  (Journal format)
+
+- `apply year` is now scoped, as in Ledger: `end apply year` restores the previous default year.
+  (Journal format)
+
+- In CSV rules, when a setting like `date-format` or `separator` is declared more than once, the last one now wins (except `skip`).
+  And the `source` and `archive` rules now read from and save to a `data/` directory next to the journal.
+  (Data import)
+
+- Sales with a cost basis annotation and no gain posting now get an inferred gain posting, to `revenues:gain` by default.
+  (Lot tracking)
+
+Changes in commands and output:
+
+- `print` now aligns amounts by their decimal mark. `--layout=hledger1` gives the old layout.
+
+- `register` now hides zero-amount postings unless `-E` is used.
+
+- `activity` now shows transactions per week, as a chart; `activity --postings -D -0` gives the old report.
+
+- `--tldr` is now `--examples`. `stats -1` is now `stats --oneline`. `--txn-balancing=exact|old` is now `--txn-tolerance=entry|display` (the old spelling still works).
+  `--verbose-tags` is now an option of `print` and `rewrite` only. `commodities --used` now shows only commodities used in transactions.
+
+- `hledger test` is now `hledger --test`. The `demo` command is removed.
+  The hledger-check-fancyassertions add-on is removed, replaced by assert rules.
+
+- `accounts` and `payees` now respect transaction-specific query terms like `date:` or `desc:`,
+  which no longer match declared but unused accounts or payees. `any:` and `all:` queries now also work in posting reports.
+  New query prefixes (`find:`, `change:`, `balance:`) mean that account names beginning with those need `acct:`.
+  (Queries)
+
+- In JSON output, postings' `ptype` field is renamed to `preal`.
+  In csv/html output, print's debit column now comes before credit, and aregister's "change" column is now "amount".
+
+New errors you might see:
+
+- With a `decimal-mark` directive (or CSV rule) in effect, a number clearly using the other decimal mark (`1,000.00` when `decimal-mark ,` is declared),
+  or using the declared mark more than once (`1.2.34`, previously read as 1234), is now an error.
+  ([#1985], [#1904])
+
+- A hyphenated date range like `2026-13` is no longer read as "from 2026 to the 13th of this month"; it is rejected as a mistyped date.
+  (Write `2026..13` for that.)
 
 - Account names with an empty part (beginning or ending with `:`, or containing `::`) are now an error.
+  And account names whose last part is enclosed in curly braces (`assets:{foo}`) are reserved for lot subaccounts, and must contain a valid lot name.
   (Journal format)
 
-- `apply year` is now scoped, as in Ledger, and an `end apply year` with no matching `apply year` is an error.
+- An unquoted commodity symbol can no longer begin with `(` when written before the number, or with `/` when written after it,
+  because of the new amount expressions; eg `(A) 10` or `10 /kg` must now be written `"(A)" 10` or `10 "/kg"`.
   (Journal format)
+
+- In CSV rules files, `*` at the start of a line no longer begins a comment; use `#` or `;`.
+  (Data import)
 
 - Ledger-style `assert EXPR` directives, previously ignored, must now use hledger's assert syntax.
-  The hledger-check-fancyassertions add-on is removed, replaced by assert rules.
-  (Assert rules)
+  And an `end apply year` with no matching `apply year` is an error.
+  (Assert rules, Journal format)
 
-## Assert rules
+- Cost basis annotations like `{$50}`, which hledger 1 ignored, are now interpreted and checked.
+  So entries using them may be rejected, eg if a purchase's `{}` cost basis and `@` cost disagree,
+  if a sale takes from a lot which was never acquired, or if a sale's `@` is not the selling price.
+  `-I` or `--ignore-lots` disables this.
+  (Lot tracking)
+
+## Running hledger
+
+### Command line
+
+- `acc`, `comm`, `desc` are now official short spellings for the `accounts`, `commodities` and `descriptions` commands.
+  When an `-O` value looks like a file name, the error suggests `-o`.
+  With an unrecognised argument, the error shows it, and the config file it came from, if any ([#2489]).
+  hledger no longer duplicates options in the `LESS` environment variable.
+
+- Colour handling is more robust: ANSI colour is no longer used when `TERM=dumb`, eg in an Emacs shell (`--color=yes` overrides);
+  colour works in terminals where the background lightness can't be detected (a light background is assumed);
+  and in terminals without truecolor support, we downgrade to the nearest xterm 256-colour.
+
+- The built-in unit tests are now run with an option, `hledger --test[=PATTERN]`, not a command.
+
+- Fixed: option handling is more robust: a missing option value gives a clear error (eg `hledger import -f --dry-run` no longer
+  uses `--dry-run` as the file name); bad option values are always reported; and a flag belonging to another command gets an accurate error.
+  (Kevin F. Konrad, [#2696])
+
+- Fixed: `-o -` now writes to stdout, as documented; with `-o FILE`, an error no longer leaves an empty or truncated file behind;
+  `stats -o FILE` writes all of its output to the file; and on Linux, output redirected to a file on a network drive (eg a CIFS mount) is no longer silently truncated.
+
+- Multi-period reports with more than 10000 periods, or a `--forecast` generating more than 100000 transactions, now print a warning,
+  so you can cancel. Such numbers usually mean a mistyped date, and could use many gigabytes of memory.
+  ([#1683])
+
+- Fixed: command line arguments are now passed to addon commands exactly as typed; apostrophes, empty strings or other special characters
+  could be mangled or dropped. (Except on Windows, where addons are still run through the shell.)
+  And options written after `--` are passed through to an addon command rather than consumed by hledger.
+  (Kevin F. Konrad, Arthur Cinader, [#2696])
+
+- Fixed: on Windows, file paths containing spaces are now quoted properly when running external helpers (info, man, tldr, pager, `$EDITOR`, hledger-iadd).
+  ([#2646])
+
+- hledger is now built with GHC runtime system options enabled.
+  So eg `hledger +RTS -M2G -RTS ...` caps memory use (an overflow will raise an error rather than consuming all memory),
+  and `+RTS -c` uses 20-40% less memory at the cost of speed.
+
+### Config files
+
+- You can now define custom commands (command aliases), by adding `NAME = COMMAND...` to the `[alias]` section of your config file.
+  COMMAND can be a builtin command, an addon command, another alias, or a shell command prefixed with `!`, and can be continued on multiple indented lines.
+  (Shell commands run only from your user config file, or one specified explicitly with `--conf`.)
+
+- Config files can no longer specify the command to run via a bare first word in the general section;
+  with command aliases able to run shell commands, that was too risky.
+
+- Config file errors now use hledger's standard error format, and say how to run without the config file (`-n`).
+  `--help`, `--version` and `--test` now work despite config file errors.
+
+- Fixed: a `#` inside quotes is no longer misparsed as a comment start; leading whitespace before a section header,
+  and a final line with whitespace and no newline, are accepted; and `--conf`/`--no-conf` flags inside a config file are ignored.
+
+### Help
+
+- `help` has been reorganised, and is now an entry point for all hledger docs:
+
+  - `help` with no arguments (or `hledger` with no command) shows a quick reference card.
+  - `help commands` shows the full commands list (`--builtins`, `--addons` and `--aliases` limit it).
+  - `help examples [CMD]` shows command examples (like `--examples`, formerly `--tldr`).
+  - `help usage [CMD]` shows command options and docs (like `-h`).
+  - `help manual [TOPIC]` or `help TOPIC` shows the manual, in several formats, now including the HTML versions at hledger.org
+    (`--webman`). Topics are matched by exact match or unique prefix, in the hledger-ui and hledger-web manuals too,
+    and `help manual -l` lists them.
+  - `help install`/`docs`/`support`/`home`/`sponsor`/`relnotes` open the corresponding hledger.org page in a web browser.
+    (Arthur Cinader)
+
+- When `TERM=dumb`, or in Emacs shells that don't support TUIs, `help manual` shows plain text instead of failing to run a viewer.
+  `h` is help's official alias, and the `-?` flag also shows the quick reference. The `demo` command, which played asciinema recordings, is removed.
+
+### REPL & run
+
+- The REPL now auto-reloads before each command, detecting changes in input files, the config file, or installed addon commands (`--no-watch` disables this).
+  Changes to CSV rules files and their data files are detected too.
+  It shows a small startup banner, and the journal's file name in the prompt; `h` and `q` are help and quit;
+  `help` and `CMD -h` show the same full, paged output as at the command line, and work even when there's a problem in the journal.
+
+- Most general flags given to `repl` or `run` at startup (such as `-I`, `--strict`, `-b`/`-e`, `--depth`, `--cost`, `--color`)
+  now apply to every command in the session or script (and can be overridden per command).
+  An `-f` at startup sets the default journal file(s) for all commands, including addons; a nonexistent default journal file is tolerated.
+
+- Quoted arguments in `run`/`repl` command lines and in config files are now tokenised more like the shell:
+  quotes can enclose part of an argument, so `date:'1 to 15'` is the single argument `date:1 to 15`.
+  Also like the shell, a lone quote within an argument (eg `desc:o'brien`) must now be quoted or avoided. A bad command line gives a proper error.
+
+- `run` scripts are more robust: running an addon command no longer ends the script.
+
+- `run` with `-O html`, `-o FILE.html` or `--view` writes its commands' outputs as one combined html page,
+  with a folding section for each command, and links to show just titles, charts, or all data.
+  Eg: `hledger run --view -- is -M --chart -- bs -Q --chart`.
+
+### Translations
+
+- hledger, hledger-ui and hledger-web can now be shown in 12 languages:
+  English, Brazilian Portuguese, Chinese, French, German, Hawaiian, Irish, Italian, Japanese, Russian, Spanish and Ukrainian.
+  The new `--lang=LANG` general option (also usable in config files) selects one, for report titles, headings, month names etc;
+  `--lang=auto` chooses based on your system locale.
+  Gaps in human translations are filled by machine translations, which are marked for review.
+  Native speakers' help is welcome; see <https://hledger.org/TRANSLATING.html>.
+  (Arthur Cinader, Daniil Iaitskov (Russian), Diego Depaoli (Italian), Henning Thielemann (German), Chunhui Ouyang (Chinese), Simon Michael, [#2736])
+
+- You can add or override a translation by installing a gettext PO file at `$XDG_CONFIG_HOME/hledger/locale/LANG.po`; no compilation is needed.
+  `hledger --write-lang=LANG` writes the current po file for a supported language, or a starter file for a new language, there.
+
+### Error messages
+
+- More error messages use the standard layout, with a position and an excerpt, and are detected correctly by editor addons like
+  flycheck-hledger and flymake-hledger (which have been updated). Single-line positions show the line number just once (FILE:5, not FILE:5-5).
+  Errors about a posting followed by comment lines now mark the correct line.
+
+- Very long "expecting" lists in parse errors are abbreviated, and errors inside a cost amount are reported more specifically.
+
+- Balance assertion failures show a better troubleshooting command: it ends the register at the assertion (`-e`), shows zero-amount postings (`-E`),
+  uses the more precise `--ignore-assertions`, and escapes or quotes special characters properly.
+
+## Getting data in
+
+### Data entry
+
+- `add`'s default amounts are better: they are shown with the journal's commodity display styles; they are not shown
+  with ambiguous digit group marks (like `1.000`); and useful defaults are offered after entering a balance assignment.
+  It weights similar transactions by their distance from today, not from the journal's latest date, so a future-dated typo doesn't skew the defaults.
+  ([#2645], [#2656])
+
+- Fixed: `add` no longer saves an entry which would make the journal unreadable.
+  It now runs all enabled journal checks with the new entry (eg lots must be valid, and with `--strict`, the strict checks must pass),
+  and if there's a problem, it shows the error and goes back a step, so you can correct the entry.
+  Likewise if the entry doesn't balance or fails a balance assertion, it no longer restarts at posting 1.
+  ([#2869])
+
+- `add` and `import` now test for faulty filesystems before writing.
+  Some filesystems, eg an Android shared filesystem in Termux, overwrite when told to append; `setup` warns about this too.
+  ([#2577])
+
+### Data import
+
+- A new `init` command creates starter files for a new hledger setup, in the current or a given directory.
+  `--layout` selects from several file layouts: `simple` (one journal file),
+  `default` (separate account/commodity/payee declaration files, data/prices/rules directories, starter `get` scripts and csv rules),
+  or `years` (a journal file per year, combined by all.journal). `hledger init FILE.journal` writes just one self-contained journal.
+  Existing files are never changed, so init can be re-run to restore missing files. `--dry-run` shows what would be created.
+
+- `get` is a new command for fetching transaction data and market prices. It runs two helper scripts which you can customise:
+  `data/getdata`, to gather data (eg CSV) files in `data/`, and `prices/getprices`, to download market prices into `prices/`,
+  next to the main journal file. `--transactions` or `--prices` runs just one of these. Sample scripts are in the hledger repo's bin/ directory,
+  and are installed by `hledger init`. `get` preserves the format of existing prices when merging new ones.
+
+- `import` with no file arguments now reads all the `.rules` files in the `rules/` directory next to the main journal file.
+  (Files whose name begins with `.` or `_` are skipped; this is useful for included files.)
+  And `import -g/--get` runs `get` first. So a complete import workflow can be: `hledger import -g [--dry-run]`.
+
+- The CSV `source` and `archive` rules now use the journal's `data/` directory by default:
+  `source` looks for bare file names and relative paths first in `data/`, then in `~/Downloads`
+  (paths beginning with `./` or `../` are still relative to the rules file);
+  and `archive` saves to `data/archive/` (previously, a data directory next to the rules file).
+
+- Fixed: `import` no longer writes entries which would make the journal unreadable.
+  It now runs all enabled journal checks with the new entries (eg balance assertions, valid lot movements,
+  and with `--strict` the strict checks), and if there's a problem, it shows the error, writing nothing.
+  ([#2869])
+
+- Fixed: `import` with `archive` enabled and multiple downloaded copies of the source file now deletes processed files and always makes progress
+  (it could stall, reprocessing the oldest file); it archives only when new transactions were actually imported;
+  and `import --dry-run` no longer archives data files when the flag is abbreviated (`--dr`).
+
+- CSV error messages are much improved. They show the CSV file and record position with an excerpt; the record's field values with their numbers and names;
+  the rules file, where each field's rule was defined, and any rules it overrode;
+  and if an entry converted from CSV is rejected later (eg by balancing), the record it came from.
+  `--debug=2` output for CSV reading is clearer, and shows the if rules that matched each record, with their file and line number.
+
+- CSV rules can transform values by calling functions in `%{...}` expressions:
+  upper, lower, capitalize, trim, negate, abs, concat, default, replace, substr, join.
+  Eg `%{capitalize(%desc)}`, `%{default(%payee, %desc)}`, `%{replace(%desc, "ref#[0-9]+", "")}`, `%{join(", ", %note, %ref)}`.
+
+- In CSV rules, a hledger field's value can now be referenced in field assignments. So you can eg append to a comment, building it up from several if rules.
+  And a `%(FIELD)` interpolation syntax with parentheses is accepted, useful when the field name must be delimited from adjacent text
+  (`account1 assets:%(type)checking`).
+
+- CSV amount values can be amount expressions, like `amount1 %price + %fee`, as in journal format.
+  A value counts as an expression if it contains an operator: a `*`, `/`, or a `+` or `-` which is not a leading or exponent sign.
+  Within an expression, parentheses group (so `-(%price + %fee)` is the sum negated).
+  If there's no operator, values follow the traditional sign conventions (eg parentheses mean negative).
+
+- CSV rules' `currency` and `currencyN` now set a default commodity, like a `D` directive, instead of prepending text to amounts.
+  So amounts which already have a commodity symbol keep it (previously `currency $` with `€7` gave a `$€` commodity).
+  The value can be an amount showing the symbol's position and spacing, like `currency 1 USD`;
+  its number style (eg `1.000,00 EUR`) is used as the commodity's default display style.
+  A value which is not a commodity symbol or amount, like `currency 123`, is now an error.
+  Rules that worked before give the same output as before.
+
+- In CSV rules, if tables can use a new `ifs` keyword, which allows aligning their delimiters (`if` still works).
+  The header line can have spaces around field names, spaces around values are ignored, and a blank value no longer assigns that field.
+  Comment lines and blank lines can be used inside if blocks, and comment lines inside if tables can be indented.
+  But `*` at the start of a line no longer begins a comment (previously a matcher line beginning with `*` was silently ignored, disabling the if block).
+
+- A new `merge` rule combines several CSV records into one transaction.
+  `merge` (or `merge N`) appends the next record(s) to the current record, naming their fields with a _ROWNUM suffix: `%description_2`, `%4_2`, etc.
+  This is useful for banks and brokers which export a currency conversion or stock trade as multiple rows.
+
+- In CSV rules, when a setting like `date-format` or `separator` is declared more than once, the last declaration now wins, as the manual says,
+  rather than the first (except for `skip`, where the first still wins).
+  So an included rules file's settings can be overridden by declarations after the `include` line;
+  if you declared one before an `include` to override the included file, move it below.
+  ([#2539])
+
+- CSV rules files' `include` directives are handled more robustly: include cycles and unreadable files are reported properly;
+  errors in included files are reported at the right file and line; and included files handle BOMs and CRLF line endings.
+  ([#2537])
+
+- In CSV data, characters which journal format can't represent are now replaced, with a warning:
+  a semicolon in a description (which would start a comment) becomes `.,`, and a right parenthesis in a transaction code becomes `]`.
+  ([#2413])
+
+- A CSV rules file's data-generating command (`source | CMD`) failing no longer aborts the whole run; it warns and continues, as if no data was found.
+  So when `import` processes several rules files, one flaky source won't block the rest.
+  When a `source` command is run, the message names the rules file responsible.
+
+- Fixed: a CSV rules `source | CMD` command no longer reads hledger's standard input, which could hang or consume input meant for something else.
+  A `#` in a `source` rule now always starts a comment, even after `|`. On Windows, `source` paths with a drive letter are recognised as absolute.
+
+- `files` is more useful for tools which need to know a journal's input files:
+  `-t/--tree` shows the include hierarchy; it also lists the CSV rules files and data files used;
+  `-O json` gives each file's path, depth and parent; and it no longer processes the data, so it works with journals
+  that have errors other than syntax errors, and a missing included file gives just a warning.
+
+## Journal format
+
+### Accounts
+
+- Account directives can now declare account aliases with `alias:` tags.
+  Eg `account assets:bank:checking  ; alias: checking` is like writing an `alias checking = assets:bank:checking` directive at that point.
+  A Ledger-style indented `alias NAME` subdirective is also accepted.
+
+- `alias` directives, subdirectives and tags are now applied before `apply account`, as in Ledger,
+  so that a file's aliases keep working when it is included under `apply account`.
+  If you had `apply account X` and then `alias X:foo = ...`, that alias should now be written `alias foo = ...`.
+  `--alias` options still apply last, to the full account names.
+  ([#2733])
+
+- Account names with an empty part are now an error: they can no longer begin or end with `:`, or contain `::`.
+  Such names caused confusion and wrong reports (eg `bs` omitted an empty top-level account, and `a:b:` was a different account from `a:b`).
+  This is checked in journal, timeclock and timedot files, CSV rules, and the add command and hledger-web's add form
+  (but not in names produced by aliases or `--pivot`).
+  ([ledger#3348](https://github.com/ledger/ledger/issues/3348))
+
+- Fixed: `apply account` ignores a trailing colon, as in Ledger: `apply account Assets:` now gives `Assets:Bank`, not `Assets::Bank`.
+  ([#2858])
+
+- Fixed: `end aliases` also cancelled `--alias` options, for the rest of that file and the files it included.
+
+- check accounts (and strict mode) no longer require declaring the accounts that hledger chooses for generated postings.
+  `check tags` now also checks commodity directives' tags; `alias` and `lots` are built-in tags.
+
+- Fixed: a subaccount-inclusive balance assignment like `a =* $0` could also change other commodities' balances in subaccounts.
+  ([#2772])
+
+- There are three new account types: Gain (`G`), a subtype of Revenue, for capital gains;
+  Imbalance (`M`), a subtype of Equity, for `--infer-imbalance`; and UnrealisedGain (`U`), a subtype of Equity, not currently used.
+  When several accounts are declared with the Gain or Conversion type, generated postings use the first declared.
+
+- Account names whose final part is enclosed in curly braces, like `assets:{foo}`, are lot subaccounts,
+  and must contain a valid lot name (unless `-I`/`--ignore-lots` is used).
+
+### Commodities and amounts
+
+- Numbers can now also use `_` or `'` as digit group marks.
+  (Kevin F. Konrad, [#273], [#1489])
+
+- With a `decimal-mark` directive (or CSV rule) in effect, a number using a different decimal mark,
+  or using the declared mark more than once, is now an error.
+  ([#1985], [#1904])
+
+- Amounts which hledger infers no longer affect display precisions, or entries' balancing precisions.
+  So an unseen high-precision balancing amount, eg inferred from a precise `@` cost, no longer makes it harder to balance the entry;
+  some reports that used to add unnecessary decimal zeros no longer do so;
+  and reports more consistently show amounts smaller than their commodity's display precision as `0`.
+
+- Posting amounts, and costs, can now be written as arithmetic expressions, like `$50.20 + $16.54`, `$800.00 * 1.05`, `($92.00 + $15.00) / 3`
+  or `1 GBP @ (1 / 1.14 EUR)`. `+`, `-`, `*`, `/` and parentheses are supported.
+  The results of `*` and `/` are rounded to the entry's decimal places (costs are kept exact).
+  To avoid clashing with these, an unquoted commodity symbol can no longer begin with `(` when written before the number,
+  or with `/` when written after it.
+  See Amount expressions in the manual.
+  (Martin, [#2648], a bounty funded by James Shubin; [#2856], [#2857])
+
+- Commodity directives can now declare commodity aliases, with `alias:` tags: other symbols (or units) for the same commodity. Eg:
+
+      commodity USD 1.00    ; alias: $, alias: US$, alias: "US dollars"
+      commodity h 1.00      ; alias: 60 min
+
+  Amounts written with an alias are converted to the canonical commodity when read (print shows them as written; `print -x` shows them converted),
+  so eg `$100` and `100 USD` are the same thing, and can balance each other.
+  An alias can have a multiplier, for differently-sized units.
+  Aliases are also used as a last resort exchange rate by `-V`, `-X` and `--value`, in all file trees;
+  `prices --show-aliases` lists these rates.
+  This is useful eg when your journal and your downloaded price data use different symbols for a currency.
+
+- A repeated commodity declaration (in the same file, an included file, or another `-f` file) now adds to the earlier one, instead of replacing it:
+  aliases are combined, a display style replaces the earlier one only if given, and later tags take precedence.
+  With several `-f` files, the last file's display style is now used (previously the first's); `--debug=1` shows any that differ.
+
+### Transaction balancing
+
+- Transaction balancing errors are clearer, and show the summed amounts.
+  When rounded amounts being compared look identical, more decimal places are shown.
+  ([#2636])
+
+- `--txn-balancing=exact|old` is now `--txn-tolerance=entry|display`, meaning "balance transactions within
+  the entry's precision" (preferred) or "within display precision" (deprecated; lets you postpone fixing old journals).
+  The old spelling still works.
+
+- Fixed: an inferred unit cost could be shown with too few decimal places (eg `@ 33.33 B`),
+  so `print -x` output could be rejected as unbalanced when read back.
+  Now it is shown exactly, or with 8 decimal places if it's a repeating decimal.
+  In other cases too, print shows repeating decimals with 8 decimal places, not 255.
+
+- Fixed: in entries with balance assignments, `check balanced` and strict mode didn't catch implicit commodity conversions,
+  and `--txn-balancing` had no effect.
+
+- `--infer-imbalance` adds `equity:imbalance` postings to exactly balance entries which are
+  balanced only when rounded to the entry's precision (eg because of a rounded `@` cost).
+  So totals at cost become exactly zero, and the accumulated imbalance can be seen.
+  The new Imbalance (`M`) account type can be used to select a different account.
+
+### Other journal features
+
+- One or more adjacent comment lines directly above a transaction (a "preceding comment") are now considered part of the transaction,
+  and are shown when it is printed.
+
+- Journal files can now `include` CSV/SSV/TSV files, or CSV rules files.
+  `include FILE.csv` uses a nearby FILE.csv.rules file; for more flexibility, include the rules file and specify the data with a `source` rule.
+
+- `apply year` is now scoped, as in Ledger: `end apply year` restores the previous default year,
+  so following year-less dates no longer get the block's year.
+  `apply year` blocks can be nested, and one left open lasts until the end of its file.
+  An `end apply year` with no matching `apply year` is now an error.
+  (Previously `apply year` was a deprecated alias for `Y`, and `end apply year` was ignored.)
+  A bare `end` or `end apply`, and an unmatched `end apply account`, give clearer errors.
+  ([#2852])
+
+- A `date:` or `date2:` tag with an empty value in a posting comment is now accepted, setting no date. This helps when reading Ledger journals.
+
+### Assert rules
 
 - The new `assert` directive declares rules, written as queries, which hledger checks whenever it reads the journal,
   like balance assertions. Eg:
@@ -39,39 +472,124 @@ In brief; each is described more fully in its section below.
 
   Each rule's query is run as `hledger bal -E QUERY` would run it, over the whole journal,
   or in each period of its period expression, and must match no rows (`none`) or at least one row (`some`).
-  New `balance:` and `change:` terms (see Queries) can be used to test the rows' balances and changes;
+  The new `balance:` and `change:` terms (see Queries) can be used to test the rows' balances and changes;
   otherwise, a rule is about which postings exist.
+  A periodic rule can be followed by indented `skip` lines, naming dates or periods to skip checking.
   Assert rules are part of the assertions check: `-I` disables them, `-s` or `check assertions` re-enables them.
   Their scope is the file tree they are declared in.
+  When a rule fails, the error shows every period in which it failed, some of the matching balances, changes or postings,
+  and a report command to see more.
   ([#1738], [#2719])
 
 - `hledger check` can also check assert rules given as arguments, eg `hledger check 'assert none daily  type:A balance:<0'`.
   This is handy for trying out a rule, or for rules you don't want to keep in the journal.
-  They apply to all the files read.
 
-- A periodic assert rule can be followed by indented `skip` lines, naming dates or periods to skip checking, eg
-  `skip 2026-03-04..2026-03-08  ; transfer delayed by the bank holiday`.
-  (These skip checks, not data: postings in a skipped period still count in later balances.)
+- These replace the hledger-check-fancyassertions add-on script, which is removed.
+  Ledger-style `assert EXPR` directives, which hledger used to ignore, are now an error unless adapted to hledger's syntax.
 
-- When an assert rule fails, the error shows the rule, every period in which it failed,
-  up to 10 of the matching balances, changes or postings, and a report command to see more.
+### Time logging
 
-- The hledger-check-fancyassertions addon script is removed, replaced by assert rules.
-  And Ledger-style `assert EXPR` directives, which hledger used to ignore, are now an error unless adapted to hledger syntax.
+- In timedot files, a line whose first word looks like a date is now always parsed as a date line, with a clear error if the date is invalid
+  (instead of being silently treated as a comment or a zero-amount entry).
+  Lines with an org heading prefix (eg `** `) are parsed more consistently.
 
-## Queries
+- Fixed: timedot's `mo` and `y` units were 7 times too large; now they are 30 and 365 days, as documented. (Wrong since hledger 1.4.)
 
-- Fixed: the prices command ignored `find:` (`::`) queries.
-  Now eg `hledger prices ::today` shows only today's prices,
-  and `hledger prices ::EUR` shows only the prices of EUR, or in EUR.
+- Fixed: timedot and timeclock durations are no longer rounded to 0.01 hours, so totals don't drift,
+  and a timeclock session crossing midnight no longer loses a second.
 
-- `find:` (`::`) now also searches hidden tags, and tags inherited from account and commodity declarations.
-  So eg `::dispose` finds lot disposals (by their hidden `ptype` tag), in any report.
-  `print --verbose-tags` shows hidden tags, when a match needs explaining.
+## Investments
+
+### Lot tracking
+
+- hledger can now track investment lots and calculate capital gains.
+  It tracks each purchase's cost basis, infers and validates lot movements across transactions and accounts,
+  and calculates (or checks) the gain or loss when you sell. In brief:
+
+  - Lot tracking is enabled for a commodity by a `lots:` tag on its commodity directive;
+    or lot postings are recognised by a cost basis annotation, or an explicit lot subaccount.
+    Lot calculation and checking is done whenever such entries are present; `--ignore-lots` (or `-I`, which now also means this) disables it.
+
+  - Cost basis is written as `{DATE, "LABEL", COST}`, with all parts optional.
+    Ledger's `{COST} [DATE] (NOTE)` syntax is also accepted. `{{TOTALCOST}}` is supported.
+    Cost basis (`{}`) and transacted cost (`@`) are each inferred from the other, so writing either is often sufficient.
+    In an acquisition, if both are written, they must agree.
+
+  - Postings are classified as acquisitions, disposals, transfers or gains.
+    Disposals balance at cost basis, with a single realised gain posting, which can be written (and is checked) or left out (and is inferred);
+    this is historical cost accounting, preserving the accounting equation.
+    Gain accounts are detected by the new Gain (`G`) account type, declared or inferred from names like `revenues:gain` or `income:capital-gains`;
+    `revenues:gain` is used by default.
+
+  - Lots are selected for disposal or transfer by a reduction method, set with the `lots:` tag's value, per commodity or per account:
+    FIFO, LIFO, HIFO, AVERAGE, or the all-accounts variants FIFOALL, LIFOALL, HIFOALL, AVERAGEALL.
+    Or you can select lots explicitly, with a cost basis annotation. `lots: NONE` on an account opts it out (eg for tax-sheltered accounts).
+
+  - Transfers between accounts preserve lots' identity and cost. Many forms are understood: multiple sources or destinations,
+    elided amounts, fees (priced or unpriced; a priced fee is split off as a small disposal), and transfers into AVERAGE pools, which are re-averaged.
+
+  - Short positions are supported, as lots in a Liability account, where a negative posting opens a lot and a positive one covers it.
+    ([#2756])
+
+  - Internally, each lot has its own subaccount, like `assets:broker:{2026-01-15, $50}`. These are hidden by default;
+    the `--lots` flag shows them in any report, and you can also write them explicitly.
+    `close --clopen --lots` carries lots between yearly files.
+
+  - `print` shows lot postings with an explicit cost basis, so its output is re-readable; `print --lots` shows the per-lot postings,
+    and the new `print -a/--all` shows everything useful for troubleshooting (`--explicit --lots --verbose-tags`).
+    `--verbose-tags` shows lot postings' `ptype` tags (acquire, dispose, transfer-from, transfer-to, gain).
+
+  - `-B/--value=cost` converts lot postings at their cost basis, so for lot balances it shows the cost of the units still held, and `bse -B` balances.
+    `--value=transacted` gives the old `-B` behaviour (proceeds and net cash invested). `--gain` shows value minus cost basis.
+    ([#2751])
+
+  - The `lots` check which validates lot movements, usually run by default, can also be run by `hledger check lots`.
+    Lot errors show the entry as written, how hledger interpreted its postings, and eg the lots actually available.
+    Balance assertions on lot subaccounts can't be checked reliably, and are ignored when lot detail is hidden; the manual explains.
+
+  See "Lots and capital gains" in the manual, and <https://hledger.org/start-tracking-lots.html>.
+  ([#2581], [#2636], [#2649], [#2724], [#2731], [#2839], [#2843], [#2866])
+
+### Holdings
+
+- The new `holdings` report shows your lot-tracked investments' performance, per account and commodity, or per lot (`--lots`),
+  with units, unit/average cost, current price, total cost and market value, portfolio weight, unrealised and realised gains (UGain, RGain), age,
+  and XIRR annualised return. Multiple cost and value commodities are shown separately, or converted to one with `-X COMM`.
+
+  - In tree mode, accounts with subaccounts or several commodities are heading rows showing their subtree's totals.
+    (Arthur Cinader, [#2779])
+  - With a report interval (eg `-M`), it shows the totals at each period end, up to today; `--change`, `--cumulative` or `-H`
+    select whether the gain columns show gains during each period, since the report start, or since acquisition (the default).
+  - When the report period has a start date (`-b`, `-p`, `date:`), the gain columns show the gains during the report period.
+    Eg `hledger holdings -p today` shows today's gains.
+  - `balance:` and `change:` queries can select holdings by units, value, or (with `-B`) cost, eg `holdings balance:'>$1000'`.
+  - With colour, gains are green and losses red.
+  - It has csv, tsv, html, fods and json output, and can show charts.
+
+## Reporting
+
+### Queries
+
+- A new "find anywhere" query, written `find:PATTERN` or `::PATTERN`, matches a regular expression in any of a transaction's fields
+  (code, description, comment, tags including hidden and inherited ones, account name, or amount);
+  and if PATTERN is a period expression, it also matches dates in that period.
+  This allows many queries to be written more briefly, especially when you're not sure where some text might be.
+  Eg `::2025 ::food` matches things in 2025 (or mentioning "2025") and mentioning "food".
 
 - `amt:` can now include a commodity symbol, to compare only amounts in that commodity: `amt:'>$100'`, `amt:'<200 EUR'`.
   This is easier than adding a `cur:` term, which needs regular expression escaping (`cur:'\$' amt:'>100'`).
   The manual is also corrected: `amt:` without a commodity symbol matches multi-commodity postings if any of its amounts match.
+
+- `any:` and `all:` queries now also work in posting-oriented reports like register, balance and aregister;
+  previously they had an effect only in commands which show whole transactions, like print.
+  So those reports can now select postings based on their siblings: eg `hledger balance expenses any:cash` shows expenses which were paid with cash.
+
+- Queries like `desc:` or `::`, with an empty pattern, now match anything. (Previously they gave an error.)
+  `date:` query parse errors now show the actual error.
+
+- `accounts` now respects transaction-specific query terms such as `date:`, `status:`, `desc:`; these no longer match a declared but unused account.
+  (Only `acct:`, `depth:`, `type:` or `tag:` can match one.)
+  `payees` likewise; and `payee:` now matches declared payees.
 
 - New `change:` and `balance:` query types match report rows by their summed amounts,
   unlike `amt:` which matches individual posting amounts.
@@ -92,7 +610,328 @@ In brief; each is described more fully in its section below.
   `balance:` always means the historical balance, ie calculated from the start of the journal (with or without `-H`).
   In balance reports, non-matching accounts are left out, as with an account query, so parent balances and totals include just the matching accounts.
 
-## Commands
+### Reports
+
+- A new `transactions` (`tx`) command lists transactions on one line each. It's like print, but better for a quick overview.
+
+- `register` with no report interval now hides zero-amount postings unless `-E` (or `--average`) is used,
+  like register with a report interval, or aregister.
+  ([#2836])
+
+- `balance` has a new `--full-names` flag, which in tree mode shows full account names;
+  `--no-elide` now also works in list mode, adding the parents of the posted-to accounts;
+  and a new `barewide` layout shows bare numbers with a column for each commodity.
+  (Henning Thielemann, [#2429], [#2661])
+
+- `aregister` now supports `-A/--average`, showing the running average change per transaction instead of the running balance;
+  and a new `--matched` flag, which shows the matched account(s) in each row instead of the other account(s) (the opposite of `-r/--related`).
+  (Caleb Maclennan, Simon Michael, [#2540])
+
+- Report titles can be customised: `--title=TITLE` sets a title for most reports (in txt, html or fods output),
+  `--subreport-titles='TITLE1|TITLE2|...'` sets the section titles of compound reports like `balancesheet` (eg `--subreport-titles='Aktiva|Passiva'`),
+  and `--period-titles=compact|dates` selects abbreviated or full ISO dates as column headings in periodic reports.
+  ([#2578])
+
+- HTML output is improved: with `--base-url`, every balance report amount links to the corresponding register view, so you can click to see
+  where an amount comes from; CSS classes are used instead of inline styles, with classes for negative amounts, amounts, dates, and tree depth;
+  dates and amounts don't wrap; a `hledger.css` file now overrides the builtin styles (an example is provided);
+  register, aregister and holdings show a title too; and there are newlines between elements, for readability.
+  (Arthur Cinader, Simon Michael, [#2326])
+
+- The `commodities`, `tags` and `payees` commands have a `--directives` flag, which shows directives ready to paste into a journal.
+  (Use it with `--undeclared` to generate directives satisfying strict mode.)
+
+- `commodities --used` now shows only commodities used in transactions; a new `--priced` flag shows commodities used in P directives.
+  `commodities` now supports `date:` queries (and report period options) with these, and `tag:` queries.
+
+- `prices` has a new `--summary` mode; a `--locations` flag, showing where each price came from;
+  `--show-aliases`, showing the rates implied by commodity aliases; and it can be filtered by `find:` queries.
+
+- Repeating the `--transpose` flag now toggles it. In `--pivot`'s value, `account` is accepted as a synonym for `acct`.
+  A two-year interval's report title now says "Biennial", not "Biannual" (Arthur Cinader).
+
+- Fixed, in balance: multi-period reports using `--tree` and `--transpose` together now show only the leaf accounts ([#1941], JoeJoeflyn);
+  in single-period csv/tsv/html/fods output, `--drop` no longer truncates the "Total:" heading ([#2688]);
+  single-period HTML/FODS reports respect the commodity display style (Simon Michael, Henning Thielemann, [#2584], [#2588]);
+  FODS multi-period and compound reports have the correct number of header columns (Henning Thielemann);
+  and in single-period text reports, account names stay aligned when amounts are wide (Adam Sardo, [#1148]).
+
+- Fixed, in register: with a report interval, account-specific depth limits (`--depth REGEXP=N`) now work correctly ([#2423]);
+  with multiple files, the transaction indexes in csv/tsv/fods/html/json output continue across files instead of restarting;
+  and postings whose amount couldn't be inferred are omitted ([#2571]).
+
+- Fixed, in aregister: with historical balances, a `date2:` start date in the query is now honoured (Arthur Cinader).
+
+- Fixed: `balance --budget` reports no longer lose their goals when the command includes transaction or posting filters,
+  such as `status:`, `desc:` or `--cleared`. Only the attributes that meaningfully select goals (account, account type, depth, date, commodity) affect them.
+  So `bal --budget --cleared` compares cleared spending against the full goals.
+  ([#2545])
+
+- Fixed: `--count` reports showed counts in the journal's no-symbol commodity style (eg 1.00), rounded their averages to whole numbers,
+  and bs/bse/is showed negative counts in some sections. Now counts are whole numbers, averages have one decimal place,
+  and bs/bse/is show positive counts in every section, with their sum as the net total.
+
+- Fixed: `--value=WHEN,` with nothing after the comma now values in the no-symbol commodity (previously it was read as `--value=WHEN`).
+  `-X` and `--value` also accept a double-quoted commodity symbol, so `""` also selects the no-symbol commodity.
+  And `-X`/`--value` with a commodity to which no conversion price can be found now prints a warning, instead of silently having no effect.
+  ([#2844])
+
+- Fixed, in stats: the elapsed time and txns/s figures once again cover the whole run (since 1.51 they covered only the journal-reading phase).
+  `--oneline` (formerly `-1`) has a `-q` short spelling, and it and `-1`/`--depth 1` now work independently.
+  stats is faster on large journals, and shows a base currency inferred for the journal, eg `$ (USD)`.
+
+- Fixed: roi's TWR is now computed from the investment's value at the end of each day, exactly, at daily granularity.
+  The previous method assumed an exact valuation was available around each cash flow, and its solving could fail.
+  Results change for most journals with cash flows between valuations; if you record valuations only occasionally
+  (eg with `--pnl` transactions), record one around large deposits and withdrawals.
+  Also, cash flows are now measured from the investment's perspective (other postings in the transaction, eg fees, no longer affect them),
+  a holding without a market price is valued at the price of its latest purchase or sale, the value at the end of a period uses the prices of its last day,
+  and `--cashflow` shows each cash flow and the TWR steps, for checking the results. These can change IRR results too. See the roi docs.
+  (Dmitry Astapov, [#2420], [#2824], [#2825])
+
+- Fixed: in roi, a failed IRR or TWR now shows "error" in its own cell, with the rest of the report still shown,
+  and the reasons shown as a warning after the report (with exit status 0).
+  Some special cases now have an answer instead of an error: when money is put in and nothing comes back (eg a write-off), IRR is -100%,
+  and same-day cash flows that add up to zero have an IRR of 0%.
+  And omitting `--pnl` now selects no postings, as documented; previously it selected all postings.
+  (Dmitry Astapov, Arthur Cinader, [#2670], [#2845])
+
+### Charts
+
+- hledger now has easy charting built in. Most reports can be shown as charts, with `--chart`.
+  In the terminal, these are bar charts, using colour and Unicode block characters when supported.
+  Charts adapt to the report options and data, showing subperiods, stacked bars, net amount/end balance marks,
+  contra amounts hatched, largest amounts prioritised, totals/averages, etc. Each commodity gets its own chart.
+  If csv, tsv or json output is selected, the chart's data is shown instead.
+
+- When colour is available, accounts are coloured by type: assets blue, liabilities amber, equity violet, revenues green, expenses red.
+  In a multi-period chart whose accounts are all of one type, accounts get stable unique colours instead.
+
+- `--view` opens a report in the system's default viewer for its format.
+  It writes an output file if you didn't specify one (in hledger's cache directory), choosing html format if you didn't specify that.
+  Eg `hledger is -M --chart --view`, or `hledger is -M -o is.fods --view`.
+
+- Charts can also be SVG images, with tooltips and light/dark variants, selected by the new svg output format (`-O svg` or `-o FILE.svg`).
+  Or, SVG charts can be added to html reports (`-o FILE.html --chart`).
+  (Simon Michael, Arthur Cinader)
+
+- In compound reports like bs and is, `--chart=grouped` (side by side) or `--chart=diverging` (opposite sides of the axis)
+  override the default layout of subreport amounts. `--chart=SCALE` (eg `--chart=5000`) draws charts at a fixed scale,
+  so that separate charts can be compared. These can be combined, eg `--chart=grouped,5000`.
+
+- `holdings` has a chart, showing a bar per holding (or lot) with its cost basis, unrealised gain or loss, and gain percentage;
+  or with a report interval, the overall stats per period.
+  `activity` now shows a chart of transactions per week, using the new chart engine; `--postings` counts postings, per account.
+  It now supports `-w/--width`, `-S`, `-T`, `-A`, and svg, html, csv, tsv and json output.
+
+### print, exporting
+
+- `print` now aligns posting amounts at their decimal marks. The target column is 53; it is increased when needed.
+  Balance assertions' operators and amounts are aligned too.
+  A new `--layout` option (also supported by `add`, `close`, `import`, `rewrite`) customises this:
+  `--layout=COL` sets a different target column, and `--layout=hledger1` gives hledger 1's layout.
+
+- In `print`'s csv/tsv/html/fods/sql output, the debit column now appears before the credit column, following convention.
+  In `aregister`'s csv/tsv/html output, the "change" column is renamed "amount", matching print's, for easier re-importing.
+
+- `print --export` reproduces the whole journal losslessly, preserving directives, comment lines and blank lines,
+  for easier reformatting or exporting. Included files are inlined.
+  With `--forecast` and/or `--auto`, the generated transactions and postings are exported instead of their rules.
+
+- `print` has a new `ledger` output format (`-O ledger` or `-o FILE.ledger`), which uses Ledger's lot syntax,
+  and with `--export`, comments out directives which Ledger does not support. Its default format is now called "journal" ("txt" is still accepted).
+
+- `print`'s beancount output is improved. With `--export`, it generates the directives Beancount needs (options, commodity, open, prices),
+  and accounts whose top-level name is not one of Beancount's are prefixed with one based on their account type, if known.
+  It converts single-letter commodity symbols, the no-symbol commodity, top-level "revenue(s)" accounts, balance assignments and market prices;
+  it sets booking methods from accounts' `lots` tags, and shows cost basis before transacted cost;
+  underscores in account names become dashes rather than being hex-encoded ([#2596]); and non-ASCII letters in tag names are encoded ([#2576]).
+
+- `rewrite --diff` output can now be applied by `patch` or `git apply`: each source file is diffed as a whole, with three lines of context.
+  And changed transactions which have no journal entry to patch (eg ones read from CSV) are left out of the diff and reported on stderr.
+  ([#2548])
+
+### Other commands
+
+- `setup` detects terminal colour support and explains its verdict; warns if the filesystem does not support appending ([#2577]);
+  checks for Gain accounts; no longer reports unused commodity aliases as undeclared; and no longer shows an error message on Windows.
+
+- `check`: an unknown check name is now reported right away, instead of after reading the journal.
+  `check ordereddates` with `--forecast` now ignores forecast transactions.
+
+- `accounts --show-aliases` shows each account's aliases, as a comment, and makes account name queries also match aliases.
+  `accounts --locations` now also shows where undeclared accounts were first used, and shows locations as FILE:LINE.
+  When `check accounts` finds an undeclared account name which is an account alias not in effect there, the error explains alias scope.
+
+- `close` no longer generates a spurious zero posting for some emptied accounts.
+
+## Performance
+
+- hledger has been optimised, and this is the fastest and most memory-efficient version yet.
+  On medium and large journals, `balance` is 2-3x faster than 1.52, and uses a third less memory.
+  Unnecessary work is avoided, so you pay only for the features you are using.
+  Detailed stats, performance tips, and a new set of benchmarks comparing the plain text accounting apps, are at <https://hledger.org/PERFORMANCE.html>.
+
+- Interval reports no longer slow down quadratically with the number of periods (a daily register over 100 years spent 2.5s in that alone),
+  and register and `--forecast` use constant memory however many periods there are.
+  ([#1683])
+
+- Regex replacement no longer takes quadratic time in the length of the text; long texts (eg regex aliases on 2000-character account names) are much faster.
+  check accounts, check payees and check tags are faster with many declarations (eg 0.63s -> 0.20s with 10k transactions and 10k declared accounts).
+  Journals with many balance assertions or quoted commodity symbols are parsed faster, journals with lots are processed faster,
+  and tables with many-line cells (eg register with a many-commodity running balance) are rendered faster (Dmitry Astapov).
+
+- hledger no longer searches PATH for add-ons when the command is a builtin command, for faster startup (eg `hledger --version` takes 23ms instead of 32ms).
+
+- hledger release binaries are built with megaparsec 9.8.3, which contains our fix for a performance regression in megaparsec 9.3 to 9.8.2,
+  making hledger about 10% faster. Packagers who want the speedup should use megaparsec 9.8.3+.
+
+- `--debug=1` now prints a timing line for each phase of hledger's work, with its run time and allocation,
+  and shows how much of the journal was parsed by the new fast-path parser.
+
+## Other
+
+### Packaging and API
+
+- hledger now requires aeson 2.2.5.1 or newer, avoiding a bug where certain data could trigger memory/CPU exhaustion
+  (<https://haskell.github.io/security-advisories/advisory/HSEC-2026-0007.html>).
+  megaparsec 9.8.0 is excluded, to avoid a position marker bug in error messages ([megaparsec#572](https://github.com/mrkkrp/megaparsec/issues/572)).
+  hledger no longer depends on lucid; blaze-html is used for HTML output (Arthur Cinader, [#2737]).
+
+- hledger's source tarball no longer ships the benchmark suite's 1.6MB journal.
+
+- Haskell API changes in the hledger package: Hledger.Cli.Anchor gains LinkOpts and link builders;
+  Balance exports its report specs, spreadsheet parts and titles, with shared functions in Balance.Internal;
+  balanceReportAsText returns Text; setDisplayCommodityBare's parameters are swapped;
+  Hledger.Cli.Xirr is the IRR solver shared by roi and holdings.
+  (Henning Thielemann, Arthur Cinader, Dmitry Astapov)
+
+### Examples
+
+- examples/file-layouts (formerly examples/templates) has simple, default, years and year-dirs layouts; `hledger init` writes the first three.
+- examples/lots/ has lot tracking examples: lots.journal, irr.journal (comparing roi and holdings XIRR),
+  and investments-5y.py, which generates a large investment journal.
+- examples/csv/ has new rules for PayPal (json), Kraken (demonstrating `merge`), SimpleFIN, Unify Federal Credit Union and GitHub sponsorships.
+- examples/home-page-example.journal is the example from the hledger.org home page.
+- hledger.conf.sample is updated, with command-listing helpers and a custom `watch` command.
+- bcexample's beancount prices are converted to P directives, so `-V` works.
+
+### Scripts/addons
+
+- `getdata` and `getprices` are sample scripts for the `get` command; `krakencsv` helps convert Kraken CSV.
+- `git-pre-commit-hook` is an example git hook which runs `hledger check` on your journal when its files are being committed.
+- `hledger-bar` allows its flags anywhere among the arguments, and sets the scale with a new `-s` option.
+- hledger-check-fancyassertions is removed, replaced by assert rules. The hledger-example* scripts are renamed and updated.
+- bashrc: holdings and tx aliases.
+
+### Docs
+
+- The hledger manual is reorganised, with more getting started info at the start; Options and Config files consolidated;
+  COMMANDS moved before DATA FORMATS, and grouped like the commands list; detailed command line tips moved to PART 5;
+  and a shorter, better grouped topic list in the website sidebar.
+- New sections include: Lots and capital gains (with Recording disposals, Troubleshooting lots and more), Charts, Languages,
+  Amount expressions, Commodity aliases, the assert directive, Transaction balancing, Report titles, print layout, Built-in tests,
+  and hledger 1 and hledger 2 (on migrating and interoperating).
+- The CSV docs are reorganised, with clearer explanations of reading the data, finding the data, CSV vs hledger fields, if rules and ifs tables,
+  and rules examples moved into Working with CSV.
+- Directives, the alias directive, account aliases, directive scopes and combining file trees are explained more clearly; timedot is rewritten;
+  Tags, Boolean queries, the two-space delimiter, decimal marks and period expressions are clarified.
+  ([#1640], [#1950], [#2664], [#2665], [#2714])
+- The "added in VERSION" and "experimental" labels are dropped throughout the manuals.
+
+[#273]: https://github.com/hledgerorg/hledger/issues/273
+[#1148]: https://github.com/hledgerorg/hledger/issues/1148
+[#1489]: https://github.com/hledgerorg/hledger/issues/1489
+[#1640]: https://github.com/hledgerorg/hledger/issues/1640
+[#1683]: https://github.com/hledgerorg/hledger/issues/1683
+[#1738]: https://github.com/hledgerorg/hledger/issues/1738
+[#1904]: https://github.com/hledgerorg/hledger/issues/1904
+[#1941]: https://github.com/hledgerorg/hledger/issues/1941
+[#1950]: https://github.com/hledgerorg/hledger/issues/1950
+[#1985]: https://github.com/hledgerorg/hledger/issues/1985
+[#2326]: https://github.com/hledgerorg/hledger/issues/2326
+[#2413]: https://github.com/hledgerorg/hledger/issues/2413
+[#2420]: https://github.com/hledgerorg/hledger/issues/2420
+[#2423]: https://github.com/hledgerorg/hledger/issues/2423
+[#2429]: https://github.com/hledgerorg/hledger/issues/2429
+[#2489]: https://github.com/hledgerorg/hledger/issues/2489
+[#2537]: https://github.com/hledgerorg/hledger/issues/2537
+[#2539]: https://github.com/hledgerorg/hledger/issues/2539
+[#2540]: https://github.com/hledgerorg/hledger/issues/2540
+[#2545]: https://github.com/hledgerorg/hledger/issues/2545
+[#2548]: https://github.com/hledgerorg/hledger/issues/2548
+[#2571]: https://github.com/hledgerorg/hledger/issues/2571
+[#2576]: https://github.com/hledgerorg/hledger/issues/2576
+[#2577]: https://github.com/hledgerorg/hledger/issues/2577
+[#2578]: https://github.com/hledgerorg/hledger/issues/2578
+[#2581]: https://github.com/hledgerorg/hledger/issues/2581
+[#2584]: https://github.com/hledgerorg/hledger/issues/2584
+[#2588]: https://github.com/hledgerorg/hledger/issues/2588
+[#2596]: https://github.com/hledgerorg/hledger/issues/2596
+[#2636]: https://github.com/hledgerorg/hledger/issues/2636
+[#2645]: https://github.com/hledgerorg/hledger/issues/2645
+[#2646]: https://github.com/hledgerorg/hledger/issues/2646
+[#2648]: https://github.com/hledgerorg/hledger/issues/2648
+[#2649]: https://github.com/hledgerorg/hledger/issues/2649
+[#2656]: https://github.com/hledgerorg/hledger/issues/2656
+[#2661]: https://github.com/hledgerorg/hledger/issues/2661
+[#2664]: https://github.com/hledgerorg/hledger/issues/2664
+[#2665]: https://github.com/hledgerorg/hledger/issues/2665
+[#2670]: https://github.com/hledgerorg/hledger/issues/2670
+[#2688]: https://github.com/hledgerorg/hledger/issues/2688
+[#2696]: https://github.com/hledgerorg/hledger/issues/2696
+[#2714]: https://github.com/hledgerorg/hledger/issues/2714
+[#2719]: https://github.com/hledgerorg/hledger/issues/2719
+[#2724]: https://github.com/hledgerorg/hledger/issues/2724
+[#2731]: https://github.com/hledgerorg/hledger/issues/2731
+[#2733]: https://github.com/hledgerorg/hledger/issues/2733
+[#2736]: https://github.com/hledgerorg/hledger/issues/2736
+[#2737]: https://github.com/hledgerorg/hledger/issues/2737
+[#2751]: https://github.com/hledgerorg/hledger/issues/2751
+[#2756]: https://github.com/hledgerorg/hledger/issues/2756
+[#2772]: https://github.com/hledgerorg/hledger/issues/2772
+[#2779]: https://github.com/hledgerorg/hledger/issues/2779
+[#2824]: https://github.com/hledgerorg/hledger/issues/2824
+[#2825]: https://github.com/hledgerorg/hledger/issues/2825
+[#2836]: https://github.com/hledgerorg/hledger/issues/2836
+[#2839]: https://github.com/hledgerorg/hledger/issues/2839
+[#2843]: https://github.com/hledgerorg/hledger/issues/2843
+[#2844]: https://github.com/hledgerorg/hledger/issues/2844
+[#2845]: https://github.com/hledgerorg/hledger/issues/2845
+[#2852]: https://github.com/hledgerorg/hledger/issues/2852
+[#2856]: https://github.com/hledgerorg/hledger/issues/2856
+[#2857]: https://github.com/hledgerorg/hledger/issues/2857
+[#2858]: https://github.com/hledgerorg/hledger/issues/2858
+[#2866]: https://github.com/hledgerorg/hledger/issues/2866
+[#2869]: https://github.com/hledgerorg/hledger/issues/2869
+
+
+# 2.0 (since 1.99.6)
+
+## Breaking changes
+
+In brief; each is described more fully in its section below.
+
+- register now hides zero-amount postings unless `-E` is used.
+  (Reports)
+
+- Account names with an empty part (beginning or ending with `:`, or containing `::`) are now an error.
+  (Journal format)
+
+- `apply year` is now scoped, as in Ledger, and an `end apply year` with no matching `apply year` is an error.
+  (Journal format)
+
+- Ledger-style `assert EXPR` directives, previously ignored, must now use hledger's assert syntax.
+  The hledger-check-fancyassertions add-on is removed, replaced by assert rules.
+  (Assert rules)
+
+## Error messages
+
+- Fixed: a failing balance assertion's suggested troubleshooting command had its arguments in the wrong order.
+
+- Fixed: errors about a posting followed by comment lines (eg an undeclared account) now report and mark the correct line.
+
+## Data entry
 
 - Fixed: `add` no longer saves an entry which would make the journal unreadable.
   It now runs all enabled journal checks with the new entry (eg lots must be valid, and with `--strict`, the strict checks must pass),
@@ -100,11 +939,15 @@ In brief; each is described more fully in its section below.
   The check is done in the background, while showing the entry preview, to minimise delay with large journals.
   ([#2869])
 
-- Fixed: `check ordereddates` with `--forecast` now ignores generated forecast transactions, which could make it fail.
+## Data import
 
-- Fixed: a failing balance assertion's suggested troubleshooting command had its arguments in the wrong order.
+- Fixed: `import` no longer writes entries which would make the journal unreadable.
+  It now runs all enabled journal checks with the new entries (eg balance assertions, valid lot movements,
+  and with `--strict` the strict checks), and if there's a problem, it shows the error, writing nothing.
+  ([#2869])
 
-- Fixed: errors about a posting followed by comment lines (eg an undeclared account) now report and mark the correct line.
+- Fixed: a CSV rules `source | CMD` command no longer reads hledger's standard input.
+  This could hang, waiting for terminal input, or consume input meant for something else (eg a shell loop).
 
 - A new `init` command creates starter files for a new hledger setup, in the current or a given directory.
   `--layout` selects from several file layouts: `simple` (one journal file), 
@@ -121,25 +964,6 @@ In brief; each is described more fully in its section below.
   - `files` no longer process the data, so it doesn't run `source` commands, and it does not require balanced entries
     or passing checks (but does require valid syntax).
     And a missing included file now just gives a warning, not an error (or in JSON output, an entry with `"exists": false`).
-
-- `accounts --show-aliases` shows each account's aliases (declared by alias: tags or Ledger-style alias subdirectives), as a comment.
-  And with it, account name queries also match aliases, so eg `hledger accounts --show-aliases chk` finds the account aliased as chk.
-
-- `accounts --locations` now also shows locations for undeclared accounts, eg "undeclared, first used at main.journal:12".
-  And locations are now shown as FILE:LINE, without the column number.
-
-- When `check accounts` finds an undeclared account name which is an account alias not in effect there
-  (eg declared in another file tree, or after the entry), the error is now more helpful, explaining alias scope.
-
-## Data import
-
-- Fixed: `import` no longer writes entries which would make the journal unreadable.
-  It now runs all enabled journal checks with the new entries (eg balance assertions, valid lot movements,
-  and with `--strict` the strict checks), and if there's a problem, it shows the error, writing nothing.
-  ([#2869])
-
-- Fixed: a CSV rules `source | CMD` command no longer reads hledger's standard input.
-  This could hang, waiting for terminal input, or consume input meant for something else (eg a shell loop).
 
 - CSV rules' `currency` and `currencyN` now set a default commodity, like a `D` directive, instead of prepending text to amounts.
   So amounts which already have a commodity symbol keep it (previously `currency $` with `€7` gave a `$€` commodity).
@@ -189,6 +1013,37 @@ In brief; each is described more fully in its section below.
   As in Ledger, the result is in the amount's commodity.
   ([#2856])
 
+## Assert rules
+
+- The new `assert` directive declares rules, written as queries, which hledger checks whenever it reads the journal,
+  like balance assertions. Eg:
+
+      assert none daily    type:A balance:<0         ; no asset accounts are negative at end of day
+      assert some monthly  income:salary             ; there's a salary transaction every month
+      assert none          expenses:petty amt:>+500  ; no single petty expense exceeds 500
+
+  Each rule's query is run as `hledger bal -E QUERY` would run it, over the whole journal,
+  or in each period of its period expression, and must match no rows (`none`) or at least one row (`some`).
+  New `balance:` and `change:` terms (see Queries) can be used to test the rows' balances and changes;
+  otherwise, a rule is about which postings exist.
+  Assert rules are part of the assertions check: `-I` disables them, `-s` or `check assertions` re-enables them.
+  Their scope is the file tree they are declared in.
+  ([#1738], [#2719])
+
+- `hledger check` can also check assert rules given as arguments, eg `hledger check 'assert none daily  type:A balance:<0'`.
+  This is handy for trying out a rule, or for rules you don't want to keep in the journal.
+  They apply to all the files read.
+
+- A periodic assert rule can be followed by indented `skip` lines, naming dates or periods to skip checking, eg
+  `skip 2026-03-04..2026-03-08  ; transfer delayed by the bank holiday`.
+  (These skip checks, not data: postings in a skipped period still count in later balances.)
+
+- When an assert rule fails, the error shows the rule, every period in which it failed,
+  up to 10 of the matching balances, changes or postings, and a report command to see more.
+
+- The hledger-check-fancyassertions addon script is removed, replaced by assert rules.
+  And Ledger-style `assert EXPR` directives, which hledger used to ignore, are now an error unless adapted to hledger syntax.
+
 ## Lot tracking
 
 - Fixed: a disposal with an empty `{}` selector and a total cost (`@@`), spanning several lots, counted the total once per lot,
@@ -215,30 +1070,6 @@ In brief; each is described more fully in its section below.
   (Recording lot movements with a single entry is preferred.)
   The manual's new "Transfers recorded in two entries" section suggests ways to make these reliable.
   ([#2866])
-
-## Reports
-
-- Fixed: with `-B`, `cur:` and `amt:` match the original commodity and quantity again, as in 1.x and as documented.
-  (Since 1.99.5, `-B` converted to cost before matching, so eg `hledger reg cur:AAPL -B` found nothing.)
-  The exception is a posting split across several lots (eg a sale from several lots, without `--lots`), which is matched as converted.
-  Also, `print -B` now displays converted lot amounts with the configured display style (eg $1000.00, not $999.999980346).
-
-- Fixed: `--value=WHEN,` with nothing after the comma now values in the no-symbol commodity
-  (previously it was read as `--value=WHEN`). `-X` and `--value` also accept a double-quoted commodity symbol, so `""` also selects the no-symbol commodity.
-  ([#2844])
-
-- Fixed: in roi, a failed IRR or TWR now shows "error" in its own cell, with the rest of the report (and any `--cashflow` details) still shown.
-  The reasons are shown as a warning after the report, and the exit status is 0.
-  Also, some special cases have an answer instead of an error: when money is put in and nothing comes back (eg a write-off), IRR is -100%,
-  and same-day cash flows that add up to zero have an IRR of 0%. Other errors are explained better.
-  holdings' XIRR now uses the same solver, so a lot that has lost all its value shows -100%,
-  and one bought on the report date at its market price shows 0%.
-  (Dmitry Astapov, Arthur Cinader, [#2845])
-
-- register with no report interval now hides zero-amount postings unless `-E` (or `--average`) is used,
-  like register with a report interval, or aregister.
-  This includes postings with amounts set by a balance assignment.
-  ([#2836])
 
 ## Holdings
 
@@ -282,12 +1113,82 @@ In brief; each is described more fully in its section below.
 - `holdings` is faster with a report interval or start date, and XIRR calculation is faster (in `roi` too):
   eg where `holdings -M` on a 5-year, 40-commodity investment journal took 13.1s, it now takes 6.2s.
 
+## Queries
+
+- Fixed: the prices command ignored `find:` (`::`) queries.
+  Now eg `hledger prices ::today` shows only today's prices,
+  and `hledger prices ::EUR` shows only the prices of EUR, or in EUR.
+
+- `find:` (`::`) now also searches hidden tags, and tags inherited from account and commodity declarations.
+  So eg `::dispose` finds lot disposals (by their hidden `ptype` tag), in any report.
+  `print --verbose-tags` shows hidden tags, when a match needs explaining.
+
+- `amt:` can now include a commodity symbol, to compare only amounts in that commodity: `amt:'>$100'`, `amt:'<200 EUR'`.
+  This is easier than adding a `cur:` term, which needs regular expression escaping (`cur:'\$' amt:'>100'`).
+  The manual is also corrected: `amt:` without a commodity symbol matches multi-commodity postings if any of its amounts match.
+
+- New `change:` and `balance:` query types match report rows by their summed amounts,
+  unlike `amt:` which matches individual posting amounts.
+  `change:` tests a row's change (the sum of its postings);
+  `balance:` tests its historical balance at the end of its period.
+  Eg:
+
+      hledger bal expenses change:'>+100'   # expense accounts where more than 100 was spent
+      hledger bal assets balance:'<0'       # asset accounts with a negative balance
+      hledger reg gifts -M change:'>100'    # months with more than 100 in gifts
+      hledger areg checking balance:'<0'    # transactions after which checking was overdrawn
+      hledger print not:change:0            # entries with a tolerated imbalance or unbalanced virtual postings
+
+  As with `amt:`, a commodity symbol (`change:'>$100'`, `balance:'<0 EUR'`) compares just that commodity.
+  And an unsigned number tests the magnitude, ignoring sign (so `change:'>100'` also matches a change of -150),
+  while a signed number (or 0) does a signed comparison (eg `change:'>+100'`, `balance:'<-500'`).
+  Amounts are tested with their real sign, as shown by `balance` (not the adjusted sign shown by `--invert` or `bs`/`cf`/`is`).
+  `balance:` always means the historical balance, ie calculated from the start of the journal (with or without `-H`).
+  In balance reports, non-matching accounts are left out, as with an account query, so parent balances and totals include just the matching accounts.
+
+## Reports
+
+- Fixed: with `-B`, `cur:` and `amt:` match the original commodity and quantity again, as in 1.x and as documented.
+  (Since 1.99.5, `-B` converted to cost before matching, so eg `hledger reg cur:AAPL -B` found nothing.)
+  The exception is a posting split across several lots (eg a sale from several lots, without `--lots`), which is matched as converted.
+  Also, `print -B` now displays converted lot amounts with the configured display style (eg $1000.00, not $999.999980346).
+
+- Fixed: `--value=WHEN,` with nothing after the comma now values in the no-symbol commodity
+  (previously it was read as `--value=WHEN`). `-X` and `--value` also accept a double-quoted commodity symbol, so `""` also selects the no-symbol commodity.
+  ([#2844])
+
+- Fixed: in roi, a failed IRR or TWR now shows "error" in its own cell, with the rest of the report (and any `--cashflow` details) still shown.
+  The reasons are shown as a warning after the report, and the exit status is 0.
+  Also, some special cases have an answer instead of an error: when money is put in and nothing comes back (eg a write-off), IRR is -100%,
+  and same-day cash flows that add up to zero have an IRR of 0%. Other errors are explained better.
+  holdings' XIRR now uses the same solver, so a lot that has lost all its value shows -100%,
+  and one bought on the report date at its market price shows 0%.
+  (Dmitry Astapov, Arthur Cinader, [#2845])
+
+- register with no report interval now hides zero-amount postings unless `-E` (or `--average`) is used,
+  like register with a report interval, or aregister.
+  This includes postings with amounts set by a balance assignment.
+  ([#2836])
+
 ## Charts
 
 - In text holdings charts, gain percentages are shown in green and loss percentages in red.
 
 - In text charts, a total is now marked (┃) only on bars which don't end at it.
   Eg in a holdings chart, gains no longer get a redundant mark at the end of their bar, hiding the last part of the gain.
+
+## Other commands
+
+- Fixed: `check ordereddates` with `--forecast` now ignores generated forecast transactions, which could make it fail.
+
+- `accounts --show-aliases` shows each account's aliases (declared by alias: tags or Ledger-style alias subdirectives), as a comment.
+  And with it, account name queries also match aliases, so eg `hledger accounts --show-aliases chk` finds the account aliased as chk.
+
+- `accounts --locations` now also shows locations for undeclared accounts, eg "undeclared, first used at main.journal:12".
+  And locations are now shown as FILE:LINE, without the column number.
+
+- When `check accounts` finds an undeclared account name which is an account alias not in effect there
+  (eg declared in another file tree, or after the entry), the error is now more helpful, explaining alias scope.
 
 ## Performance
 

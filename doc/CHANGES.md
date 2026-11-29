@@ -22,6 +22,88 @@ For package-specific changes, see the hledger package changelogs.
 
 # 49dc110f
 
+# 2.0 (since 1.52.4)
+
+All general project changes since hledger 1.52.4 (superseding the 1.99.x preview release changelogs).
+For package-specific changes, see the hledger package changelogs.
+
+- The hledger repo has moved to the hledgerorg github organisation: <https://github.com/hledgerorg/hledger>. Old links redirect.
+  The main branch is now `main`.
+  ([#2681])
+
+## AI usage
+
+- hledger 2 is developed with careful AI assistance: all changes are steered, reviewed and tested by Simon or a contributor.
+  (If you want software built without any help from AI tools, choose hledger 1.x.)
+  <https://hledger.org/AI.html> is our AI policy and FAQ, with the rationale and usage reports.
+  Commits disclose their AI usage, which is journalled in doc/ai/ (`just ai ...` shows reports).
+  First-time contributors' pull requests may not use AI tools. Security fixes for hledger 1 may be backported from AI-assisted fixes, at the maintainer's discretion.
+
+## Docs
+
+- New docs:
+  AI (policy and FAQ),
+  IMPACT (the project's external impacts),
+  RULES (repo policies, old and new, in one place),
+  STYLE (rules for changes to hledger-web's appearance),
+  TRANSLATING (a guide for translators, and tooling details for developers; Arthur Cinader),
+  Upgrading to hledger 2, Start tracking lots, Charts (on the website)
+- New specs and notes:
+  SPEC-assert, SPEC-balance-change-queries, SPEC-charts, SPEC-finalising, SPEC-holdings, SPEC-lots
+  (with a tested comparison of lot handling in Ledger, Beancount and hledger), SPEC-print, SPEC-special-postings;
+  NOTE-performance; PLAN-release-2.0
+- BENCHMARKS is renamed to PERFORMANCE and rewritten for both users and developers, with performance tips and detailed stats for hledger and other PTA apps
+- CHANGELOGS is retired, superseded by RELEASING and the changelogs skill
+- CODE: added module maps, reading order, conventions and debug output; queries vs report options; report periods, intervals and date spans
+- CONTRIBUTING, DEVFAQ, DEVWORKFLOWS, TESTS and other dev docs: a developer quick start; updated for current tools, scripts and test suites;
+  general cleanup and consolidation; "last updated" lines added to docs more than a year old
+  ([#2528])
+- CREDITS, DECISIONS, FINANCE, FUNDING, ISSUES, README: updates
+- Install: added Building outside the source tree; the release notes' binary install instructions are fixed and simplified
+  ([#2707])
+- PULLREQUESTS and the pull request template: many edits, linking to the AI policy
+- REGRESSIONS, FINANCE: the regression bounties are discontinued
+- RELEASING: consolidated into a single release script, grouped into phases, and revised after each release
+- The Ledger and Beancount pages are updated
+
+## Website
+
+- hledger.org uses the latest mdbook; pages' tables of contents are in the sidebar;
+  and the hledger manual's sidebar sections are properly indented, with 10 top level entries instead of 48.
+
+## Tools/infrastructure
+
+- AI skills: changelogs, release, credits, translations, binary-badges and regen-shelltests skills help AI assistants with those tasks
+- ai: `just ai ...` recipes report AI usage from Claude Code sessions, commit messages' "AI usage:" lines, and the doc/ai journal
+- benchmarking: scripts moved into bench/, updated; `just perftest`; generatejournal has --start and --days, for sparse and dense journals (Arthur Cinader)
+- build: git changes now recompile only the GitInfo module (7.8s -> 4.8s for hledger); stack-prof.yaml is a profiling build config;
+  stack configs use recent nightly snapshots, with GHC 9.14 the default; an experimental hx build tool config
+- changelogs: `just changelogs` pre-cleans its drafts (routine commits dropped, AI usage lines stripped, breaking changes lifted to the top,
+  possible duplicates flagged), and finds its resume point even after a rebase; `just changelogs-check` verifies resume points, issue links and leftover draft markers;
+  changelog section headings are simplified
+- chartsdemo: `just chartsdemo`, `chartsdemo-html`, `chartsdemo-page` and `chartsdemo-images` show or save a representative set of charts
+- checkanchors (`just anchortest`): checks that #anchor links in the manual sources point to existing headings
+- CI: third-party actions and runner images updated; the addon functional tests run again (they had been accidentally excluded since 2017);
+  hledger-web's browser tests run on pull requests, as a non-blocking check; an experimental mac workflow uses the hx build tool
+- errors tests: converted to shelltest v3 format, with more examples
+- functest: tests are isolated from the user's home directory; sorting uses LC_COLLATE=C, as in CI; more threads are used
+- generaloptionshelp, installpage: `just` recipes automating the manuals' general options help and the Install page's version bumps
+- hledger-web: an on-demand Playwright browser test suite (`just browsertest`); the favicon's sources and generator script; the systemd service file is updated (Patrick van de Glind)
+- i18n: i18n-extract.py collects translatable strings into hledger-lib/locale/hledger.pot, and checks catalogs for stale and untranslated entries;
+  `just i18n-pot`, `i18n-check`, `i18n-merge`, `i18n-pseudo`, `i18n-web LANG` (Arthur Cinader, Simon Michael)
+- Justfile: recipes recompile ./Shake when needed, avoiding stale scripts; `just holdings-*` recipes try the holdings command against example data;
+  `just devver` (formerly `devtag-push`); `just hackagerevise`; `just site-update`
+- release automation: `just ghrel` assembles the github release on github, as a draft, and `just ghrel-publish` makes it public after review;
+  ANNOUNCE has sized versions for Mastodon and Bluesky/X
+- tools/regen-shelltests.py regenerates expected output in functional tests after a deliberate output change
+
+[#2528]: https://github.com/hledgerorg/hledger/issues/2528
+[#2681]: https://github.com/hledgerorg/hledger/issues/2681
+[#2707]: https://github.com/hledgerorg/hledger/issues/2707
+
+
+# 2.0 (since 1.99.6)
+
 ## Docs
 
 - ai/README: heading and link updates

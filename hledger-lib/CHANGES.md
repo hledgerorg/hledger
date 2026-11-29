@@ -18,6 +18,128 @@ For user-visible changes, see the hledger package changelog.
 
 # 49dc110f
 
+# 2.0 (since 1.52.4)
+
+All API changes since hledger-lib 1.52.4 (superseding the 1.99.x preview release changelogs).
+For user-visible changes, see the hledger, hledger-ui and hledger-web changelogs.
+
+## Breaking changes
+
+- `PostingType`/`RegularPosting`/`ptype` are renamed to `PostingRealness`/`RealPosting`/`preal`,
+  to avoid confusion with the new `ptype` tag. This changes postings' JSON.
+
+- Journal's jfiles is now a list of JournalFile records (jfpath, jftext, and jfdepth, the include depth), instead of (path, text) pairs.
+  jauxfiles records the non-journal files the data came from (CSV rules files, the files they include, and files read by `source` rules),
+  paired with the data file they were used to read, so callers watching for changes can watch those too.
+  A new jitems field records every top-level item of the journal file(s) (directives, transactions, comments, blank lines),
+  for print --export; jfinalcommentlines is removed. jasserts holds the assert rules.
+  Journal's JSON no longer includes its transient jparse* parser-state fields.
+
+- Query: Amt has a new `Maybe CommoditySymbol` field; there are new Find, Change and Balance constructors;
+  the unused empty: query prefix is dropped. `matchesPayeeWIP` is renamed `matchesPayee`, now matching declared payees strictly,
+  and `matchesDescription` is dropped.
+
+- AccountType has new Gain (G), UnrealisedGain (U) and Imbalance (M) constructors.
+  `isAccountSubtypeOf` has moved from Hledger.Data.Types to Hledger.Data.AccountType.
+
+- Commodity gains csourcepos and caliases fields. Commodity aliases are applied by a new finalisation step, journalApplyCommodityAliases.
+  A repeated commodity declaration is combined with the earlier one (commodityCombine, combineCommodityDeclarations), rather than replacing it.
+
+- `--alias` options are kept apart from the journal's own aliases, in a new jparseoptaliases parse state field, and are applied after them;
+  alias directives and alias: tags now apply before the apply account prefix. Hledger.Read.Common.accountNameApplyModifiers explains the order.
+  The popParentAccount helper is removed.
+  ([#2733])
+
+- Lot disposals balance at cost basis (see the hledger changelog); lot postings are marked by a hidden `_ptype` tag.
+  Equity inference now runs after lot processing.
+
+- Hledger.Write.Html replaces Write.Html.Lucid, Write.Html.Blaze and Write.Html.HtmlCommon; lucid is no longer a dependency.
+  (Arthur Cinader, [#2737])
+
+- Renames: TBPOld and TBPExact are now TBPDisplay and TBPEntry; `defaultMaxPrecision` is `defaultMaxDisplayPrecision`;
+  `sumSimilarAmountsUsingFirstCost` is `sumSimilarAmounts`; Hledger.Utils.Text's quote helpers are `textStripQuotes`, `textIsSingleQuoted`
+  and `textIsDoubleQuoted` (the String versions are exported from Hledger.Utils.String).
+  transactionRoundCalculatedAmounts and postingRoundCalculatedAmounts are in Hledger.Data.Balancing.
+
+- readJournalFromCsv now also returns an error-context-adding function.
+  sourcePosPairPretty renders a single-line range as "FILE:5", not "FILE:5-5".
+  `postingsAsLines`/`postingAsLines` take an `AmountFormat`, which gains a `displayLedgerLotSyntax` field.
+  `escapeName` now also escapes `]`, `{`, `}`, and `.`.
+
+## Fixes
+
+- `divideAmount`/`divideMixedAmount` no longer raise an error when dividing by zero; they return the amount unchanged.
+
+- `amountIntegerWidth` was one too wide with a negative amount that truncates to 0 with `Precision 0` (eg -0.3).
+
+## Improvements
+
+- Lots: the new Hledger.Data.Lots module is the lot-tracking pipeline: posting classification,
+  lot calculation (FIFO/LIFO/HIFO/AVERAGE and *ALL variants, long and short), gain posting inference, and lot subaccount name parsing;
+  with journalAveragePoolTotals and journalAveragePoolCosts, the AVERAGE pool calculations shared by holdings and close.
+  `lotcostp` parses both `{DATE, "LABEL", COST}` and Ledger-style `{COST} [DATE] (NOTE)` annotations.
+  Hledger.Write.Ledger provides `showTransactionLedger`, for Ledger-style lot syntax output.
+
+- Charts: Hledger.Write.Chart is a renderer-independent chart model (a title, an x axis of categories, periods or dates, and panels of series);
+  Hledger.Write.Chart.Text and Hledger.Write.Chart.Svg render it as styled text lines or SVG, with the colours in Hledger.Write.Chart.Palette.
+  chartAsCsv gives a chart's data. chartSvgMarkupWith takes SvgOptions, for charts embedded in a page.
+  blaze-svg >=0.3.7 is a new dependency.
+  (Simon Michael, Arthur Cinader, [#2800])
+
+- Translations: the new Hledger.Utils.I18n module provides translations from gettext PO catalogs.
+  A Translations value maps English text to a translation; tr, trc, trf and trn look text up, with contexts, {name} placeholders and plural forms.
+  ReportOpts gains translations_; showPeriodAbbrevWith and showDateSpanAbbrevWith take a TimeLocale.
+  (Arthur Cinader)
+
+- Assert rules: Journal's jasserts holds AssertDirective values; Hledger.Data.JournalChecks.Assert's journalCheckAsserts checks them,
+  as does Hledger.Read.Common's journalCheckAssertsWith. Hledger.Query.postingQueryForAccount partially evaluates a query for one account.
+
+- change: and balance: queries are not tested against postings: querySplitRowTerms moves them into ReportSpec's new
+  _rsRowQuery field, which the reports apply after aggregating (with matchesRowAmounts).
+  Also new: parseAmountQueryArg, queryIsChange, queryIsBalance, queryIsRowTerm, queryHasBalance, queryHasChange, queryIsFlatDepth.
+
+- The journal parser (Hledger.Read.JournalReader) has fast-path parsers, used when possible;
+  they can be disabled with HLEDGER_FASTPATH=off, or checked against the general parser with HLEDGER_FASTPATH=check.
+  Hledger.Utils.Parse gains peekChar, peekChars2, peekAfterSpaces and manyWhile, cheap lookahead helpers.
+  The parse state has a new jparseapplyyears field, for scoped apply year.
+
+- InputOpts has new internal fields: _fileoverrides (replacement text for some files, so a change can be checked before it is written),
+  _scanfiles (find the files read, without processing data), and _forecastOnlyForDisplay (so assert rules ignore display-only forecast transactions).
+
+- Reports: ReportOpts gains fold_depth_. Hledger.Reports.PostingsReport gains postingsReportStartBalances;
+  accountTransactionsReportWithStart also returns the starting balance. showDateSpanForQuery renders a date span as a period expression
+  that parses back to the same span. Spreadsheet cells gain cellTitle (a link title) and cellParts (a multi-commodity amount's individual amounts);
+  `showMixedAmountOneLinePartsB` returns those. The barewide balance layout is supported.
+  (Arthur Cinader, Henning Thielemann)
+
+- Periods: the lazy splitSpanToDateSpans (and splitSpanBoundaries) let register and periodic rules run in constant memory.
+  Hledger.Data.Dates exports reportingintervalp.
+
+- Utilities: `dbgTime`, `dbgTimeIO` and `dbgTimeResetIO` (time and memory reporting); `warnIO` emits through a handler settable with
+  `setWarningHandler`, so a TUI can collect warnings; `wordsmay` and `wordsEither` (total variants of `words'`, which now tokenises quotes more like the shell);
+  `regexEscape`; `quoteForQuery` (Arthur Cinader); `shellQuoteIfNeeded`; `withFileOrStdout`; `multiplyQuantities`; `amountSetQuantity`;
+  `commentPrependTag`; `postingRemoveHiddenAndVisibleTag`; `decorateExcerpt` and `makePostingErrorExcerptByIndex`;
+  `journalBaseCurrency` and `journalBaseCurrencyCode`. `showPriceDirective` is consolidated in Hledger.Data.Amount.
+  CSV rules' ConditionalBlock has a new cbPos field.
+
+- Hledger.Write.Ods enables digit grouping if the AmountStyle declares any digit groups, and its CommodityStyle is a custom data type.
+  (Henning Thielemann)
+
+- Hledger.Data.Currency knows some cryptocurrency symbols (roughly the top 100 by market cap).
+
+- Text.Tabular.AsciiWide's renderColumns is faster with many-line cells.
+  (Dmitry Astapov)
+
+- aeson 2.2.5.1 or newer is required (avoiding HSEC-2026-0007); megaparsec 9.8.0 is excluded
+  ([megaparsec#572](https://github.com/mrkkrp/megaparsec/issues/572)); doclayout 0.6 is allowed.
+
+[#2733]: https://github.com/hledgerorg/hledger/issues/2733
+[#2737]: https://github.com/hledgerorg/hledger/issues/2737
+[#2800]: https://github.com/hledgerorg/hledger/issues/2800
+
+
+# 2.0 (since 1.99.6)
+
 ## Breaking changes
 
 - Hledger.Query's Amt constructor has a new `Maybe CommoditySymbol` field, for `amt:` terms with a commodity symbol;
