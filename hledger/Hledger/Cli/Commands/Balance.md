@@ -1066,6 +1066,7 @@ The total is omitted with `-N` or `--percent`.
 
 In a chart of balance changes per period, `-T`/`--row-total` and `-A`/`--average` show the net total's total and average per period
 on a line below the chart, eg `Total 11, Average 0.9`; and in graphical charts, the average is also drawn as a dashed line across the chart, with an entry in the legend.
+In a chart of end balances (eg with `-H`, or `bs`), `-A` shows the average of the net total's period-end balances in the same way (there is no total).
 
 Each chart is scaled to fit its values. To draw charts at a fixed scale instead,
 so that you can compare them (eg this month's chart with last month's), add a SCALE amount: `--chart=SCALE`.

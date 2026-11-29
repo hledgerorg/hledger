@@ -74,8 +74,9 @@ report  -->  adapter (Hledger.Cli.Chart; smart defaults)  -->  Chart (Hledger.Wr
   eg monthly over 20 years, even on a 2400px page),
   where the marks, wider than the bars, would run into each other and hide them; the legend then doesn't list the total either.
   In category (single-period) charts too. Over a single period, a total that would be a line (eg a balance sheet's net) is marked across the bars instead.
-- **Row total and average** (`-T`, `-A`), for changes per period: the net total's total and average per period, on a summary line
+- **Row total and average** (`-T`, `-A`): the net total's total and average per period, on a summary line
   below the chart (eg `Total 11, Average 0.9`; labels are the table's column headings); the average also as a dashed line in SVG, with a legend entry (shown even for a single series);
+  With end balances (`-H`, `--cumulative`, `bs`), only the average, of the period-end balances (the total would be just the last balance). Neither with `--percent`.
   `rowtotal` and `average` records in chart data. Not drawn as bars, since a total would be off the scale.
   Averages of counts have one decimal place (counts themselves are whole numbers, ignoring the journal's no-commodity style).
 

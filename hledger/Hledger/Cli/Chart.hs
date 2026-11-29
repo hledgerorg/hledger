@@ -512,14 +512,15 @@ unitAmount c as = case find ((== c) . acommodity) as of
   Just a  -> a{aquantity = 0, acost = Nothing, acostbasis = Nothing}
   Nothing -> nullamt{acommodity = c}
 
--- | With -T or -A, in a chart of changes per period: the total and the average per period of the report's totals row,
+-- | With -T or -A: the total (in a chart of changes per period) and the average per period of the report's totals row,
 -- in the given unit's commodity, labelled like the report table's columns.
+-- In a chart of end balances, the average is of the period-end balances, and the total (the last balance) is left out.
 -- Each keeps its own display style, eg an average of counts has a decimal place.
 rowSummaries :: ReportOpts -> Amount -> PeriodicReportRow a MixedAmount -> [Summary]
 rowSummaries ReportOpts{balanceaccum_, row_total_, average_, percent_, translations_} unit totals
-  | balanceaccum_ /= PerPeriod || percent_ = []
+  | percent_ = []
   | otherwise =
-      [Summary SummaryTotal (heading "Total") (amountIn $ prrTotal totals) | row_total_]
+      [Summary SummaryTotal (heading "Total") (amountIn $ prrTotal totals) | row_total_, balanceaccum_ == PerPeriod]
       ++ [Summary SummaryAverage (heading "Average") (amountIn $ prrAverage totals) | average_]
   where
     heading = I18n.trc translations_ "column heading"
