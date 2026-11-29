@@ -33,6 +33,7 @@ module Hledger.Web.ReportPage (
   valueParams,
   addLinkParams,
   labelAllAccounts,
+  nestUnderAll,
   deepestDepth,
   parseInterval,
   depthParams,
@@ -172,9 +173,10 @@ reportParams rspecOrig qparam q qopts hideEmpty params = do
       -- each deeper group openable in place (see reportTable and
       -- hledger.js); fold_depth_ keeps boring parents from being elided
       -- across it. Per-account depth limits still clip, as on the
-      -- command line, and so does depth 0, a single total, which
-      -- folding can't show.
-      folding = tree && dsFlatDepth (queryDepth q) /= Just 0
+      -- command line. Depth 0, a single total, has no account to fold
+      -- at, so its page puts the clipped report's one row above the
+      -- whole tree, folded under it (see nestUnderAll).
+      folding = tree
       rpRspec =
         rspecOrig {
           _rsQuery = if folding then simplifyQuery $ filterQuery (not . queryIsFlatDepth) q else q,
@@ -523,6 +525,19 @@ labelAllAccounts lbl c
   | "account" `elem` T.words (textFromClass (cellClass c))
   , T.dropWhile (== '\160') (cellContent c) == "..." = c {cellContent = lbl}
   | otherwise = c
+
+-- | A tree-mode table section folded at depth 0: the depth 0 report's
+-- rows (its one row, all accounts in one) for that section, then the
+-- full tree's rows, each indented one level more, beneath it. The
+-- table then folds them all away under that row, whose caret opens
+-- them (see reportTable and hledger.js).
+nestUnderAll :: [[Cell b Text]] -> [[Cell b Text]] -> [[Cell b Text]]
+nestUnderAll allRows rows = allRows ++ map (map deeper) rows
+  where
+    deeper c = c{cellClass = Class $ T.unwords $ map deeperWord $ T.words $ textFromClass $ cellClass c}
+    deeperWord w
+      | Just n <- readMay . T.unpack =<< T.stripPrefix "indent-" w = "indent-" <> T.pack (show (n + 1 :: Int))
+      | otherwise = w
 
 -- | Force a report enough to surface the error a percentage report
 -- raises when its amounts span commodities: that depends on the data,

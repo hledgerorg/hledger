@@ -298,7 +298,8 @@ The main ones, with their keyboard shortcuts:
 - **Depth** (`0`-`9`, `-`, `+`): how many levels of accounts to show
   (see [Depth](hledger.md#depth)). Depth 0 shows only the totals.
 - **Accounts** (`t`): a list, or a tree with subtotals. In a tree, the accounts
-  below the depth limit are folded, and their carets open them in place.
+  below the depth limit are folded, and their carets open them in place
+  (at depth 0, all of them, under each section's total, and in the sidebar under All).
 - **Amounts** (`B`, `V`): as recorded, at cost, or at market value at the end of each period
   (see [Cost reporting](hledger.md#cost-reporting) and [Value reporting](hledger.md#value-reporting)).
 - **Zero balances** (`z`): hide or show accounts whose balance is zero.

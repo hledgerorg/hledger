@@ -75,9 +75,11 @@ getBalanceR = do
             -- The chart, as balance --chart draws it, of the report clipped at
             -- any depth limit the table folds at.
             clipped report rpt = maybe rpt (\rs -> styleAmounts styles $ report rs j) $ chartReportSpec q rspecR
+            brClipped = clipped balanceReport br
+            mbrClipped = clipped multiBalanceReport mbr
             chart = case rpInterval of
-              NoInterval -> balanceReportAsChart (journalAccountType j) roptsR "" $ clipped balanceReport br
-              _ -> multiBalanceReportAsChart (journalAccountType j) roptsR "" $ clipped multiBalanceReport mbr
+              NoInterval -> balanceReportAsChart (journalAccountType j) roptsR "" brClipped
+              _ -> multiBalanceReportAsChart (journalAccountType j) roptsR "" mbrClipped
             colspans = prDates mbr
             -- What links staying on this page keep: the period as given, and each
             -- report-shaping parameter that is not at its default.
@@ -127,12 +129,18 @@ getBalanceR = do
                 let (h, b, t) = Balance.multiBalanceReportAsSpreadsheetParts oneLineNoCostFmt roptsR mbr
                 in ( reportTitle ropts $ trimColon $ Balance.multiBalanceReportTitle roptsR mbr
                    , map (relinkDateHeaders trs (columnHeading ropts colspans) headinglink colspans) h, relink b, relink t)
+            -- The depth 0 report's rows, which a tree folded at depth 0
+            -- shows above the full tree.
+            allRows = relink $ case rpInterval of
+              NoInterval -> let (_, b, _) = Balance.balanceReportAsSpreadsheetParts oneLineNoCostFmt roptsR brClipped in map toList b
+              _ -> let (_, b, _) = Balance.multiBalanceReportAsSpreadsheetParts oneLineNoCostFmt roptsR mbrClipped in b
         let isTree = accountlistmode_ ropts == ALTree
             mfold = fold_depth_ ropts
             -- In flat mode the account names' shared prefix is shown once,
             -- as a group heading, and each row shows only the rest, its
             -- remaining parent path dimmed (see splitAccountNames).
             (acctsPrefix, body')
+              | mfold == Just 0 = (Nothing, nestUnderAll allRows body)
               | isTree = (Nothing, body)
               | otherwise = splitAccountNames body
             -- The years the search matches in, ignoring all date

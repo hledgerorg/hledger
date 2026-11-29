@@ -1344,21 +1344,29 @@ hledgerWebTest = do
       bodyContains "<tr class=\"tree-fold-hide\"><td class=\"account indent-1 depth-3\">"
       bodyNotContains "<tr><td class=\"account indent-1 depth-3\">"
 
-    yit "in tree mode, depth 0 clips to one row of all accounts, as the cli does" $ do
+    yit "in tree mode, depth 0 shows one row of all accounts, with the whole tree folded under it" $ do
       request $ do
         setMethod "GET"
         setUrl BalanceR
         addGetParam "list" "tree"
         addGetParam "depth" "0"
       statusIs 200
-      -- folding can't show a single total, so nothing is folded
-      bodyNotContains "data-depth-fold=\""
+      bodyContains "data-depth-fold=\"0\""
       -- the one row, labelled as in hledger-ui, links to everything's register
       bodyContains "<tr><td class=\"account indent-0 depth-1\"><a href=\"register?list=tree&amp;depth=0\""
       bodyContains ">All</a>"
-      bodyNotContains ">checking</a>"
-      -- the sidebar too, its one row always shown
+      -- the whole tree follows, one level deeper, folded
+      -- (with no fold point below the one row, boring parents squash as usual)
+      bodyContains "<tr class=\"tree-fold-hide\"><td class=\"account indent-1 depth-2\">"
+      bodyContains ">assets:bank</a>"
+      bodyContains "<tr class=\"tree-fold-hide\"><td class=\"account indent-2 depth-3\">"
+      bodyContains ">checking</a>"
+      -- the sidebar too: its one row always shown, the tree a level deeper beneath it
+      bodyContains "data-fold=\"1\" data-depth-fold=\"0\""
       bodyContains "<tr data-indent=\"0\" data-acct=\"...\"><td class=\"acct \">"
+      bodyContains "<tr data-indent=\"1\" data-acct=\"assets:bank\">"
+      -- no depth stepper in tree mode
+      bodyNotContains "depth-stepper"
       -- the Depth row's 0 link is marked, not the deepest, which removes the limit
       let base = defbaseurl defhost defport
       bodyContains ("<a class=\"current\" href=\"" ++ base ++ "/balance?list=tree&amp;depth=0\" title=\"Show only the total\">0</a>")

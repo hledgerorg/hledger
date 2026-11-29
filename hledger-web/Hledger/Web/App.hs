@@ -209,8 +209,8 @@ instance Yesod App where
         -- inline script in default-layout.hamlet); its shape never changes.
         sidebarFold = fromMaybe (accountlistmode_ (_rsReportOpts rspec)) mlistmode == ALTree
         -- whether a depth limit folds the sidebar rather than clipping
-        -- it: in tree mode, except depth 0, a single total
-        sidebarFolds = sidebarFold && dsFlatDepth (queryDepth q) /= Just 0
+        -- it: in tree mode
+        sidebarFolds = sidebarFold
         ropts' = maybe id setAmountMode mvalmode $ (_rsReportOpts rspec)
           {accountlistmode_ = ALTree  -- always the account tree; tree mode only adds folding (data-fold below)
           ,empty_           = True    -- show zero items by default
@@ -223,7 +223,8 @@ instance Yesod App where
         -- that becomes its initial fold, as in the report tables: the
         -- carets open the deeper accounts in place. fold_depth_ keeps
         -- boring parents from being elided across it. Per-account depth
-        -- limits still clip, and so does depth 0.
+        -- limits still clip. Folded at depth 0, the tree goes under one
+        -- row for all accounts (underAll below), as in the report tables.
         sidebarQ = if sidebarFolds then filterQuery (not . queryIsFlatDepth) q else q
         sidebarFoldDepth
           | sidebarFolds = maybe "" (T.pack . show) $ dsFlatDepth $ queryDepth q
@@ -288,7 +289,14 @@ instance Yesod App where
         accounts =
           balanceReportAsHtml RegisterR here sidebarReports sidebarParams (registerKeptParams sidebarParams) hideEmptyAccts totlabel tottitle trs j qparam account $
           styleAmounts (journalCommodityStylesWith HardRounding j) $
-          balanceReport rspec' j
+          underAll $ balanceReport rspec' j
+        -- A sidebar folded at depth 0: the row a depth 0 report shows,
+        -- all accounts in one ("...", with the total), then the whole
+        -- tree, a level deeper, folded beneath it.
+        underAll (items, total)
+          | sidebarFolds, dsFlatDepth (queryDepth q) == Just 0 =
+              (("...", "...", 0, total) : [(a, d, i + 1, b) | (a, d, i, b) <- items], total)
+          | otherwise = (items, total)
 
         topShowmd = if showSidebar then "col-md-4" else "col-any-0" :: Text
         topShowsm = if showSidebar then "col-sm-4" else "" :: Text

@@ -114,9 +114,10 @@ statementPage here tabtitle spec mequity = do
             colspans = cbrDates cbr
             -- The chart, as the command's --chart draws it, of the report
             -- clipped at any depth limit the table folds at.
-            chart = compoundBalanceReportAsChart (journalAccountType j) (compoundBalanceSectionTypes $ cbcqueries spec) roptsR $
+            cbrClipped =
               maybe cbr (\rs -> cbr{cbrSubreports = cbrSubreports $ styleAmounts styles $ compoundBalanceReport rs j (cbcqueries spec)})
                 (chartReportSpec q rspecR)
+            chart = compoundBalanceReportAsChart (journalAccountType j) (compoundBalanceSectionTypes $ cbcqueries spec) roptsR cbrClipped
             -- What links staying on this page keep: the period as given, the
             -- accumulation mode when it is not the report's own, and each
             -- report-shaping parameter that is not at its default.
@@ -157,9 +158,18 @@ statementPage here tabtitle spec mequity = do
             header =
               map (withClass "account") cbrpLeadingHeaders ++
               relinkDateHeaders trs (columnHeading ropts colspans) headinglink colspans (map (withClass "amount") cbrpDataHeaders)
+            -- Folded at depth 0, each section shows its depth 0 row (from
+            -- the clipped report, whose sections match these one to one)
+            -- above its full tree.
+            allBodies
+              | fold_depth_ ropts == Just 0
+              , CompoundBalanceReportParts{cbrpSections = clippedSections} <-
+                  compoundBalanceReportAsSpreadsheetParts oneLineNoCostFmt "account" roptsR (cbcqueries spec) cbrClipped
+              = [Just $ relink b | (_, b, _) <- clippedSections] ++ repeat Nothing
+              | otherwise = repeat Nothing
             sections =
-              [ (sectionTitle title prefix, body', relink subtotals)
-              | (title, body, subtotals) <- cbrpSections
+              [ (sectionTitle title prefix, maybe id nestUnderAll mall body', relink subtotals)
+              | ((title, body, subtotals), mall) <- zip cbrpSections allBodies
               , let (prefix, body') = stripShared (relink body) ]
             -- In flat mode each subreport's rows drop their shared account
             -- prefix and dim the remaining parent path (splitAccountNames).
