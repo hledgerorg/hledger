@@ -63,10 +63,10 @@ Flags:
                             html). The default format is html.
      --chart[=KIND,SCALE]   show a chart: instead of the table (txt), above
                             it (html), or as data (csv, tsv, json). KIND:
-                            grouped (sections side by side) or diverging (above
-                            and below zero). SCALE: the amount that fills the
-                            chart (eg 1000 or 1000 USD; one per commodity), for
-                            comparable charts.
+                            diverging (sections above and below zero; the
+                            default) or grouped (sections side by side). SCALE:
+                            the amount that fills the chart (eg 1000 or 1000
+                            USD; one per commodity), for comparable charts.
   -w --width=N              with --chart: draw the chart N characters wide
                             (default: the terminal width)
 ```

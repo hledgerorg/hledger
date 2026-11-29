@@ -20,7 +20,7 @@ hledger-web's flot register chart, and site/src/charts.md's "export CSV and char
 
 - `--chart[=KIND][,SCALE...]` shows a chart instead of the table (txt), above the table, which is collapsed under Report details (html), or the chart's data (csv, tsv, json).
   Other formats (eg fods) give an error. The `svg` output format always shows a chart. `-O` keeps its existing meaning.
-- KIND: `auto` (default), or for compound reports `grouped` or `diverging`. A kind that doesn't apply (eg grouped for bal) is ignored.
+- KIND: `auto` (default), or for compound reports `diverging` (their default) or `grouped`. A kind that doesn't apply (eg grouped for bal) is ignored.
   It must come before any SCALE.
 - SCALE: amounts, eg `5000` or `5000 USD`, fixing the scale so successive charts are comparable (see Fixed scale).
   Commas separate the parts, so a comma between digits (a decimal comma or digit group mark) is an error.
@@ -86,7 +86,7 @@ Per report:
 |--------|-------|
 | `bal` multi-period | stacked bars per period with a total mark; with `-H`/`--cumulative`, lines (SVG) |
 | `bal` single period | a bar per account, coloured by type |
-| `is`, `cf` (changes) | grouped layout by default |
+| `is`, `cf` (changes) | diverging layout by default, net as a mark |
 | `bs`, `bse` (end balances) | diverging layout by default, net as a line |
 | `aregister` | the balance after each transaction, a stepped line on a time scale |
 | `register` | each account's running total as a line (with -H, from its start balance), plus the overall total; with an interval, stacked bars per period |
@@ -98,12 +98,12 @@ Text register charts have a row per posting (or transaction); a report interval 
 
 ## Compound reports
 
-Each section's accounts are charted, in one of two layouts (`pnLayout`, chosen by the adapter, or `--chart=KIND`):
+Each section's accounts are charted, in one of two layouts (`pnLayout`: diverging by default, or set by `--chart=KIND`):
 
-- **grouped** (default for changes, eg `is`): each section's accounts stacked in their own bar, sections side by side, so sizes can be compared.
+- **grouped**: each section's accounts stacked in their own bar, sections side by side, so sizes can be compared.
   Amounts are normal-signed as in the tables (`setChartLayout` re-signs the data, so chart data matches).
   Text: a row per section (named, with its total) and a net row with only a mark.
-- **diverging** (default for end balances, eg `bs`): all accounts stacked in one bar, as contributions to the net
+- **diverging** (the default, for all compound reports): all accounts stacked in one bar, as contributions to the net
   (sections that subtract from it, like expenses and liabilities, negated). Text: one row per period with the net,
   each side's section totals at that end of the bar (as the tables show them), a header naming the sections, and the net marked over the bar.
 
@@ -195,7 +195,8 @@ Count charts (`pnCounts`) instead cap text at one cell per unit when no SCALE is
   or hvega (needs JS; possible later for `-O vegalite`). Nothing suitable existed for terminal bar charts.
 - Text charts first; chart data via csv first, as a way to review what charts show before rendering.
 - Compound charts: first section totals, side by side; then accounts; then signed contributions in one diverging bar, which halves the space
-  and shows the net as a difference; grouped restored as an option and made the default for changes, normal-signed so heights compare.
+  and shows the net as a difference; grouped restored as an option and made the default for changes, normal-signed so heights compare;
+  later (2026-11) diverging made the default for all compound reports, for one consistent style (eg in hledger-web).
 - Net marks: dots, then extra bars, then line marks, thinned; a white surface ring around them was removed.
 - Colours: by position at first; then by name, with count-based rules (tints for up to 4 accounts of one type, neutral for a lone series)
   removed, since they repainted accounts as others were removed.

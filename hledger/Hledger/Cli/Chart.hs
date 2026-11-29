@@ -57,9 +57,9 @@ import Text.Blaze.Html5 qualified as H
 import Text.Blaze.Html5.Attributes qualified as A
 
 
--- | The chart kinds that --chart accepts: auto (choose the best chart for the report),
--- or grouped or diverging (the bar layout for reports with several groups of accounts, ie compound reports' sections;
--- auto lets the report choose). A kind that doesn't apply to a report is ignored.
+-- | The chart kinds that --chart accepts: auto (the default chart for the report),
+-- or diverging or grouped (the bar layout for reports with several groups of accounts, ie compound reports' sections;
+-- diverging is the default). A kind that doesn't apply to a report is ignored.
 chartKinds :: [String]
 chartKinds = ["auto", "diverging", "grouped"]
 
@@ -71,7 +71,7 @@ chartFlag = chartFlagWith "SCALE" ""
 -- | The --chart[=KIND,SCALE] option, for compound balance commands, whose sections a chart can arrange.
 compoundChartFlag :: Flag RawOpts
 compoundChartFlag = chartFlagWith "KIND,SCALE"
-  "KIND: grouped (sections side by side) or diverging (above and below zero). "
+  "KIND: diverging (sections above and below zero; the default) or grouped (sections side by side). "
 
 chartFlagWith :: String -> String -> Flag RawOpts
 chartFlagWith metavar kindhelp = flagOpt "auto" ["chart"] setchart metavar $
@@ -267,9 +267,9 @@ balanceReportAsChart accttype ReportOpts{balancecalc_, translations_} title (ite
 -- Amounts are shown as their contribution to the net total: positive for sections that add to it (eg revenues, assets),
 -- negative for sections that subtract from it (eg expenses, liabilities). (The report's tables show both as positive.)
 -- So bars above zero increase the net and bars below zero reduce it; eg a refund, which is a negative expense, is drawn above zero.
--- At each period, each section's accounts are stacked in a bar of their own, side by side (the grouped layout, preferred for changes),
--- or all sections' accounts are stacked in one diverging bar, positive amounts above zero and negative ones below
--- (the diverging layout, preferred for end balances). See 'setChartLayout', which also re-signs the data for the grouped layout.
+-- At each period, all sections' accounts are stacked in one diverging bar, positive amounts above zero and negative ones below
+-- (the diverging layout, the default); or with --chart=grouped, each section's accounts are stacked in a bar of their own, side by side.
+-- See 'setChartLayout', which also re-signs the data for the grouped layout.
 -- Each series has its section (as its group) and the section's usual sign, so that renderers can show contra amounts (eg a refund) distinctly.
 -- The net total is a mark across the bar, or a line for end balances (eg balancesheet).
 -- A single-period report is drawn the same way, with one period. With -1 (depth 1), each section is a single bar.
@@ -315,7 +315,7 @@ compoundBalanceReportAsChart accttype sectiontypes ropts@ReportOpts{balanceaccum
               | showtotal ]
           , pnGroupNames = [t | (t, _, _) <- subreports]
           , pnScale = Nothing
-          , pnLayout = if flow then Grouped else Diverging
+          , pnLayout = Diverging
           , pnCounts = balanceCalcIsCount balancecalc_
           , pnSummary = rowSummaries ropts unit totals
           , pnValueLabels = []
