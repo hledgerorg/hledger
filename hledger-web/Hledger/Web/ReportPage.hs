@@ -52,7 +52,7 @@ module Hledger.Web.ReportPage (
 ) where
 
 import Control.Exception qualified as E
-import Control.Monad (guard, mfilter, unless)
+import Control.Monad (mfilter, unless)
 import Data.Foldable (find, for_, traverse_)
 import Data.List (elemIndex, mapAccumL, sortOn, stripPrefix)
 import Data.Maybe (fromMaybe, listToMaybe, mapMaybe)
@@ -457,11 +457,17 @@ registerKeptParams ps = [p | p@(k, _) <- ps, k `elem` ["depth", "value", paramNa
 -- ("Shown"). The pages' links carry only the options not at their
 -- defaults, so these are the options in effect, listed in the order of
 -- the controls' rows. The filters are not here: they are search terms,
--- shown in the search box. A depth limit at or beyond the given
--- deepest account's depth is not one: the Depth links show it as none.
+-- shown in the search box. The depth is the exception, always listed,
+-- since nothing else on the page says it: no depth limit, or one at or
+-- beyond the given deepest account's depth, as "Depth all".
 optionsSummary :: Translations -> Int -> [(Text, Text)] -> [Text]
 optionsSummary trs deepest = mapMaybe phrase . sortOn (rowOrder . fst)
   where
+    -- TRANSLATORS: the depth limit, in the list of options in effect; {depth} is a number, or "all" (translated separately) for no limit.
+    depthPhrase n = trf trs "Depth {depth}" [("depth", n)]
+    -- TRANSLATORS: no depth limit, as {depth} in "Depth {depth}" in the list of options in effect.
+    depthAll = depthPhrase $ trc trs "depth" "all"
+
     rowOrder k = fromMaybe maxBound $ elemIndex k
       ["equity", "interval", paramName accumParam, "depth", paramName listParam, "value", "infer", "empty", "lots", "closed",
        "total", "avg", "costs", paramName sortParam, "pct", paramName calcParam, "date2"]
@@ -470,11 +476,13 @@ optionsSummary trs deepest = mapMaybe phrase . sortOn (rowOrder . fst)
       ("interval", w)     -> Just $ fromMaybe w $ lookup w
         [ ("yearly", tr trs "Yearly"), ("quarterly", tr trs "Quarterly"), ("monthly", tr trs "Monthly")
         , ("weekly", tr trs "Weekly"), ("daily", tr trs "Daily") ]
-      -- TRANSLATORS: the depth limit, in the list of options in effect.
+      -- The depth is always listed, the default too: this is where the
+      -- page says what depth it shows. No limit is all, or a depth at or
+      -- beyond the deepest.
+      ("depth", "all")    -> Just depthAll
       ("depth", n)        -> do
         d <- readMay (T.unpack n) :: Maybe Int
-        guard (d < deepest)
-        Just $ trf trs "Depth {depth}" [("depth", n)]
+        Just $ if d >= deepest then depthAll else depthPhrase n
       (k, w) | k == paramName accumParam -> paramPhrase accumParam trs w
       ("value", "none")   -> Just $ tr trs "As recorded"
       ("value", "cost")   -> Just $ trc trs "amounts" "Cost"

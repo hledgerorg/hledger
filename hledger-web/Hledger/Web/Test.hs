@@ -294,8 +294,10 @@ hledgerWebTest = do
         `shouldBe` ["Monthly", "Depth 2", "Lots shown", "By amount"]
     it "shows an interval without a word of its own as written" $
       optionsSummary noTranslations 3 [("interval", "every 2 weeks")] `shouldBe` ["every 2 weeks"]
-    it "omits a depth limit deeper than the deepest account, which the Depth links show as All" $
-      optionsSummary noTranslations 3 [("depth", "9"), ("lots", "1")] `shouldBe` ["Lots shown"]
+    it "lists the depth, the default too, and no limit, or one deeper than the deepest account, as all" $ do
+      optionsSummary noTranslations 3 [("depth", "1"), ("lots", "1")] `shouldBe` ["Depth 1", "Lots shown"]
+      optionsSummary noTranslations 3 [("depth", "9"), ("lots", "1")] `shouldBe` ["Depth all", "Lots shown"]
+      optionsSummary noTranslations 3 [("depth", "all")] `shouldBe` ["Depth all"]
     it "names amount conversions and extra columns briefly" $ do
       optionsSummary noTranslations 3 [("value", "cost"), ("total", "1"), ("avg", "1")] `shouldBe` ["Cost", "Total", "Average"]
       optionsSummary noTranslations 3 [("value", "end")] `shouldBe` ["Value"]

@@ -1313,10 +1313,16 @@ msgstr ""
 msgid "Options"
 msgstr ""
 
-#. the depth limit, in the list of options in effect.
+#. the depth limit, in the list of options in effect; {depth} is a number, or "all" (translated separately) for no limit.
 #: hledger-web/Hledger/Web/ReportPage.hs
 #, python-brace-format
 msgid "Depth {depth}"
+msgstr ""
+
+#. no depth limit, as {depth} in "Depth {depth}" in the list of options in effect.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "depth"
+msgid "all"
 msgstr ""
 
 #. the tooltip on the muted control rows of the journal and register pages.
@@ -1375,19 +1381,16 @@ msgstr ""
 msgid "Amounts:"
 msgstr ""
 
-#. the depth limit, in the list of options in effect.
 #. the label before a report's amount conversion links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs hledger-web/Hledger/Web/Widget/Common.hs
 msgid "As recorded"
 msgstr ""
 
-#. the depth limit, in the list of options in effect.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgctxt "amounts"
 msgid "Cost"
 msgstr ""
 
-#. the depth limit, in the list of options in effect.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgctxt "amounts"
 msgid "Value"
@@ -1647,7 +1650,6 @@ msgctxt "numbers"
 msgid "Amounts"
 msgstr ""
 
-#. the depth limit, in the list of options in effect.
 #. the label before a report's amounts/percentages links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Percentages"
