@@ -26,7 +26,7 @@ import Hledger.Write.Chart (Chart(..))
 import Hledger.Write.Chart.Svg (SvgOptions(..), chartSvgMarkupWith, defaultSvgOptions)
 import Hledger.Web.Import
 import Hledger.Web.Paging
-import Hledger.Web.Widget.Chart (chartLegend, chartWidth)
+import Hledger.Web.Widget.Chart (chartLegend, chartToggle, chartWidth, dataToggle)
 import Hledger.Web.Param (Param(..), lookupParam, paramLinks, paramSetting, paramSettings)
 import Hledger.Web.ReportPage (accumParam, amountModeOf, calcParam, deepestDepth, depthParams, intervalLinks, listParam, optionsSummary, parseInterval, parseValue, removeAttributes, setAmountMode, sortParam, valueParams)
 import Hledger.Web.WebOptions

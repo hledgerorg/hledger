@@ -6,7 +6,10 @@ $# javascript. hledger.js lets you drag across a plot to see the
 $# transactions on those dates, for which it reads each plot's date scale,
 $# and data-baselink, the register's url without its date terms. Keeping
 $# data and code out of the page is what lets script-src be strict (#2703).
+$# The Chart and Data buttons showing or hiding it and the table are
+$# Widget.Chart's chartToggle and dataToggle.
 $if not (null charts)
+  #{chartToggle trs}
   $if length charts == 1
     <div .register-chart .report-chart data-baselink=@?{nodatelink}>
       $forall c <- charts
@@ -18,3 +21,4 @@ $if not (null charts)
       #{chartLegend "register-chart" balancelabel legend}
       $if leftout > 0
         <p .chart-note>#{moreCommodities trs leftout}
+  #{dataToggle trs}

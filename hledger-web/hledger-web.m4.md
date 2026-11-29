@@ -340,7 +340,9 @@ and for the statements, each section and the net total.
 In tree mode it shows the accounts down to the depth limit.
 With several commodities, use the legend, or the `[` and `]` keys, to choose the one charted.
 
-The `c` key hides or shows the chart, and `d` the table.
+The `c` key hides or shows the chart, and `d` the table (the report's data).
+You can also click the Chart and Data buttons at their top right corners,
+whose carets show whether they are shown.
 The browser remembers this for each hledger-web server.
 
 ## From a report to its transactions

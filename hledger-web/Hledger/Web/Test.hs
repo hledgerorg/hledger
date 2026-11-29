@@ -514,7 +514,7 @@ hledgerWebTest = do
         setMethod "GET"
         setUrl (HoldingsR, [("q", "date:2026")])
       statusIs 200
-      bodyContains "</h2><div class=\"report-chart\"><svg"
+      bodyContains "</h2><div class=\"part-toggle-row chart-toggle-row\"><button type=\"button\" class=\"part-toggle\" data-report-part=\"chart\" title=\"Show or hide the chart (c)\">Chart</button></div><div class=\"report-chart\"><svg"
       -- a bar per holding, its cost and gain, labelled with the gain percent
       bodyContains ">assets:broker AAA</text>"
       bodyContains ">Unrealised gain</text>"
@@ -858,9 +858,9 @@ hledgerWebTest = do
         addGetParam "interval" "none"
         addGetParam "depth" "all"
       statusIs 200
-      bodyContains "<h2>All accounts</h2><div class=\"report-chart\"><svg"
+      bodyContains "<h2>All accounts</h2><div class=\"part-toggle-row chart-toggle-row\"><button type=\"button\" class=\"part-toggle\" data-report-part=\"chart\" title=\"Show or hide the chart (c)\">Chart</button></div><div class=\"report-chart\"><svg"
       bodyContains "aria-label=\"All accounts\""
-      bodyContains "</svg></div><div class=\"table-responsive report-table\">"
+      bodyContains "</svg></div><div class=\"part-toggle-row table-toggle-row\"><button type=\"button\" class=\"part-toggle\" data-report-part=\"table\" title=\"Show or hide the data (d)\">Data</button></div><div class=\"table-responsive report-table\">"
       -- a bar per account, and the chart's styles from the stylesheet
       bodyContains ">assets:bank:checking</text>"
       bodyContains "/chart.css"
@@ -1632,7 +1632,7 @@ hledgerWebTest = do
       statusIs 200
       bodyContains "<h2>Balance Sheet 2025-02-06</h2>"
       -- and charts it below the heading, with the net worth
-      bodyContains "<h2>Balance Sheet 2025-02-06</h2><div class=\"report-chart\"><svg"
+      bodyContains "<h2>Balance Sheet 2025-02-06</h2><div class=\"part-toggle-row chart-toggle-row\"><button type=\"button\" class=\"part-toggle\" data-report-part=\"chart\" title=\"Show or hide the chart (c)\">Chart</button></div><div class=\"report-chart\"><svg"
       bodyContains ">Net</text>"
       -- a section heading names a dropped shared prefix deeper than one
       -- component; a single-component one stays implied by the title

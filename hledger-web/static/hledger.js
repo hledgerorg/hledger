@@ -47,6 +47,14 @@ document.addEventListener('DOMContentLoaded', function() {
   // clicks save the page's scroll position.
   controlsInit();
 
+  // The Chart and Data buttons do what the c and d keys do.
+  document.querySelectorAll('#main-content [data-report-part]').forEach(function(b) {
+    var chart = b.getAttribute('data-report-part') === 'chart';
+    b.addEventListener('click', function() {
+      reportPartToggle(b, chart ? 'chart-hidden' : 'table-hidden', chart ? 'showchart' : 'showtable');
+    });
+  });
+
   // The hideemptyaccts cookie was replaced by the empty parameter;
   // clear it from browsers that still carry it. Older versions set it
   // with a one-year max-age, so this can safely be removed after
