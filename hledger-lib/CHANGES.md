@@ -16,6 +16,51 @@ API/developer-ish changes in hledger-lib.
 For user-visible changes, see the hledger package changelog.
 
 
+# 49dc110f
+
+## Breaking changes
+
+- Hledger.Query's Amt constructor has a new `Maybe CommoditySymbol` field, for `amt:` terms with a commodity symbol;
+  the new parseAmountQueryArg parses an `amt:`, `change:` or `balance:` argument.
+
+- Journal's jfiles is now a list of JournalFile records (jfpath, jftext, and jfdepth, the include depth),
+  instead of (path, text) pairs; this also changes its JSON.
+  jauxfiles now pairs each data file with the auxiliary files (eg CSV rules) used to read it,
+  and journalAllFilePaths lists each file once.
+
+- The popParentAccount helper is removed.
+
+## Improvements
+
+- For assert rules: Journal has a new jasserts field, holding AssertDirective values (with an AssertQuantifier).
+  Hledger.Data.JournalChecks.Assert's journalCheckAsserts checks them,
+  as does Hledger.Read.Common's journalCheckAssertsWith, which takes InputOpts.
+  Hledger.Query.postingQueryForAccount partially evaluates a query for one account.
+
+- For change: and balance: query terms: Query has new Change and Balance constructors.
+  These are not tested against postings: querySplitRowTerms moves them into ReportSpec's new
+  _rsRowQuery field, which the reports apply after aggregating (with matchesRowAmounts).
+  Also new: queryIsChange, queryIsBalance, queryIsRowTerm, queryHasBalance, queryHasChange.
+
+- InputOpts has new internal fields: _fileoverrides (replacement text for some files, by canonical path,
+  so a change can be checked before it is written), _scanfiles (find the files read, without processing data),
+  and _forecastOnlyForDisplay (forecast transactions are generated only for display, so assert rules ignore them).
+
+- The journal parse state has a new jparseapplyyears field, for scoped apply year.
+
+- CSV rules' ConditionalBlock has a new cbPos field, its source position (ignored by equality, like faPos).
+
+- transactionRoundCalculatedAmounts and postingRoundCalculatedAmounts have moved from
+  Hledger.Read.JournalReader to Hledger.Data.Balancing.
+
+- Hledger.Data.Posting gains postingRemoveHiddenAndVisibleTag.
+
+- Hledger.Write.Chart gains totalsAreBarEnds, a per-position version of totalIsBarEnd.
+
+- Text.Tabular.AsciiWide's renderColumns is faster with many-line cells.
+  (Dmitry Astapov)
+
+
 # 1.99.6 2026-11-01
 
 API changes. For user-visible changes, see the hledger, hledger-ui and hledger-web changelogs.

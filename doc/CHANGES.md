@@ -20,6 +20,26 @@ General changes in the hledger project.
 For package-specific changes, see the hledger package changelogs.
 
 
+# 49dc110f
+
+## Docs
+
+- ai/README: heading and link updates
+- DECISIONS: why a same-day lot entry reordering proposal [#2866] was declined
+- PLAN-release-2.0: the 2.0 release
+- RELEASING, changelogs skill: updates from the 1.99.6 release
+- SPEC-assert, SPEC-balance-change-queries: the design of assert rules and change:/balance: queries
+
+## Tools/infrastructure
+
+- ANNOUNCE: approximately-sized versions for Mastodon and Bluesky/X
+- binary-badges skill: site commits carry the AI usage line
+- chartsdemo: `just chartsdemo-page FILE` and `just chartsdemo-images DIR` save the demo charts (html, SVG and PNG), eg for the site
+- stack: stack.yaml and stack912.yaml use the latest nightly snapshot
+
+[#2866]: https://github.com/hledgerorg/hledger/issues/2866
+
+
 # 1.99.6 2026-11-01
 
 ## Docs

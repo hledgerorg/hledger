@@ -16,11 +16,29 @@ User-visible changes in hledger-web.
 See also the hledger changelog.
 
 
+# 49dc110f
+
+## Fixes
+
+- Fixed: the add form, JSON API (PUT /add), edit and upload now refuse a change which would make the journal unreadable.
+  They check it as the next read (with hledger-web's startup options) would, and on failure leave the file unchanged.
+  Eg /add can no longer add unbalanced transactions, the add form now checks balance assertions,
+  and edit and upload now respect `--strict` and `-I`.
+  ([#2864], [#2869])
+
+## Improvements
+
+- Search supports hledger's new `change:` and `balance:` query terms, and `amt:` with a commodity symbol,
+  and `::` (`find:`) also searches hidden and inherited tags. The search help is updated. (See the hledger changelog.)
+
+- On the holdings page, when the report period has a start date, the gain columns show the gains during that period,
+  and the heading names it.
+
+[#2864]: https://github.com/hledgerorg/hledger/issues/2864
+[#2869]: https://github.com/hledgerorg/hledger/issues/2869
+
+
 # 1.99.6 2026-11-01
-
-
-
-
 
 ## Breaking changes
 
