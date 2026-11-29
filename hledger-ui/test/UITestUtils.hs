@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 {- |
@@ -135,7 +136,11 @@ driveUI uopts j events = do
   vty <- headlessVty region evchan frames
   let snapshot = get >>= \s -> liftIO (modifyIORef' snaps (s:))
       app = (brickApp (uoTheme uopts)){appHandleEvent = \ev -> uiHandle ev >> snapshot}
+#if MIN_VERSION_brick(3,1,0)
+  mres <- timeout (10 * 1000 * 1000) $ void $ customMain (Just . pure $ vty) Nothing app ui0
+#else
   mres <- timeout (10 * 1000 * 1000) $ void $ customMain vty (pure vty) Nothing app ui0
+#endif
   case mres of
     Nothing -> ioError $ userError "driveUI: timed out (did the script fail to halt?)"
     Just () -> pure ()

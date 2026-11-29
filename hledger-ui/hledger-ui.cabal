@@ -71,7 +71,7 @@ library
       ansi-terminal >=0.9
     , async
     , base >=4.18 && <4.23
-    , brick >=2.1.1 && <2.3.2 || >=2.4 && <3.1
+    , brick >=2.1.1 && <2.3.2 || >=2.4 && <3.2
     , cmdargs >=0.8
     , containers >=0.5.9
     , data-default
@@ -139,7 +139,7 @@ test-suite unittest
   cpp-options: -DVERSION="1.99"
   build-depends:
       base >=4.18 && <4.23
-    , brick >=2.1.1 && <2.3.2 || >=2.4 && <3.1
+    , brick >=2.1.1 && <2.3.2 || >=2.4 && <3.2
     , cmdargs >=0.8
     , directory
     , filepath
