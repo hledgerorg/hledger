@@ -75,7 +75,7 @@ import Hledger
 import Hledger.Cli.Anchor (dateTerm, renderPeriodHeading)
 import Hledger.Web.Param (Param(..), linksRowClass, paramPhrase, paramSettings, parseParam)
 import Data.Time.Calendar (diffDays)
-import Hledger.Web.Widget.Common (AmountMode(..), depthTitle, removeDates, valueWord)
+import Hledger.Web.Widget.Common (AmountMode(..), depthParam, depthTitle, removeDates, valueWord)
 import Hledger.Query qualified as Query
 import Hledger.Write.Html (Html, formatCell, nl)
 import Hledger.Write.Spreadsheet (Cell(..), Class(..), NumLines, textFromClass)
@@ -620,11 +620,12 @@ paramError trs = \case
     H.div ! A.class_ "alert alert-danger" $
       H.toHtml $ tr trs "This report is at a single date, so value=then does not apply: use value=end, value=now, or a date."
 
--- | The depth parameter for the query's depth limit, if it has one, for
--- links keeping it. (Only a depth:REGEX=N term can be in the search,
--- which keeps it there: see App.setDepthFromSearch.)
+-- | The depth parameter for the query's depth limit, for links keeping
+-- it: depth=all when it has none, since no parameter means the default
+-- depth (see App.getViewData). (Only a depth:REGEX=N term can be in the
+-- search, which keeps it there: see App.setDepthFromSearch.)
 depthParams :: Query -> [(Text, Text)]
-depthParams q = [("depth", T.pack (show n)) | Just n <- [dsFlatDepth $ queryDepth q]]
+depthParams q = [("depth", maybe "all" (T.pack . show) $ dsFlatDepth $ queryDepth q)]
 
 -- | The deepest account depth a report page can show: that of the
 -- journal's deepest account. The journal as displayed with lots shown
@@ -715,7 +716,7 @@ depthStepper trs url kept deepest =
       | n < 0 || n > deepest = H.span ! A.class_ "depth-step disabled" $ glyph
       | otherwise =
           H.a ! A.class_ "depth-step" ! A.title (H.textValue $ depthTitle trs deepest n)
-              ! A.href (H.textValue $ url $ filter ((/= "depth") . fst) kept ++ [("depth", T.pack (show n)) | n < deepest]) $
+              ! A.href (H.textValue $ url $ filter ((/= "depth") . fst) kept ++ [depthParam deepest n]) $
             glyph
 
 -- | Where a report page folds its tree at the depth limit (see

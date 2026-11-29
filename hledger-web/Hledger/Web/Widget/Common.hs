@@ -16,6 +16,7 @@ module Hledger.Web.Widget.Common
   , commodityLinks
   , depthLinks
   , depthTitle
+  , depthParam
   , equityLinks
   , amountLinks
   , zeroBalanceLinks
@@ -223,7 +224,13 @@ depthLinks trs route kept qparam deepest =
     marked n | n == deepest = maybe True (>= deepest) current
              | otherwise    = current == Just n
     link n =
-      (route, [("q", qparam) | not (T.null qparam)] ++ filter ((/= "depth") . fst) kept ++ [("depth", T.pack (show (n :: Int))) | n < deepest])
+      (route, [("q", qparam) | not (T.null qparam)] ++ filter ((/= "depth") . fst) kept ++ [depthParam deepest n])
+
+-- | The depth parameter for a link to the given depth limit, given the
+-- deepest account depth: at or beyond it, depth=all, no limit (no
+-- parameter means the default depth).
+depthParam :: Int -> Int -> (Text, Text)
+depthParam deepest n = ("depth", if n < deepest then T.pack (show n) else "all")
 
 -- | The tooltip of a link to the given depth limit, given the deepest
 -- account depth (which removes the limit).

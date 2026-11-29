@@ -62,7 +62,7 @@ import Hledger.Cli.Commands.Cashflow (cashflowSpec)
 import Hledger.Cli.Commands.Incomestatement (incomestatementSpec)
 import Hledger.Cli.CompoundBalanceCommand (CompoundBalanceCommandSpec(..))
 import Hledger.Web.Param (Param(..), lookupParam)
-import Hledger.Web.ReportPage (AmountMode(..), accumParam, amountModeOf, calcParam, deepestDepth, depthStepper, intervalPeriodExpr, listParam, parseValue, registerKeptParams, reportLinks, setAmountMode, sortParam)
+import Hledger.Web.ReportPage (AmountMode(..), accumParam, amountModeOf, calcParam, deepestDepth, depthParams, depthStepper, intervalPeriodExpr, listParam, parseValue, registerKeptParams, reportLinks, setAmountMode, sortParam)
 import Hledger.Web.Settings (Extra(..), webmanualurl, widgetFile)
 import Hledger.Web.Settings.StaticFiles
 import Hledger.Web.WebOptions
@@ -295,7 +295,7 @@ instance Yesod App where
         deepest = deepestDepth j
         sidebarStepper
           | "depth" `elem` keptParamNames here, deepest > 1 =
-              Just $ depthStepper trs (urlrender here) ([("q", qparam) | not (T.null qparam)] ++ keptParams) deepest
+              Just $ depthStepper trs (urlrender here) ([("q", qparam) | not (T.null qparam)] ++ filter ((/= "depth") . fst) keptParams ++ depthParams q) deepest
           | otherwise = Nothing
         accounts =
           balanceReportAsHtml RegisterR here sidebarReports sidebarParams (registerKeptParams sidebarParams) hideEmptyAccts totlabel tottitle sidebarStepper trs j qparam account $
@@ -486,8 +486,17 @@ getViewData = do
   -- The depth parameter's limit joins the parsed query, as a depth:N term
   -- would, since the reports read depth limits from the query (as the
   -- command line's --depth does); qparam, the search text that the search
-  -- box and links show, is left as it is.
-  mdepth <- (mfilter (>= 0) . readMay . T.unpack =<<) <$> lookupGetParam "depth"
+  -- box and links show, is left as it is. Without the parameter, the
+  -- depth is 1: the simplest charts, and a short list of accounts to
+  -- start from. depth=all is no limit. The holdings page is not limited
+  -- by default, since a depth limit merges its positions.
+  mroute <- getCurrentRoute
+  mdepthparam <- lookupGetParam "depth"
+  let mdepth = case mdepthparam of
+        Just "all" -> Nothing
+        Just t     -> mfilter (>= 0) $ readMay $ T.unpack t
+        Nothing | mroute == Just HoldingsR -> Nothing
+                | otherwise                -> Just 1
   -- Its change:/balance: terms, if any, go to the report spec, which the reports apply them from.
   (q, rowq, qopts, mqerr) <- do
     case parseQuery today qparam of
