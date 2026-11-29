@@ -300,8 +300,9 @@ The main ones, with their keyboard shortcuts:
   as their commands do; the report's heading says which it is showing.
 - **Depth** (`0`-`9`, `-`, `+`): how many levels of accounts to show
   (see [Depth](hledger.md#depth)). Depth 0 shows only the totals.
-  In list mode, the − and + beside the table's Account heading
+  The − and + beside the table's Account heading
   and above the sidebar's accounts step it too.
+  In tree mode they fold or open a level of the whole tree.
 - **Accounts** (`t`): a list, or a tree with subtotals; the List and Tree links
   beside the table's Account heading switch too. In a tree, the accounts
   below the depth limit are folded, and their carets open them in place

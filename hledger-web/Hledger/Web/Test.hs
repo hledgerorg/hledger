@@ -979,7 +979,7 @@ hledgerWebTest = do
         addGetParam "depth" "1"
       statusIs 200
       let base = defbaseurl defhost defport
-      bodyContains ("href=\"" ++ base ++ "/balance?q=assets&amp;depth=0\" title=\"Show only the total\">0</a>")
+      bodyContains ("href=\"" ++ base ++ "/balance?q=assets&amp;depth=0\" title=\"Show only the total (depth 0)\">0</a>")
       bodyContains ("class=\"current\" href=\"" ++ base ++ "/balance?q=assets&amp;depth=1\"")
       bodyContains ("href=\"" ++ base ++ "/balance?q=assets&amp;depth=2\"")
       -- assets:bank:checking is at depth 3, so its link removes the
@@ -1365,11 +1365,9 @@ hledgerWebTest = do
       bodyContains "data-fold=\"1\" data-depth-fold=\"0\""
       bodyContains "<tr data-indent=\"0\" data-acct=\"...\"><td class=\"acct \">"
       bodyContains "<tr data-indent=\"1\" data-acct=\"assets:bank\">"
-      -- no depth stepper in tree mode
-      bodyNotContains "depth-stepper"
       -- the Depth row's 0 link is marked, not the deepest, which removes the limit
       let base = defbaseurl defhost defport
-      bodyContains ("<a class=\"current\" href=\"" ++ base ++ "/balance?list=tree&amp;depth=0\" title=\"Show only the total\">0</a>")
+      bodyContains ("<a class=\"current\" href=\"" ++ base ++ "/balance?list=tree&amp;depth=0\" title=\"Show only the total (depth 0)\">0</a>")
       bodyContains ("<a href=\"" ++ base ++ "/balance?list=tree\" title=\"Show accounts at every depth\">3</a>")
 
     yit "in tree mode, a per-account depth limit clips its accounts, as the cli does" $ do

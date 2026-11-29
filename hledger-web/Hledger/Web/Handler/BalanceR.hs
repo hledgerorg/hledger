@@ -137,12 +137,12 @@ getBalanceR = do
               _ -> let (_, b, _) = Balance.multiBalanceReportAsSpreadsheetParts oneLineNoCostFmt roptsR mbrClipped in b
         let isTree = accountlistmode_ ropts == ALTree
             mfold = fold_depth_ ropts
-            -- Beside the account heading: the list/tree switch, and in list
-            -- mode the depth limit's - and + steps (in tree mode, carets
-            -- open the folded accounts instead).
+            -- Beside the account heading: the list/tree switch, and the depth
+            -- limit's - and + steps (in tree mode, they fold or open a level
+            -- of the whole tree).
             stepper =
               paramSwitch listParam trs (urlrender BalanceR) (qParams ++ pageParams) (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
-              <> (if deepest > 1 && not isTree then depthStepper True trs (urlrender BalanceR) (qParams ++ pageParams) deepest else mempty)
+              <> (if deepest > 1 then depthStepper trs (urlrender BalanceR) (qParams ++ pageParams) deepest else mempty)
             -- In flat mode the account names' shared prefix is shown once,
             -- as a group heading, and each row shows only the rest, its
             -- remaining parent path dimmed (see splitAccountNames).

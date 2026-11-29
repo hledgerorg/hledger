@@ -230,7 +230,7 @@ depthLinks trs route kept qparam deepest =
 depthTitle :: Translations -> Int -> Int -> Text
 depthTitle trs deepest n
   -- TRANSLATORS: the tooltips of a report's depth links.
-  | n == 0       = tr trs "Show only the total"
+  | n == 0       = tr trs "Show only the total (depth 0)"
   | n >= deepest = tr trs "Show accounts at every depth"
   | otherwise    = trf trs "Show accounts down to depth {depth}" [("depth", T.pack (show n))]
 

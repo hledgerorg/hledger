@@ -1356,12 +1356,12 @@ msgstr ""
 
 #. the tooltips of a report's depth links.
 #: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Show accounts at every depth"
+msgid "Show only the total (depth 0)"
 msgstr ""
 
 #. the tooltips of a report's depth links.
 #: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Show only the total"
+msgid "Show accounts at every depth"
 msgstr ""
 
 #. the tooltips of a report's depth links.
