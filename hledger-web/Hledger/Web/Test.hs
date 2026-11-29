@@ -496,7 +496,7 @@ hledgerWebTest = do
       bodyContains "scope=\"rowgroup\">assets</th>"
       bodyContains ">broker</a>"
       -- a position's register link filters to its commodity
-      bodyContains "/register?q=date%3A2026%20cur%3AAAA&amp;account=assets%3Abroker\""
+      bodyContains "/register?q=date%3A2026%20cur%3AAAA&amp;account=assets%3Abroker&amp;depth=all\""
       -- with lots hidden, the Depth row reaches the deepest real account
       bodyContains "title=\"Show accounts at every depth\">2</a>"
 
@@ -573,7 +573,7 @@ hledgerWebTest = do
       bodyContains ">AAA</a>"
       bodyContains ">BBB</a>"
       -- each commodity row's register link filters to its own commodity
-      bodyContains "/register?q=date%3A2026%20cur%3ABBB&amp;account=assets%3Abroker&amp;list=tree\""
+      bodyContains "/register?q=date%3A2026%20cur%3ABBB&amp;account=assets%3Abroker&amp;list=tree&amp;depth=all\""
       -- the heading's RGain subtotals both commodities' realized gains
       bodyContains "$5.00"
 
@@ -621,12 +621,14 @@ hledgerWebTest = do
         setMethod "GET"
         setUrl BalancesheetR
         addGetParam "value" "cost"
+        addGetParam "depth" "all"
       statusIs 200
       htmlAnyContain "#main-content tbody td.amount" "$100"
       request $ do
         setMethod "GET"
         setUrl BalancesheetR
         addGetParam "calc" "gain"
+        addGetParam "depth" "all"
       statusIs 200
       htmlAnyContain "#main-content tbody td.amount" "$100"
 
@@ -738,7 +740,7 @@ hledgerWebTest = do
         addRequestHeader ("Accept-Language", "de")
       statusIs 200
       bodyContains "<title>Salden - hledger-web</title>"
-      bodyContains "<h2>Alle Konten</h2>"
+      bodyContains "<h2>Saldoänderungen"
       bodyContains "Intervall:"
       bodyContains "title=\"Eine Spalte pro Monat anzeigen\">Monatlich</a>"
 
@@ -827,8 +829,9 @@ hledgerWebTest = do
     yit "serves the balance report, linking accounts to their register" $ do
       get BalanceR
       statusIs 200
-      bodyContains "<h2>All accounts</h2>"
-      bodyContains "href=\"register?account=assets:bank:checking\""
+      -- by default, monthly, at depth 1
+      bodyContains "<h2>Balance changes in 2025-01-01..2025-02-28</h2>"
+      bodyContains "href=\"register?account=assets&amp;depth=1\""
       bodyContains "<tfoot>"
       bodyContains "class=\"amount negative\""
 
@@ -840,7 +843,11 @@ hledgerWebTest = do
       bodyNotContains "group-start"
 
     yit "charts the report between its heading and its table, as balance --chart does" $ do
-      get BalanceR
+      request $ do
+        setMethod "GET"
+        setUrl BalanceR
+        addGetParam "interval" "none"
+        addGetParam "depth" "all"
       statusIs 200
       bodyContains "<h2>All accounts</h2><div class=\"report-chart\"><svg"
       bodyContains "aria-label=\"All accounts\""
@@ -848,13 +855,10 @@ hledgerWebTest = do
       -- a bar per account, and the chart's styles from the stylesheet
       bodyContains ">assets:bank:checking</text>"
       bodyContains "/chart.css"
-      -- with an interval, the accounts over time, and their total
-      request $ do
-        setMethod "GET"
-        setUrl BalanceR
-        addGetParam "interval" "monthly"
+      -- with an interval (by default, monthly), the accounts over time, and their total
+      get BalanceR
       statusIs 200
-      bodyContains ">expenses:food</text>"
+      bodyContains ">expenses</text>"
       bodyContains ">Total</text>"
 
     yit "hides the chart or the table as the c and d keys left them" $ do
@@ -931,8 +935,8 @@ hledgerWebTest = do
       statusIs 200
       -- the report's own account links are relative (the sidebar's are not),
       -- and carry the search's dates, so the register they open is restricted too
-      bodyContains "href=\"register?q=date:2025-01&amp;account=assets:bank:checking\""
-      bodyNotContains "account=expenses:food"
+      bodyContains "href=\"register?q=date:2025-01&amp;account=assets&amp;depth=1\""
+      bodyNotContains "account=expenses"
 
     yit "honors a depth limit in the search" $ do
       request $ do
@@ -973,7 +977,7 @@ hledgerWebTest = do
       statusIs 200
       bodyContains "<input type=\"hidden\" name=\"depth\" value=\"2\">"
 
-    yit "links to each depth from 0, setting the depth parameter and keeping the search; the deepest removes it" $ do
+    yit "links to each depth from 0, setting the depth parameter and keeping the search; the deepest sets all" $ do
       request $ do
         setMethod "GET"
         setUrl BalanceR
@@ -984,9 +988,10 @@ hledgerWebTest = do
       bodyContains ("href=\"" ++ base ++ "/balance?q=assets&amp;depth=0\" title=\"Show only the total (depth 0)\">0</a>")
       bodyContains ("class=\"current\" href=\"" ++ base ++ "/balance?q=assets&amp;depth=1\"")
       bodyContains ("href=\"" ++ base ++ "/balance?q=assets&amp;depth=2\"")
-      -- assets:bank:checking is at depth 3, so its link removes the
-      -- limit, as hledger-ui does with a depth at or beyond the deepest
-      bodyContains ("href=\"" ++ base ++ "/balance?q=assets\" title=\"Show accounts at every depth\">3</a>")
+      -- assets:bank:checking is at depth 3, so its link sets no limit
+      -- (depth=all, since no depth parameter means depth 1), as hledger-ui
+      -- does with a depth at or beyond the deepest
+      bodyContains ("href=\"" ++ base ++ "/balance?q=assets&amp;depth=all\" title=\"Show accounts at every depth\">3</a>")
       bodyNotContains "&amp;depth=3\""
       bodyNotContains "depth=4"
 
@@ -995,6 +1000,7 @@ hledgerWebTest = do
         setMethod "GET"
         setUrl BalanceR
         addGetParam "list" "tree"
+        addGetParam "depth" "all"
       statusIs 200
       -- every account chain here is boring, so each is one indent-0 row
       bodyContains ">assets:bank:checking</a>"
@@ -1091,18 +1097,22 @@ hledgerWebTest = do
         addGetParam "q" "date:2025"
         addGetParam "interval" "monthly"
       statusIs 200
-      bodyContains "balance?q=date%3A2025&amp;interval=yearly\""
+      bodyContains "balance?q=date%3A2025&amp;depth=1&amp;interval=yearly\""
 
     yit "shows the accounts' shared prefix once, dimming remaining paths" $ do
       request $ do
         setMethod "GET"
         setUrl BalanceR
         addGetParam "q" "assets"
+        addGetParam "depth" "all"
       statusIs 200
       -- the one asset account's parents become a group heading over its leaf
       bodyContains "scope=\"rowgroup\">assets:bank</th>"
       bodyContains ">checking</a>"
-      get BalanceR
+      request $ do
+        setMethod "GET"
+        setUrl BalanceR
+        addGetParam "depth" "all"
       statusIs 200
       -- no shared prefix across all accounts: full names, parent paths dimmed
       bodyContains "<span class=\"acct-path\"><span>assets:bank</span></span>:<span class=\"acct-leaf\">checking</span>"
@@ -1111,7 +1121,7 @@ hledgerWebTest = do
       get BalanceR
       statusIs 200
       bodyContains "<details class=\"report-controls\">"
-      bodyContains ">Options</summary>"
+      bodyContains ">Options<span class=\"options-summary\">"
       -- a single-commodity journal gets no commodity row (positive
       -- control: the amount conversion group's multi-commodity journal)
       bodyNotContains ">Commodity:"
@@ -1142,9 +1152,9 @@ hledgerWebTest = do
         setUrl BalanceR
         addGetParam "q" "type:AL"
       statusIs 200
-      bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/balance?q=type%3AA\" title=\"Show only asset accounts (type:A)\"")
-      bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/balance?q=type%3AL\" title=\"Show only liability accounts (type:L)\"")
-      bodyContains ("<a href=\"" ++ defbaseurl defhost defport ++ "/balance\" title=\"Show accounts of every type\"")
+      bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/balance?q=type%3AA&amp;depth=1\" title=\"Show only asset accounts (type:A)\"")
+      bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/balance?q=type%3AL&amp;depth=1\" title=\"Show only liability accounts (type:L)\"")
+      bodyContains ("<a href=\"" ++ defbaseurl defhost defport ++ "/balance?depth=1\" title=\"Show accounts of every type\"")
       bodyContains "Shift-click selects several types."
 
     -- assets:bank:checking is a cash account; nothing is a conversion,
@@ -1163,7 +1173,7 @@ hledgerWebTest = do
         setUrl BalanceR
         addGetParam "q" "type:G"
       statusIs 200
-      bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/balance?q=type%3AG\" title=\"Show only capital gain accounts (type:G)\"")
+      bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/balance?q=type%3AG&amp;depth=1\" title=\"Show only capital gain accounts (type:G)\"")
 
     yit "survives an interval whose weekday is out of range" $ do
       -- the period parser accepts this; naming the ninth weekday used
@@ -1192,7 +1202,10 @@ hledgerWebTest = do
       assertEq "no empty weekday list" Nothing (intervalPeriodExpr (DaysOfWeek []))
 
     yit "uses --title for the heading, unaltered" $ do
-      get BalanceR
+      request $ do
+        setMethod "GET"
+        setUrl BalanceR
+        addGetParam "interval" "none"
       statusIs 200
       bodyContains "<h2>All accounts</h2>"
 
@@ -1243,7 +1256,7 @@ hledgerWebTest = do
       bodyContains "<h2>Balance changes in 2025-02</h2>"
       -- the report's own links are relative (the sidebar's are not)
       bodyNotContains "account=income:salary"
-      bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/balance?q=date%3A2025-02\" title=\"Show how much")
+      bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/balance?q=date%3A2025-02&amp;depth=1\" title=\"Show how much")
 
     yit "shows ending balances with accum=historical, asking their registers for the same" $ do
       request $ do
@@ -1254,11 +1267,11 @@ hledgerWebTest = do
       statusIs 200
       bodyContains "<h2>Ending balances (historical) in 2025-02</h2>"
       -- no February postings, but a balance, whose register must start from before February
-      bodyContains "href=\"register?q=date:2025-02&amp;account=income:salary&amp;accum=historical\""
+      bodyContains "href=\"register?q=date:2025-02&amp;account=income&amp;accum=historical&amp;depth=1\""
       -- the search form and the interval links keep the mode; the mode links mark it
       bodyContains "<input type=\"hidden\" name=\"accum\" value=\"historical\">"
-      bodyContains "/balance?q=date%3A2025-02&amp;accum=historical&amp;interval=monthly\""
-      bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/balance?q=date%3A2025-02&amp;accum=historical\"")
+      bodyContains "/balance?q=date%3A2025-02&amp;accum=historical&amp;depth=1&amp;interval=monthly\""
+      bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/balance?q=date%3A2025-02&amp;depth=1&amp;accum=historical\"")
 
     yit "heads ending balance columns with their end dates, linking to this report for the period" $ do
       request $ do
@@ -1370,7 +1383,7 @@ hledgerWebTest = do
       -- the Depth row's 0 link is marked, not the deepest, which removes the limit
       let base = defbaseurl defhost defport
       bodyContains ("<a class=\"current\" href=\"" ++ base ++ "/balance?list=tree&amp;depth=0\" title=\"Show only the total (depth 0)\">0</a>")
-      bodyContains ("<a href=\"" ++ base ++ "/balance?list=tree\" title=\"Show accounts at every depth\">3</a>")
+      bodyContains ("<a href=\"" ++ base ++ "/balance?list=tree&amp;depth=all\" title=\"Show accounts at every depth\">3</a>")
 
     yit "in tree mode, a per-account depth limit clips its accounts, as the cli does" $ do
       request $ do
@@ -1378,10 +1391,11 @@ hledgerWebTest = do
         setUrl BalanceR
         addGetParam "list" "tree"
         addGetParam "q" "depth:assets=2"
+        addGetParam "depth" "all"
       statusIs 200
       -- assets' subaccounts are clipped to depth 2, in the table and the
       -- sidebar, leaving assets:bank with its subaccounts' total
-      bodyContains "<tr><td class=\"account indent-0 depth-2\"><a href=\"register?q=depth:assets%3d2&amp;account=assets:bank&amp;list=tree\""
+      bodyContains "<tr><td class=\"account indent-0 depth-2\"><a href=\"register?q=depth:assets%3d2&amp;account=assets:bank&amp;list=tree&amp;depth=all\""
       bodyContains "<tr data-indent=\"0\" data-acct=\"assets:bank\">"
       bodyNotContains ">checking</a>"
       bodyNotContains "data-acct=\"assets:bank:checking\""
@@ -1402,8 +1416,8 @@ hledgerWebTest = do
     yit "links a journal entry's date to that day's entries, and its accounts to their registers at the entry" $ do
       get JournalR
       statusIs 200
-      bodyContains ("href=\"" ++ base ++ "/journal?q=date%3A2025-01-05#" ++ frag "pay" ++ "\" title=\"Show the journal entries on this date\">")
-      bodyContains ("href=\"" ++ base ++ "/register?account=assets%3Abank%3Achecking&amp;txn=" ++ tix "lunch" ++ "#" ++ frag "lunch" ++ "\" title=\"assets:bank:checking\">")
+      bodyContains ("href=\"" ++ base ++ "/journal?q=date%3A2025-01-05&amp;depth=1#" ++ frag "pay" ++ "\" title=\"Show the journal entries on this date\">")
+      bodyContains ("href=\"" ++ base ++ "/register?account=assets%3Abank%3Achecking&amp;txn=" ++ tix "lunch" ++ "&amp;depth=1#" ++ frag "lunch" ++ "\" title=\"assets:bank:checking\">")
 
     yit "narrows the journal to a day" $ do
       request $ do
@@ -1419,14 +1433,15 @@ hledgerWebTest = do
         setMethod "GET"
         setUrl RegisterR
         addGetParam "account" "assets:bank:checking"
+        addGetParam "depth" "all"
       statusIs 200
       bodyContains ("<tr id=\"" ++ frag "lunch" ++ "\"")
-      bodyContains ("href=\"" ++ base ++ "/journal?q=date%3A2025-02-05#" ++ frag "lunch" ++ "\" title=\"Show this entry and the other journal entries on its date\">")
-      bodyContains ("href=\"" ++ base ++ "/register?account=expenses%3Afood&amp;txn=" ++ tix "lunch" ++ "#" ++ frag "lunch" ++ "\" title=\"expenses:food\">")
+      bodyContains ("href=\"" ++ base ++ "/journal?q=date%3A2025-02-05&amp;depth=all#" ++ frag "lunch" ++ "\" title=\"Show this entry and the other journal entries on its date\">")
+      bodyContains ("href=\"" ++ base ++ "/register?account=expenses%3Afood&amp;txn=" ++ tix "lunch" ++ "&amp;depth=all#" ++ frag "lunch" ++ "\" title=\"expenses:food\">")
       -- the chart's points link to the rows, its styles are linked, and its base link is the register's
       bodyContains ("<a href=\"#" ++ frag "lunch" ++ "\"")
       bodyContains ("<link rel=\"stylesheet\" href=\"" ++ base ++ "/chart.css\">")
-      bodyContains ("data-baselink=\"" ++ base ++ "/register?account=assets%3Abank%3Achecking\"")
+      bodyContains ("data-baselink=\"" ++ base ++ "/register?account=assets%3Abank%3Achecking&amp;depth=all\"")
 
     yit "replaces the search's date terms in a date link, and keeps its other terms" $ do
       request $ do
@@ -1435,14 +1450,15 @@ hledgerWebTest = do
         addGetParam "account" "assets:bank:checking"
         addGetParam "q" "date:2025-02 not:desc:\"x y\""
       statusIs 200
-      bodyContains ("href=\"" ++ base ++ "/journal?q=date%3A2025-02-05%20%22not%3Adesc%3Ax%20y%22#" ++ frag "lunch" ++ "\"")
+      bodyContains ("href=\"" ++ base ++ "/journal?q=date%3A2025-02-05%20%22not%3Adesc%3Ax%20y%22&amp;depth=1#" ++ frag "lunch" ++ "\"")
       -- (the sidebar's Journal link keeps the search as typed; the date links are the ones with a fragment)
       bodyNotContains "/journal?q=date%3A2025-02%20%22not%3Adesc%3Ax%20y%22#"
 
     yit "links the sidebar's amounts where their account names go" $ do
       get JournalR
       statusIs 200
-      bodyContains ("<a href=\"" ++ base ++ "/register?account=assets%3Abank%3Achecking\" title=\"Show this account&#39;s transactions matched by the search\">")
+      -- (at the default depth 1, the top-level accounts)
+      bodyContains ("<a href=\"" ++ base ++ "/register?account=assets\" title=\"Show this account&#39;s transactions matched by the search\">")
       -- an empty search adds no search to the account links
       bodyNotContains "/register?q=&amp;account"
       -- an unfiltered journal's total is zero, and does not link
@@ -1519,7 +1535,7 @@ hledgerWebTest = do
       bodyNotContains "Balance brought forward"
       bodyNotContains "name=\"accum\""
       -- the balance column's heading switches to historical mode
-      bodyContains ("href=\"" ++ defbaseurl defhost defport ++ "/register?q=date%3A2025-02&amp;account=assets%3Abank%3Achecking&amp;accum=historical\" title=\"Click to show the running balance including everything before this period\">Period Total</a>")
+      bodyContains ("href=\"" ++ defbaseurl defhost defport ++ "/register?q=date%3A2025-02&amp;account=assets%3Abank%3Achecking&amp;depth=1&amp;accum=historical\" title=\"Click to show the running balance including everything before this period\">Period Total</a>")
 
     yit "starts from the balance brought forward with accum=historical" $ do
       request $ do
@@ -1528,18 +1544,19 @@ hledgerWebTest = do
         addGetParam "account" "assets:bank:checking"
         addGetParam "q" "date:2025-02"
         addGetParam "accum" "historical"
+        addGetParam "depth" "all"
       statusIs 200
       bodyContains ">Historical Total</a>"
       htmlAnyContain "#main-content tbody td.amount" "90"
       -- the oldest row is the balance brought forward, linking to the transactions before the period
       htmlAnyContain "#main-content tbody tr.broughtforward td.amount" "100"
-      bodyContains ("href=\"" ++ defbaseurl defhost defport ++ "/register?q=date%3A..2025-02-01&amp;account=assets%3Abank%3Achecking\" title=\"Show the transactions before this period\">")
+      bodyContains ("href=\"" ++ defbaseurl defhost defport ++ "/register?q=date%3A..2025-02-01&amp;account=assets%3Abank%3Achecking&amp;depth=all\" title=\"Show the transactions before this period\">")
       -- the search form, the other-account links, and the chart's base link keep the mode
       bodyContains "<input type=\"hidden\" name=\"accum\" value=\"historical\">"
-      bodyContains "&amp;accum=historical#"
-      bodyContains ("data-baselink=\"" ++ defbaseurl defhost defport ++ "/register?account=assets%3Abank%3Achecking&amp;accum=historical\"")
+      bodyContains "&amp;accum=historical&amp;depth=all#"
+      bodyContains ("data-baselink=\"" ++ defbaseurl defhost defport ++ "/register?account=assets%3Abank%3Achecking&amp;accum=historical&amp;depth=all\"")
       -- the heading switches back, dropping the mode
-      bodyContains ("href=\"" ++ defbaseurl defhost defport ++ "/register?q=date%3A2025-02&amp;account=assets%3Abank%3Achecking\" title=\"Click to show the running balance from the start of this period\">Historical Total</a>")
+      bodyContains ("href=\"" ++ defbaseurl defhost defport ++ "/register?q=date%3A2025-02&amp;account=assets%3Abank%3Achecking&amp;depth=all\" title=\"Click to show the running balance from the start of this period\">Historical Total</a>")
 
     yit "cuts the balance brought forward off by the kind of date the query has" $ do
       request $ do
@@ -1549,7 +1566,7 @@ hledgerWebTest = do
         addGetParam "q" "date2:2025-02"
         addGetParam "accum" "historical"
       statusIs 200
-      bodyContains "/register?q=date2%3A..2025-02-01&amp;account=assets%3Abank%3Achecking\" title=\"Show the transactions before this period\">"
+      bodyContains "/register?q=date2%3A..2025-02-01&amp;account=assets%3Abank%3Achecking&amp;depth=1\" title=\"Show the transactions before this period\">"
 
     yit "moves an account term in the search to the account parameter" $ do
       request $ do
@@ -1576,6 +1593,7 @@ hledgerWebTest = do
         setMethod "GET"
         setUrl RegisterR
         addGetParam "q" "type:X date:2025-02"
+        addGetParam "depth" "all"
       statusIs 200
       bodyContains "title=\"expenses:food\">"
 

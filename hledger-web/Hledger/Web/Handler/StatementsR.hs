@@ -227,7 +227,7 @@ statementPage here tabtitle spec mequity = do
         Yesod.toWidget $ H.h2 $ H.toHtml $ withFilter $ cbrTitle cbr
         for_ pctErr $ Yesod.toWidget . pctError trs
         if empty
-          then Yesod.toWidget $ emptyNotice trs zerosHidden (q == Any)
+          then Yesod.toWidget $ emptyNotice trs zerosHidden (filterQuery (not . queryIsDepth) q == Any)
           else do
             reportChart trs (withFilter $ cbrTitle cbr) chart
             Yesod.toWidget $ reportTable isTree mfold stepper [header] sections (relink cbrpNetRows)
