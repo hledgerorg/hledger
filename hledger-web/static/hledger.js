@@ -163,10 +163,9 @@ document.addEventListener('DOMContentLoaded', function() {
   var resizing;
   window.addEventListener('resize', function() {
     // the charts fit the column as it changes, until they are redrawn for it
-    var main = document.getElementById('main-content');
-    if (main && document.querySelector('.report-chart svg.hledger-chart')) { main.classList.add('charts-stretched'); }
+    chartsStretch(true);
     clearTimeout(resizing);
-    resizing = setTimeout(function() { chartsFit(); sidebarButtonUpdate(); }, 250);
+    resizing = setTimeout(function() { chartsFit(); sidebarButtonUpdate(); }, 100);
   });
 
   // Unless something has focus already: a long page can be clicked or
@@ -1066,7 +1065,7 @@ function chartWidthRecord() {
 // page's charts (the ones for the sidebar's state, if drawn for both)
 // were drawn at another width, redraw them at this one: fetch the page
 // again, now drawn with the new width, and put its charts in place of
-// these. Until then they are stretched or shrunk to fit (hledger.css).
+// these. Until then they are stretched or shrunk to fit (chartsStretch).
 // Only the latest redraw's response is used. If it fails, the charts stay
 // as they are.
 var chartsRedraws = 0;
@@ -1078,19 +1077,39 @@ function chartsFit() {
             document.querySelector('.report-chart svg.hledger-chart');
   // the width the server draws at for this one (chartWidths)
   if (!w || !svg || Math.max(320, Math.min(2400, w)) === Number(svg.getAttribute('width'))) {
-    if (main) { main.classList.remove('charts-stretched'); }
+    chartsStretch(false);
     return;
   }
-  main.classList.add('charts-stretched');
+  chartsStretch(true);
   var n = ++chartsRedraws;
   fetch(location.href, { cache: 'no-store' })
     .then(function(r) { return r.ok ? r.text() : Promise.reject(r.status); })
     .then(function(html) {
       if (n !== chartsRedraws) { return; }
       chartsReplace(new DOMParser().parseFromString(html, 'text/html'));
-      main.classList.remove('charts-stretched');
+      chartsStretch(false);
     })
     .catch(function() {});
+}
+
+// Stretch or shrink the page's charts to the main column's width while
+// they wait to be redrawn at a new width (chartsFit), keeping their
+// heights, so that nothing below them moves, then or when they are
+// redrawn; meanwhile their text is stretched or squeezed sideways a
+// little. Or put them back as they were drawn.
+function chartsStretch(on) {
+  var main = document.getElementById('main-content');
+  if (!main || !main.querySelector('svg.hledger-chart')) { return; }
+  main.classList.toggle('charts-stretched', on);
+  main.querySelectorAll('svg.hledger-chart').forEach(function(svg) {
+    if (on) {
+      svg.setAttribute('preserveAspectRatio', 'none');
+      svg.style.height = svg.getAttribute('height') + 'px';
+    } else {
+      svg.removeAttribute('preserveAspectRatio');
+      svg.style.height = '';
+    }
+  });
 }
 
 // Put the charts of a freshly drawn copy of this page in place of this

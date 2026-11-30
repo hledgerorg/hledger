@@ -1071,7 +1071,24 @@ test.describe('register chart', () => {
     await page.goto('/balancesheet');
     const shown = page.locator('.report-chart svg.hledger-chart:visible').first();
     const drawn = Number(await shown.getAttribute('width'));
+    const height = (await shown.boundingBox()).height;
+    // hold the redraw back, to see the chart while it waits
+    let release;
+    const held = new Promise(r => { release = r; });
+    await page.route('**/balancesheet*', async route => {
+      if (route.request().resourceType() === 'fetch') { await held; }
+      await route.continue();
+    });
     await page.setViewportSize({ width: 1000, height: 720 });
+    // meanwhile it fits the column, keeping its height, so that nothing below it moves
+    await expect(page.locator('#main-content')).toHaveClass(/charts-stretched/);
+    const column = await page.locator('#main-content').evaluate(m => {
+      const s = getComputedStyle(m);
+      return m.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+    });
+    await expect.poll(async () => (await shown.boundingBox()).width).toBeCloseTo(column, 0);
+    expect((await shown.boundingBox()).height).toBeCloseTo(height, 0);
+    release();
     await expect.poll(async () => Number(await shown.getAttribute('width'))).toBeLessThan(drawn);
     await expect(page.locator('#main-content')).not.toHaveClass(/charts-stretched/);
     const w = Number(await shown.getAttribute('width'));

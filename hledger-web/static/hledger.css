@@ -738,8 +738,8 @@ dialog:focus {
   display: none;
 }
 /* While a chart waits to be redrawn at a new width (hledger.js chartsFit),
-   eg during a window resize, it is stretched or shrunk to fit, its text
-   with it. */
+   eg during a window resize, it is stretched or shrunk to fit, keeping its
+   height (chartsStretch). */
 #main-content.charts-stretched .hledger-chart {
   width: 100%;
 }
