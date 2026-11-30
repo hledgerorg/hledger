@@ -42,8 +42,8 @@ $ hledger -f - activity --postings -O csv
 "","a","item","bar","2023-W01","1"
 "","b","item","bar","2022-W52","0"
 "","b","item","bar","2023-W01","1"
-"","Total","total","marker","2022-W52","1"
-"","Total","total","marker","2023-W01","2"
+"","Total","total","line","2022-W52","1"
+"","Total","total","line","2023-W01","2"
 
 <
 2023-01-01
@@ -98,8 +98,8 @@ Posting counts in 2022-W52:
 
 W52  3  ██▓
 
-# ** 7. In SVG, the total isn't marked, since it would be just the top of each stack.
-$ hledger -f - activity --postings -O svg | grep -c 'class="mark'
+# ** 7. In SVG, the total isn't drawn, since it would be just the top of each stack.
+$ hledger -f - activity --postings -O svg | grep -c 'class="line total"'
 0
 >=1
 

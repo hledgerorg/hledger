@@ -191,7 +191,7 @@
 <text class="label" x="177.3" y="69">expenses:food</text>
 <rect x="290.2" y="58" width="12" height="12" rx="3" class="fill tx0" />
 <text class="label" x="310.2" y="69">expenses:rent</text>
-<line class="mark total" x1="419.4" x2="431.4" y1="64" y2="64" />
+<line class="line total" x1="419.4" x2="431.4" y1="64" y2="64" />
 <text class="label" x="439.4" y="69">Net</text>
 <line class="axis" x1="54.1" x2="864" y1="352" y2="352" />
 <text class="tick" x="46.1" y="357" text-anchor="end">0</text>
@@ -251,12 +251,13 @@
 <path class="fill tx0" d="M 662.5 352 V 144 Q 662.5 144 662.5 144 H 718.5 Q 718.5 144 718.5 144 V 352 Z" />
 </g>
 </g>
+<polyline class="line total" points="256.6,170 661.5,300" />
 <g>
 <title>Jan · Net · 70</title>
-<line class="mark total" x1="195.6" x2="317.6" y1="170" y2="170" />
+<circle class="hit" cx="256.6" cy="170" r="6" />
 </g>
 <g>
 <title>Feb · Net · 20</title>
-<line class="mark total" x1="600.5" x2="722.5" y1="300" y2="300" />
+<circle class="hit" cx="661.5" cy="300" r="6" />
 </g>
 </svg>

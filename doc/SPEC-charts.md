@@ -63,14 +63,16 @@ report  -->  adapter (Hledger.Cli.Chart; smart defaults)  -->  Chart (Hledger.Wr
 - **Respects report options** (query, depth, period, interval, valuation, `--invert`, sorting, `-N`, `--title`, `--percent`);
   table-only options are ignored.
 - **Mixed signs**: positive segments stack above (right of) zero, negative below; nothing is silently flipped (except grouped compound charts, below).
-- **Nets and totals**: a thin ink line mark across bars (1.5px in SVG; `┃` in text), or an ink line with lines.
+- **Nets and totals**: in SVG over time, an ink line joining the periods' values, over bars as well as lines (period changes as well as end balances),
+  so that all charts show totals the same way; in text, and in SVG over a single period or categories, a thin ink line mark across the bars (1.5px in SVG; `┃` in text).
+  A total that isn't a trend (holdings' value) is always a mark.
   Not for bars in one stack (not grouped side by side) whose total is just the end of the bar at every x position (`totalIsBarEnd`),
   ie the sum of its positive or negative values: eg activity's counts, or time logged; there it is shown only as the value.
   So it is marked with values of both signs, or a total that isn't the bars' sum (eg holdings' value, with a loss shown beyond it).
   In text, this is decided per row (`totalsAreBarEnds`): the total is marked only on the rows where it isn't the bar's end
   (a mark at the end would add nothing, and hide the last cell), and the legend lists it if any row is marked.
   Diverging and grouped text charts still mark it on every row.
-  Nor in SVG charts over time whose bars are narrower than about 24px (periods narrower than 32px, the chart's width divided by their number;
+  Nor, for marks, in SVG charts over time whose bars are narrower than about 24px (periods narrower than 32px, the chart's width divided by their number;
   eg monthly over 20 years, even on a 2400px page),
   where the marks, wider than the bars, would run into each other and hide them; the legend then doesn't list the total either.
   In category (single-period) charts too. Over a single period, a total that would be a line (eg a balance sheet's net) is marked across the bars instead.
@@ -84,9 +86,9 @@ Per report:
 
 | Report | Chart |
 |--------|-------|
-| `bal` multi-period | stacked bars per period with a total mark; with `-H`/`--cumulative`, lines (SVG) |
+| `bal` multi-period | stacked bars per period with a total line; with `-H`/`--cumulative`, lines (SVG) |
 | `bal` single period | a bar per account, coloured by type |
-| `is`, `cf` (changes) | diverging layout by default, net as a mark |
+| `is`, `cf` (changes) | diverging layout by default, net as a line |
 | `bs`, `bse` (end balances) | diverging layout by default, net as a line |
 | `aregister` | the balance after each transaction, a stepped line on a time scale |
 | `register` | each account's running total as a line (with -H, from its start balance), plus the overall total; with an interval, stacked bars per period |
@@ -198,6 +200,8 @@ Count charts (`pnCounts`) instead cap text at one cell per unit when no SCALE is
   and shows the net as a difference; grouped restored as an option and made the default for changes, normal-signed so heights compare;
   later (2026-11) diverging made the default for all compound reports, for one consistent style (eg in hledger-web).
 - Net marks: dots, then extra bars, then line marks, thinned; a white surface ring around them was removed.
+  Later (2026-11) period changes' nets and totals were drawn as a line, like end balances', for one style in all charts:
+  separate marks suit a flow, but break up at high densities, and a stepped line (marks joined) adds risers that encode nothing.
 - Colours: by position at first; then by name, with count-based rules (tints for up to 4 accounts of one type, neutral for a lone series)
   removed, since they repainted accounts as others were removed.
 - Colouring by type or by name was decided per panel at first; then for the whole chart, since a commodity's panel with one asset account

@@ -1093,7 +1093,7 @@ With `-O csv`, `-O tsv` or `-O json`, `--chart` shows the chart's data, eg to in
 
 The compound balance commands ([`balancesheet`](#balancesheet), [`balancesheetequity`](#balancesheetequity),
 [`cashflow`](#cashflow), [`incomestatement`](#incomestatement)) can show charts in the same ways.
-They chart their sections' accounts, with the net total as a mark (or as a line, with end balances), in one of two layouts:
+They chart their sections' accounts, with the net total (as a line in SVG charts, or a mark in text charts), in one of two layouts:
 
 - **diverging** (the default, or with `--chart=diverging`): at each period, all accounts
   are stacked in one bar, showing each amount as its contribution to the net total: sections that add to it (eg assets, revenues)

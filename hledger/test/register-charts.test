@@ -32,15 +32,15 @@ $ hledger -f - reg rent --chart -O csv
 "commodity","series","role","mark","x","value"
 "","expenses:rent","item","line","2024-02-10","80"
 
-# ** 3. With a report interval, it is each account's amount in each period, as stacked bars, with the period total as a marker.
+# ** 3. With a report interval, it is each account's amount in each period, as stacked bars, with the period total as a line.
 $ hledger -f - reg expenses -M --chart -O csv
 "commodity","series","role","mark","x","value"
 "","expenses:food","item","bar","Jan","30"
 "","expenses:food","item","bar","Feb","0"
 "","expenses:rent","item","bar","Jan","0"
 "","expenses:rent","item","bar","Feb","80"
-"","Total","total","marker","Jan","30"
-"","Total","total","marker","Feb","80"
+"","Total","total","line","Jan","30"
+"","Total","total","line","Feb","80"
 
 # ** 4. A text chart has a row per posting, with the accounts' running totals stacked, and the overall running total as the value.
 $ hledger -f - reg expenses --chart -w 40

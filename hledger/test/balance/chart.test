@@ -13,7 +13,7 @@
     expenses:rent           100
     assets:cash
 
-# ** 1. Period changes are stacked bars, with the net total as a marker.
+# ** 1. Period changes are stacked bars, with the net total as a line.
 $ hledger -f - bal -M expenses --chart -O csv
 "commodity","series","role","mark","x","value"
 "","expenses:food","item","bar","Jan","10"
@@ -22,8 +22,8 @@ $ hledger -f - bal -M expenses --chart -O csv
 "","expenses:food:dining","item","bar","Feb","0"
 "","expenses:rent","item","bar","Jan","0"
 "","expenses:rent","item","bar","Feb","100"
-"","Total","total","marker","Jan","15"
-"","Total","total","marker","Feb","100"
+"","Total","total","line","Jan","15"
+"","Total","total","line","Feb","100"
 
 # ** 2. In tree mode, each account's own amounts are charted, so nothing is counted twice
 # (expenses:food is 10, not 15; expenses, with no amounts of its own, is omitted).
@@ -35,8 +35,8 @@ $ hledger -f - bal -M expenses --tree --chart -O csv
 "","expenses:food:dining","item","bar","Feb","0"
 "","expenses:rent","item","bar","Jan","0"
 "","expenses:rent","item","bar","Feb","100"
-"","Total","total","marker","Jan","15"
-"","Total","total","marker","Feb","100"
+"","Total","total","line","Jan","15"
+"","Total","total","line","Feb","100"
 
 # ** 3. End balances are lines, labelled by period end date. A single series has no total.
 $ hledger -f - bal -M -H assets --chart -O csv
@@ -101,14 +101,14 @@ $ hledger -f - bal -M --chart -O csv
 "","k","item","bar","Feb","0"
 "","other (4 accounts)","other","bar","Jan","10"
 "","other (4 accounts)","other","bar","Feb","0"
-"","Total","total","marker","Jan","0"
-"","Total","total","marker","Feb","0"
+"","Total","total","line","Jan","0"
+"","Total","total","line","Feb","0"
 "EUR","x","item","bar","Jan","5"
 "EUR","x","item","bar","Feb","3"
 "EUR","y","item","bar","Jan","-5"
 "EUR","y","item","bar","Feb","-3"
-"EUR","Total","total","marker","Jan","0"
-"EUR","Total","total","marker","Feb","0"
+"EUR","Total","total","line","Jan","0"
+"EUR","Total","total","line","Feb","0"
 
 # ** 7. A single-period report charts one bar per account.
 # An account with no amount in a panel's commodity has no value there.
@@ -313,7 +313,7 @@ $ hledger -f - bal -M assets liabilities --chart -O csv
 "","liabilities:l1","item","bar","Jan","-1"
 "","liabilities:l2","item","bar","Jan","-2"
 "","other (4 accounts)","other","bar","Jan","100"
-"","Total","total","marker","Jan","447"
+"","Total","total","line","Jan","447"
 
 # ** 28. A chart with nothing to show, eg of an empty period, says so.
 $ hledger -f - bal -M -p 2099 --chart
@@ -437,8 +437,8 @@ Average 20
 $ hledger -f - bal a --chart='10.000 EUR' -w 30
 a  5.000,00 EUR  ██████▌
 
-# ** 38. In SVG, the total isn't marked when it would be just the top of each stack, ie when no period has values of both signs
-# (eg time logged). Here, until March, there is no total mark (or legend entry); with March, there is one for each period, and in the legend.
+# ** 38. In SVG, the total isn't drawn when it would be just the top of each stack, ie when no period has values of both signs
+# (eg time logged). Here, until March, there is no total line (or legend entry); with March, there is one, and a legend entry.
 <
 2024-01-01
   (a)   1
@@ -452,8 +452,8 @@ a  5.000,00 EUR  ██████▌
   (a)   5
   (b)  -1
 
-$ hledger -f - bal -M -e 2024-03 -O svg | grep -c 'class="mark total"' || true
+$ hledger -f - bal -M -e 2024-03 -O svg | grep -c 'class="line total"' || true
 0
 
-$ hledger -f - bal -M -O svg | grep -c 'class="mark total"'
-4
+$ hledger -f - bal -M -O svg | grep -c 'polyline class="line total"'
+1

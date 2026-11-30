@@ -195,8 +195,8 @@ maxSeries = 8
 
 -- | Chart a multi-period balance report.
 --
--- Period changes (flows) are drawn as stacked bars, with the net total as a marker;
--- end balances (stocks, with --cumulative or --historical) as lines, with the total as a line.
+-- Period changes (flows) are drawn as stacked bars, end balances (stocks, with --cumulative or --historical) as lines;
+-- either way, the total is a line.
 -- There is one panel per commodity, most-used commodity first.
 -- In tree mode, each account's own amounts are charted, excluding its displayed subaccounts', so nothing is counted twice.
 -- The total is omitted with -N, with --percent (where it is always 100), and when there is only one series.
@@ -231,7 +231,7 @@ multiBalanceReportAsChart accttype ropts@ReportOpts{balanceaccum_, balancecalc_,
         series = limitSeries maxSeries translations_ mark
           [ (accountLabel accttype $ prrName r, qs) | r <- rows', let qs = map (quantityIn c) (prrAmounts r), any (/= 0) qs ]
         total =
-          [ Series (plainLabel $ I18n.tr translations_ "Total") SeriesTotal (if flow then MarkMarker else MarkLine)
+          [ Series (plainLabel $ I18n.tr translations_ "Total") SeriesTotal MarkLine
               (map (Just . quantityIn c) $ prrAmounts totals) 0 0
           | length series > 1, not no_total_, not percent_ ]
 
@@ -271,7 +271,8 @@ balanceReportAsChart accttype ReportOpts{balancecalc_, translations_} title (ite
 -- (the diverging layout, the default); or with --chart=grouped, each section's accounts are stacked in a bar of their own, side by side.
 -- See 'setChartLayout', which also re-signs the data for the grouped layout.
 -- Each series has its section (as its group) and the section's usual sign, so that renderers can show contra amounts (eg a refund) distinctly.
--- The net total is a mark across the bar, or a line for end balances (eg balancesheet).
+-- The net total is a line, for changes (eg incomestatement) as well as end balances (eg balancesheet),
+-- so that all charts show their totals the same way.
 -- A single-period report is drawn the same way, with one period. With -1 (depth 1), each section is a single bar.
 -- There is one panel per commodity, most-used commodity first. Each section has at most 'maxSectionSeries' series,
 -- the smallest accounts being combined into an "other" series. In tree mode, each account's own amounts are charted.
@@ -280,7 +281,7 @@ balanceReportAsChart accttype ReportOpts{balancecalc_, translations_} title (ite
 -- The second argument gives each section's account type, if known (eg from the report's query for it); accounts with no
 -- type of their own get their section's, for colouring. An account shown as "..." (eg with depth 0) is labelled with its section's title.
 compoundBalanceReportAsChart :: (AccountName -> Maybe AccountType) -> [Maybe AccountType] -> ReportOpts -> CompoundPeriodicReport DisplayName MixedAmount -> Chart
-compoundBalanceReportAsChart accttype sectiontypes ropts@ReportOpts{balanceaccum_, balancecalc_, accountlistmode_, no_total_, percent_, translations_}
+compoundBalanceReportAsChart accttype sectiontypes ropts@ReportOpts{balancecalc_, accountlistmode_, no_total_, percent_, translations_}
   (CompoundPeriodicReport title spans subreports totals) =
   Chart
     { chTitle  = title
@@ -288,7 +289,6 @@ compoundBalanceReportAsChart accttype sectiontypes ropts@ReportOpts{balanceaccum
     , chPanels = mapMaybe panel $ commoditiesByUse cells
     }
   where
-    flow = balanceaccum_ == PerPeriod
     -- each section's sign (1 if it adds to the net total, -1 if it subtracts from it), and its account rows
     -- (in tree mode, with only their own amounts, so that nothing is counted twice)
     sections = [ ((t, sectype), if increasestotal then 1 else -1, if accountlistmode_ == ALTree then ownAmountRows (prRows r) else prRows r)
@@ -311,7 +311,7 @@ compoundBalanceReportAsChart accttype sectiontypes ropts@ReportOpts{balanceaccum
       | otherwise = Just Panel
           { pnUnit   = unit
           , pnSeries = series ++
-              [ Series (plainLabel netlabel) SeriesTotal (if flow then MarkMarker else MarkLine) (map (Just . quantityIn c) nettotals) 0 0
+              [ Series (plainLabel netlabel) SeriesTotal MarkLine (map (Just . quantityIn c) nettotals) 0 0
               | showtotal ]
           , pnGroupNames = [t | (t, _, _) <- subreports]
           , pnScale = Nothing
@@ -354,7 +354,7 @@ accountTransactionsReportAsChart accttype title acct txndate items =
       }
 
 -- | Chart a postings report (register).
--- With a report interval, each account's amount in each period is drawn as stacked bars, with the period's total as a marker
+-- With a report interval, each account's amount in each period is drawn as stacked bars, with the period's total as a line
 -- (like a multi-period balance report; at most 'maxSeries' series, the smallest combined into "other").
 -- Otherwise, the running total (or average) after each posting is drawn as a line over time;
 -- and with postings to several accounts (and not --average), each account's own running total (from the report start) is drawn too,
@@ -432,7 +432,7 @@ postingsReportAsChart accttype startbals ropts@ReportOpts{average_, translations
         series = limitSeries maxSeries translations_ MarkBar
           [ (ChartLabel a a 0 (accttype a) True, qs) | (a, amts) <- rows, let qs = map (quantityIn c) amts, any (/= 0) qs ]
         total =
-          [ Series (plainLabel $ I18n.tr translations_ "Total") SeriesTotal MarkMarker
+          [ Series (plainLabel $ I18n.tr translations_ "Total") SeriesTotal MarkLine
               (map (Just . sum) $ transpose [map (quantityIn c) amts | (_, amts) <- rows]) 0 0
           | length series > 1 ]
 
