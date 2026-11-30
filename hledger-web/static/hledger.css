@@ -157,6 +157,11 @@ td.date {
   overflow-x: auto;
 }
 
+/* A note below a report's table, eg about what its totals leave out. */
+.report-note {
+  color: var(--muted);
+}
+
 /* The balance report's table comes from hledger-lib's HTML writer, which
    marks heading and total cells with border classes (border-bottom-double,
    border-top-double) for its standalone output. Here the rules above apply

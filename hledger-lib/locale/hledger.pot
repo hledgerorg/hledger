@@ -588,6 +588,12 @@ msgstr ""
 msgid "Unit cost"
 msgstr ""
 
+#. a note below the holdings table; {commodities} is a list of commodity symbols, like "AAPL, VTI".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#, python-brace-format
+msgid "Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: {commodities}"
+msgstr ""
+
 #. Key term
 #. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Incomestatement.hs

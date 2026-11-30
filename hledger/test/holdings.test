@@ -1210,7 +1210,9 @@ Holdings on 2026-01-31
  assets:x   || 2026-01-01  30d    1 A       $50        $100         $50         $100    3.8%    $50  100.0%         462323.8% 
  assets:x:c || 2026-01-01  30d    5 C       $10                     $50                                                       
 ------------++----------------------------------------------------------------------------------------------------------------
-            ||                                                     $100                 3.8%                                  
+            ||                                                     $100         $100    3.8%    $50  100.0%         462323.8% 
+
+Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: C
 >= 0
 
 # ** 68. change: tests the line's change in units during the report period
@@ -1250,7 +1252,8 @@ Holdings on 2026-01-31
 >= 0
 
 # ** 71. Weight is each line's share of all the priced holdings (so above, hidden lines still counted).
-# An unpriced holding (C) has no Weight and doesn't prevent the others'; the totals then show no value, but the priced lines' Weight.
+# An unpriced holding (C) has no Weight and doesn't prevent the others'. The totals' value, gains and XIRR are those of
+# the priced holdings, as a note below the table says, and the Weight is the priced lines'.
 $ hledger -f - holdings -e 2026-02-01
 Holdings on 2026-01-31
 
@@ -1260,7 +1263,9 @@ Holdings on 2026-01-31
  assets:x:a ||                   25 A       $52        $100       $1300        $2500   96.2%  $1200   92.3%         866109.3% 
  assets:x:c || 2026-01-01  30d    5 C       $10                     $50                                                       
 ------------++----------------------------------------------------------------------------------------------------------------
-            ||                                                    $1400               100.0%                                  
+            ||                                                    $1400        $2600  100.0%  $1250   92.6%         842720.4% 
+
+Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: C
 >= 0
 
 # ** 72. -B/--cost doesn't change the report: units stay units (they were shown converted to cost).
@@ -1273,7 +1278,9 @@ Holdings on 2026-01-31
  assets:x:a ||                   25 A       $52        $100       $1300        $2500   96.2%  $1200   92.3%         866109.3% 
  assets:x:c || 2026-01-01  30d    5 C       $10                     $50                                                       
 ------------++----------------------------------------------------------------------------------------------------------------
-            ||                                                    $1400               100.0%                                  
+            ||                                                    $1400        $2600  100.0%  $1250   92.6%         842720.4% 
+
+Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: C
 >= 0
 
 # ** 73. But with -B, balance: with the cost's commodity symbol tests Total cost instead of Total value (so an unpriced line can match),
@@ -1285,7 +1292,9 @@ Holdings on 2026-01-31
  assets:x   || 2026-01-01  30d    1 A       $50        $100         $50         $100    3.8%    $50  100.0%         462323.8% 
  assets:x:c || 2026-01-01  30d    5 C       $10                     $50                                                       
 ------------++----------------------------------------------------------------------------------------------------------------
-            ||                                                     $100                 3.8%                                  
+            ||                                                     $100         $100    3.8%    $50  100.0%         462323.8% 
+
+Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: C
 >= 0
 
 # ** 74. and change: tests the cost of the change in units (5 A at $60).
@@ -1498,3 +1507,59 @@ Holdings on 2026-11-01
 ---------------++----------------------------------------------------------------------------------------------------------------------
                ||                   0.0164022 BTC  $60967.43                   $1000        $1148  100.0%   $148   14.8%         49.7% 
 >= 0
+
+# ** 89. When some holdings have no market price, the totals' value, gains and XIRR are those of the others,
+# and a note says which are left out. With a report interval, the periods whose totals leave some out are starred.
+# (BBB has no price until 2026-03-15.)
+<
+commodity AAA ; lots:
+commodity BBB ; lots:
+account revenues:gains ; type: G
+
+2026-01-01
+  assets:broker  10 AAA @ $10
+  assets:cash
+
+2026-02-10
+  assets:broker  5 BBB @ $4
+  assets:cash
+
+2026-02-15
+  assets:broker  -4 AAA @ $15
+  assets:cash  $60
+  revenues:gains
+
+P 2026-01-31 AAA $12
+P 2026-02-28 AAA $15
+P 2026-03-15 BBB $5
+P 2026-03-31 AAA $9
+
+$ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01
+Holdings at period ends, 2026-01-31..2026-03-31
+
+             ||  Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain     XIRR 
+=============++======================================================================================
+ 2026-01-31  || 10 AAA       $10         $12        $100         $120    $20   20.0%          820.5% 
+ 2026-02-28* ||                                      $80          $90    $30   50.0%    $20  1566.4% 
+ 2026-03-31  ||                                      $80          $79    $-1   -1.2%    $20   134.3% 
+
+* Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: BBB
+
+# ** 90. A period's gains leave out the holdings with no market price at its start or its end,
+# so that they compare the same holdings (here, March's leave out BBB, unpriced at its start).
+$ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 --change
+Holdings at period ends, 2026-01-31..2026-03-31, gains in each period
+
+             ||  Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain     XIRR 
+=============++======================================================================================
+ 2026-01-31  || 10 AAA       $10         $12        $100         $120    $20   20.0%          820.5% 
+ 2026-02-28* ||                                      $80          $90    $10   12.5%    $20  3584.2% 
+ 2026-03-31* ||                                      $80          $54   $-36  -40.0%          -99.8% 
+
+* Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: BBB
+
+# ** 91. The json output lists each period's left-out commodities.
+$ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 -O json | tr -d ' \n' | grep -o '"unpriced":\[[^]]*\]'
+"unpriced":[]
+"unpriced":["BBB"]
+"unpriced":[]

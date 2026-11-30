@@ -630,6 +630,39 @@ hledgerWebTest = do
       statusIs 200
       bodyContains "value=then does not apply"
 
+  -- Two holdings, one of them (BBB) with no market price.
+  unpj <- fmap (either error' id) . runExceptT . journalFinalise liopts "unpriced.journal" "" =<<
+          readJournal'' (T.pack $ unlines  -- PARTIAL: readJournal'' should not fail
+            ["commodity AAA  ; lots:"
+            ,"commodity BBB  ; lots:"
+            ,"P 2026-01-31 AAA $12.00"
+            ,""
+            ,"2026-01-01 buy aaa"
+            ,"    assets:broker    2 AAA @ $10.00"
+            ,"    assets:cash"
+            ,""
+            ,"2026-01-10 buy bbb"
+            ,"    assets:broker    1 BBB @ $5.00"
+            ,"    assets:cash"
+            ])
+  runTests "hledger-web holdings page with an unpriced holding" [] unpj $ do
+
+    yit "totals the priced holdings' value and gains, with a note naming those left out" $ do
+      request $ do
+        setMethod "GET"
+        setUrl (HoldingsR, [("q", "date:2026-01")])
+      statusIs 200
+      bodyContains "$24.00"   -- the total value: 2 AAA at $12
+      bodyContains "<p class=\"report-note\">Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: BBB</p>"
+
+    yit "with an interval, stars the periods whose totals leave some out" $ do
+      request $ do
+        setMethod "GET"
+        setUrl (HoldingsR, [("q", "date:2026-01"), ("interval", "monthly")])
+      statusIs 200
+      bodyContains ">2026-01-31*</a>"
+      bodyContains "<p class=\"report-note\">* Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: BBB</p>"
+
   runTests "hledger-web holdings page without lots" [] nulljournal $ do
 
     yit "hides the Holdings link, but the page still answers" $ do

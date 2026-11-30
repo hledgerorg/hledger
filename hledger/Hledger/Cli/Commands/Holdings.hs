@@ -33,6 +33,8 @@ module Hledger.Cli.Commands.Holdings (
  ,holdingsReportsAsChart
  ,holdingsPeriodReports
  ,holdingsPeriodsTitle
+ ,holdingsUnpricedNote
+ ,totalsLeftOut
  ,showage
  ,showPercentWith
 ) where
@@ -45,7 +47,7 @@ import Data.Default (def)
 import Data.List.Extra (find, intercalate, intersperse, minimumBy, nubSort, nubSortOn, sortOn, transpose)
 import Data.Map.Strict qualified as M
 import Data.Set qualified as S
-import Data.Maybe (fromMaybe, isJust, mapMaybe)
+import Data.Maybe (fromMaybe, isJust, isNothing, mapMaybe)
 import Data.Ord (Down(..), comparing)
 import Data.Text qualified as T
 import Data.Text.Lazy qualified as TL
@@ -185,6 +187,7 @@ periodTotalsJson d (_, tot) = object
   ,"ugainpct"   .= (roundTo 1 <$> htUgainPct tot)
   ,"rgain"      .= mshowamts (htRgain tot)
   ,"xirr"       .= htXirr tot
+  ,"unpriced"   .= htUnpriced tot
   ]
   where
     showamts = T.pack . showMixedAmountWith machineFmt . mixed
@@ -255,13 +258,19 @@ data HoldingsTotals = HoldingsTotals {
   ,htAvgCost  :: Maybe Amount    -- ^ their average unit cost, when also in one cost commodity
   ,htPrice    :: Maybe Amount    -- ^ their unit market price, when they are in one commodity with one price (shown with a report interval)
   ,htCost     :: [Amount]        -- ^ total cost basis, per cost commodity
-  ,htValue    :: Maybe [Amount]  -- ^ total market value, per value commodity
+  ,htValue    :: Maybe [Amount]  -- ^ total market value, per value commodity, of the holdings whose value is known (see htUnpriced)
   ,htWeight   :: Maybe Quantity  -- ^ percent of the portfolio's value, unrounded
-  ,htUgain    :: Maybe [Amount]  -- ^ total unrealised gain, when values and costs are comparable
-  ,htUgainPct :: Maybe Quantity  -- ^ total unrealised gain percent, unrounded
+  ,htUgain    :: Maybe [Amount]  -- ^ total unrealised gain, when values and costs are comparable (of the holdings whose value is known)
+  ,htUgainPct :: Maybe Quantity  -- ^ total unrealised gain percent, unrounded (likewise)
   ,htRgain    :: [Amount]        -- ^ total realised gain, per cost commodity
-  ,htXirr     :: Maybe Double    -- ^ the portfolio's annualised internal rate of return percent
-  ,htFlows    :: [(Day, Amount)] -- ^ the dated cashflows (negative = money invested) which XIRR is calculated from; not displayed
+  ,htXirr     :: Maybe Double    -- ^ the portfolio's annualised internal rate of return percent (likewise)
+  ,htFlows    :: [(Day, Amount)] -- ^ the dated cashflows (negative = money invested) which XIRR is calculated from
+                                 --   (of the holdings whose value is known); not displayed
+  ,htValuedCost :: [Amount]      -- ^ the total cost of the holdings counted in the value; not displayed
+  ,htUnpriced :: [CommoditySymbol]
+     -- ^ the commodities left out of the value, UGain, UGain%, XIRR and cashflows:
+     --   those held with no market price for some lot, so whose value is unknown
+     --   (and in period gains, those left out at the start or the end; see holdingsPeriodGains)
   }
 
 -- | One display line of the holdings report.
@@ -300,6 +309,12 @@ data HoldingsReport = HoldingsReport {
      -- ^ the totals of the lots at or under any one account, computed
      --   like the grand totals row (eg for an account heading row);
      --   Weight is relative to the whole portfolio's value
+  ,hrTotalsExcluding :: [CommoditySymbol] -> HoldingsTotals
+     -- ^ the grand totals as computed (before any period gains), leaving
+     --   these commodities out of the value, gains and cashflows too
+     --   (as if unpriced; see htUnpriced)
+  ,hrAccountTotalsExcluding :: [CommoditySymbol] -> AccountName -> HoldingsTotals
+     -- ^ likewise for an account's totals
   ,hrUnitCostHeading :: T.Text  -- ^ what the unit cost column shows: "Unit cost", "Avg cost", or "Unit/Avg cost"
   ,hrStyles          :: M.Map CommoditySymbol AmountStyle
      -- ^ the journal's display styles with hroRounding applied, plus a
@@ -584,12 +599,12 @@ holdingsPeriodGains :: Day -> HoldingsReport -> HoldingsReport -> HoldingsReport
 holdingsPeriodGains start startrpt rpt = rpt
   { hrLines         = map periodLine $ hrLines rpt
   , hrRows          = [(r, periodHolding h) | (r, h) <- hrRows rpt]
-  , hrTotals        = periodTotals (hrTotals startrpt) (hrTotals rpt)
-  , hrAccountTotals = \a -> periodTotals (hrAccountTotals startrpt a) (hrAccountTotals rpt a)
+  , hrTotals        = periodTotals (hrTotalsExcluding startrpt) (hrTotalsExcluding rpt)
+  , hrAccountTotals = accountPeriodTotals
   , hrGainsPeriod   = Just $ DateSpan (Just $ Exact start) (Just $ Exact $ addDays 1 $ hrDate rpt)
   }
   where
-    periodLine l@HoldingsHeading{}  = l{hlTotals = periodTotals (hrAccountTotals startrpt $ hlAccount l) (hlTotals l)}
+    periodLine l@HoldingsHeading{}  = l{hlTotals = accountPeriodTotals $ hlAccount l}
     periodLine l@HoldingsPosition{} = l{hlHolding = periodHolding $ hlHolding l}
 
     startholdings = M.fromList [((hAccount h, hCommodity h), h) | (_, h) <- hrRows startrpt]
@@ -606,12 +621,20 @@ holdingsPeriodGains start startrpt rpt = rpt
           | otherwise = (nonEmpty $ hValue h', nonEmpty $ hUgain h')
         nonEmpty as = if null as then Nothing else Just as
 
-    periodTotals st t = t{htUgain = mugain, htUgainPct = mpct, htXirr = mxirr}
+    -- Period totals from the start and end totals leaving out some
+    -- commodities. Both leave out the same ones, those whose value is
+    -- unknown at the start or the end, so the period's figures compare
+    -- the same holdings.
+    periodTotals stx tx = t{htUgain = mugain, htUgainPct = mpct, htXirr = mxirr}
       where
-        (mugain, mpct, mxirr) = periodFigures (htValue st) (totalUgain st) (htCost st) (htValue t) (totalUgain t) (htCost t) (htFlows t)
+        excl = nubSort $ htUnpriced (stx []) ++ htUnpriced (tx [])
+        st = stx excl
+        t  = tx excl
+        (mugain, mpct, mxirr) = periodFigures (htValue st) (totalUgain st) (htValuedCost st) (htValue t) (totalUgain t) (htValuedCost t) (htFlows t)
         totalUgain t'
-          | htValue t' == Just [] && all amountLooksZero (htCost t') = Just []  -- nothing held
+          | htValue t' == Just [] && all amountLooksZero (htValuedCost t') = Just []  -- nothing (valued) held
           | otherwise = htUgain t'
+    accountPeriodTotals a = periodTotals (\x -> hrAccountTotalsExcluding startrpt x a) (\x -> hrAccountTotalsExcluding rpt x a)
 
     -- From the value and unrealised gain (when known) and the cost, at the
     -- start and at the end, and the period's cashflows: the period's UGain,
@@ -682,8 +705,10 @@ flatHoldingsReportAt mkeeplot HoldingsReportOpts{hroLots=showlots, hroRounding=r
     { hrDate            = reportdate
     , hrLines           = displaylines
     , hrRows            = rowlines
-    , hrTotals          = totals
-    , hrAccountTotals   = accountTotals
+    , hrTotals          = totalsExcluding []
+    , hrAccountTotals   = accountTotalsExcluding []
+    , hrTotalsExcluding = totalsExcluding
+    , hrAccountTotalsExcluding = accountTotalsExcluding
     , hrUnitCostHeading = unitcostheading
     , hrStyles          = pctstyles
     , hrGainsPeriod     = Nothing
@@ -831,10 +856,6 @@ flatHoldingsReportAt mkeeplot HoldingsReportOpts{hroLots=showlots, hroRounding=r
     flowsOf :: AccountName -> Maybe CommoditySymbol -> [(Day, Amount)]
     flowsOf acct mc = concat $ inComm mc $ M.findWithDefault [] acct ownFlowIx
 
-    -- The cashflows of the lots at or under an account.
-    flowsUnder :: AccountName -> [(Day, Amount)]
-    flowsUnder acct = concat $ map snd $ M.findWithDefault [] acct underFlowIx
-
     -- The realised gains of the lots at or under an account, optionally of one held commodity.
     rgainsUnder :: AccountName -> Maybe CommoditySymbol -> [Amount]
     rgainsUnder acct mc = inComm mc $ M.findWithDefault [] acct underRgainIx
@@ -902,10 +923,11 @@ flatHoldingsReportAt mkeeplot HoldingsReportOpts{hroLots=showlots, hroRounding=r
       Just (nubSortOn (\a -> (acommodity a, aquantity a)) $ map fst pvs
            ,sumAmounts $ map snd pvs)
 
-    -- The market value of the lots at or under an account, per value
-    -- commodity, when they are all priced.
+    -- The market value of the lots at or under an account whose value is
+    -- known (see mvalueExcluding), per value commodity.
     mvalueUnder :: AccountName -> Maybe [Amount]
-    mvalueUnder acct = snd <$> lotsValuation (lotsUnder acct)
+    mvalueUnder acct = mvalueExcluding (unpricedCommodities lots) lots
+      where lots = lotsUnder acct
 
     -- The market value of the lots in a row account's own scope, per
     -- value commodity, when they are all priced.
@@ -930,23 +952,9 @@ flatHoldingsReportAt mkeeplot HoldingsReportOpts{hroLots=showlots, hroRounding=r
                               amountValueAtDate priceoracle styles (Just tc) valuationdate a
 
     rowCostValuer :: PeriodicReportRow DisplayName MixedAmount -> Amount -> Amount
-    rowCostValuer r = costValuerTo mrowvaluecomm
-      where
-        mrowvaluecomm = case mvalueUnder (prrFullName r) of
-          Just [v] -> Just $ acommodity v
-          _        -> Nothing
+    rowCostValuer r = costValuerTo $ singleCommodity $ mvalueUnder (prrFullName r)
 
     xirrOf = holdingsXirr reportdate
-
-    -- The total value of the displayed holdings, per value commodity,
-    -- when all are priced; and its commodity, when it has just one.
-    mportfoliovalue :: Maybe [Amount]
-    mportfoliovalue = do
-      vs <- mapM (mvalueUnder . prrFullName) toprows
-      Just $ sumAmounts $ concat vs
-    mportvaluecomm = case mportfoliovalue of
-      Just [v] -> Just $ acommodity v
-      _        -> Nothing
 
     -- The total value of those lots which have a market price, per value
     -- commodity.
@@ -1273,66 +1281,101 @@ flatHoldingsReportAt mkeeplot HoldingsReportOpts{hroLots=showlots, hroRounding=r
     -- The grand totals, summed over the topmost displayed rows; the
     -- RGain and XIRR components cover all the lots within the query and
     -- end date, whatever rows are displayed (#2769; see HoldingsTotals).
-    totals :: HoldingsTotals
-    totals = HoldingsTotals
+    -- The value, gains and cashflows leave out the holdings whose value is
+    -- unknown, and those of the given commodities (see htUnpriced).
+    totalsExcluding :: [CommoditySymbol] -> HoldingsTotals
+    totalsExcluding excl0 = HoldingsTotals
       { htUnits    = case totunits of [u] -> Just u; _ -> Nothing
       , htAvgCost  = case (totunits, sumAmounts totcosts) of
           ([u], [c]) -> Just $ avgcost u c
           _          -> Nothing
       , htCost     = amounts $ mixed totcosts
-      , htPrice    = singlePrice $ concatMap (lotsUnder . prrFullName) toprows
-      , htValue    = mportfoliovalue
-      , htWeight   = weightPct $ pricedValue $ concatMap (lotsUnder . prrFullName) toprows
-      , htUgain    = mtotgains
-      , htUgainPct = gainPct (fromMaybe [] mtotgains) totcosts
-      , htRgain    = case map (costValuerTo mportvaluecomm) $ M.elems rgainmap of
+      , htPrice    = singlePrice toplots
+      , htValue    = mvalue'
+      , htWeight   = weightPct $ pricedValue toplots
+      , htUgain    = mgains
+      , htUgainPct = gainPct (fromMaybe [] mgains) valuedcosts
+      , htRgain    = case map (costValuerTo mvaluecomm) $ M.elems rgainmap of
           [] -> []
           rs -> amounts $ mixed rs
       , htXirr     = do
-          totvalue <- mportfoliovalue
-          [tv] <- Just totvalue
-          xirrOf (concat $ M.elems flowmap) tv
-      , htFlows    = concat $ M.elems flowmap
+          [tv] <- mvalue'
+          xirrOf flows tv
+      , htFlows    = flows
+      , htValuedCost = amounts $ mixed valuedcosts
+      , htUnpriced = excl
       }
       where
-        totunits = filter (not . amountLooksZero) $ sumAmounts $
-                   concatMap (map fst . lotsUnder . prrFullName) toprows
-        totcosts = [ rowCostValuer r $ multiplyAmount (aquantity a) c
+        toplots = concatMap (lotsUnder . prrFullName) toprows
+        excl = nubSort $ excl0 ++ unpricedCommodities toplots
+        mvalue' = mvalueExcluding excl toplots
+        mvaluecomm = singleCommodity mvalue'
+        totunits = filter (not . amountLooksZero) $ sumAmounts $ map fst toplots
+        -- each lot's cost, with its units
+        lotcosts = [ (a, rowCostValuer r $ multiplyAmount (aquantity a) c)
                    | r <- toprows, (a, mcb) <- lotsUnder (prrFullName r), Just c <- [cbCost =<< mcb] ]
-        mtotgains = mportfoliovalue >>= \totvalue -> gainAmounts totvalue totcosts
+        totcosts = map snd lotcosts
+        valuedcosts = [k | (a, k) <- lotcosts, acommodity a `notElem` excl]
+        mgains = mvalue' >>= \v -> gainAmounts v valuedcosts
+        flows = concat [fs | ((_, c), fs) <- M.toList flowmap, c `notElem` excl]
 
     -- The totals of the lots at or under one account, computed like the
     -- grand totals row: an account heading row's figures. Like those,
     -- RGain and XIRR cover all the subtree's lots within the query and
     -- end date, including fully disposed ones with no row (#2769), and
-    -- Weight is relative to the whole portfolio's value.
-    accountTotals :: AccountName -> HoldingsTotals
-    accountTotals acct = HoldingsTotals
+    -- the value, gains and cashflows leave out the holdings whose value is
+    -- unknown, and those of the given commodities. Weight is relative to
+    -- the whole portfolio's value.
+    accountTotalsExcluding :: [CommoditySymbol] -> AccountName -> HoldingsTotals
+    accountTotalsExcluding excl0 acct = HoldingsTotals
       { htUnits    = case units of [u] -> Just u; _ -> Nothing
       , htAvgCost  = case (units, sumAmounts costs) of
           ([u], [c]) -> Just $ avgcost u c
           _          -> Nothing
       , htCost     = sumAmounts costs
-      , htPrice    = singlePrice $ lotsUnder acct
+      , htPrice    = singlePrice lots
       , htValue    = msubvalue
-      , htWeight   = weightPct $ pricedValue $ lotsUnder acct
+      , htWeight   = weightPct $ pricedValue lots
       , htUgain    = mgains
-      , htUgainPct = gainPct (fromMaybe [] mgains) costs
+      , htUgainPct = gainPct (fromMaybe [] mgains) valuedcosts
       , htRgain    = sumAmounts $ map (costValuerTo msubvaluecomm) $ rgainsUnder acct Nothing
       , htXirr     = do
           [v] <- msubvalue
-          xirrOf (flowsUnder acct) v
-      , htFlows    = flowsUnder acct
+          xirrOf flows v
+      , htFlows    = flows
+      , htValuedCost = sumAmounts valuedcosts
+      , htUnpriced = excl
       }
       where
-        units = filter (not . amountLooksZero) $ sumAmounts $ map fst $ lotsUnder acct
-        costs = [ costValuerTo msubvaluecomm $ multiplyAmount (aquantity a) c
-                | (a, mcb) <- lotsUnder acct, Just c <- [cbCost =<< mcb] ]
-        msubvalue = mvalueUnder acct
-        msubvaluecomm = case msubvalue of
-          Just [v] -> Just $ acommodity v
-          _        -> Nothing
-        mgains = msubvalue >>= \subvalue -> gainAmounts subvalue costs
+        lots = lotsUnder acct
+        excl = nubSort $ excl0 ++ unpricedCommodities lots
+        units = filter (not . amountLooksZero) $ sumAmounts $ map fst lots
+        -- each lot's cost, with its units
+        lotcosts = [ (a, costValuerTo msubvaluecomm $ multiplyAmount (aquantity a) c)
+                   | (a, mcb) <- lots, Just c <- [cbCost =<< mcb] ]
+        costs = map snd lotcosts
+        valuedcosts = [k | (a, k) <- lotcosts, acommodity a `notElem` excl]
+        msubvalue = mvalueExcluding excl lots
+        msubvaluecomm = singleCommodity msubvalue
+        mgains = msubvalue >>= \subvalue -> gainAmounts subvalue valuedcosts
+        flows = concat [fs | (c, fs) <- M.findWithDefault [] acct underFlowIx, c `notElem` excl]
+
+    -- The commodities of these lots which have a lot with no market price,
+    -- so whose holdings' value is unknown.
+    unpricedCommodities :: [(Amount, Maybe CostBasis)] -> [CommoditySymbol]
+    unpricedCommodities lots = nubSort [acommodity a | l@(a, _) <- lots, isNothing $ lotValuation l]
+
+    -- The market value of these lots, per value commodity, leaving out
+    -- those of the given commodities (eg the unpriced ones); Nothing if
+    -- some of the others can't be valued.
+    mvalueExcluding :: [CommoditySymbol] -> [(Amount, Maybe CostBasis)] -> Maybe [Amount]
+    mvalueExcluding excl lots = snd <$> lotsValuation (filter ((`notElem` excl) . acommodity . fst) lots)
+
+    -- The commodity of a value, when it is a single amount.
+    singleCommodity :: Maybe [Amount] -> Maybe CommoditySymbol
+    singleCommodity mv = case mv of
+      Just [v] -> Just $ acommodity v
+      _        -> Nothing
 
     -- The unit market price of some lots, when they are all of one commodity
     -- and have the same price.
@@ -1354,6 +1397,23 @@ flatHoldingsReportAt mkeeplot HoldingsReportOpts{hroLots=showlots, hroRounding=r
         clamp lo hi = max lo . min hi
         pdiv = case asprecision (astyle avg) of Precision n -> n; _ -> defaultMaxDisplayPrecision
         pstyle = case asprecision (astyle costa) of Precision n -> n; _ -> 2
+
+-- | The commodities whose holdings some totals leave out of their value, gains and XIRR,
+-- having no market price, when they show those of other holdings. (When they show none,
+-- those are simply blank.)
+totalsLeftOut :: HoldingsTotals -> [CommoditySymbol]
+totalsLeftOut tot = case htValue tot of
+  Just (_:_) -> htUnpriced tot
+  _          -> []
+
+-- | A note saying which commodities' holdings the totals' value, gains and XIRR
+-- leave out, having no market price (see 'htUnpriced'), if there are any.
+holdingsUnpricedNote :: I18n.Translations -> [CommoditySymbol] -> Maybe T.Text
+holdingsUnpricedNote _ [] = Nothing
+holdingsUnpricedNote trs cs = Just $
+  -- TRANSLATORS: a note below the holdings table; {commodities} is a list of commodity symbols, like "AAPL, VTI".
+  I18n.trf trs "Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: {commodities}"
+    [("commodities", T.intercalate ", " $ map quoteCommoditySymbolIfNeeded cs)]
 
 -- | A report spec with these start and end dates in place of its query's dates
 -- (Nothing for the end date keeps the query's end date).
@@ -1433,14 +1493,14 @@ holdings opts@CliOpts{rawopts_=rawopts, reportspec_=rspec@ReportSpec{_rsReportOp
   then error' "holdings: --value=then is not supported"
   else rounding `seq`  -- validate the --round value before any output
     if | chartRequested opts && periodic ->
-           writeChart opts (Just $ (<>"\n") $ htmlAsLazyText $ titledTableHtml ptitle phtmltable) $ holdingsReportsAsChart ropts paccum ptitle periodrpts
+           writeChart opts (Just $ (<>"\n") $ htmlAsLazyText $ (titledTableHtml ptitle phtmltable <> htmlnote (("* " <>) <$> pnote))) $ holdingsReportsAsChart ropts paccum ptitle periodrpts
        | chartRequested opts ->
-           writeChart opts (Just $ (<>"\n") $ htmlAsLazyText $ titledTableHtml title htmltable) $ holdingsReportAsChart ropts title rpt
+           writeChart opts (Just $ (<>"\n") $ htmlAsLazyText $ (titledTableHtml title htmltable <> htmlnote note)) $ holdingsReportAsChart ropts title rpt
        | periodic -> writeOutputLazyText opts $ case outputFormatFromOpts opts of
            "txt"  -> ptxtoutput
            "csv"  -> printCSV pcsvoutput
            "tsv"  -> printTSV pcsvoutput
-           "html" -> (<>"\n") $ htmlAsLazyText $ titledTableHtml ptitle phtmltable
+           "html" -> (<>"\n") $ htmlAsLazyText $ (titledTableHtml ptitle phtmltable <> htmlnote (("* " <>) <$> pnote))
            "fods" -> printFods IO.localeEncoding $ M.singleton (tr "Holdings") ((1,0), pfodstable)
            "json" -> (<>"\n") $ toJsonText $ map (uncurry periodTotalsJson) ptotals
            fmt    -> error' $ unsupportedOutputFormatError fmt
@@ -1448,7 +1508,7 @@ holdings opts@CliOpts{rawopts_=rawopts, reportspec_=rspec@ReportSpec{_rsReportOp
            "txt"  -> txtoutput
            "csv"  -> printCSV csvoutput
            "tsv"  -> printTSV csvoutput
-           "html" -> (<>"\n") $ htmlAsLazyText $ titledTableHtml title htmltable
+           "html" -> (<>"\n") $ htmlAsLazyText $ (titledTableHtml title htmltable <> htmlnote note)
            "fods" -> printFods IO.localeEncoding $ M.singleton (tr "Holdings") ((1,0), fodstable)
            "json" -> (<>"\n") $ toJsonText $ map holdingJson holdingrecords
            fmt    -> error' $ unsupportedOutputFormatError fmt
@@ -1503,17 +1563,22 @@ holdings opts@CliOpts{rawopts_=rawopts, reportspec_=rspec@ReportSpec{_rsReportOp
       <>
       if null ptotals
       then TL.fromStrict (tr "(no holdings)") <> "\n"
-      else renderTable def{tableBorders=False} (textCell TopLeft) (textCell TopRight) (Cell TopRight . pure) $ Table
-        (Group NoLine [Header $ showDate d | (d, _) <- ptotals])
+      else renderTable def{tableBorders=False} (textCell TopLeft) (textCell TopRight) (Cell TopRight . pure) (Table
+        (Group NoLine [Header $ pdate d st | (d, st) <- ptotals])
         (Group NoLine $ map Header pcolheadings)
-        [map joinParts $ periodcells (color_ ropts) st | (_, st) <- ptotals]
+        [map joinParts $ periodcells (color_ ropts) st | (_, st) <- ptotals])
+        <> txtnote (("* " <>) <$> pnote)
+    -- A period's date, starred if its totals leave out unpriced holdings,
+    -- which the note below the table names.
+    pdate d (_, tot) = showDate d <> if null (totalsLeftOut tot) then "" else "*"
+    pnote = holdingsUnpricedNote (translations_ ropts) $ nubSort $ concatMap (totalsLeftOut . snd . snd) ptotals
     pcsvoutput :: CSV
     pcsvoutput = ["date","units","avgcost","unitprice","totalcost","totalvalue","ugain","ugainpct","rgain","xirr"] : map (uncurry periodTotalsCsv) ptotals
     -- spreadsheet-shaped tables for the html and fods output, like the text table
     pspreadsheetWith :: forall content. (T.Text -> content) -> (Bool -> [T.Text] -> content) -> [[Ods.Cell Ods.NumLines content]]
     pspreadsheetWith plain parts =
       addHeaderBorders [plain <$> (headerCell t){Ods.cellClass = Ods.Class cls} | (t, cls) <- zip (tr "Date" : pcolheadings) ("date" : map snd pcolinfo)]
-      : [ (Ods.defaultCell (plain $ showDate d)){Ods.cellType = Ods.TypeString, Ods.cellClass = Ods.Class "date"}
+      : [ (Ods.defaultCell (plain $ pdate d st)){Ods.cellType = Ods.TypeString, Ods.cellClass = Ods.Class "date"}
           : [ (Ods.defaultCell (parts isamount ps)){Ods.cellType = Ods.TypeMixedAmount, Ods.cellClass = Ods.Class cls}
             | ((isamount, cls), ps) <- zip pcolinfo (textParts $ periodcells False st) ]
         | (d, st) <- ptotals ]
@@ -1538,6 +1603,18 @@ holdings opts@CliOpts{rawopts_=rawopts, reportspec_=rspec@ReportSpec{_rsReportOp
         (textCell TopRight)
         (Cell TopRight . pure)
         tbl
+        <> txtnote note
+
+    -- A note about the totals leaving out unpriced holdings, if any,
+    -- when there are totals (a totals row, or tree mode's headings).
+    note
+      | no_total_ ropts && accountlistmode_ ropts /= ALTree = Nothing
+      | otherwise = holdingsUnpricedNote (translations_ ropts) $ totalsLeftOut $ hrTotals rpt
+    -- A note below a text table, after a blank line.
+    txtnote = maybe "" (\n -> "\n" <> TL.fromStrict n <> "\n")
+    -- A note below an html table.
+    htmlnote :: Maybe T.Text -> Html
+    htmlnote = maybe mempty (H.p . toHtml)
 
     tbl = maybe id addtotalrow (map joinParts <$> mtotalrowparts (color_ ropts)) $ Table
       (Group NoLine $ map (Header . lineacct) displaylines)

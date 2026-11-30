@@ -102,6 +102,10 @@ Fully disposed commodities and accounts are not shown, unless you add `-E/--empt
 To see a commodity's performance, a market price should be declared for it (as of the report end date).
 Market prices come from [P directives](#p-directive) or (with `--infer-market-prices`) from transacted prices, as usual. 
 Each lot is valued in its cost commodity.
+A holding with no market price has no value or gains;
+the totals' Total value, UGain, UGain% and XIRR are then those of the other holdings, and a note below the table names the ones left out.
+(With a report interval, the periods whose totals leave some out are starred;
+and a period's gains leave out the holdings with no market price at either its start or its end, so that they compare the same holdings.)
 In a multi-currency portfolio, aggregated values may contain multiple currencies; use `-X COMM` for a single-currency view.
 
 With `-V`, `-X COMM` or `--value` ([Valuation](#valuation)), holdings
