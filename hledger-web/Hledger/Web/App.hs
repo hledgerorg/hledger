@@ -309,8 +309,8 @@ instance Yesod App where
               (("...", "...", 0, total) : [(a, d, i + 1, b) | (a, d, i, b) <- items], total)
           | otherwise = (items, total)
 
-        topShowmd = if showSidebar then "col-md-4" else "col-any-0" :: Text
-        topShowsm = if showSidebar then "col-sm-4" else "" :: Text
+        topShow = if showSidebar then "col-sm-4 col-md-4" else "sidebar-hidden" :: Text
+        sidebarExpanded = if showSidebar then "true" else "false" :: Text
         sideShowmd = if showSidebar then "col-md-4" else "col-any-0" :: Text
         sideShowsm = if showSidebar then "col-sm-4" else "" :: Text
         mainShowmd = if showSidebar then "col-md-8" else "col-md-12" :: Text

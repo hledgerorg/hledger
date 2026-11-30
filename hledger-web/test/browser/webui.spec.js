@@ -576,6 +576,47 @@ test.describe('modal dialogs', () => {
 
 test.describe('sidebar', () => {
 
+  test('its button hides and shows it, staying in place, and says which', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 700 });
+    await page.goto('/journal');
+    const sidebar = page.locator('#sidebar-menu');
+    const button = page.locator('#sidebar-toggle');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    const before = await button.boundingBox();
+    await button.click();
+    await expect(sidebar).not.toBeVisible();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(await button.boundingBox()).toEqual(before);
+    // hidden by the server on the next page, as with the s key
+    await page.goto('/journal');
+    await expect(sidebar).not.toBeVisible();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await button.click();
+    await expect(sidebar).toBeVisible();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('on a narrow screen its button slides it in, even if hidden on a wide one', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 700 });
+    await page.goto('/journal');
+    await page.locator('#sidebar-toggle').click();
+    await page.setViewportSize({ width: 400, height: 700 });
+    await page.goto('/journal');
+    const button = page.locator('#sidebar-toggle');
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await button.click();
+    await expect(page.locator('.row-offcanvas')).toHaveClass(/\bactive\b/);
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    // full width, not collapsed by the wide screen's hiding
+    expect((await page.locator('#sidebar-menu').boundingBox()).width).toBeGreaterThan(300);
+    // the s key does the same
+    await page.locator('body').press('s');
+    await expect(page.locator('.row-offcanvas')).not.toHaveClass(/\bactive\b/);
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(pageErrors).toEqual([]);
+  });
+
   // Regression test for #2651: the sidebar's scroll position is restored
   // during page parse, so it must not be at 0 after navigating.
   test('keeps its scroll position across navigation', async ({ page }) => {

@@ -174,6 +174,9 @@ These are historical balances, as of the end of the report period set by date:, 
 When the Accounts option is Tree, the sidebar is a tree too, with carets that fold and open
 each group. It starts folded to the depth limit, if there is one, and the browser remembers
 the groups you open or close.
+The button at the top left (or the `s` key) shows or hides the sidebar,
+and it stays the way you left it from page to page.
+On a narrow screen, it slides the sidebar in or out.
 
 Click an account name to see its register, or an amount to see the transactions it is made of.
 In the journal and register, click a date to see that day's journal entries.

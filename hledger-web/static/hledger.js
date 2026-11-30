@@ -152,12 +152,9 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  document.querySelectorAll('[data-toggle="offcanvas"]').forEach(function(el) {
-    el.addEventListener('click', function() {
-      var row = document.querySelector('.row-offcanvas');
-      if (row) { row.classList.toggle('active'); }
-    });
-  });
+  var sidebarButton = document.getElementById('sidebar-toggle');
+  if (sidebarButton) { sidebarButton.addEventListener('click', sidebarToggleHere); }
+  sidebarButtonUpdate();
 
   entryTooltipInit();
   chartTooltipInit();
@@ -166,7 +163,7 @@ document.addEventListener('DOMContentLoaded', function() {
   var resizing;
   window.addEventListener('resize', function() {
     clearTimeout(resizing);
-    resizing = setTimeout(chartWidthRecord, 250);
+    resizing = setTimeout(function() { chartWidthRecord(); sidebarButtonUpdate(); }, 250);
   });
 
   // Unless something has focus already: a long page can be clicked or
@@ -196,7 +193,7 @@ function focusPage() {
 var keymap = [
   { keys: ['h', '?'], run: helpToggle },
   { keys: ['g'], run: gomenuShow },
-  { keys: ['s'], run: function() { if (fullWindowLeave()) { sidebarShow(); } else { sidebarToggle(); } } },
+  { keys: ['s'], run: function() { if (fullWindowLeave()) { sidebarShow(); } else { sidebarToggleHere(); } } },
   { keys: ['o'], run: function() { if (fullWindowLeave()) { controlsShow(); } else { controlsToggle(); } } },
   { keys: ['a', 'n'], run: function() { addformShow(); } },
   { keys: ['f'], run: fullWindowToggle },
@@ -516,19 +513,52 @@ function commoditiesMultiInit() {
   });
 }
 
+// A narrow screen (as in hledger.css) slides the sidebar in over the page
+// instead of giving it a column.
+function sidebarNarrow() {
+  return window.matchMedia('(max-width: 768px)').matches;
+}
+
+function sidebarOpen() {
+  if (sidebarNarrow()) {
+    var row = document.querySelector('.row-offcanvas');
+    return !!row && row.classList.contains('active');
+  }
+  var sidebar = document.getElementById('sidebar-menu');
+  return !!sidebar && !sidebar.classList.contains('col-any-0');
+}
+
+// Show or hide the sidebar the way this screen does it (the s key and the
+// sidebar's button).
+function sidebarToggleHere() {
+  if (sidebarNarrow()) {
+    var row = document.querySelector('.row-offcanvas');
+    if (row) { row.classList.toggle('active'); }
+    sidebarButtonUpdate();
+  } else {
+    sidebarToggle();
+  }
+}
+
+function sidebarButtonUpdate() {
+  var button = document.getElementById('sidebar-toggle');
+  if (button) { button.setAttribute('aria-expanded', sidebarOpen() ? 'true' : 'false'); }
+}
+
 function sidebarToggle() {
   var sidebar = document.getElementById('sidebar-menu');
   var main = document.getElementById('main-content');
   var spacer = document.getElementById('spacer');
-  [sidebar, spacer].forEach(function(el) {
-    if (el) { el.classList.toggle('col-md-4'); el.classList.toggle('col-sm-4'); el.classList.toggle('col-any-0'); }
-  });
+  if (sidebar) { sidebar.classList.toggle('col-md-4'); sidebar.classList.toggle('col-sm-4'); sidebar.classList.toggle('col-any-0'); }
+  // The spacer keeps the sidebar's button, so shrinks to fit it rather than vanishing.
+  if (spacer) { spacer.classList.toggle('col-md-4'); spacer.classList.toggle('col-sm-4'); spacer.classList.toggle('sidebar-hidden'); }
   if (main) {
     main.classList.toggle('col-md-8'); main.classList.toggle('col-sm-8');
     main.classList.toggle('col-md-12'); main.classList.toggle('col-sm-12');
   }
   // The server reads this cookie, so the next page renders the way we left it.
   setCookie('showsidebar', sidebar && sidebar.classList.contains('col-any-0') ? '0' : '1');
+  sidebarButtonUpdate();
   chartWidthRecord();
 }
 

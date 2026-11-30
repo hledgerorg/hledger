@@ -946,8 +946,24 @@ ul {
     opacity:0;
 }
 
-.tgl-icon {
-    font-size:large;
+/* The sidebar's button, at the top left. With the sidebar hidden, the
+   spacer holding it shrinks to fit it. Its icon's left pane is filled
+   while the sidebar shows. */
+#spacer.sidebar-hidden {
+    width: auto;
+}
+#sidebar-toggle {
+    padding: 4px 8px;
+    line-height: 1;
+}
+#sidebar-toggle .sidebar-icon {
+    display: block;
+}
+#sidebar-toggle .sidebar-icon-pane {
+    fill: none;
+}
+#sidebar-toggle[aria-expanded="true"] .sidebar-icon-pane {
+    fill: currentColor;
 }
 
 /* Full window mode (the f key) shows only the page's heading and data, and
@@ -1013,6 +1029,15 @@ body.fullwindow #fullwindow-exit {
         position: absolute;
         top: 0;
         width: 90%;
+    }
+
+    /* Here the sidebar slides in, so hiding it on a wider screen
+       doesn't apply. */
+    #sidebar-menu.col-any-0 {
+        width: 90% !important;
+        height: auto !important;
+        opacity: 1;
+        padding: 0 15px;
     }
 
     #sidebar-menu .main-menu td {
