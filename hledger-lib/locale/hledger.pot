@@ -538,6 +538,10 @@ msgstr ""
 msgid "Cash flows"
 msgstr ""
 
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Realised gain"
+msgstr ""
+
 #. Key term
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Cost"
@@ -549,7 +553,15 @@ msgid "Unrealised gain"
 msgstr ""
 
 #: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Realised loss"
+msgstr ""
+
+#: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Unrealised loss"
+msgstr ""
+
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Net gain"
 msgstr ""
 
 #: hledger/Hledger/Cli/Commands/Holdings.hs

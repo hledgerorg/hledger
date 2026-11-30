@@ -552,6 +552,10 @@ hledgerWebTest = do
       bodyContains "/holdings?q=date%3A2026-02&amp;depth=all\" title=\"Show the holdings on this date\">2026-02-28</a>"
       -- and the closed options summary says so in the gains row's words
       bodyContains "Monthly · In each period"
+      -- the chart shows those gains, realised and unrealised
+      bodyContains ">Realised gain</text>"
+      bodyContains ">Unrealised gain</text>"
+      bodyNotContains ">Cost</text>"
 
     yit "shows one row per lot with lots=1" $ do
       request $ do

@@ -229,6 +229,9 @@ A holding without a market price is shown as its cost basis, in grey.
 There is a chart panel for each commodity the holdings are valued in; use `-X COMM` to see them all in one.
 With a report interval, there is a bar for each period end instead, showing all the holdings then:
 their total cost basis, and their net unrealised gain or loss.
+With `--change` or `--cumulative`, the bars show the gains the table shows instead:
+realised gains, and unrealised gains (hatched, since they are not yet final), with losses below zero,
+and the net gain.
 With [SVG output](#svg-output) (eg `-o holdings.svg`, or `--view`) it is a graphical chart,
 and with HTML output it is shown above the report's table. See [Charts](#charts) for more.
 

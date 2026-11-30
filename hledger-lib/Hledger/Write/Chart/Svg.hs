@@ -242,7 +242,7 @@ panelSvg opts xaxis colouring showheading top Panel{pnUnit, pnSeries, pnGroupNam
     -- the series are listed in a legend when there are several, or when one is an "other" series, whose muted colour needs explaining
     listseries = length drawn > 1 || any ((== SeriesOther) . seRole . dsSeries) drawn
     (legendh, legendm) = legendSvg (svgIds opts) (svgWidth opts) (top + headingh) listseries
-                           [(dsClass d, seMark s, lbFull $ seLabel s, seRole s == SeriesShortfall) | d <- drawn, let s = dsSeries d]
+                           [(dsClass d, seMark s, lbFull $ seLabel s, hatchedSeries s) | d <- drawn, let s = dsSeries d]
                            (if length items > 1 then mtotalmark else Nothing) hascontra (suLabel <$> maverage)
     hascontra = or [isContra s q | s <- items, seMark s == MarkBar, Just q <- seValues s]
     hashatching = or [isHatched s q | s <- items, seMark s == MarkBar, Just q <- seValues s]

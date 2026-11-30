@@ -233,7 +233,7 @@ panelLines TextChartOpts{tcWidth, tcUnicode} xaxis colouring showheading Panel{p
     -- a legend for the series, omitting any not drawn
     legend
       | length drawn > 1 || any ((== SeriesOther) . seRole) drawn = wrapLegend (
-          [ [(st, T.singleton $ if seRole s == SeriesShortfall then contrachar else c), (StylePlain, " " <> lbFull (seLabel s))]
+          [ [(st, T.singleton $ if hatchedSeries s then contrachar else c), (StylePlain, " " <> lbFull (seLabel s))]
           | ((st, c, _), s) <- zip styled drawn, st `elem` drawnstyles ]
           ++ [ [(StylePlain, markchar), (StylePlain, " " <> lbFull (seLabel t))] | Just t <- [marktotal] ]
           ++ [ [(StylePlain, T.singleton contrachar), (StylePlain, " contra")]

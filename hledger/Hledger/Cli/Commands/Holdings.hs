@@ -334,10 +334,61 @@ holdingsReportAsChart ropts title rpt =
 -- | Chart holdings reports at the ends of some periods: a bar for each period, showing all the holdings then,
 -- as their total cost basis and their net unrealised gain or loss (see 'holdingsBarsChart').
 -- Periods are labelled by their end dates, the holdings' dates.
-holdingsReportsAsChart :: ReportOpts -> T.Text -> [(DateSpan, HoldingsReport)] -> Chart
-holdingsReportsAsChart ropts title rpts =
-  holdingsBarsChart ropts (maybe M.empty (hrStyles . snd) $ headMay rpts) title (XPeriods [(spn, showDate $ hrDate r) | (spn, r) <- rpts])
-    [ mconcat $ map (holdingBarParts . snd) $ hrRows r | (_, r) <- rpts ]
+-- When the reports' gain columns cover each period, or the time since the first period's start
+-- (see 'holdingsPeriodReports'), the chart shows those gains instead (see 'holdingsGainsChart'),
+-- since the holdings' unrealised gains in this chart are always since acquisition.
+holdingsReportsAsChart :: ReportOpts -> BalanceAccumulation -> T.Text -> [(DateSpan, HoldingsReport)] -> Chart
+holdingsReportsAsChart ropts accum title rpts = case accum of
+  Historical -> holdingsBarsChart ropts (maybe M.empty (hrStyles . snd) $ headMay rpts) title xaxis
+                  [ mconcat $ map (holdingBarParts . snd) $ hrRows r | (_, r) <- rpts ]
+  _          -> holdingsGainsChart ropts title xaxis
+                  [ (fromMaybe [] $ htUgain tot, htRgain tot) | (_, r) <- rpts, let tot = hrTotals r ]
+  where xaxis = XPeriods [(spn, showDate $ hrDate r) | (spn, r) <- rpts]
+
+-- | A chart of holdings' gains at some x positions (eg period ends), from their unrealised and realised gains there:
+-- a bar for each, in each commodity's panel, diverging from zero: gains (revenue colour) above, losses (expense colour) below,
+-- the realised ones solid, the unrealised ones hatched, since they are not yet final. The net gain is marked on each bar.
+holdingsGainsChart :: ReportOpts -> T.Text -> XAxis -> [([Amount], [Amount])] -> Chart
+holdingsGainsChart ReportOpts{translations_} title xaxis gains =
+  Chart{chTitle = title, chXAxis = xaxis, chPanels = map panel $ commoditiesByUse amts}
+  where
+    amts = concat [us ++ rs | (us, rs) <- gains]
+    tr = I18n.tr translations_
+    panel c = Panel
+      { pnUnit = panelUnit amts c
+      , pnSeries = [ Series (ChartLabel name name 0 typ False) role mark vals 0 0
+                   | (name, typ, role, mark, valueof) <- specs
+                   , let vals = [valueof (quantityOf us) (quantityOf rs) | (us, rs) <- gains]
+                   , any isJust vals ]
+      , pnGroupNames = []
+      , pnScale = Nothing
+      , pnLayout = Diverging
+      , pnCounts = False
+      , pnSummary = []
+      , pnValueLabels = []
+      }
+      where
+        -- each series: its name, type, role, mark, and value from the unrealised and realised gains, if any
+        specs =
+          [ (tr "Realised gain",   Just Revenue, SeriesItem,        MarkBar,    \_ r -> r >>= positive)
+          , (tr "Unrealised gain", Just Revenue, SeriesProvisional, MarkBar,    \u _ -> u >>= positive)
+          , (tr "Realised loss",   Just Expense, SeriesItem,        MarkBar,    \_ r -> r >>= negative)
+          , (tr "Unrealised loss", Just Expense, SeriesProvisional, MarkBar,    \u _ -> u >>= negative)
+          , (tr "Net gain",        Nothing,      SeriesTotal,       MarkMarker, \u r -> if isJust u || isJust r then Just (fromMaybe 0 u + fromMaybe 0 r) else Nothing)
+          ]
+        positive q = if q > 0 then Just q else Nothing
+        negative q = if q < 0 then Just q else Nothing
+        quantityOf as = case [aquantity a | a <- as, acommodity a == c] of
+          [] -> Nothing
+          qs -> Just $ sum qs
+
+-- | The commodities of these amounts, most used first (then by name): a chart's panels, in order.
+commoditiesByUse :: [Amount] -> [CommoditySymbol]
+commoditiesByUse amts = map fst $ sortOn (\(c, n) -> (Down n, c)) $ M.toList $ M.fromListWith (+) [(acommodity a, 1 :: Int) | a <- amts]
+
+-- | A chart panel's unit for this commodity: one of these amounts in it, with its display style, as a zero.
+panelUnit :: [Amount] -> CommoditySymbol -> Amount
+panelUnit amts c = maybe nullamt{acommodity = c} (\a -> a{aquantity = 0, acost = Nothing, acostbasis = Nothing}) $ find ((== c) . acommodity) amts
 
 -- | A holding's amounts, for a bar in a holdings chart: its market value and cost basis, if it has a market price
 -- (or if its value is not comparable with its cost basis, its value twice, as having no gain or loss);
@@ -362,14 +413,12 @@ holdingBarParts h
 -- instead (with these styles, for the % commodity), where there is a market price, since the axis shows the values.
 holdingsBarsChart :: ReportOpts -> M.Map CommoditySymbol AmountStyle -> T.Text -> XAxis -> [([Amount], [Amount], [Amount])] -> Chart
 holdingsBarsChart ReportOpts{translations_} styles title xaxis parts =
-  Chart{chTitle = title, chXAxis = xaxis, chPanels = map panel commodities}
+  Chart{chTitle = title, chXAxis = xaxis, chPanels = map panel $ commoditiesByUse amts}
   where
     amts = concat [vs ++ ks ++ us | (vs, ks, us) <- parts]
-    -- the commodities of the costs and values, most used first
-    commodities = map fst $ sortOn (\(c, n) -> (Down n, c)) $ M.toList $ M.fromListWith (+) [(acommodity a, 1 :: Int) | a <- amts]
     tr = I18n.tr translations_
     panel c = Panel
-      { pnUnit = maybe nullamt{acommodity = c} (\a -> a{aquantity = 0, acost = Nothing, acostbasis = Nothing}) $ find ((== c) . acommodity) amts
+      { pnUnit = panelUnit amts c
       , pnSeries = [ Series (ChartLabel name name 0 typ False) role mark vals 0 0
                    | ((name, typ, role, mark), vals) <- zip specs $ transpose [barValues vs ks us | (vs, ks, us) <- parts]
                    , any isJust vals || role == SeriesTotal ]  -- the values, even if none, so that a cost is not shown as one
@@ -1384,7 +1433,7 @@ holdings opts@CliOpts{rawopts_=rawopts, reportspec_=rspec@ReportSpec{_rsReportOp
   then error' "holdings: --value=then is not supported"
   else rounding `seq`  -- validate the --round value before any output
     if | chartRequested opts && periodic ->
-           writeChart opts (Just $ (<>"\n") $ htmlAsLazyText $ titledTableHtml ptitle phtmltable) $ holdingsReportsAsChart ropts ptitle periodrpts
+           writeChart opts (Just $ (<>"\n") $ htmlAsLazyText $ titledTableHtml ptitle phtmltable) $ holdingsReportsAsChart ropts paccum ptitle periodrpts
        | chartRequested opts ->
            writeChart opts (Just $ (<>"\n") $ htmlAsLazyText $ titledTableHtml title htmltable) $ holdingsReportAsChart ropts title rpt
        | periodic -> writeOutputLazyText opts $ case outputFormatFromOpts opts of

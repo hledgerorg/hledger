@@ -132,3 +132,32 @@ Holdings at period ends, 2026-01-31..2026-03-31
 2026-01-31  $120  +20.0%  ████████████████████████████▒▒▒▒▒▒
 2026-02-28   $90  +50.0%  █████████████████▒▒▒▒▒▒▒▒▒
 2026-03-31   $54  -10.0%  ██████████████┃╱╱
+
+# ** 8. When the gains cover each period (--change) or the time since the report start (--cumulative),
+# the bars show those gains instead: realised gains solid, unrealised ones hatched, losses below zero,
+# and the net gain (marked where it isn't the bar's end).
+$ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 --cumulative --chart -w 60
+Holdings at period ends, 2026-01-31..2026-03-31, gains since 2026-01-01
+
+█ Realised gain  ╱ Unrealised gain  ╱ Unrealised loss
+┃ Net gain
+
+2026-01-31  $20      │╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+2026-02-28  $50      │███████████████╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+2026-03-31  $14  ╱╱╱╱│█████████┃█████
+
+# ** 9. In the chart's data, the unrealised gains and losses are provisional series.
+$ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 --change --chart -O csv
+"commodity","series","role","mark","x","value"
+"$","Realised gain","item","bar","2026-01-31",""
+"$","Realised gain","item","bar","2026-02-28","20"
+"$","Realised gain","item","bar","2026-03-31",""
+"$","Unrealised gain","provisional","bar","2026-01-31","20"
+"$","Unrealised gain","provisional","bar","2026-02-28","10"
+"$","Unrealised gain","provisional","bar","2026-03-31",""
+"$","Unrealised loss","provisional","bar","2026-01-31",""
+"$","Unrealised loss","provisional","bar","2026-02-28",""
+"$","Unrealised loss","provisional","bar","2026-03-31","-36"
+"$","Net gain","total","marker","2026-01-31","20"
+"$","Net gain","total","marker","2026-02-28","30"
+"$","Net gain","total","marker","2026-03-31","-36"

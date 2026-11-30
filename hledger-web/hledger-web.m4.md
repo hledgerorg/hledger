@@ -404,6 +404,7 @@ and a bar for each in the chart.
 Each row's date links to the holdings on that date.
 Its **Gains** option chooses what the gain columns cover:
 each period, the time since the report's start date, or the time since acquisition (the default).
+With the first two, the chart shows those gains: realised, and unrealised (hatched).
 `H` toggles between gains since acquisition and gains in each period.
 
 On journals that use lots, every page also has a Lots option, showing

@@ -42,6 +42,7 @@ module Hledger.Write.Chart (
   SeriesValues,
   isContra,
   isHatched,
+  hatchedSeries,
   totalIsBarEnd,
   totalsAreBarEnds,
   seriesValues,
@@ -175,6 +176,7 @@ data SeriesRole
   | SeriesTotal  -- ^ a total of other series, eg the net total of stacked bars, or net worth
   | SeriesShortfall  -- ^ an amount missing from what the bar stands for, eg the part of a holding's cost basis lost (beyond its value):
                      --   drawn hatched, in its place in the stack
+  | SeriesProvisional  -- ^ an amount not yet final, eg an unrealised gain or loss: drawn hatched, in its place in the stack
   deriving (Show, Eq, Generic, ToJSON)
 
 -- | How a series is drawn.
@@ -188,9 +190,14 @@ data Mark
 isContra :: Series -> Quantity -> Bool
 isContra s q = seSign s /= 0 && q /= 0 && signum q /= fromIntegral (seSign s)
 
--- | Is this value of the series drawn hatched ? Contra amounts are, and shortfalls (see 'SeriesShortfall').
+-- | Is this value of the series drawn hatched ? Contra amounts are, and the values of hatched series (see 'hatchedSeries').
 isHatched :: Series -> Quantity -> Bool
-isHatched s q = seRole s == SeriesShortfall || isContra s q
+isHatched s q = hatchedSeries s || isContra s q
+
+-- | Is this series drawn hatched throughout, in its colour (and so shown hatched in legends) ?
+-- Shortfalls and provisional amounts are (see 'SeriesShortfall', 'SeriesProvisional').
+hatchedSeries :: Series -> Bool
+hatchedSeries s = seRole s `elem` [SeriesShortfall, SeriesProvisional]
 
 -- | Is this total, at every x position, just the end of these series' stacked bars (the sum of their positive values, or of their negative ones) ?
 -- Then marking it would add nothing; otherwise (eg with values of both signs, or a total that isn't their sum) it is worth marking.
@@ -239,7 +246,7 @@ data Colouring
 chartColouring :: Chart -> Colouring
 chartColouring Chart{chPanels}
   | all ((<= 1) . length . filter ((/= SeriesTotal) . seRole) . pnSeries) chPanels = Single
-  | or [isJust $ lbType $ seLabel s | p <- chPanels, s <- pnSeries p, seRole s `elem` [SeriesItem, SeriesShortfall]] = ByType
+  | or [isJust $ lbType $ seLabel s | p <- chPanels, s <- pnSeries p, seRole s `elem` [SeriesItem, SeriesShortfall, SeriesProvisional]] = ByType
   | otherwise = ByName
 
 -- | Colours for a panel's series, in order, for the chart's colouring (see 'chartColouring').
@@ -403,6 +410,7 @@ chartAsCsv Chart{chXAxis, chPanels} =
       SeriesOther -> "other"
       SeriesTotal -> "total"
       SeriesShortfall -> "shortfall"
+      SeriesProvisional -> "provisional"
     markName m = case m of
       MarkBar    -> "bar"
       MarkLine   -> "line"

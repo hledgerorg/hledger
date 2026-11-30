@@ -369,7 +369,7 @@ getHoldingsR = do
         -- per lot, or with an interval, per period end), then the table
         if periodic
         then do
-          reportChart trs (withFilter title) $ holdingsReportsAsChart ropts "" prpts
+          reportChart trs (withFilter title) $ holdingsReportsAsChart ropts gains "" prpts
           Yesod.toWidget $ reportTable False Nothing mempty pheader [(Nothing, pbody, [])] []
         else do
           reportChart trs (withFilter title) $ holdingsReportAsChart ropts "" rpt
