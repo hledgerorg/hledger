@@ -12,6 +12,9 @@ module.exports = defineConfig({
   workers: 1,
   use: {
     baseURL: process.env.HLEDGER_WEB_URL || 'http://127.0.0.1:5099',
+    // PW_CHANNEL=chrome uses an installed Google Chrome instead of
+    // playwright's downloaded chromium (see README.md).
+    channel: process.env.PW_CHANNEL || undefined,
   },
   reporter: [['list']],
 });

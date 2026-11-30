@@ -56,7 +56,7 @@ test.describe('journal data is rendered as text, not markup', () => {
   // The register chart's tooltips, SVG titles drawn by the server, name the
   // register's account: in the payload account's register, its name.
   test('the register chart shows a payload in an account name as text', async ({ page }) => {
-    await page.goto('/journal');
+    await page.goto('/journal?depth=all');
     await page.locator('#sidebar-menu a', { hasText: 'xss<script>' }).first().click();
     const chart = page.locator('.register-chart');
     await expect(chart.locator('title').first()).toContainText('xss<script>alert(1)</script>');
@@ -65,7 +65,7 @@ test.describe('journal data is rendered as text, not markup', () => {
   });
 
   test('the sidebar escapes a payload in an account name', async ({ page }) => {
-    await page.goto('/journal');
+    await page.goto('/journal?depth=all');
     await expect(page.locator('#sidebar-menu')).toContainText('xss<script>');
     expect(await page.locator('#sidebar-menu script').count()).toBe(0);
     expect(await xssFired(page)).toBe(false);

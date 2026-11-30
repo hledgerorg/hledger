@@ -267,7 +267,7 @@ test.describe('keyboard shortcuts', () => {
   });
 
   test('"f" toggles full window mode, which survives navigation; escape or its button leave it', async ({ page }) => {
-    await page.goto('/balance');
+    await page.goto('/balance?interval=none');
     const sidebar = page.locator('#sidebar-menu');
     const search = page.locator('#searchform');
     const heading = page.locator('#main-content h2').first();
@@ -370,7 +370,7 @@ test.describe('keyboard shortcuts', () => {
     await page.locator('body').press('g');
     await page.locator('body').press('a');
     await expect(page).toHaveURL(/\/balance/);
-    await expect(page.locator('#main-content h2').first()).toHaveText('All accounts');
+    await expect(page.locator('#main-content h2').first()).toHaveText(/^Balance changes in /);
     expect(pageErrors).toEqual([]);
   });
 
@@ -400,7 +400,7 @@ test.describe('keyboard shortcuts', () => {
   });
 
   test('the report keys follow control links: digits set depth, "V" value, "t" tree, "M" monthly', async ({ page }) => {
-    await page.goto('/balance');
+    await page.goto('/balance?interval=none');
     await page.locator('body').press('3');
     await expect(page).toHaveURL(/depth=3/);
     await page.locator('body').press('V');
@@ -416,10 +416,10 @@ test.describe('keyboard shortcuts', () => {
   });
 
   test('"+" and "-" step the depth limit through the Depth links, stopping at the ends', async ({ page }) => {
-    // the fixture's deepest accounts are at depth 4, whose link removes the limit
+    // the fixture's deepest accounts are at depth 4, whose link removes the limit (depth=all)
     await page.goto('/balance?depth=3');
     await page.locator('body').press('+');
-    await expect(page).not.toHaveURL(/depth=/);
+    await expect(page).toHaveURL(/depth=all/);
     // at the deepest, + does nothing, so - goes to the one before it
     await page.locator('body').press('+');
     await page.locator('body').press('-');
@@ -580,7 +580,7 @@ test.describe('sidebar', () => {
   // during page parse, so it must not be at 0 after navigating.
   test('keeps its scroll position across navigation', async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 300 });
-    await page.goto('/journal');
+    await page.goto('/journal?depth=all');
     const sidebar = page.locator('#sidebar-menu');
     await sidebar.evaluate(el => { el.scrollTop = el.scrollHeight; });
     const scrolled = await sidebar.evaluate(el => el.scrollTop);
@@ -593,7 +593,7 @@ test.describe('sidebar', () => {
   test('"z" hides empty accounts, as the empty parameter', async ({ page }) => {
     await page.goto('/journal');
     await page.locator('body').press('z');
-    await expect(page).toHaveURL(/\/journal\?empty=0/);
+    await expect(page).toHaveURL(/\/journal\?depth=1&empty=0/);
     await page.locator('body').press('z');
     await expect(page).not.toHaveURL(/empty=/);
     expect(pageErrors).toEqual([]);
@@ -625,13 +625,13 @@ test.describe('sidebar', () => {
     await expect(heading).not.toContainText('With Equity');
     await page.locator('#main-content details.report-controls > summary').click();
     await page.locator('#main-content .equity a', { hasText: 'Shown' }).click();
-    await expect(page).toHaveURL(/\/balancesheet\?equity=1$/);
+    await expect(page).toHaveURL(/\/balancesheet\?depth=1&equity=1$/);
     await expect(heading).toContainText('Balance Sheet With Equity');
     await sidebarlink.click();
-    await expect(page).toHaveURL(/\/balancesheet$/);
+    await expect(page).toHaveURL(/\/balancesheet\?depth=1$/);
     await expect(heading).toContainText('Balance Sheet With Equity');
     await page.locator('#main-content .equity a', { hasText: 'Hidden' }).click();
-    await expect(page).toHaveURL(/\/balancesheet\?equity=0$/);
+    await expect(page).toHaveURL(/\/balancesheet\?depth=1&equity=0$/);
     await expect(heading).not.toContainText('With Equity');
     await sidebarlink.click();
     await expect(heading).not.toContainText('With Equity');
@@ -695,12 +695,12 @@ test.describe('report tree folding', () => {
   // The sidebar's accounts fold too, and the fold is remembered in
   // this browser, so the sidebar stays as you left it between pages.
   test('in tree mode the sidebar folds, and stays folded across navigation', async ({ page }) => {
-    await page.goto('/journal?list=tree');
+    await page.goto('/journal?list=tree&depth=all');
     const deep = () => page.locator('#sidebar-menu tr[data-acct="expenses:food:groceries"]');
     await expect(deep()).toBeVisible();
     await page.locator('#sidebar-menu tr[data-acct="expenses"] .tree-caret').click();
     await expect(deep()).toBeHidden();
-    await page.goto('/balance?list=tree');
+    await page.goto('/balance?list=tree&depth=all');
     await expect(deep()).toBeHidden();
     await page.locator('#sidebar-menu tr[data-acct="expenses"] .tree-caret').click();
     await expect(deep()).toBeVisible();
@@ -725,7 +725,7 @@ test.describe('report tree folding', () => {
     // depth limit, whose baseline is fully open, shows it open
     await food().locator('.tree-caret').click();
     await expect(groceries()).toBeHidden();
-    await page.goto('/journal?list=tree');
+    await page.goto('/journal?list=tree&depth=all');
     await expect(groceries()).toBeVisible();
     expect(pageErrors).toEqual([]);
   });
@@ -733,7 +733,7 @@ test.describe('report tree folding', () => {
   // The other direction: a group folded by hand stays folded on a page
   // whose depth limit would open it.
   test('a fold made by hand holds against a depth limit', async ({ page }) => {
-    await page.goto('/journal?list=tree');
+    await page.goto('/journal?list=tree&depth=all');
     const food = () => page.locator('#sidebar-menu tr[data-acct="expenses:food"]');
     await page.locator('#sidebar-menu tr[data-acct="expenses"] .tree-caret').click();
     await expect(food()).toBeHidden();
@@ -742,9 +742,9 @@ test.describe('report tree folding', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  // Without a depth, the tree starts fully open and can be folded.
+  // With no depth limit, the tree starts fully open and can be folded.
   test('an unfolded tree collapses from any group', async ({ page }) => {
-    await page.goto('/balance?list=tree');
+    await page.goto('/balance?list=tree&depth=all');
     const deep = page.locator('td.account.indent-1').first();
     await expect(deep).toBeVisible();
     await page.locator('td.account.indent-0', { hasText: 'expenses' }).locator('.tree-caret').click();
@@ -785,7 +785,7 @@ test.describe('entry tooltip', () => {
   });
 
   test('a register row shows its entry too, but over an account link the link\'s title applies', async ({ page }) => {
-    await page.goto('/register?account=assets:bank:checking');
+    await page.goto('/register?account=assets:bank:checking&depth=all');
     const tip = page.locator('.entry-tooltip');
     const row = page.locator('#main-content tbody tr', { hasText: 'Cafe Luna' });
     await hoverSettled(page, row.locator('td.description'));
@@ -807,7 +807,7 @@ test.describe('register chart', () => {
   // Its plots carry their date scales, from which hledger.js reads the dates
   // dragged across.
   test('dragging across a plot shows the register for those dates', async ({ page }) => {
-    await page.goto('/register?account=assets:bank:checking');
+    await page.goto('/register?account=assets:bank:checking&depth=all');
     const before = await page.locator('#main-content tbody td.date').count();
     // from just before the second point to just after the next to last,
     // leaving out the first and the last, whatever other specs add
@@ -850,7 +850,7 @@ test.describe('register chart', () => {
   // draws the chart that wide.
   test('is drawn as wide as it is shown', async ({ page }) => {
     await page.goto('/journal');
-    await page.goto('/register?account=assets:bank:checking');
+    await page.goto('/register?account=assets:bank:checking&depth=all');
     const chart = page.locator('.register-chart svg').first();
     const drawn = Number(await chart.getAttribute('width'));
     const shown = await chart.evaluate(svg => svg.getBoundingClientRect().width);

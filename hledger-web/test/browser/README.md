@@ -56,6 +56,10 @@ pnpm install --frozen-lockfile         # install exactly what pnpm-lock.yaml pin
 pnpm exec playwright install chromium  # download the test browser
 ```
 
+Node 25 and later no longer include corepack; install pnpm another way
+instead (eg `brew install pnpm`). To skip the browser download and use an
+installed Google Chrome, run the tests with `PW_CHANNEL=chrome`.
+
 ## Run
 
     # using a hledger-web binary on $PATH:

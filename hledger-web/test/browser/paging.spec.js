@@ -41,7 +41,7 @@ test('a paged journal loads and pages without policy violations or errors', asyn
   await page.goto(URL + '/journal');
   await expect(page.locator('tr.title')).toHaveCount(1000);
   await page.locator('p.paging-nav a', { hasText: 'Older' }).first().click();
-  await expect(page).toHaveURL(/\/journal\?page=2$/);
+  await expect(page).toHaveURL(/\/journal\?depth=1&page=2$/);
   await expect(page.locator('p.paging').first()).toContainText('Showing 1,001 to 2,000 of 2,300 transactions');
 
   await expectNoViolations(page, violations);
@@ -66,7 +66,7 @@ test('shift-clicking a year selects a range of years', async ({ page }) => {
   await page.locator('#main-content details.report-controls > summary').click();
   await page.waitForFunction(() => /showcontrols_\d+=1/.test(document.cookie));
   await row.locator('a', { hasText: '2024' }).click({ modifiers: ['Shift'] });
-  await expect(page).toHaveURL(/date(%3A|:)2024$/);
+  await expect(page).toHaveURL(/date(%3A|:)2024&depth=1$/);
   await expect(row.locator('a.current')).toHaveText(['2024']);
   await row.locator('a', { hasText: '2026' }).click({ modifiers: ['Shift'] });
   await expect(page).toHaveURL(/date(%3A|:)2024\.\.2027/);
@@ -83,7 +83,7 @@ test('a link to a transaction on another page opens that page and scrolls to it'
   const row = page.locator('#main-content .table-responsive tbody tr').last();
   await expect(row).toContainText('txn 301');
   await row.locator('td.account a').click();
-  await expect(page).toHaveURL(/\/register\?account=income&txn=301#transaction-1-301$/);
+  await expect(page).toHaveURL(/\/register\?account=income&txn=301&depth=1#transaction-1-301$/);
   await expect(page.locator('p.paging').first()).toContainText('Showing 1,001 to 2,000 of 2,300 transactions');
   await expect(page.locator('#transaction-1-301')).toBeInViewport();
 });
