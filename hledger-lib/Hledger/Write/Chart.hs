@@ -91,6 +91,7 @@ data Chart = Chart
   { chTitle  :: Text     -- ^ the report's title, as its table would show it (may be empty)
   , chXAxis  :: XAxis    -- ^ the x positions, shared by all panels
   , chPanels :: [Panel]  -- ^ the panels, in display order (eg largest commodity first)
+  , chNotes  :: [Text]   -- ^ notes to show below the chart, eg about what its values leave out
   } deriving (Show, Eq, Generic, ToJSON)
 
 -- | The x positions of a chart: what each value in a series corresponds to.
@@ -446,7 +447,7 @@ tests_Hledger_Write_Chart = testGroup "Write.Chart" [
      -- as many accounts of one type as there are tints get a tint each
      length (nub $ tints $ seriesColours ByType [ser (T.pack $ show i) (Just Expense) | i <- [1 .. maxTints]]) @?= maxTints
      -- a chart is coloured by type when any account has a type, even if all are of one type; by name when none has
-     let chartOf ts = Chart "" (XCategories []) [Panel nullamt [ser (T.pack $ show i) t | (i, t) <- zip [1 :: Int ..] ts] [] Nothing Diverging False [] []]
+     let chartOf ts = Chart "" (XCategories []) [Panel nullamt [ser (T.pack $ show i) t | (i, t) <- zip [1 :: Int ..] ts] [] Nothing Diverging False [] []] []
      chartColouring (chartOf [Just Expense, Just Expense]) @?= ByType
      chartColouring (chartOf [Just Expense, Nothing]) @?= ByType
      chartColouring (chartOf [Nothing, Nothing]) @?= ByName

@@ -1212,7 +1212,7 @@ Holdings on 2026-01-31
 ------------++----------------------------------------------------------------------------------------------------------------
             ||                                                     $100         $100    3.8%    $50  100.0%         462323.8% 
 
-Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: C
+Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: C
 >= 0
 
 # ** 68. change: tests the line's change in units during the report period
@@ -1265,7 +1265,7 @@ Holdings on 2026-01-31
 ------------++----------------------------------------------------------------------------------------------------------------
             ||                                                    $1400        $2600  100.0%  $1250   92.6%         842720.4% 
 
-Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: C
+Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: C
 >= 0
 
 # ** 72. -B/--cost doesn't change the report: units stay units (they were shown converted to cost).
@@ -1280,7 +1280,7 @@ Holdings on 2026-01-31
 ------------++----------------------------------------------------------------------------------------------------------------
             ||                                                    $1400        $2600  100.0%  $1250   92.6%         842720.4% 
 
-Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: C
+Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: C
 >= 0
 
 # ** 73. But with -B, balance: with the cost's commodity symbol tests Total cost instead of Total value (so an unpriced line can match),
@@ -1294,7 +1294,7 @@ Holdings on 2026-01-31
 ------------++----------------------------------------------------------------------------------------------------------------
             ||                                                     $100         $100    3.8%    $50  100.0%         462323.8% 
 
-Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: C
+Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: C
 >= 0
 
 # ** 74. and change: tests the cost of the change in units (5 A at $60).
@@ -1509,7 +1509,7 @@ Holdings on 2026-11-01
 >= 0
 
 # ** 89. When some holdings have no market price, the totals' value, gains and XIRR are those of the others,
-# and a note says which are left out. With a report interval, the periods whose totals leave some out are starred.
+# and a note says which are excluded. With a report interval, the periods whose totals exclude some are starred.
 # (BBB has no price until 2026-03-15.)
 <
 commodity AAA ; lots:
@@ -1543,10 +1543,10 @@ Holdings at period ends, 2026-01-31..2026-03-31
  2026-02-28* ||                                      $80          $90    $30   50.0%    $20  1566.4% 
  2026-03-31  ||                                      $80          $79    $-1   -1.2%    $20   134.3% 
 
-* Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: BBB
+* Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: BBB
 
-# ** 90. A period's gains leave out the holdings with no market price at its start or its end,
-# so that they compare the same holdings (here, March's leave out BBB, unpriced at its start).
+# ** 90. A period's gains exclude the holdings with no market price at its start or its end,
+# so that they compare the same holdings (here, March's exclude BBB, unpriced at its start).
 $ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 --change
 Holdings at period ends, 2026-01-31..2026-03-31, gains in each period
 
@@ -1556,7 +1556,7 @@ Holdings at period ends, 2026-01-31..2026-03-31, gains in each period
  2026-02-28* ||                                      $80          $90    $10   12.5%    $20  3584.2% 
  2026-03-31* ||                                      $80          $54   $-36  -40.0%          -99.8% 
 
-* Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: BBB
+* Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: BBB
 
 # ** 91. The json output lists each period's left-out commodities.
 $ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 -O json | tr -d ' \n' | grep -o '"unpriced":\[[^]]*\]'

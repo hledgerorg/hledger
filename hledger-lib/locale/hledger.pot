@@ -538,6 +538,12 @@ msgstr ""
 msgid "Cash flows"
 msgstr ""
 
+#. a note below a holdings chart with a report interval, about its starred periods; {commodities} is a list of commodity symbols, like "AAPL, VTI".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#, python-brace-format
+msgid "Values and gains exclude holdings with no market price: {commodities}"
+msgstr ""
+
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Realised gain"
 msgstr ""
@@ -591,7 +597,7 @@ msgstr ""
 #. a note below the holdings table; {commodities} is a list of commodity symbols, like "AAPL, VTI".
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #, python-brace-format
-msgid "Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: {commodities}"
+msgid "Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: {commodities}"
 msgstr ""
 
 #. Key term

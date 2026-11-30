@@ -20,6 +20,7 @@ module Hledger.Cli.Chart (
   compoundBalanceReportAsChart,
   accountTransactionsReportAsChart,
   postingsReportAsChart,
+  unitAmount,
 ) where
 
 import Data.List (find, intercalate, isPrefixOf, nub, partition, sort, sortOn, transpose)
@@ -209,6 +210,7 @@ multiBalanceReportAsChart accttype ropts@ReportOpts{balanceaccum_, balancecalc_,
     { chTitle  = title
     , chXAxis  = XPeriods [(s, reportPeriodName ropts spans s) | s <- spans]
     , chPanels = mapMaybe panel $ commoditiesByUse cells
+    , chNotes  = []
     }
   where
     flow = balanceaccum_ == PerPeriod
@@ -247,6 +249,7 @@ balanceReportAsChart accttype ReportOpts{balancecalc_, translations_} title (ite
     { chTitle  = title
     , chXAxis  = XCategories [ChartLabel full short indent (accttype full) True | (full, short, indent, _) <- items]
     , chPanels = map panel $ commoditiesByUse cells
+    , chNotes  = []
     }
   where
     cells = [ma | (_, _, _, ma) <- items]
@@ -290,6 +293,7 @@ compoundBalanceReportAsChart accttype sectiontypes ropts@ReportOpts{balancecalc_
     { chTitle  = title
     , chXAxis  = XPeriods [(s, if length spans == 1 then "" else reportPeriodName ropts spans s) | s <- spans]  -- the title names a single period
     , chPanels = mapMaybe panel $ commoditiesByUse cells
+    , chNotes  = []
     }
   where
     -- each section's sign (1 if it adds to the net total, -1 if it subtracts from it), and its account rows
@@ -342,6 +346,7 @@ accountTransactionsReportAsChart accttype title acct txndate items =
     { chTitle  = title
     , chXAxis  = XDates [txndate t | (t, _, _, _, _, _) <- items]
     , chPanels = map panel $ commoditiesByUse bals
+    , chNotes  = []
     }
   where
     bals = [b | (_, _, _, _, _, b) <- items]
@@ -385,12 +390,14 @@ postingsReportAsChart accttype startbals ropts@ReportOpts{average_, translations
         { chTitle  = title
         , chXAxis  = XDates [postingDateOrDate2 (whichDate ropts) p | p <- postings]
         , chPanels = map linespanel $ commoditiesByUse totals
+        , chNotes  = []
         }
   | otherwise =
       Chart
         { chTitle  = title
         , chXAxis  = XPeriods [(s, reportPeriodName ropts{balanceaccum_ = PerPeriod} spans s) | s <- spans]
         , chPanels = mapMaybe panel $ commoditiesByUse cells
+        , chNotes  = []
         }
   where
     postings = [p | (_, _, _, p, _) <- items]

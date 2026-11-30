@@ -82,7 +82,9 @@ reportChart trs label chart = unless (null panels) $ do
                , let name = if T.null c then nosymbol else c
                ]
   where
-    chart' = setChartLayout Nothing chart{chTitle = ""}
+    -- without the title, which the page's heading shows, or the notes, which
+    -- the page shows below its table (and which each panel's svg would repeat)
+    chart' = setChartLayout Nothing chart{chTitle = "", chNotes = []}
     panels = chPanels chart'
     -- TRANSLATORS: in a report page's chart, before the commodities that can be charted.
     legendlabel = tr trs "Commodity"

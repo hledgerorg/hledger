@@ -653,7 +653,7 @@ hledgerWebTest = do
         setUrl (HoldingsR, [("q", "date:2026-01")])
       statusIs 200
       bodyContains "$24.00"   -- the total value: 2 AAA at $12
-      bodyContains "<p class=\"report-note\">Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: BBB</p>"
+      bodyContains "<p class=\"report-note\">Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: BBB</p>"
 
     yit "with an interval, stars the periods whose totals leave some out" $ do
       request $ do
@@ -661,7 +661,7 @@ hledgerWebTest = do
         setUrl (HoldingsR, [("q", "date:2026-01"), ("interval", "monthly")])
       statusIs 200
       bodyContains ">2026-01-31*</a>"
-      bodyContains "<p class=\"report-note\">* Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: BBB</p>"
+      bodyContains "<p class=\"report-note\">* Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: BBB</p>"
 
   runTests "hledger-web holdings page without lots" [] nulljournal $ do
 

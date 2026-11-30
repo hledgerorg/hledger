@@ -373,12 +373,12 @@ getHoldingsR = do
         then do
           reportChart trs (withFilter title) $ holdingsReportsAsChart ropts gains "" prpts
           Yesod.toWidget $ reportTable False Nothing mempty pheader [(Nothing, pbody, [])] []
-          -- the starred periods' totals leave out holdings with no market price
+          -- the starred periods' totals exclude holdings with no market price
           reportNote $ ("* " <>) <$> holdingsUnpricedNote trs (nubSort $ concatMap (totalsLeftOut . hrTotals . snd) prpts)
         else do
           reportChart trs (withFilter title) $ holdingsReportAsChart ropts "" rpt
           Yesod.toWidget $ reportTable isTree Nothing mempty header [(mprefixHeading, body, [])] totals
-          -- the totals leave out holdings with no market price
+          -- the totals exclude holdings with no market price
           reportNote $ holdingsUnpricedNote trs $ totalsLeftOut $ hrTotals rpt
   where
     reportNote = mapM_ $ Yesod.toWidget . (H.p ! A.class_ "report-note") . H.toHtml

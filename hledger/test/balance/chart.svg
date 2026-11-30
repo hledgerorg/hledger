@@ -16,6 +16,7 @@
 .hledger-chart .label{fill:#52514e}
 .hledger-chart .value{fill:#52514e}
 .hledger-chart .tick{fill:#898781}
+.hledger-chart .note{fill:#898781}
 .hledger-chart .grid{stroke:#e1e0d9}
 .hledger-chart .axis{stroke:#c3c2b7}
 .hledger-chart .line.total{stroke:#0b0b0b}
@@ -142,6 +143,7 @@
 .hledger-chart .label{fill:#c3c2b7}
 .hledger-chart .value{fill:#c3c2b7}
 .hledger-chart .tick{fill:#898781}
+.hledger-chart .note{fill:#898781}
 .hledger-chart .grid{stroke:#2c2c2a}
 .hledger-chart .axis{stroke:#383835}
 .hledger-chart .line.total{stroke:#ffffff}

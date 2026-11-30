@@ -103,9 +103,9 @@ To see a commodity's performance, a market price should be declared for it (as o
 Market prices come from [P directives](#p-directive) or (with `--infer-market-prices`) from transacted prices, as usual. 
 Each lot is valued in its cost commodity.
 A holding with no market price has no value or gains;
-the totals' Total value, UGain, UGain% and XIRR are then those of the other holdings, and a note below the table names the ones left out.
-(With a report interval, the periods whose totals leave some out are starred;
-and a period's gains leave out the holdings with no market price at either its start or its end, so that they compare the same holdings.)
+the totals' Total value, UGain, UGain% and XIRR are then those of the other holdings, and a note below the table names the excluded ones.
+(With a report interval, the periods whose totals exclude some are starred;
+and a period's gains exclude the holdings with no market price at either its start or its end, so that they compare the same holdings.)
 In a multi-currency portfolio, aggregated values may contain multiple currencies; use `-X COMM` for a single-currency view.
 
 With `-V`, `-X COMM` or `--value` ([Valuation](#valuation)), holdings
@@ -236,6 +236,7 @@ their total cost basis, and their net unrealised gain or loss.
 With `--change` or `--cumulative`, the bars show the gains the table shows instead:
 realised gains, and unrealised gains (hatched, since they are not yet final), with losses below zero,
 and the net gain.
+As in the table, the periods whose values and gains exclude holdings with no market price are starred, with a note below the chart.
 With [SVG output](#svg-output) (eg `-o holdings.svg`, or `--view`) it is a graphical chart,
 and with HTML output it is shown above the report's table. See [Charts](#charts) for more.
 

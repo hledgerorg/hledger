@@ -161,3 +161,43 @@ $ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 --change --chart -O csv
 "$","Net gain","total","marker","2026-01-31","20"
 "$","Net gain","total","marker","2026-02-28","30"
 "$","Net gain","total","marker","2026-03-31","-36"
+
+# ** 10. As in the table, the periods whose values and gains exclude holdings with no market price
+# are starred, and a note says which. (BBB has no price until 2026-03-15.)
+<
+commodity AAA ; lots:
+commodity BBB ; lots:
+account revenues:gains ; type: G
+
+2026-01-01
+  assets:broker  10 AAA @ $10
+  assets:cash
+
+2026-02-10
+  assets:broker  5 BBB @ $4
+  assets:cash
+
+2026-02-15
+  assets:broker  -4 AAA @ $15
+  assets:cash  $60
+  revenues:gains
+
+P 2026-01-31 AAA $12
+P 2026-02-28 AAA $15
+P 2026-03-15 BBB $5
+P 2026-03-31 AAA $9
+
+$ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 --change --chart -w 60
+Holdings at period ends, 2026-01-31..2026-03-31, gains in each period
+
+█ Realised gain  ╱ Unrealised gain  ╱ Unrealised loss
+
+2026-01-31    $20                        │╱╱╱╱╱╱╱╱╱╱╱╱
+2026-02-28*   $30                        │████████████╱╱╱╱╱╱
+2026-03-31*  $-36  ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱│
+
+* Values and gains exclude holdings with no market price: BBB
+
+# ** 11. In SVG, the note is below the chart.
+$ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 --change -O svg | grep -o 'class="note"[^>]*>[^<]*'
+class="note" x="16" y="408">* Values and gains exclude holdings with no market price: BBB

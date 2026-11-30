@@ -47,7 +47,7 @@ import Data.Default (def)
 import Data.List.Extra (find, intercalate, intersperse, minimumBy, nubSort, nubSortOn, sortOn, transpose)
 import Data.Map.Strict qualified as M
 import Data.Set qualified as S
-import Data.Maybe (fromMaybe, isJust, isNothing, mapMaybe)
+import Data.Maybe (fromMaybe, isJust, isNothing, mapMaybe, maybeToList)
 import Data.Ord (Down(..), comparing)
 import Data.Text qualified as T
 import Data.Text.Lazy qualified as TL
@@ -58,7 +58,7 @@ import Safe (headMay)
 import Text.Printf (printf)
 
 import Hledger
-import Hledger.Cli.Chart (chartFlag, chartRequested, chartWidthFlag, writeChart)
+import Hledger.Cli.Chart (chartFlag, chartRequested, chartWidthFlag, unitAmount, writeChart)
 import Hledger.Cli.CliOptions
 import Hledger.Cli.Commands.Balance.Internal (addTotalBorders)
 import Hledger.Cli.Commands.Print (roundFromRawOpts)
@@ -352,25 +352,36 @@ holdingsReportAsChart ropts title rpt =
 -- When the reports' gain columns cover each period, or the time since the first period's start
 -- (see 'holdingsPeriodReports'), the chart shows those gains instead (see 'holdingsGainsChart'),
 -- since the holdings' unrealised gains in this chart are always since acquisition.
+-- As in the table, the periods whose values and gains exclude holdings with no market price are starred,
+-- and a note says which.
 holdingsReportsAsChart :: ReportOpts -> BalanceAccumulation -> T.Text -> [(DateSpan, HoldingsReport)] -> Chart
-holdingsReportsAsChart ropts accum title rpts = case accum of
-  Historical -> holdingsBarsChart ropts (maybe M.empty (hrStyles . snd) $ headMay rpts) title xaxis
-                  [ mconcat $ map (holdingBarParts . snd) $ hrRows r | (_, r) <- rpts ]
-  _          -> holdingsGainsChart ropts title xaxis
-                  [ (fromMaybe [] $ htUgain tot, htRgain tot) | (_, r) <- rpts, let tot = hrTotals r ]
-  where xaxis = XPeriods [(spn, showDate $ hrDate r) | (spn, r) <- rpts]
+holdingsReportsAsChart ropts accum title rpts = chart{chNotes = maybeToList note}
+  where
+    chart = case accum of
+      Historical -> holdingsBarsChart ropts (maybe M.empty (hrStyles . snd) $ headMay rpts) title xaxis
+                      [ mconcat $ map (holdingBarParts . snd) $ hrRows r | (_, r) <- rpts ]
+      _          -> holdingsGainsChart ropts title xaxis
+                      [ (fromMaybe [] $ htUgain tot, htRgain tot) | (_, r) <- rpts, let tot = hrTotals r ]
+    xaxis = XPeriods [(spn, showDate (hrDate r) <> if null (leftout r) then "" else "*") | (spn, r) <- rpts]
+    leftout = totalsLeftOut . hrTotals
+    note = case nubSort $ concatMap (leftout . snd) rpts of
+      [] -> Nothing
+      cs -> Just $ ("* " <>) $
+        -- TRANSLATORS: a note below a holdings chart with a report interval, about its starred periods; {commodities} is a list of commodity symbols, like "AAPL, VTI".
+        I18n.trf (translations_ ropts) "Values and gains exclude holdings with no market price: {commodities}"
+          [("commodities", T.intercalate ", " $ map quoteCommoditySymbolIfNeeded cs)]
 
 -- | A chart of holdings' gains at some x positions (eg period ends), from their unrealised and realised gains there:
 -- a bar for each, in each commodity's panel, diverging from zero: gains (revenue colour) above, losses (expense colour) below,
 -- the realised ones solid, the unrealised ones hatched, since they are not yet final. The net gain is marked on each bar.
 holdingsGainsChart :: ReportOpts -> T.Text -> XAxis -> [([Amount], [Amount])] -> Chart
 holdingsGainsChart ReportOpts{translations_} title xaxis gains =
-  Chart{chTitle = title, chXAxis = xaxis, chPanels = map panel $ commoditiesByUse amts}
+  Chart{chTitle = title, chXAxis = xaxis, chPanels = map panel $ commoditiesByUse amts, chNotes = []}
   where
     amts = concat [us ++ rs | (us, rs) <- gains]
     tr = I18n.tr translations_
     panel c = Panel
-      { pnUnit = panelUnit amts c
+      { pnUnit = unitAmount c amts
       , pnSeries = [ Series (ChartLabel name name 0 typ False) role mark vals 0 0
                    | (name, typ, role, mark, valueof) <- specs
                    , let vals = [valueof (quantityOf us) (quantityOf rs) | (us, rs) <- gains]
@@ -401,10 +412,6 @@ holdingsGainsChart ReportOpts{translations_} title xaxis gains =
 commoditiesByUse :: [Amount] -> [CommoditySymbol]
 commoditiesByUse amts = map fst $ sortOn (\(c, n) -> (Down n, c)) $ M.toList $ M.fromListWith (+) [(acommodity a, 1 :: Int) | a <- amts]
 
--- | A chart panel's unit for this commodity: one of these amounts in it, with its display style, as a zero.
-panelUnit :: [Amount] -> CommoditySymbol -> Amount
-panelUnit amts c = maybe nullamt{acommodity = c} (\a -> a{aquantity = 0, acost = Nothing, acostbasis = Nothing}) $ find ((== c) . acommodity) amts
-
 -- | A holding's amounts, for a bar in a holdings chart: its market value and cost basis, if it has a market price
 -- (or if its value is not comparable with its cost basis, its value twice, as having no gain or loss);
 -- and its cost basis, if it has no market price.
@@ -428,12 +435,12 @@ holdingBarParts h
 -- instead (with these styles, for the % commodity), where there is a market price, since the axis shows the values.
 holdingsBarsChart :: ReportOpts -> M.Map CommoditySymbol AmountStyle -> T.Text -> XAxis -> [([Amount], [Amount], [Amount])] -> Chart
 holdingsBarsChart ReportOpts{translations_} styles title xaxis parts =
-  Chart{chTitle = title, chXAxis = xaxis, chPanels = map panel $ commoditiesByUse amts}
+  Chart{chTitle = title, chXAxis = xaxis, chPanels = map panel $ commoditiesByUse amts, chNotes = []}
   where
     amts = concat [vs ++ ks ++ us | (vs, ks, us) <- parts]
     tr = I18n.tr translations_
     panel c = Panel
-      { pnUnit = panelUnit amts c
+      { pnUnit = unitAmount c amts
       , pnSeries = [ Series (ChartLabel name name 0 typ False) role mark vals 0 0
                    | ((name, typ, role, mark), vals) <- zip specs $ transpose [barValues vs ks us | (vs, ks, us) <- parts]
                    , any isJust vals || role == SeriesTotal ]  -- the values, even if none, so that a cost is not shown as one
@@ -1412,7 +1419,7 @@ holdingsUnpricedNote :: I18n.Translations -> [CommoditySymbol] -> Maybe T.Text
 holdingsUnpricedNote _ [] = Nothing
 holdingsUnpricedNote trs cs = Just $
   -- TRANSLATORS: a note below the holdings table; {commodities} is a list of commodity symbols, like "AAPL, VTI".
-  I18n.trf trs "Total value, UGain, UGain% and XIRR totals leave out holdings with no market price: {commodities}"
+  I18n.trf trs "Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: {commodities}"
     [("commodities", T.intercalate ", " $ map quoteCommoditySymbolIfNeeded cs)]
 
 -- | A report spec with these start and end dates in place of its query's dates

@@ -127,7 +127,7 @@ chartPanelsSvgMarkupWith opts c =
 
 -- | A chart as SVG markup, drawn with these options and this colouring.
 chartSvgMarkupColoured :: Colouring -> SvgOptions -> Chart -> Svg
-chartSvgMarkupColoured colouring opts@SvgOptions{svgStyles, svgDark, svgWidth} Chart{chTitle, chXAxis, chPanels} =
+chartSvgMarkupColoured colouring opts@SvgOptions{svgStyles, svgDark, svgWidth} Chart{chTitle, chXAxis, chPanels, chNotes} =
   S.svg
     ! customAttribute "xmlns" "http://www.w3.org/2000/svg"
     ! A.class_ "hledger-chart"
@@ -145,21 +145,26 @@ chartSvgMarkupColoured colouring opts@SvgOptions{svgStyles, svgDark, svgWidth} C
       sequence_ panelmarkups
       when (null chPanels) $
         S.text_ ! A.class_ "label" ! A.x (toValue $ num pad) ! A.y (toValue $ num (pad + titleheight + 16)) $ "No data"
+      -- the notes, below the panels
+      forM_ (zip [0 :: Int ..] chNotes) $ \(i, n) ->
+        S.text_ ! A.class_ "note" ! A.x (toValue $ num pad) ! A.y (toValue $ num (contentbottom + 14 + noteHeight * fromIntegral i)) $ S.toMarkup n
   where
     titleheight = if T.null chTitle then 0 else 38
     showheadings = length chPanels > 1
     (panelsbottom, panelmarkups) = foldl stackPanel (pad + titleheight, []) chPanels
-    totalheight = if null chPanels then panelsbottom + 14 + pad else panelsbottom
+    contentbottom = if null chPanels then panelsbottom + 14 + pad else panelsbottom
+    totalheight = contentbottom + (if null chNotes then 0 else noteHeight * fromIntegral (length chNotes) + pad / 2)
     stackPanel (top, ms) p =
       let (h, m) = panelSvg opts chXAxis colouring showheadings top p
       in (top + h + panelGap, ms ++ [m])
 
 -- Layout constants, in pixels. (The chart's width and its plots' height are in 'SvgOptions'.)
-pad, panelGap, legendRowHeight, rowHeight :: Double
+pad, panelGap, legendRowHeight, rowHeight, noteHeight :: Double
 pad             = 16
 panelGap        = 16
 legendRowHeight = 24
 rowHeight       = 28   -- height of a row in a horizontal bar chart
+noteHeight      = 22   -- height of a note's line, below the panels
 
 -- | The narrowest a chart's periods can be (the chart's width divided by their number, in pixels)
 -- for a total to be marked across their bars. The bars are 3/4 of their period (so here, 24px wide),
@@ -902,7 +907,7 @@ stylesheet shaded dark = T.unlines $
       ++ map IndexColour [0 .. 7] ++ [OtherColour t | t <- Nothing : map Just [Asset, Liability, Equity, Revenue, Expense]] ++ [LoneColour, NeutralColour]
     rules =
       [ (".bg", "fill", "surface"), (".title", "fill", "ink"), (".heading", "fill", "ink")
-      , (".label", "fill", "ink2"), (".value", "fill", "ink2"), (".tick", "fill", "muted")
+      , (".label", "fill", "ink2"), (".value", "fill", "ink2"), (".tick", "fill", "muted"), (".note", "fill", "muted")
       , (".grid", "stroke", "grid"), (".axis", "stroke", "axis")
       , (".line.total", "stroke", "ink"), (".mark.total", "stroke", "ink"), (".average", "stroke", "ink"), (".clip", "fill", "ink"), (".hatch", "stroke", "surface")
       ]
@@ -1000,10 +1005,10 @@ tests_Hledger_Write_Chart_Svg = testGroup "Write.Chart.Svg" [
     lineChart n = lineChartOf [fromIntegral k | k <- [1 .. n]]
     -- a chart of one line, with these values on successive days from 2024-01-01
     lineChartOf qs = Chart "" (XDates $ take (length qs) $ iterate (addDays 1) (fromGregorian 2024 1 1))
-      [Panel nullamt [Series (ChartLabel "a" "a" 0 Nothing True) SeriesItem MarkLine (map Just qs) 0 0] [] Nothing Diverging False [] []]
+      [Panel nullamt [Series (ChartLabel "a" "a" 0 Nothing True) SeriesItem MarkLine (map Just qs) 0 0] [] Nothing Diverging False [] []] []
     -- a chart of n periods, each with a positive and a negative bar, and their net total, drawn with the given mark
     netChart mk n = Chart "" (XPeriods $ replicate n (nulldatespan, "p"))
       [Panel nullamt [ Series (ChartLabel "a" "a" 0 Nothing True) SeriesItem MarkBar (replicate n (Just 3)) 0 0
                      , Series (ChartLabel "b" "b" 0 Nothing True) SeriesItem MarkBar (replicate n (Just (-1))) 0 0
                      , Series (ChartLabel "net" "net" 0 Nothing True) SeriesTotal mk (replicate n (Just 2)) 0 0
-                     ] [] Nothing Diverging False [] []]
+                     ] [] Nothing Diverging False [] []] []

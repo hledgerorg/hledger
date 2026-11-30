@@ -114,10 +114,13 @@ styledLinesAsText mode = TL.fromChunks . concatMap (\l -> map piece l ++ ["\n"])
 -- A chart of dates (eg a register) has a row per date, however many there are.
 -- A chart with no panels (nothing to show, eg in an empty period) says so.
 chartAsStyledLines :: TextChartOpts -> Chart -> [StyledLine]
-chartAsStyledLines opts c@Chart{chTitle, chXAxis, chPanels} =
+chartAsStyledLines opts c@Chart{chTitle, chXAxis, chPanels, chNotes} =
   titlelines ++ [[(StylePlain, "No data")] | null chPanels] ++ concatMap (\(i, p) -> [[] | i > 0] ++ panelLines opts chXAxis (chartColouring c) (length chPanels > 1) p) (zip [0 :: Int ..] chPanels)
+  ++ notelines
   where
     titlelines = if T.null chTitle then [] else [[(StylePlain, chTitle)], []]
+    -- the notes, after a blank line
+    notelines = if null chNotes then [] else [] : [[(StylePlain, n)] | n <- chNotes]
 
 -- | A row of a text chart: a label, an optional value, and the bar segments (style, fill character, quantity).
 data Row = Row
@@ -403,13 +406,13 @@ tests_Hledger_Write_Chart_Text = testGroup "Write.Chart.Text" [
   ,testCase "single series, scaled to the width" $ do
      let lbl t = ChartLabel t t 0 Nothing True
          chart = Chart "" (XCategories [lbl "a", lbl "b"])
-                   [Panel nullamt [Series (lbl "s") SeriesItem MarkBar [Just 1, Just 2] 0 0] [] Nothing Diverging False [] []]
+                   [Panel nullamt [Series (lbl "s") SeriesItem MarkBar [Just 1, Just 2] 0 0] [] Nothing Diverging False [] []] []
      map (T.concat . map snd) (chartAsStyledLines (TextChartOpts 20 True) chart)
        @?= ["a  1  ███████", "b  2  ██████████████"]
   ,testCase "mixed signs grow from an axis" $ do
      let lbl t = ChartLabel t t 0 Nothing True
          chart = Chart "" (XCategories [lbl "a", lbl "b"])
-                   [Panel nullamt [Series (lbl "s") SeriesItem MarkBar [Just (-1), Just 2] 0 0] [] Nothing Diverging False [] []]
+                   [Panel nullamt [Series (lbl "s") SeriesItem MarkBar [Just (-1), Just 2] 0 0] [] Nothing Diverging False [] []] []
      map (T.concat . map snd) (chartAsStyledLines (TextChartOpts 21 False) chart)
        @?= ["a  -1  ####|", "b   2      |#########"]
   ]
