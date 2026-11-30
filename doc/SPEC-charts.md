@@ -66,6 +66,8 @@ report  -->  adapter (Hledger.Cli.Chart; smart defaults)  -->  Chart (Hledger.Wr
 - **Nets and totals**: in SVG over time, an ink line joining the periods' values, over bars as well as lines (period changes as well as end balances),
   so that all charts show totals the same way; in text, and in SVG over a single period or categories, a thin ink line mark across the bars (1.5px in SVG; `┃` in text).
   A total that isn't a trend (holdings' value) is always a mark.
+  Not when it is zero in every period (eg all accounts of a balanced journal, as on hledger-web's All accounts page, or `bse`'s net),
+  where it would add nothing; the table's total row still shows it. So chart data has no total records then either.
   Not for bars in one stack (not grouped side by side) whose total is just the end of the bar at every x position (`totalIsBarEnd`),
   ie the sum of its positive or negative values: eg activity's counts, or time logged; there it is shown only as the value.
   So it is marked with values of both signs, or a total that isn't the bars' sum (eg holdings' value, with a loss shown beyond it).

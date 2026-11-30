@@ -101,14 +101,10 @@ $ hledger -f - bal -M --chart -O csv
 "","k","item","bar","Feb","0"
 "","other (4 accounts)","other","bar","Jan","10"
 "","other (4 accounts)","other","bar","Feb","0"
-"","Total","total","line","Jan","0"
-"","Total","total","line","Feb","0"
 "EUR","x","item","bar","Jan","5"
 "EUR","x","item","bar","Feb","3"
 "EUR","y","item","bar","Jan","-5"
 "EUR","y","item","bar","Feb","-3"
-"EUR","Total","total","line","Jan","0"
-"EUR","Total","total","line","Feb","0"
 
 # ** 7. A single-period report charts one bar per account.
 # An account with no amount in a panel's commodity has no value there.
@@ -165,14 +161,15 @@ Jan   15  ▓▓▓▓▒▒
 Feb  100  ████████████████████████████████████████
 
 # ** 12. Negative values grow left from an axis.
+# A total that is zero in every period, as here (all accounts of a balanced journal), is not shown, since it would add nothing.
 $ hledger -f - bal -M --chart -w 50
 Balance changes in 2024-01-01..2024-02-29:
 
 ▓ assets:cash  ▒ expenses:food
-░ expenses:food:dining  █ expenses:rent  ┃ Total
+░ expenses:food:dining  █ expenses:rent
 
-Jan  0                   ▓▓▓┃▒▒░
-Feb  0  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓┃████████████████████
+Jan                     ▓▓▓│▒▒░
+Feb  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│██████████████████████
 
 # ** 13. A single-period chart has a bar per account, indented in tree mode.
 $ hledger -f - bal --tree --chart -w 40
