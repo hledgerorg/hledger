@@ -171,8 +171,8 @@ The register's Costs option shows the costs recorded with its amounts.
 
 The **sidebar** lists accounts and their balances (parent balances include subaccounts).
 These are historical balances, as of the end of the report period set by date:, otherwise the latest.
-When the Accounts option is Tree, the sidebar is a tree too, with carets that fold and open
-each group. It starts folded to the depth limit, if there is one, and the browser remembers
+It is always a tree, with carets that fold and open each group, whether the Accounts option
+is List or Tree. It starts folded to the depth limit, if there is one, and the browser remembers
 the groups you open or close.
 The button at the top left (or the `s` key) shows or hides the sidebar,
 and it stays the way you left it from page to page.
@@ -309,7 +309,7 @@ The main ones, with their keyboard shortcuts:
   Until you choose one, the depth is 1, the top-level accounts (on the holdings page, every depth).
   The − and + beside the table's Account heading
   and above the sidebar's accounts step it too.
-  In tree mode they fold or open a level of the whole tree.
+  In tree mode, and always in the sidebar, they fold or open a level of the whole tree.
 - **Accounts** (`t`): a list, or a tree with subtotals; the List and Tree links
   beside the table's Account heading switch too. In a tree, the accounts
   below the depth limit are folded, and their carets open them in place

@@ -748,6 +748,16 @@ test.describe('report tree folding', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('in list mode the sidebar folds too, its depth limit folding rather than clipping', async ({ page }) => {
+    await page.goto('/journal?list=flat&depth=1');
+    const food = () => page.locator('#sidebar-menu tr[data-acct="expenses:food"]');
+    await expect(food()).toBeHidden();
+    await page.locator('#sidebar-menu tr[data-acct="expenses"] .tree-caret').click();
+    await expect(food()).toBeVisible();
+    await expect(page).toHaveURL(/list=flat&depth=1/);
+    expect(pageErrors).toEqual([]);
+  });
+
   // The account links' padding comes before their names, so the sidebar's
   // carets sit over it, keeping a top-level caret on screen when the
   // sidebar slides in, which leaves its left edge just off screen.

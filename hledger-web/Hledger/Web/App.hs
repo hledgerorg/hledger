@@ -203,33 +203,25 @@ instance Yesod App where
     -- value parameter asks, with inferred market prices if asked.
     mvalmode <- either (const Nothing) id . parseValue <$> lookupGetParam "value"
     inferparam <- (== Just "1") <$> lookupGetParam "infer"
-    mlistmode <- lookupParam listParam
     let rspec = reportspec_ (cliopts_ opts)
-        -- In the page's tree mode the sidebar gets fold carets (the
-        -- inline script in default-layout.hamlet); its shape never changes.
-        sidebarFold = fromMaybe (accountlistmode_ (_rsReportOpts rspec)) mlistmode == ALTree
-        -- whether a depth limit folds the sidebar rather than clipping
-        -- it: in tree mode
-        sidebarFolds = sidebarFold
         ropts' = maybe id setAmountMode mvalmode $ (_rsReportOpts rspec)
-          {accountlistmode_ = ALTree  -- always the account tree; tree mode only adds folding (data-fold below)
+          {accountlistmode_ = ALTree  -- always the account tree, with fold carets
           ,empty_           = True    -- show zero items by default
           ,interval_        = NoInterval  -- one balance per account, over the search's own span
           ,balanceaccum_    = Historical  -- the balance at the end of that span, not the change within it
           ,infer_prices_    = infer_prices_ (_rsReportOpts rspec) || inferparam
-          ,fold_depth_      = mfilter (const sidebarFolds) $ dsFlatDepth $ queryDepth q
+          ,fold_depth_      = dsFlatDepth $ queryDepth q
           }
-        -- A depth limit clips the sidebar's accounts, except in tree
-        -- mode, where the sidebar is served without the flat limit and
-        -- that becomes its initial fold, as in the report tables: the
-        -- carets open the deeper accounts in place. fold_depth_ keeps
+        -- The sidebar is always a tree with fold carets (the inline
+        -- script in default-layout.hamlet), in list mode too. It is
+        -- served without the flat depth limit, which becomes its
+        -- initial fold, as in tree mode's report tables: the carets
+        -- open the deeper accounts in place. fold_depth_ keeps
         -- boring parents from being elided across it. Per-account depth
         -- limits still clip. Folded at depth 0, the tree goes under one
         -- row for all accounts (underAll below), as in the report tables.
-        sidebarQ = if sidebarFolds then filterQuery (not . queryIsFlatDepth) q else q
-        sidebarFoldDepth
-          | sidebarFolds = maybe "" (T.pack . show) $ dsFlatDepth $ queryDepth q
-          | otherwise   = ""
+        sidebarQ = filterQuery (not . queryIsFlatDepth) q
+        sidebarFoldDepth = maybe "" (T.pack . show) $ dsFlatDepth $ queryDepth q
         rspec' = rspec{_rsQuery=sidebarQ,_rsReportOpts=ropts'}
 
     -- The parameters the search form and its clear button keep, so that
@@ -305,7 +297,7 @@ instance Yesod App where
         -- all accounts in one ("...", with the total), then the whole
         -- tree, a level deeper, folded beneath it.
         underAll (items, total)
-          | sidebarFolds, dsFlatDepth (queryDepth q) == Just 0 =
+          | dsFlatDepth (queryDepth q) == Just 0 =
               (("...", "...", 0, total) : [(a, d, i + 1, b) | (a, d, i, b) <- items], total)
           | otherwise = (items, total)
 

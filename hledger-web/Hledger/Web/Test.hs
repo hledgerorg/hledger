@@ -1387,7 +1387,7 @@ hledgerWebTest = do
       bodyContains "<tr class=\"tree-fold-hide\"><td class=\"account indent-2 depth-3\">"
       bodyContains ">checking</a>"
       -- the sidebar too: its one row always shown, the tree a level deeper beneath it
-      bodyContains "data-fold=\"1\" data-depth-fold=\"0\""
+      bodyContains "data-depth-fold=\"0\""
       bodyContains "<tr data-indent=\"0\" data-acct=\"...\"><td class=\"acct \">"
       bodyContains "<tr data-indent=\"1\" data-acct=\"assets:bank\">"
       -- the Depth row's 0 link is marked, not the deepest, which removes the limit

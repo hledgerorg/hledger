@@ -15,7 +15,7 @@ $# top left either way: with the sidebar hidden, the spacer shrinks to fit it.
   <h1>#{takeFileName (journalFilePath j)}
 
 $if elem ViewPermission perms
-  <div#sidebar-menu .sidebar-offcanvas.#{sideShowmd}.#{sideShowsm} :sidebarFold:data-fold="1" :not (T.null sidebarFoldDepth):data-depth-fold=#{sidebarFoldDepth}>
+  <div#sidebar-menu .sidebar-offcanvas.#{sideShowmd}.#{sideShowsm} :not (T.null sidebarFoldDepth):data-depth-fold=#{sidebarFoldDepth}>
     <table .main-menu .table>
       ^{accounts}
   $# Fold the sidebar's account tree as soon as its markup is parsed, ie
@@ -23,7 +23,7 @@ $if elem ViewPermission perms
   $# same reason as the scroll restore below: folding at DOMContentLoaded
   $# paints the tree in full first and then collapses it, a visible jump.
   $# Folding first also gives the scroll restore the folded height.
-  $# In the page's tree mode (data-fold) the rows, which carry their indent
+  $# The rows, which carry their indent
   $# and account name, get fold carets. Each page starts from its baseline
   $# — folded to the depth limit (data-depth-fold) when the url has one,
   $# opening the accounts above it (the limit counts account name levels,
@@ -32,11 +32,10 @@ $if elem ViewPermission perms
   $# over the baseline), so the sidebar stays as you left it from page to
   $# page, whatever each page's depth. A caret clicked back to its page's
   $# baseline is forgotten, leaving the other pages' baselines alone.
-  $# In list mode the sidebar is the same tree, shown in full, no carets.
+  $# This is so in list mode too, since the sidebar is always a tree.
   <script nonce=#{nonce}>
     (function () {
       var menu = document.getElementById('sidebar-menu');
-      if (!menu.hasAttribute('data-fold')) { return; }
       var fold = parseInt(menu.getAttribute('data-depth-fold') || '', 10);
       var rows = [];
       menu.querySelectorAll('tr[data-indent]').forEach(function (tr) {
