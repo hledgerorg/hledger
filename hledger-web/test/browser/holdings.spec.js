@@ -103,6 +103,18 @@ test.describe('holdings page', () => {
     expect(errors).toEqual([]);
   });
 
+  test('with an interval, the "H" key toggles gains in each period, and back to gains since acquisition', async ({ page }) => {
+    const errors = watchPageErrors(page);
+    await page.goto(URL + '/holdings?interval=monthly');
+    await expect(page.locator('.report-links.accum a.current')).toHaveText('Since acquisition');
+    await page.locator('body').press('H');
+    await expect(page).toHaveURL(/accum=change/);
+    await expect(page.locator('.report-links.accum a.current')).toHaveText('In each period');
+    await page.locator('body').press('H');
+    await expect(page).not.toHaveURL(/accum=/);
+    expect(errors).toEqual([]);
+  });
+
   test('flat view shows the shared account prefix once and dims each parent path', async ({ page }) => {
     const violations = await watchViolations(page);
     const errors = watchPageErrors(page);

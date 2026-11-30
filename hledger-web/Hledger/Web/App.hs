@@ -584,7 +584,8 @@ data ReportMenuItem = ReportMenuItem {
     rmTitle     :: Text,
     rmAccum     :: Maybe BalanceAccumulation,
       -- ^ a report page's default accumulation mode: its command's own for
-      --   a statement, balance changes for the balance report; the journal,
+      --   a statement, balance changes for the balance report, gains since
+      --   acquisition for holdings (with a report interval); the journal,
       --   not a report page, has none
     rmGoKey     :: Text
       -- ^ the key that goes to it after g (hledger.js); not translated,
@@ -600,7 +601,7 @@ reportMenu =
   , ReportMenuItem BalancesheetR       (i18n "Balance sheet")             (i18n "Show assets, liabilities, and net worth")             (Just $ cbcaccum balancesheetSpec)       "b"
   , ReportMenuItem IncomestatementR    (i18n "Income statement")          (i18n "Show revenues and expenses")                          (Just $ cbcaccum incomestatementSpec)    "i"
   , ReportMenuItem CashflowR           (i18n "Cashflow statement")        (i18n "Show changes in liquid assets")                       (Just $ cbcaccum cashflowSpec)           "c"
-  , ReportMenuItem HoldingsR           (i18n "Holdings")                  (i18n "Show investment holdings, lots, and gains")           (Just PerPeriod)                         "h"
+  , ReportMenuItem HoldingsR           (i18n "Holdings")                  (i18n "Show investment holdings, lots, and gains")           (Just Historical)                        "h"
   , ReportMenuItem BalanceR            (i18n "All accounts")              (i18n "Show the balances of all accounts, by period, like the balance command") (Just PerPeriod) "a"
   ]
 
@@ -634,7 +635,7 @@ keptAccums route =
 -- account and costs.
 keptParamNames :: Route App -> [Text]
 keptParamNames route
-  | route == HoldingsR        = "closed" : stickyParamNames
+  | route == HoldingsR        = "closed" : paramName accumParam : stickyParamNames
   | route `elem` reportRoutes = paramName accumParam : stickyParamNames
   | route == RegisterR        = "account" : "subs" : paramName accumParam : "costs" : stickyParamNames
   | route == JournalR         = stickyParamNames

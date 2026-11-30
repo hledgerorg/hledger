@@ -562,7 +562,7 @@ msgid "Value"
 msgstr ""
 
 #. the holdings table's cost column heading, translated where it is displayed.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Avg cost"
 msgstr ""
 
@@ -1125,6 +1125,46 @@ msgstr ""
 #. the tooltip of a position's register link, which filters to its commodity.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Show this holding's register"
+msgstr ""
+
+#. the tooltip of a period's date in the holdings page's table with an interval.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Show the holdings on this date"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Gains:"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Since acquisition"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Show the gains since each holding was acquired, up to each period's end"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "In each period"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Show the gains during each period"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Since report start"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Show the gains since the report's start date, up to each period's end"
 msgstr ""
 
 #. ---- Entries for the hledger command line (some, like month names, also shown by hledger-ui and hledger-web). ----

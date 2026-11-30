@@ -11,6 +11,7 @@ import Text.Blaze.Html5 qualified as H
 import Yesod qualified
 
 import Hledger
+import Hledger.Cli.Anchor (dateTerm)
 import Hledger.Cli.CliOptions
 import Hledger.Cli.Commands.Holdings
 import Hledger.Utils.I18n (tr, trf)
@@ -28,14 +29,16 @@ import Hledger.Web.Widget.Chart (reportChart)
 import Hledger.Web.Widget.Common
   (accountParams, closedLinks, commodityLinks, controlsToggle,
    depthLinks, holdingsValueLinks,
-   lotsLinks, pricesLinks, realLinks, searchTerms,
+   lotsLinks, pricesLinks, realLinks, removeDates, searchTerms,
    statusLinks, zeroBalanceLinks)
 
 -- | The holdings view: investment holdings and their performance at the
 -- report end date, as the holdings command shows them. In tree mode the
 -- positions are grouped under account heading rows. With lots=1, each
 -- position's lots are shown: one row per lot in list mode, or beneath
--- their position in tree mode.
+-- their position in tree mode. With a report interval, the holdings'
+-- totals at each period's end, a row per period, as holdings -M shows
+-- them.
 getHoldingsR :: Handler Html
 getHoldingsR = do
   checkServerSideUiEnabled
@@ -73,7 +76,7 @@ getHoldingsR = do
       Left err -> Yesod.toWidget $ do
         H.h2 $ H.toHtml $ withFilter $ reportTitle roptsOrig $ tr trs "Holdings"
         paramError trs err
-      Right ReportParams{rpRopts, rpRspec, rpValue} -> do
+      Right ReportParams{rpRopts, rpRspec, rpInterval, rpAccum, rpValue} -> do
         let ropts = rpRopts{empty_ = closedShown}
             -- Unlike the other report pages, a depth limit clips the tree
             -- here too, as on the command line, rather than folding it:
@@ -87,15 +90,31 @@ getHoldingsR = do
                     HoldingsReportOpts{hroLots = lotsShown, hroRounding = HardRounding, hroPriceOracle = Nothing}
                     rspec jfull
             title = reportTitle ropts $
+              if periodic then holdingsPeriodsTitle trs gains prpts else
               -- TRANSLATORS: the holdings page's heading; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
               case hrGainsPeriod rpt of
                 Nothing  -> trf trs "Holdings on {date}" [("date", showDate (hrDate rpt))]
                 Just spn -> trf trs "Holdings on {date}, gains in {period}" [("date", showDate (hrDate rpt)), ("period", showDateSpan spn)]
 
+            -- With a report interval, the holdings at each period's end,
+            -- with gains since acquisition, in each period, or since the
+            -- first period's start (the accum parameter), as holdings -M
+            -- shows them. Only a chosen interval (the interval parameter,
+            -- or a startup one) makes this page periodic: unlike the other
+            -- report pages, it picks none to suit the report's span.
+            intervalChosen = isJust (mfilter (not . T.null) $ lookup "interval" params) || isJust (intervalFromQueryOpts qopts)
+            ivl = if intervalChosen then rpInterval else interval_ roptsOrig
+            periodic = ivl /= NoInterval
+            gains = fromMaybe Historical rpAccum
+            prpts = holdingsPeriodReports
+                      HoldingsReportOpts{hroLots = False, hroRounding = HardRounding, hroPriceOracle = Just $ journalPriceOracle (infer_prices_ ropts) jfull}
+                      gains rspec{_rsReportOpts = ropts{interval_ = ivl}} jfull
+
             -- What links staying on this page keep: each report-shaping
-            -- parameter that is not at its default, the interval too, which
-            -- this page does not use but passes along.
+            -- parameter that is not at its default, including the interval,
+            -- and with an interval, the gains.
             intervalParams = [p | p@("interval", _) <- params]
+            gainsParams = if periodic then paramSettings holdingsGainsParam Historical gains else []
             valParams   = valueParams roptsOrig rpValue
             listParams  = paramSettings listParam (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
             sortParams  = paramSettings sortParam False (sort_amount_ ropts)
@@ -105,12 +124,12 @@ getHoldingsR = do
             lotsParams  = [("lots", "1") | lotsShown]
             pageParams =
               dbg1 "holdings pageParams" $
-              intervalParams ++ valParams ++ listParams ++ sortParams ++
+              intervalParams ++ gainsParams ++ valParams ++ listParams ++ sortParams ++
               inferParams ++ closedParams ++ emptyParams ++ lotsParams ++ depthParams q
             qParams = [("q", qparam) | not (T.null qparam)]
             -- An account cell links to the account's register, keeping
             -- the states that page reads.
-            registerKept = removeAttributes ["interval", paramName sortParam, "closed"] pageParams
+            registerKept = removeAttributes ["interval", paramName holdingsGainsParam, paramName sortParam, "closed"] pageParams
             acctlink acct = urlrender RegisterR $
               qParams ++ accountParams True acct ++ registerKept
             -- A position's cell links to that register filtered to the
@@ -122,8 +141,9 @@ getHoldingsR = do
 
             -- TRANSLATORS: the holdings table's column headings. The cost
             -- heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-            colheadings =
-              [ tr trs "Date", tr trs "Age", tr trs "Units", tr trs (hrUnitCostHeading rpt)
+            colheadings = colheadingsWith (tr trs (hrUnitCostHeading rpt))
+            colheadingsWith costheading =
+              [ tr trs "Date", tr trs "Age", tr trs "Units", costheading
               , tr trs "Unit price", tr trs "Total cost", tr trs "Total value", tr trs "Weight"
               , tr trs "UGain", tr trs "UGain%", tr trs "RGain", tr trs "XIRR" ]
             -- The figure columns' headings carry .amount too, aligning
@@ -242,15 +262,18 @@ getHoldingsR = do
             -- computed like the totals row (see hrAccountTotals).
             headingRow d disp acct tot =
               treecell d ["acctheading"] disp acct :
-              zipWith4 datacell coltypes
-                [ "date", "age", "units", "unitcost", "unitprice", "totalcost", "totalvalue", "weight"
-                , "ugain" <> signcls (fromMaybe [] $ htUgain tot), "ugainpct", "rgain" <> signcls (htRgain tot), "xirr" ]
-                amountcols
-                (totalsParts tot)
+              zipWith4 datacell coltypes (totalsClasses tot) amountcols (totalsParts (hrStyles rpt) tot)
 
-            -- A totals row's data cell parts: the grand total's, or an
-            -- account heading row's.
-            totalsParts tot =
+            -- A totals row's data cell classes, with gains and losses
+            -- signed for coloring.
+            totalsClasses tot =
+              [ "date", "age", "units", "unitcost", "unitprice", "totalcost", "totalvalue", "weight"
+              , "ugain" <> signcls (fromMaybe [] $ htUgain tot), "ugainpct", "rgain" <> signcls (htRgain tot), "xirr" ]
+
+            -- A totals row's data cell parts, showing percentages with
+            -- the given styles: the grand total's, an account heading
+            -- row's, or a period's.
+            totalsParts styles tot =
               [ []
               , []
               , maybe [] ((:[]) . showamt) (htUnits tot)
@@ -258,12 +281,13 @@ getHoldingsR = do
               , []
               , map showamt (htCost tot)
               , maybe [] (map showamt) (htValue tot)
-              , [maybe "" showpct (htWeight tot)]
+              , [maybe "" pct (htWeight tot)]
               , maybe [] (map showamtz) (htUgain tot)
-              , [maybe "" showpct (htUgainPct tot)]
+              , [maybe "" pct (htUgainPct tot)]
               , map showamt (htRgain tot)
-              , [maybe "" showxirr (htXirr tot)]
+              , [maybe "" (pct . realToFrac) (htXirr tot)]
               ]
+              where pct = showPercentWith styles
 
             body = map lineRow (hrLines rpt)
 
@@ -272,15 +296,59 @@ getHoldingsR = do
                   ("account coltotal" : map (<> " coltotal") colclasses)
                   (False : amountcols) $
                   -- TRANSLATORS: the heading of the holdings table's totals row.
-                  [tr trs "Total:"] : totalsParts (hrTotals rpt)
+                  [tr trs "Total:"] : totalsParts (hrStyles rpt) (hrTotals rpt)
               ]
+
+            -- The periods' table: a row per period end, showing the
+            -- cells of its holdings' totals that make sense over time (not
+            -- Date, Age, or Weight), and their unit price, as holdings -M
+            -- does. The units columns are shown when some period has a
+            -- single commodity. Each date links to the holdings on that
+            -- date, with gains for the same time as the row's.
+            showunits = any (isJust . htUnits . hrTotals . snd) prpts
+            periodCols :: [a] -> [a]
+            periodCols cols = case cols of
+              [_, _, units, avgcost, price, cost, val, _, ugain, ugainpct, rgain, xirr] ->
+                [c | (c, shown) <- zip [units, avgcost, price, cost, val, ugain, ugainpct, rgain, xirr] (replicate 3 showunits ++ repeat True), shown]
+              _ -> []
+            pheader =
+              [ addHeaderBorders $
+                  (headerCell (tr trs "Date")){cellClass = Class "date"} :
+                  periodCols (zipWith (hcell TypeMixedAmount) colclasses (colheadingsWith (tr trs "Avg cost"))) ]
+            pbody =
+              [ (defaultCell $ showDate $ hrDate r)
+                  { cellClass = Class "date"
+                  , cellAnchor = urlrender HoldingsR $ periodParams spn
+                    -- TRANSLATORS: the tooltip of a period's date in the holdings page's table with an interval.
+                  , cellTitle = tr trs "Show the holdings on this date"
+                  } :
+                zipWith4 datacell (repeat TypeMixedAmount) (periodCols $ totalsClasses tot) (periodCols amountcols)
+                  (periodCols $ withPrice $ totalsParts (hrStyles r) tot)
+              | (spn, r) <- prpts
+              , let tot = hrTotals r
+                    withPrice ps = take 4 ps ++ [maybe [] ((:[]) . showamt) (htPrice tot)] ++ drop 5 ps ]
+            -- the single-date page at a period's end, with its gains since
+            -- acquisition, during the period, or since the first period's start
+            periodParams (DateSpan mb me) =
+              [("q", T.unwords qt) | let qt = dateTerm False (DateSpan mstart me) ++ removeDates qparam, not (null qt)] ++
+              [("interval", "none") | interval_ roptsOrig /= NoInterval] ++
+              removeAttributes ["interval", paramName holdingsGainsParam] pageParams
+              where
+                mstart = case gains of
+                  Historical -> Nothing
+                  PerPeriod  -> mb
+                  Cumulative -> case prpts of
+                    (DateSpan mfirst _, _) : _ -> mfirst
+                    []                         -> Nothing
             -- The years the search matches in, ignoring all date
             -- narrowing: a year link sets the period, so the page shows
             -- the holdings at that year's end.
             yearsDays = map tdate $
               entriesReport rspecOrig{_rsQuery = filterQuery (\x -> not (queryIsDateOrDate2 x || queryIsDepth x)) q} jfull
             yearsNav = yearsRow trs HoldingsR qparam today pageParams yearsDays
-            controlRows = controlsToggle trs controlsOpen (optionsSummary trs deepest pageParams) $ \render -> foldMap ($ render) $
+            controlRows = controlsToggle trs controlsOpen (optionsSummaryWith holdingsGainsParam trs deepest pageParams) $ \render -> foldMap ($ render) $
+              [ intervalLinks trs HoldingsR (removeAttributes ["interval"] pageParams) qparam ivl ] ++
+              [ paramLinks holdingsGainsParam trs HoldingsR (qParams ++ pageParams) Historical gains | periodic ] ++
               [ yearsNav
               , statusLinks trs HoldingsR pageParams qparam
               , realLinks trs HoldingsR pageParams qparam
@@ -297,6 +365,30 @@ getHoldingsR = do
               , paramLinks sortParam trs HoldingsR (qParams ++ pageParams) False (sort_amount_ ropts) ]
         Yesod.toWidget controlRows
         Yesod.toWidget $ H.h2 $ H.toHtml $ withFilter title
-        -- the chart, as holdings --chart draws it: a bar per holding, or per lot
-        reportChart trs (withFilter title) $ holdingsReportAsChart ropts "" rpt
-        Yesod.toWidget $ reportTable isTree Nothing mempty header [(mprefixHeading, body, [])] totals
+        -- the chart, as holdings --chart draws it (a bar per holding, or
+        -- per lot, or with an interval, per period end), then the table
+        if periodic
+        then do
+          reportChart trs (withFilter title) $ holdingsReportsAsChart ropts "" prpts
+          Yesod.toWidget $ reportTable False Nothing mempty pheader [(Nothing, pbody, [])] []
+        else do
+          reportChart trs (withFilter title) $ holdingsReportAsChart ropts "" rpt
+          Yesod.toWidget $ reportTable isTree Nothing mempty header [(mprefixHeading, body, [])] totals
+
+-- | The holdings page's accum parameter, shown with a report interval:
+-- what the gain columns cover, as the holdings command's --change,
+-- --cumulative, and -H flags choose, in their order. Gains since
+-- acquisition are the default. The H key toggles them, the last link,
+-- and gains in each period, the first (hledger.js).
+holdingsGainsParam :: Param BalanceAccumulation
+holdingsGainsParam = Param
+  { paramName  = paramName accumParam
+  , paramModes = [PerPeriod, Cumulative, Historical]
+  , paramWord  = paramWord accumParam
+  -- TRANSLATORS: the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+  , paramRowLabel = \trs -> tr trs "Gains:"
+  , paramLabel = \trs a -> case a of
+      PerPeriod  -> (tr trs "In each period", tr trs "Show the gains during each period")
+      Cumulative -> (tr trs "Since report start", tr trs "Show the gains since the report's start date, up to each period's end")
+      Historical -> (tr trs "Since acquisition", tr trs "Show the gains since each holding was acquired, up to each period's end")
+  }

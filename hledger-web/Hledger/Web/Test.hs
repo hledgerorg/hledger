@@ -524,6 +524,34 @@ hledgerWebTest = do
       bodyContains ">assets:broker AAA</text>"
       bodyContains ">Unrealised gain</text>"
       bodyContains ">+12.5%</text>"
+      -- with no interval chosen, it picks none, and offers no gains row
+      bodyContains "report-links interval"
+      bodyNotContains "Gains:"
+
+    yit "with an interval, shows the holdings' totals at each period's end, as holdings -M does" $ do
+      request $ do
+        setMethod "GET"
+        setUrl (HoldingsR, [("q", "date:2026-01-01..2026-03-01"), ("interval", "monthly")])
+      statusIs 200
+      bodyContains "Holdings at period ends, 2026-01-31..2026-02-28"
+      bodyContains ">Avg cost<"
+      bodyContains "$36.00"   -- total value: 3 AAA at the $12 market price
+      bodyContains "Gains:"
+      -- each date links to the holdings on that date, with gains since acquisition
+      bodyContains "/holdings?q=date%3A..2026-02-01&amp;depth=all\" title=\"Show the holdings on this date\">2026-01-31</a>"
+      -- the chart has a bar per period end
+      bodyContains ">2026-02-28</text>"
+
+    yit "with an interval and accum=change, shows the gains in each period" $ do
+      request $ do
+        setMethod "GET"
+        setUrl (HoldingsR, [("q", "date:2026-01-01..2026-03-01"), ("interval", "monthly"), ("accum", "change")])
+      statusIs 200
+      bodyContains "Holdings at period ends, 2026-01-31..2026-02-28, gains in each period"
+      -- each date links to the holdings on that date, with gains in that period
+      bodyContains "/holdings?q=date%3A2026-02&amp;depth=all\" title=\"Show the holdings on this date\">2026-02-28</a>"
+      -- and the closed options summary says so in the gains row's words
+      bodyContains "Monthly · In each period"
 
     yit "shows one row per lot with lots=1" $ do
       request $ do

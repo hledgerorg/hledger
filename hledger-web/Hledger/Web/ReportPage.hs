@@ -29,6 +29,7 @@ module Hledger.Web.ReportPage (
   listParam,
   sortParam,
   optionsSummary,
+  optionsSummaryWith,
   registerKeptParams,
   valueWord,
   amountModeOf,
@@ -484,7 +485,12 @@ registerKeptParams ps = [p | p@(k, _) <- ps, k `elem` ["depth", "value", paramNa
 -- since nothing else on the page says it: no depth limit, or one at or
 -- beyond the given deepest account's depth, as "Depth all".
 optionsSummary :: Translations -> Int -> [(Text, Text)] -> [Text]
-optionsSummary trs deepest = mapMaybe phrase . sortOn (rowOrder . fst)
+optionsSummary = optionsSummaryWith accumParam
+
+-- | 'optionsSummary' for a page whose accum parameter's links have
+-- their own labels (the holdings page's gains), given by this Param.
+optionsSummaryWith :: Param BalanceAccumulation -> Translations -> Int -> [(Text, Text)] -> [Text]
+optionsSummaryWith accumP trs deepest = mapMaybe phrase . sortOn (rowOrder . fst)
   where
     -- TRANSLATORS: the depth limit, in the list of options in effect; {depth} is a number, or "all" (translated separately) for no limit.
     depthPhrase n = trf trs "Depth {depth}" [("depth", n)]
@@ -506,7 +512,7 @@ optionsSummary trs deepest = mapMaybe phrase . sortOn (rowOrder . fst)
       ("depth", n)        -> do
         d <- readMay (T.unpack n) :: Maybe Int
         Just $ if d >= deepest then depthAll else depthPhrase n
-      (k, w) | k == paramName accumParam -> paramPhrase accumParam trs w
+      (k, w) | k == paramName accumP -> paramPhrase accumP trs w
       ("value", "none")   -> Just $ tr trs "As recorded"
       ("value", "cost")   -> Just $ trc trs "amounts" "Cost"
       ("value", _)        -> Just $ trc trs "amounts" "Value"

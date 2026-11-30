@@ -397,6 +397,15 @@ Its own options can show:
 Its depth limit doesn't fold accounts: as on the command line, it merges
 the deeper accounts' positions, by commodity, into the accounts at the limit.
 
+With an **Interval** chosen (it picks none by itself), it shows how your holdings changed,
+like [holdings with a report interval](hledger.md#holdings-over-time):
+a row for each period's end, with the totals of all the holdings then,
+and a bar for each in the chart.
+Each row's date links to the holdings on that date.
+Its **Gains** option chooses what the gain columns cover:
+each period, the time since the report's start date, or the time since acquisition (the default).
+`H` toggles between gains since acquisition and gains in each period.
+
 On journals that use lots, every page also has a Lots option, showing
 lot subaccounts and per-lot postings.
 
@@ -410,9 +419,10 @@ These are the parameters, most corresponding to hledger options:
 - `q` - the search
 - `account` - the account whose register to show (with its subaccounts, unless `subs=0`)
 - `page` - which page of transactions to show, in the journal and register (1 is the newest)
-- `interval` - `daily`, `weekly`, `monthly`, `quarterly` or `yearly` (like `-D`, `-W`, `-M`, `-Q`, `-Y`), or `none` for one column; without it the reports pick one
+- `interval` - `daily`, `weekly`, `monthly`, `quarterly` or `yearly` (like `-D`, `-W`, `-M`, `-Q`, `-Y`), or `none` for one column; without it the reports pick one (except the holdings page)
 - `depth` - a number (like `--depth`), or `all` for no limit; without it, 1 (except on the holdings page)
-- `accum` - `change`, `historical` or `cumulative` (like `--change`, `-H`, `--cumulative`)
+- `accum` - `change`, `historical` or `cumulative` (like `--change`, `-H`, `--cumulative`);
+  on the holdings page, with an interval, what the gains cover
 - `value` - `none`, `cost`, or `then`, `end`, `now` or a date, optionally followed by `,COMMODITY` (like `--value`)
 - `infer` - `1` to infer market prices from transaction costs too (like `--infer-market-prices`)
 - `empty` - `1` to show zero balances, `0` to hide them (like `-E`)
