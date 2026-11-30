@@ -790,8 +790,8 @@ function entryTooltipFill(tip, entry) {
 }
 
 // Show the tooltip below the pointer, or above it if there is no room below,
-// and keep it within the window.
-function entryTooltipPlace(tip, x, y) {
+// and keep it within the window. Or for a tap (above), above the finger.
+function entryTooltipPlace(tip, x, y, above) {
   var margin = 8;
   var vw = document.documentElement.clientWidth;
   var vh = document.documentElement.clientHeight;
@@ -802,10 +802,15 @@ function entryTooltipPlace(tip, x, y) {
   tip.hidden = false;
   var w = tip.offsetWidth;
   var h = tip.offsetHeight;
-  var top = y + 20;  // clear of the pointer's arrow
+  // below the pointer, clear of its arrow; or above a finger, which would
+  // hide it, unless there is no room there
+  var top = above ? y - 40 - h : y + 20;
+  if (above && top < margin) { top = y + 40; }
   if (top + h > vh - margin) { top = y - margin - h; }
   if (top < margin) { top = vh - margin - h; }
-  tip.style.left = Math.max(margin, Math.min(x, vw - margin - w)) + 'px';
+  // starting at the pointer's arrow, or centred over a finger
+  var left = above ? x - w / 2 : x;
+  tip.style.left = Math.max(margin, Math.min(left, vw - margin - w)) + 'px';
   tip.style.top = top + 'px';
   // An entry taller than the window is cut off; the css marks the cut.
   tip.classList.toggle('clipped', tip.scrollHeight > tip.clientHeight);
@@ -816,8 +821,9 @@ function entryTooltipPlace(tip, x, y) {
 //
 // A chart's marks (bars, lines, the average line) carry their tooltips as SVG
 // titles (see Hledger.Write.Chart.Svg), which a browser shows only after a
-// pause, in its own small box. Here, hovering a mark shows its tooltip at
-// once, in a box like the entry tooltip's: the part before the first " · " (a
+// pause, in its own small box, and not at all on a touch screen. Here,
+// hovering a mark, or tapping it, shows its tooltip at once, in a box like
+// the entry tooltip's: the part before the first " · " (a
 // period, date or account) in bold, then a swatch of the mark's colour and
 // the rest. On a line, a dot marks the point described. The titles become
 // aria-labels, which screen readers still read but browsers don't show.
@@ -840,37 +846,61 @@ function chartTooltipInit() {
   tip.hidden = true;
   document.body.appendChild(tip);
 
-  var mark = null;  // the mark under the pointer, whose tooltip is shown
-  var dot = null;   // the dot on a line's point, if one is shown
+  var mark = null;   // the mark whose tooltip is shown
+  var dot = null;    // the dot on a line's point, if one is shown
+  var press = null;  // a touch or pen press in progress: where, on which mark, and the mark shown before it
 
-  function hide() {
-    tip.hidden = true;
-    mark = null;
-    if (dot) { dot.remove(); dot = null; }
-  }
-  // Mouse only, as with the entry tooltip; and not while a button is down,
-  // eg while dragging across the register chart.
-  function track(e) {
-    var g = e.pointerType === 'mouse' && !e.buttons && e.target.closest
-      ? e.target.closest('svg.hledger-chart g[data-tip]') : null;
-    if (!g) {
-      if (mark) { hide(); }
-      return;
-    }
+  function show(g, x, y, above) {
     if (g !== mark) {
       hide();
       mark = g;
       chartTooltipFill(tip, g);
       dot = chartTooltipDot(g);
     }
-    entryTooltipPlace(tip, e.clientX, e.clientY);
+    entryTooltipPlace(tip, x, y, above);
+  }
+  function hide() {
+    tip.hidden = true;
+    mark = null;
+    if (dot) { dot.remove(); dot = null; }
+  }
+  // The mark an event happened on, if any.
+  function markAt(e) {
+    return e.target.closest ? e.target.closest('svg.hledger-chart g[data-tip]') : null;
+  }
+
+  // With a mouse, hovering a mark shows its tooltip, as with the entry
+  // tooltip; but not while a button is down, eg while dragging across the
+  // register chart.
+  function track(e) {
+    if (e.pointerType !== 'mouse') { return; }
+    var g = e.buttons ? null : markAt(e);
+    if (g) { show(g, e.clientX, e.clientY, false); } else if (mark) { hide(); }
   }
   document.addEventListener('pointerover', track);
   document.addEventListener('pointermove', track);
   document.addEventListener('pointerout', function(e) {
-    if (!e.relatedTarget) { hide(); }
+    if (e.pointerType === 'mouse' && !e.relatedTarget) { hide(); }
   });
-  document.addEventListener('pointerdown', hide);
+
+  // With a touch or a pen, which can't hover, tapping a mark shows its
+  // tooltip, above the finger, until the next tap: which hides it, or shows
+  // another mark's (tapping the same mark again just hides it). A mark that
+  // is a link, as the register chart's points are, is followed instead; and
+  // a press that moves, eg to scroll, does nothing.
+  document.addEventListener('pointerdown', function(e) {
+    press = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY, mark: markAt(e), shown: mark };
+    hide();
+  });
+  document.addEventListener('pointerup', function(e) {
+    var p = press;
+    press = null;
+    if (!p || !p.mark || p.mark === p.shown || p.mark.closest('a')) { return; }
+    if (Math.abs(e.clientX - p.x) > 10 || Math.abs(e.clientY - p.y) > 10) { return; }
+    show(p.mark, p.x, p.y, true);
+  });
+  document.addEventListener('pointercancel', function() { press = null; });
+
   document.addEventListener('keydown', hide);
   document.addEventListener('scroll', hide, true);
   window.addEventListener('blur', hide);

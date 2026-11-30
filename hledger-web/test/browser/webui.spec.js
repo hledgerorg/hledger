@@ -808,15 +808,18 @@ test.describe('chart tooltip', () => {
   // the pointer, not one drawn over it, such as a line across a bar.
   async function exposedPoint(mark) {
     return mark.evaluate(g => {
+      // points along a line's target, or across a bar
+      const line = g.querySelector('path.hit-line');
       const r = g.getBoundingClientRect();
-      for (const fy of [0.5, 0.3, 0.7, 0.1, 0.9]) {
-        for (const fx of [0.5, 0.3, 0.7, 0.1, 0.9]) {
-          const x = r.x + r.width * fx, y = r.y + r.height * fy;
-          const el = document.elementFromPoint(x, y);
-          if (el && el.closest('g[data-tip]') === g) { return { x, y }; }
-        }
-      }
-      return null;
+      const fs = [0.5, 0.3, 0.7, 0.1, 0.9];
+      const points = line
+        ? fs.map(f => line.getPointAtLength(line.getTotalLength() * f).matrixTransform(line.getScreenCTM()))
+        : fs.flatMap(fy => fs.map(fx => ({ x: r.x + r.width * fx, y: r.y + r.height * fy })));
+      const p = points.find(({ x, y }) => {
+        const el = document.elementFromPoint(x, y);
+        return el && el.closest('g[data-tip]') === g;
+      });
+      return p ? { x: p.x, y: p.y } : null;
     });
   }
 
@@ -860,6 +863,34 @@ test.describe('chart tooltip', () => {
     expect(Number(await dot.getAttribute('cy'))).toBeCloseTo(start.y, 0);
     await page.mouse.move(1, 1);
     await expect(dot).toHaveCount(0);
+  });
+
+  test.describe('by touch', () => {
+    test.use({ hasTouch: true });
+
+    // A touch can't hover, so a tap shows a mark's tooltip, above the finger,
+    // until the next tap.
+    test('tapping a mark shows its tooltip until the next tap', async ({ page }) => {
+      await page.goto('/balancesheet');
+      const chart = page.locator('.report-chart svg.hledger-chart').first();
+      const bar = chart.locator('g[data-tip]:has(> path.fill)').first();
+      const [head] = (await bar.getAttribute('aria-label')).split(' · ');
+      const p = await exposedPoint(bar);
+      const tip = page.locator('.chart-tooltip');
+      await page.touchscreen.tap(p.x, p.y);
+      await expect(tip.locator('.chart-tooltip-head')).toHaveText(head);
+      const box = await tip.boundingBox();
+      expect(box.y + box.height).toBeLessThan(p.y);
+      // tapping it again hides it
+      await page.touchscreen.tap(p.x, p.y);
+      await expect(tip).toBeHidden();
+      // and tapping elsewhere, here the chart's background, does too
+      await page.touchscreen.tap(p.x, p.y);
+      await expect(tip).toBeVisible();
+      const c = await chart.boundingBox();
+      await page.touchscreen.tap(c.x + 3, c.y + 3);
+      await expect(tip).toBeHidden();
+    });
   });
 });
 

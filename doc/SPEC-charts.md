@@ -191,7 +191,8 @@ Count charts (`pnCounts`) instead cap text at one cell per unit when no SCALE is
   has one; a step line's flat stretches have no points inside them. Lines' targets carry the line's colour class (transparent all the same).
   The dashed average line has a solid 8px target over it, since a dashed stroke's gaps get no hover.
   hledger-web shows these tooltips itself, at once (hledger.js turns the titles into `data-tip` and `aria-label`), with a swatch of the mark's colour
-  and, on a line, a dot on the point described; the CLI's HTML and SVG output keep the browser's own tooltips.
+  and, on a line, a dot on the point described; on a touch screen, a tap shows a mark's tooltip, above the finger, until the next tap
+  (marks that are links are followed instead). The CLI's HTML and SVG output keep the browser's own tooltips.
   880px wide (shrinking to fit narrower pages), 14px text (estimated widths per kind of character, measured in Chrome with SF Pro);
   bars at most 56px (64px for single-period columns), 2px gaps between segments, and 3px rounded ends
   (each stack is clipped to one rounded outline, so the end is the same however thin its outermost segment); lines 3px, thinned to 4 points per pixel column

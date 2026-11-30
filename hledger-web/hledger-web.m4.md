@@ -344,7 +344,7 @@ In tree mode it shows the accounts down to the depth limit.
 With several commodities, use the legend, or the `[` and `]` keys, to choose the one charted.
 The statements' charts stack each period's sections in one bar, above and below zero;
 the Chart row in Options (or `--chart=grouped` at startup) shows them side by side instead.
-Hover over a bar or a line to see its period (or date, or account), its series and its amount.
+Hover over a bar or a line (or on a touch screen, tap it) to see its period (or date, or account), its series and its amount.
 
 The `c` key hides or shows the chart, and `d` the table (the report's data).
 You can also click the Chart and Data buttons at their top right corners,
