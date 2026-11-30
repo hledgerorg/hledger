@@ -713,6 +713,14 @@ dialog:focus {
 #main-content.table-hidden .table-toggle-row .part-toggle::before {
   content: "▸";
 }
+/* With no chart above it, Data stands on a line of its own too, below
+   Chart's, rather than rising into the space under it. */
+#main-content.chart-hidden .table-toggle-row {
+  height: auto;
+}
+#main-content.chart-hidden .table-toggle-row .part-toggle {
+  position: static;
+}
 
 /* On the register, dragging across a plot (hledger.js) shades the dates
    selected; on a touch screen a sideways drag selects too, rather than
