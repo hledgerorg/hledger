@@ -5,15 +5,15 @@ $forall (route, label, title) <- reports
     <td .top .acct colspan=2>
       <a href=@?{(route, reportParams)} :here == route:.inacct title=#{tr trs title}>
         #{tr trs label}
-$# The balances' date at the left, and the depth limit's - and + steps at
-$# the right, when given, above the accounts.
+$# The depth limit's - and + steps at the left, over the account names,
+$# and the balances' date at the right, over the amounts, when given.
 $if isJust mcaption || isJust mstepper
   <tr .depth-row>
     <td colspan=2>
-      $maybe (caption, captiontitle) <- mcaption
-        <span .balances-date title=#{captiontitle}>#{caption}
       $maybe stepper <- mstepper
         #{stepper}
+      $maybe (caption, captiontitle) <- mcaption
+        <span .balances-date title=#{captiontitle}>#{caption}
 $forall (acct, adisplay, aindent, abal) <- items
   <tr data-indent=#{aindent} data-acct=#{acct}
      :matchesAcctSelector acct:.inacct

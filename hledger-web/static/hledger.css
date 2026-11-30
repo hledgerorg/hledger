@@ -1192,12 +1192,11 @@ body.fullwindow #fullwindow-exit {
 .depth-stepper { margin-left: 1.5em; text-transform: none; letter-spacing: 0; white-space: nowrap; }
 .depth-stepper .depth-step { display: inline-block; min-width: 1.4em; text-align: center; font-weight: 600; text-decoration: none; }
 .depth-stepper .depth-step.disabled { color: var(--muted); font-weight: normal; }
-/* The sidebar's depth stepper, in list mode: right-aligned above the
-   accounts, over their amounts, small and muted like the table's. */
+/* The row above the sidebar's accounts, small and muted like the
+   table's stepper: the balances' date, right-aligned over the amounts. */
 #sidebar-menu .main-menu tr.depth-row > td { text-align: right; font-size: 12px; color: var(--muted); padding-top: 2px; padding-bottom: 2px; max-width: none; }
-#sidebar-menu .main-menu tr.depth-row .depth-stepper { margin-left: 0; }
-/* The balances' date, indented like the account names below it: the
-   content of the All accounts link above, and clear of the left edge,
-   which on a narrow screen is off the screen. */
-#sidebar-menu .main-menu tr.depth-row .balances-date { float: left; padding-left: 33px; }
+/* The depth stepper, at the left, indented like the account names below
+   it: the content of the All accounts link above, and clear of the left
+   edge, which on a narrow screen is off the screen. */
+#sidebar-menu .main-menu tr.depth-row .depth-stepper { float: left; margin-left: 0; padding-left: 33px; }
 #sidebar-menu .main-menu tr.depth-row a.depth-step { display: inline-block; padding: 0; font-size: 12px; font-weight: 600; color: var(--link, #337ab7); }
