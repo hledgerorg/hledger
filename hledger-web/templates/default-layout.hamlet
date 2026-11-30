@@ -31,7 +31,8 @@ $if elem ViewPermission perms
   $# that ({folded, opened} account names), until a step resets them. The
   $# depth and the choices are remembered in this browser, so the sidebar
   $# stays as you left it from page to page. A caret clicked back to the
-  $# depth's fold is forgotten.
+  $# depth's fold is forgotten. At the shallowest or deepest depth, - or +
+  $# still folds or opens to that depth any groups opened or closed by hand.
   <script nonce=#{nonce}>
     (function () {
       var menu = document.getElementById('sidebar-menu');
@@ -81,22 +82,28 @@ $if elem ViewPermission perms
         var name = r.tr.querySelector('.ff-wrapper a.acct-name');
         if (name) { name.parentNode.insertBefore(r.caret, name); }
         if (r.parent) {
-          r.caret.addEventListener('click', function () { r.expanded = !r.expanded; apply(); save(r); });
+          r.caret.addEventListener('click', function () { r.expanded = !r.expanded; apply(); save(r); stepsUpdate(); });
         }
       });
       // A step folds or opens the whole tree to the new depth, forgetting
-      // the carets' choices. With only one level here, there is nothing to step.
+      // the carets' choices. At either end, it applies the depth it is at,
+      // while some group here was opened or closed by hand; otherwise there
+      // it does nothing. With only one level here, there is nothing to step.
       var steps = menu.querySelectorAll('.depth-step');
+      function stepTo(b) {
+        return Math.max(1, Math.min(deepest, depth + parseInt(b.getAttribute('data-step'), 10)));
+      }
+      function changedByHand() {
+        return rows.some(function (r) { return r.parent && r.expanded !== baseline(r); });
+      }
       function stepsUpdate() {
-        steps.forEach(function (b) {
-          var n = depth + parseInt(b.getAttribute('data-step'), 10);
-          b.disabled = n < 1 || n > deepest;
-        });
+        var changed = changedByHand();
+        steps.forEach(function (b) { b.disabled = stepTo(b) === depth && !changed; });
       }
       steps.forEach(function (b) {
         b.addEventListener('click', function () {
-          var n = depth + parseInt(b.getAttribute('data-step'), 10);
-          if (n < 1 || n > deepest) { return; }
+          var n = stepTo(b);
+          if (n === depth && !changedByHand()) { return; }
           depth = n;
           choice = {};
           rows.forEach(function (r) { r.expanded = baseline(r); });

@@ -842,6 +842,39 @@ test.describe('report tree folding', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  // At either end of the depth, - or + still applies it, to groups opened
+  // or closed by hand, and is disabled again when there are none.
+  test('at the depth limits, - and + reset the groups opened or closed by hand', async ({ page }) => {
+    await page.goto('/journal');
+    const food = () => page.locator('#sidebar-menu tr[data-acct="expenses:food"]');
+    const expensesCaret = page.locator('#sidebar-menu tr[data-acct="expenses"] .tree-caret');
+    const minus = page.locator('#sidebar-menu .depth-step[data-step="-1"]');
+    const plus = page.locator('#sidebar-menu .depth-step[data-step="1"]');
+    // at depth 1, opening a group enables -, which folds it again
+    await expect(minus).toBeDisabled();
+    await expensesCaret.click();
+    await expect(food()).toBeVisible();
+    await expect(minus).toBeEnabled();
+    await minus.click();
+    await expect(food()).toBeHidden();
+    await expect(minus).toBeDisabled();
+    // a caret clicked back to the depth's fold disables it again too
+    await expensesCaret.click();
+    await expect(minus).toBeEnabled();
+    await expensesCaret.click();
+    await expect(minus).toBeDisabled();
+    // at the deepest depth, closing a group enables +, which opens it again
+    while (await plus.isEnabled()) { await plus.click(); }
+    await expect(food()).toBeVisible();
+    await expensesCaret.click();
+    await expect(food()).toBeHidden();
+    await expect(plus).toBeEnabled();
+    await plus.click();
+    await expect(food()).toBeVisible();
+    await expect(plus).toBeDisabled();
+    expect(pageErrors).toEqual([]);
+  });
+
   // A step sets the whole tree to the new depth, forgetting the carets'
   // choices; a caret clicked back to the depth's fold is forgotten too.
   test('a step resets the carets\' choices', async ({ page }) => {
