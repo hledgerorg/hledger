@@ -172,8 +172,10 @@ The register's Costs option shows the costs recorded with its amounts.
 The **sidebar** lists accounts and their balances (parent balances include subaccounts).
 These are historical balances, as of the end of the report period set by date:, otherwise the latest (the date is shown).
 It is always a tree, with carets that fold and open each group, whether the Accounts option
-is List or Tree. It starts folded to the depth limit, if there is one, and the browser remembers
-the groups you open or close.
+is List or Tree. The − and + above it fold or open a level of the whole tree,
+without changing the page; its depth is its own, apart from the page's depth limit.
+The browser remembers the sidebar's depth and the groups you open or close
+(until the next − or +).
 The button at the top left (or the `s` key) shows or hides the sidebar,
 and it stays the way you left it from page to page.
 On a narrow screen, it slides the sidebar in or out.
@@ -307,13 +309,13 @@ The main ones, with their keyboard shortcuts:
 - **Depth** (`0`-`9`, `-`, `+`): how many levels of accounts to show
   (see [Depth](hledger.md#depth)). Depth 0 shows only the totals.
   Until you choose one, the depth is 1, the top-level accounts (on the holdings page, every depth).
-  The − and + beside the table's Account heading
-  and above the sidebar's accounts step it too.
-  In tree mode, and always in the sidebar, they fold or open a level of the whole tree.
+  The − and + beside the table's Account heading step it too.
+  In tree mode they fold or open a level of the whole tree.
+  (The sidebar has a depth of its own; see above.)
 - **Accounts** (`t`): a list, or a tree with subtotals; the List and Tree links
   beside the table's Account heading switch too. In a tree, the accounts
   below the depth limit are folded, and their carets open them in place
-  (at depth 0, all of them, under each section's total, and in the sidebar under All).
+  (at depth 0, all of them, under each section's total).
 - **Amounts** (`B`, `V`): as recorded, at cost, or at market value at the end of each period
   (see [Cost reporting](hledger.md#cost-reporting) and [Value reporting](hledger.md#value-reporting)).
 - **Zero balances** (`z`): hide or show accounts whose balance is zero.

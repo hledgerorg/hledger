@@ -1030,32 +1030,34 @@ hledgerWebTest = do
       -- the rest of each chain is a row beneath, served folded
       bodyContains "<tr class=\"tree-fold-hide\"><td class=\"account indent-1 depth-3\"><a href=\"register?account=assets:bank:checking&amp;list=tree&amp;depth=1\""
       bodyContains ">bank:checking</a>"
-      -- the sidebar's tree is split the same way, for its own folding
+      -- the sidebar's tree has every level as a row of its own, for its own folding
       bodyContains "<tr data-indent=\"0\" data-acct=\"assets\">"
-      bodyContains "<tr data-indent=\"1\" data-acct=\"assets:bank:checking\">"
+      bodyContains "<tr data-indent=\"1\" data-acct=\"assets:bank\">"
+      bodyContains "<tr data-indent=\"2\" data-acct=\"assets:bank:checking\">"
 
-    yit "offers the depth links on the journal page, where they clip the sidebar" $ do
+    yit "offers the depth links on the journal page, which leave the sidebar whole" $ do
       request $ do
         setMethod "GET"
         setUrl JournalR
         addGetParam "depth" "1"
       statusIs 200
       bodyContains ("href=\"" ++ defbaseurl defhost defport ++ "/journal?depth=2\"")
-      -- the sidebar is clipped to the depth; the entries are not
-      bodyNotContains "account=assets%3Abank&"
+      -- the sidebar's accounts are all served, for its own folding; the entries are not clipped either
+      bodyContains "account=assets%3Abank%3Achecking"
       bodyContains "lunch</td>"
 
-    yit "in tree mode with a depth limit, serves the whole sidebar, marked for folding to it" $ do
+    yit "serves the whole sidebar, not marked for folding to the page's depth, which it does not follow" $ do
       request $ do
         setMethod "GET"
         setUrl JournalR
         addGetParam "list" "tree"
         addGetParam "depth" "1"
       statusIs 200
-      -- the journal page has no report table, so this is the sidebar's
-      bodyContains "data-depth-fold=\"1\""
-      -- the accounts below the limit are served too, for the carets to open
+      -- the journal page has no report table, so nothing is marked for folding
+      bodyNotContains "data-depth-fold"
       bodyContains "account=assets%3Abank%3Achecking"
+      -- the - and + that fold or open the sidebar a level, in place
+      bodyContains "<button class=\"depth-step\" type=\"button\" data-step=\"-1\""
 
     yit "reports an interval it cannot parse" $ do
       request $ do
@@ -1386,10 +1388,9 @@ hledgerWebTest = do
       bodyContains ">assets:bank</a>"
       bodyContains "<tr class=\"tree-fold-hide\"><td class=\"account indent-2 depth-3\">"
       bodyContains ">checking</a>"
-      -- the sidebar too: its one row always shown, the tree a level deeper beneath it
-      bodyContains "data-depth-fold=\"0\""
-      bodyContains "<tr data-indent=\"0\" data-acct=\"...\"><td class=\"acct \">"
-      bodyContains "<tr data-indent=\"1\" data-acct=\"assets:bank\">"
+      -- not the sidebar, which has its own depth, at least 1
+      bodyNotContains "data-acct=\"...\""
+      bodyContains "<tr data-indent=\"0\" data-acct=\"assets\">"
       -- the Depth row's 0 link is marked, not the deepest, which removes the limit
       let base = defbaseurl defhost defport
       bodyContains ("<a class=\"current\" href=\"" ++ base ++ "/balance?list=tree&amp;depth=0\" title=\"Show only the total (depth 0)\">0</a>")
@@ -1406,7 +1407,7 @@ hledgerWebTest = do
       -- assets' subaccounts are clipped to depth 2, in the table and the
       -- sidebar, leaving assets:bank with its subaccounts' total
       bodyContains "<tr><td class=\"account indent-0 depth-2\"><a href=\"register?q=depth:assets%3d2&amp;account=assets:bank&amp;list=tree&amp;depth=all\""
-      bodyContains "<tr data-indent=\"0\" data-acct=\"assets:bank\">"
+      bodyContains "<tr data-indent=\"1\" data-acct=\"assets:bank\">"
       bodyNotContains ">checking</a>"
       bodyNotContains "data-acct=\"assets:bank:checking\""
 

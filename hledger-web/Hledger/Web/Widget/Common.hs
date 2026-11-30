@@ -98,21 +98,18 @@ helplink topic label _ = H.a ! A.href u ! A.target "hledgerhelp" $ toHtml label
 -- the accounts, linking to their registers with the given parameters
 -- (see 'Hledger.Web.ReportPage.registerKeptParams'). The current page's
 -- row is marked. Any given caption (the balances' date, with its tooltip)
--- and depth stepper are shown above the accounts, in one row.
+-- and, if asked, the - and + buttons that fold or open a level of the
+-- accounts (default-layout.hamlet's script) are shown above the
+-- accounts, in one row.
 balanceReportAsHtml ::
-  Eq r => r -> r -> [(r, Text, Text)] -> [(Text, Text)] -> [(Text, Text)] -> Bool -> Text -> Text -> Maybe (Text, Text) -> Maybe H.Html -> Translations -> Journal -> Text -> Maybe (AccountName, Bool) -> BalanceReport -> HtmlUrl r
-balanceReportAsHtml registerR here reports reportParams kept hideEmpty totlabel tottitle mcaption mstepper trs j qparam maccount (items, total) =
+  Eq r => r -> r -> [(r, Text, Text)] -> [(Text, Text)] -> [(Text, Text)] -> Bool -> Text -> Text -> Maybe (Text, Text) -> Bool -> Translations -> Journal -> Text -> Maybe (AccountName, Bool) -> BalanceReport -> HtmlUrl r
+balanceReportAsHtml registerR here reports reportParams kept hideEmpty totlabel tottitle mcaption stepper trs j qparam maccount (items, total) =
   $(hamletFile "templates/balance-report.hamlet")
   where
     l = ledgerFromJournal Any j
     indent a = preEscapedString $ concat $ replicate (2 + 2 * a) "&nbsp;"
-    -- A depth 0 sidebar's one row, all accounts in one, named "..." by
-    -- the report, is labelled as hledger-ui does, and always shown.
-    isAll = (== "...")
-    -- TRANSLATORS: the name of a depth 0 report's one row, all accounts in one.
-    acctLabel acct adisplay = if isAll acct then trc trs "accounts" "All" else adisplay
-    hasSubAccounts acct = not (isAll acct) && maybe True (not . null . asubs) (ledgerAccount l acct)
-    isInterestingAccount acct = isAll acct || maybe False isInteresting (ledgerAccount l acct)
+    hasSubAccounts acct = maybe True (not . null . asubs) (ledgerAccount l acct)
+    isInterestingAccount acct = maybe False isInteresting (ledgerAccount l acct)
       -- Costs and cost bases are stripped before the zero test, since they
       -- keep bought-and-fully-sold amounts from cancelling (eg a disposed
       -- lot, +10 A @ one cost and -10 A at another), and the sidebar

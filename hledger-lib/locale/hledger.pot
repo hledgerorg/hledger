@@ -1008,7 +1008,7 @@ msgid "balance - hledger-web"
 msgstr ""
 
 #. the name of a depth 0 report's one row, all accounts in one.
-#: hledger-web/Hledger/Web/Handler/BalanceR.hs hledger-web/Hledger/Web/Handler/StatementsR.hs hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/Handler/BalanceR.hs hledger-web/Hledger/Web/Handler/StatementsR.hs
 msgctxt "accounts"
 msgid "All"
 msgstr ""
@@ -2064,6 +2064,14 @@ msgstr ""
 
 #: hledger-web/templates/add-form.hamlet hledger-web/templates/edit-form.hamlet
 msgid "Save"
+msgstr ""
+
+#: hledger-web/templates/balance-report.hamlet
+msgid "Fold the accounts one level more"
+msgstr ""
+
+#: hledger-web/templates/balance-report.hamlet
+msgid "Open the accounts one level more"
 msgstr ""
 
 #. the report links above each report page and in the sidebar: each link's text, and its tooltip.

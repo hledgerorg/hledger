@@ -1213,4 +1213,7 @@ body.fullwindow #fullwindow-exit {
    it: the content of the All accounts link above, and clear of the left
    edge, which on a narrow screen is off the screen. */
 #sidebar-menu .main-menu tr.depth-row .depth-stepper { float: left; margin-left: 0; padding-left: 33px; }
-#sidebar-menu .main-menu tr.depth-row a.depth-step { display: inline-block; padding: 0; font-size: 12px; font-weight: 600; color: var(--link, #337ab7); }
+/* The sidebar's steps are buttons (they fold in place, not links to
+   another page), looking like the table's link steps. */
+#sidebar-menu .main-menu tr.depth-row button.depth-step { padding: 0; border: 0; background: none; font-size: 12px; font-weight: 600; line-height: inherit; color: var(--link, #337ab7); cursor: pointer; }
+#sidebar-menu .main-menu tr.depth-row button.depth-step:disabled { color: var(--muted); font-weight: normal; cursor: default; }

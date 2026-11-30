@@ -62,7 +62,7 @@ import Hledger.Cli.Commands.Cashflow (cashflowSpec)
 import Hledger.Cli.Commands.Incomestatement (incomestatementSpec)
 import Hledger.Cli.CompoundBalanceCommand (CompoundBalanceCommandSpec(..))
 import Hledger.Web.Param (Param(..), lookupParam)
-import Hledger.Web.ReportPage (AmountMode(..), accumParam, amountModeOf, calcParam, chartParam, deepestDepth, depthParams, depthStepper, intervalPeriodExpr, listParam, parseValue, registerKeptParams, reportLinks, setAmountMode, sortParam)
+import Hledger.Web.ReportPage (AmountMode(..), accumParam, amountModeOf, calcParam, chartParam, deepestDepth, intervalPeriodExpr, listParam, parseValue, registerKeptParams, reportLinks, setAmountMode, sortParam)
 import Hledger.Web.Settings (Extra(..), webmanualurl, widgetFile)
 import Hledger.Web.Settings.StaticFiles
 import Hledger.Web.WebOptions
@@ -210,18 +210,13 @@ instance Yesod App where
           ,interval_        = NoInterval  -- one balance per account, over the search's own span
           ,balanceaccum_    = Historical  -- the balance at the end of that span, not the change within it
           ,infer_prices_    = infer_prices_ (_rsReportOpts rspec) || inferparam
-          ,fold_depth_      = dsFlatDepth $ queryDepth q
+          ,no_elide_        = True    -- every level its own row, so the tree can fold at any level
           }
-        -- The sidebar is always a tree with fold carets (the inline
-        -- script in default-layout.hamlet), in list mode too. It is
-        -- served without the flat depth limit, which becomes its
-        -- initial fold, as in tree mode's report tables: the carets
-        -- open the deeper accounts in place. fold_depth_ keeps
-        -- boring parents from being elided across it. Per-account depth
-        -- limits still clip. Folded at depth 0, the tree goes under one
-        -- row for all accounts (underAll below), as in the report tables.
+        -- The sidebar is always the whole account tree, whatever the
+        -- page's depth limit, folded in the browser to a depth of its
+        -- own, by its carets and its - and + buttons (the inline script
+        -- in default-layout.hamlet). Per-account depth limits still clip.
         sidebarQ = filterQuery (not . queryIsFlatDepth) q
-        sidebarFoldDepth = maybe "" (T.pack . show) $ dsFlatDepth $ queryDepth q
         rspec' = rspec{_rsQuery=sidebarQ,_rsReportOpts=ropts'}
 
     -- The parameters the search form and its clear button keep, so that
@@ -236,7 +231,6 @@ instance Yesod App where
       fmap (name,) . mfilter (keepable name) <$> lookupGetParam name
 
     hideEmptyAccts <- hideEmptyAccounts
-    urlrender <- getUrlRenderParams
 
     -- The sidebar's links keep the search, minus any account term,
     -- which the reports ignore, and the sticky report state the page
@@ -280,15 +274,9 @@ instance Yesod App where
           _ ->
             (tr trs "Net flows:",
              tr trs "The sum of every account: open positions in each commodity, and the cash that paid for them. Zero when nothing crosses commodities.")
-        -- The depth limit's - and + steps above the sidebar's accounts,
-        -- as beside the report tables' account heading, on the pages
-        -- that keep a depth: they stay on this page, changing only its
-        -- depth (in tree mode, the depth the trees are folded to).
-        deepest = deepestDepth j
-        sidebarStepper
-          | "depth" `elem` keptParamNames here, deepest > 1 =
-              Just $ depthStepper trs (urlrender here) ([("q", qparam) | not (T.null qparam)] ++ filter ((/= "depth") . fst) keptParams ++ depthParams q) deepest
-          | otherwise = Nothing
+        -- The - and + buttons above the sidebar's accounts, which fold or
+        -- open a level of them, where there is more than one level.
+        sidebarStepper = deepestDepth j > 1
         -- The date of the sidebar's balances, above its accounts: the last
         -- day of its report's span, the search's dates or else the
         -- journal's (none if the journal has no transactions).
@@ -300,14 +288,7 @@ instance Yesod App where
         accounts =
           balanceReportAsHtml RegisterR here sidebarReports sidebarParams (registerKeptParams sidebarParams) hideEmptyAccts totlabel tottitle (listToMaybe balancesCaption) sidebarStepper trs j qparam account $
           styleAmounts (journalCommodityStylesWith HardRounding j) $
-          underAll $ balanceReport rspec' j
-        -- A sidebar folded at depth 0: the row a depth 0 report shows,
-        -- all accounts in one ("...", with the total), then the whole
-        -- tree, a level deeper, folded beneath it.
-        underAll (items, total)
-          | dsFlatDepth (queryDepth q) == Just 0 =
-              (("...", "...", 0, total) : [(a, d, i + 1, b) | (a, d, i, b) <- items], total)
-          | otherwise = (items, total)
+          balanceReport rspec' j
 
         topShow = if showSidebar then "col-sm-4 col-md-4" else "sidebar-hidden" :: Text
         sidebarExpanded = if showSidebar then "true" else "false" :: Text

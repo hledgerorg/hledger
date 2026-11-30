@@ -5,13 +5,16 @@ $forall (route, label, title) <- reports
     <td .top .acct colspan=2>
       <a href=@?{(route, reportParams)} :here == route:.inacct title=#{tr trs title}>
         #{tr trs label}
-$# The depth limit's - and + steps at the left, over the account names,
+$# The - and + buttons that fold or open a level of the accounts
+$# (default-layout.hamlet's script) at the left, over the account names,
 $# and the balances' date at the right, over the amounts, when given.
-$if isJust mcaption || isJust mstepper
+$if isJust mcaption || stepper
   <tr .depth-row>
     <td colspan=2>
-      $maybe stepper <- mstepper
-        #{stepper}
+      $if stepper
+        <span .depth-stepper>
+          <button .depth-step type=button data-step=-1 title=#{tr trs "Fold the accounts one level more"}>&#x2212;
+          <button .depth-step type=button data-step=1 title=#{tr trs "Open the accounts one level more"}>+
       $maybe (caption, captiontitle) <- mcaption
         <span .balances-date title=#{captiontitle}>#{caption}
 $forall (acct, adisplay, aindent, abal) <- items
@@ -23,7 +26,7 @@ $forall (acct, adisplay, aindent, abal) <- items
         \#{indent aindent}
         <a.acct-name href="@?{acctlink acct}"
            title=#{tr trs "Show transactions affecting this account and subaccounts"}>
-          #{acctLabel acct adisplay}
+          #{adisplay}
         $if hasSubAccounts acct
           <a href="@?{acctonlylink acct}" .only.hidden-sm.hidden-xs
              title=#{tr trs "Show transactions affecting this account but not subaccounts"}>#{tr trs "only"}

@@ -621,7 +621,9 @@ test.describe('sidebar', () => {
   // during page parse, so it must not be at 0 after navigating.
   test('keeps its scroll position across navigation', async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 300 });
-    await page.goto('/journal?depth=all');
+    // the sidebar opened fully, as its + would, to make it long
+    await page.addInitScript(() => localStorage.setItem('sidebarDepth', '99'));
+    await page.goto('/journal');
     const sidebar = page.locator('#sidebar-menu');
     await sidebar.evaluate(el => { el.scrollTop = el.scrollHeight; });
     const scrolled = await sidebar.evaluate(el => el.scrollTop);
@@ -733,22 +735,23 @@ test.describe('report tree folding', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  // The sidebar's accounts fold too, and the fold is remembered in
-  // this browser, so the sidebar stays as you left it between pages.
-  test('in tree mode the sidebar folds, and stays folded across navigation', async ({ page }) => {
+  // The sidebar's accounts fold, to a depth of its own (1 at first), and
+  // the folds are remembered in this browser, so the sidebar stays as you
+  // left it between pages.
+  test('the sidebar folds, and stays folded across navigation', async ({ page }) => {
     await page.goto('/journal?list=tree&depth=all');
-    const deep = () => page.locator('#sidebar-menu tr[data-acct="expenses:food:groceries"]');
-    await expect(deep()).toBeVisible();
+    const food = () => page.locator('#sidebar-menu tr[data-acct="expenses:food"]');
+    await expect(food()).toBeHidden();
     await page.locator('#sidebar-menu tr[data-acct="expenses"] .tree-caret').click();
-    await expect(deep()).toBeHidden();
+    await expect(food()).toBeVisible();
     await page.goto('/balance?list=tree&depth=all');
-    await expect(deep()).toBeHidden();
+    await expect(food()).toBeVisible();
     await page.locator('#sidebar-menu tr[data-acct="expenses"] .tree-caret').click();
-    await expect(deep()).toBeVisible();
+    await expect(food()).toBeHidden();
     expect(pageErrors).toEqual([]);
   });
 
-  test('in list mode the sidebar folds too, its depth limit folding rather than clipping', async ({ page }) => {
+  test('in list mode the sidebar folds too, leaving the page alone', async ({ page }) => {
     await page.goto('/journal?list=flat&depth=1');
     const food = () => page.locator('#sidebar-menu tr[data-acct="expenses:food"]');
     await expect(food()).toBeHidden();
@@ -761,9 +764,9 @@ test.describe('report tree folding', () => {
   // The account links' padding comes before their names, so the sidebar's
   // carets sit over it, keeping a top-level caret on screen when the
   // sidebar slides in, which leaves its left edge just off screen.
-  test('in tree mode its carets hug their account names, on screen on a narrow screen', async ({ page }) => {
+  test('its carets hug their account names, on screen on a narrow screen', async ({ page }) => {
     await page.setViewportSize({ width: 400, height: 700 });
-    await page.goto('/journal?list=tree&depth=all');
+    await page.goto('/journal');
     await page.locator('#sidebar-toggle').click();
     const row = page.locator('#sidebar-menu tr[data-acct="expenses"]');
     const caret = row.locator('.tree-caret');
@@ -776,44 +779,51 @@ test.describe('report tree folding', () => {
     });
     expect(gap).toBeGreaterThanOrEqual(0);
     expect(gap).toBeLessThan(5);
-    // and a click on it still folds, rather than following the link
+    // and a click on it still opens the group, rather than following the link
     await caret.click();
-    await expect(page.locator('#sidebar-menu tr[data-acct="expenses:food"]')).toBeHidden();
+    await expect(page.locator('#sidebar-menu tr[data-acct="expenses:food"]')).toBeVisible();
     await expect(page).toHaveURL(/\/journal/);
     expect(pageErrors).toEqual([]);
   });
 
-  // A depth limit is each page's baseline: the sidebar starts folded to
-  // it, groups opened or closed by hand are remembered over it, and a
-  // caret clicked back to its page's baseline is forgotten.
-  test('a depth limit folds the sidebar, and caret choices are remembered over it', async ({ page }) => {
-    await page.goto('/journal?list=tree&depth=2');
+  // The sidebar's - and + fold or open a level of its tree in place,
+  // whatever the page's own depth, and its depth is remembered.
+  test('its - and + fold or open a level, in place, apart from the page\'s depth', async ({ page }) => {
+    await page.goto('/journal?depth=3');
     const food = () => page.locator('#sidebar-menu tr[data-acct="expenses:food"]');
     const groceries = () => page.locator('#sidebar-menu tr[data-acct="expenses:food:groceries"]');
+    const minus = page.locator('#sidebar-menu .depth-step[data-step="-1"]');
+    const plus = page.locator('#sidebar-menu .depth-step[data-step="1"]');
+    await expect(food()).toBeHidden();
+    await expect(minus).toBeDisabled();
+    await plus.click();
     await expect(food()).toBeVisible();
     await expect(groceries()).toBeHidden();
-    // opening past the limit is remembered on the next page
-    await food().locator('.tree-caret').click();
-    await expect(groceries()).toBeVisible();
-    await page.goto('/balance?list=tree&depth=2');
-    await expect(groceries()).toBeVisible();
-    // closing it again returns it to the baseline, so a page without a
-    // depth limit, whose baseline is fully open, shows it open
-    await food().locator('.tree-caret').click();
+    await expect(minus).toBeEnabled();
+    await expect(page).toHaveURL(/\/journal\?depth=3$/);
+    await page.goto('/balance');
+    await expect(food()).toBeVisible();
     await expect(groceries()).toBeHidden();
-    await page.goto('/journal?list=tree&depth=all');
+    await plus.click();
     await expect(groceries()).toBeVisible();
     expect(pageErrors).toEqual([]);
   });
 
-  // The other direction: a group folded by hand stays folded on a page
-  // whose depth limit would open it.
-  test('a fold made by hand holds against a depth limit', async ({ page }) => {
-    await page.goto('/journal?list=tree&depth=all');
+  // A step sets the whole tree to the new depth, forgetting the carets'
+  // choices; a caret clicked back to the depth's fold is forgotten too.
+  test('a step resets the carets\' choices', async ({ page }) => {
+    await page.goto('/journal');
     const food = () => page.locator('#sidebar-menu tr[data-acct="expenses:food"]');
+    const groceries = () => page.locator('#sidebar-menu tr[data-acct="expenses:food:groceries"]');
     await page.locator('#sidebar-menu tr[data-acct="expenses"] .tree-caret').click();
+    await food().locator('.tree-caret').click();
+    await expect(groceries()).toBeVisible();
+    await page.locator('#sidebar-menu .depth-step[data-step="1"]').click();
+    await expect(food()).toBeVisible();
+    await expect(groceries()).toBeHidden();
+    await page.locator('#sidebar-menu .depth-step[data-step="-1"]').click();
     await expect(food()).toBeHidden();
-    await page.goto('/journal?list=tree&depth=3');
+    await page.goto('/journal');
     await expect(food()).toBeHidden();
     expect(pageErrors).toEqual([]);
   });

@@ -57,7 +57,9 @@ test.describe('journal data is rendered as text, not markup', () => {
   // by hledger.js, name the register's account: in the payload account's
   // register, its name.
   test('the register chart shows a payload in an account name as text', async ({ page }) => {
-    await page.goto('/journal?depth=all');
+    // the sidebar opened fully, as its + would, to reach the deep account
+    await page.addInitScript(() => localStorage.setItem('sidebarDepth', '99'));
+    await page.goto('/journal');
     await page.locator('#sidebar-menu a', { hasText: 'xss<script>' }).first().click();
     const chart = page.locator('.register-chart');
     const mark = chart.locator('g[data-tip]').first();

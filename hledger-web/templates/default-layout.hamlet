@@ -15,7 +15,7 @@ $# top left either way: with the sidebar hidden, the spacer shrinks to fit it.
   <h1>#{takeFileName (journalFilePath j)}
 
 $if elem ViewPermission perms
-  <div#sidebar-menu .sidebar-offcanvas.#{sideShowmd}.#{sideShowsm} :not (T.null sidebarFoldDepth):data-depth-fold=#{sidebarFoldDepth}>
+  <div#sidebar-menu .sidebar-offcanvas.#{sideShowmd}.#{sideShowsm}>
     <table .main-menu .table>
       ^{accounts}
   $# Fold the sidebar's account tree as soon as its markup is parsed, ie
@@ -23,33 +23,35 @@ $if elem ViewPermission perms
   $# same reason as the scroll restore below: folding at DOMContentLoaded
   $# paints the tree in full first and then collapses it, a visible jump.
   $# Folding first also gives the scroll restore the folded height.
-  $# The rows, which carry their indent
-  $# and account name, get fold carets. Each page starts from its baseline
-  $# — folded to the depth limit (data-depth-fold) when the url has one,
-  $# opening the accounts above it (the limit counts account name levels,
-  $# not indents), fully open otherwise — and the groups opened or closed
-  $# by hand are remembered in this browser ({folded, opened} account names, applied
-  $# over the baseline), so the sidebar stays as you left it from page to
-  $# page, whatever each page's depth. A caret clicked back to its page's
-  $# baseline is forgotten, leaving the other pages' baselines alone.
-  $# This is so in list mode too, since the sidebar is always a tree.
+  $# The rows, which carry their indent and account name, get fold carets.
+  $# The tree is folded to a depth of its own, independent of the page's:
+  $# 1 at first, stepped by the - and + buttons above it, which open the
+  $# accounts above that depth (counting account name levels) and fold
+  $# the rest. The groups opened or closed by hand are remembered over
+  $# that ({folded, opened} account names), until a step resets them. The
+  $# depth and the choices are remembered in this browser, so the sidebar
+  $# stays as you left it from page to page. A caret clicked back to the
+  $# depth's fold is forgotten.
   <script nonce=#{nonce}>
     (function () {
       var menu = document.getElementById('sidebar-menu');
-      var fold = parseInt(menu.getAttribute('data-depth-fold') || '', 10);
       var rows = [];
       menu.querySelectorAll('tr[data-indent]').forEach(function (tr) {
         rows.push({tr: tr, indent: +tr.getAttribute('data-indent'),
                    acct: tr.getAttribute('data-acct'), expanded: true, parent: false});
       });
       if (!rows.length) { return; }
-      var choice = {};
+      function level(r) { return r.acct.split(':').length; }
+      var deepest = Math.max.apply(null, rows.map(level));
+      var depth = 1, choice = {};
       try {
+        depth = parseInt(localStorage.getItem('sidebarDepth'), 10) || 1;
         var saved = JSON.parse(localStorage.getItem('sidebarFolds') || '{}');
         (saved.folded || []).forEach(function (a) { choice[a] = false; });
         (saved.opened || []).forEach(function (a) { choice[a] = true; });
       } catch (e) {}
-      function baseline(r) { return isNaN(fold) || r.acct.split(':').length < fold; }
+      depth = Math.max(1, Math.min(depth, deepest));
+      function baseline(r) { return level(r) < depth; }
       function apply() {
         var stack = [];
         rows.forEach(function (r) {
@@ -59,14 +61,17 @@ $if elem ViewPermission perms
           stack.push(r.expanded);
         });
       }
-      function save(r) {
-        if (r.expanded === baseline(r)) { delete choice[r.acct]; }
-        else { choice[r.acct] = r.expanded; }
+      function saveChoices() {
         try {
           var folded = [], opened = [];
           Object.keys(choice).forEach(function (a) { (choice[a] ? opened : folded).push(a); });
           localStorage.setItem('sidebarFolds', JSON.stringify({folded: folded, opened: opened}));
         } catch (e) {}
+      }
+      function save(r) {
+        if (r.expanded === baseline(r)) { delete choice[r.acct]; }
+        else { choice[r.acct] = r.expanded; }
+        saveChoices();
       }
       rows.forEach(function (r, i) {
         r.parent = i + 1 < rows.length && rows[i + 1].indent > r.indent;
@@ -79,6 +84,31 @@ $if elem ViewPermission perms
           r.caret.addEventListener('click', function () { r.expanded = !r.expanded; apply(); save(r); });
         }
       });
+      // A step folds or opens the whole tree to the new depth, forgetting
+      // the carets' choices. With only one level here, there is nothing to step.
+      var steps = menu.querySelectorAll('.depth-step');
+      function stepsUpdate() {
+        steps.forEach(function (b) {
+          var n = depth + parseInt(b.getAttribute('data-step'), 10);
+          b.disabled = n < 1 || n > deepest;
+        });
+      }
+      steps.forEach(function (b) {
+        b.addEventListener('click', function () {
+          var n = depth + parseInt(b.getAttribute('data-step'), 10);
+          if (n < 1 || n > deepest) { return; }
+          depth = n;
+          choice = {};
+          rows.forEach(function (r) { r.expanded = baseline(r); });
+          apply();
+          saveChoices();
+          try { localStorage.setItem('sidebarDepth', depth); } catch (e) {}
+          stepsUpdate();
+        });
+      });
+      var stepper = menu.querySelector('.depth-stepper');
+      if (stepper && deepest < 2) { stepper.hidden = true; }
+      stepsUpdate();
       apply();
     })();
   $# Restore the sidebar's scroll position (saved per-tab in sessionStorage)
