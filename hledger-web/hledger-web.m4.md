@@ -206,6 +206,9 @@ which work when you are not typing in a field:
   or `n` / `p` the next / previous page in that order, wrapping round (escape to cancel)
 - `a` or `n` - add a transaction (escape to cancel)
 - `s` - show or hide the sidebar
+- shift with `1`-`9` - fold or open the sidebar's accounts to that depth, as its − and + do
+  (by the digit keys' place, whatever the layout; except where shift with one types a character
+  that is a shortcut itself, eg a digit on AZERTY keyboards, or `/` on German ones)
 - `o` - show or hide the report options
 - `c` - show or hide the report's chart (on pages with one)
 - `[` / `]` - chart the previous / next commodity (on pages whose chart has several, wrapping round)

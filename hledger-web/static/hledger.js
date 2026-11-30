@@ -140,6 +140,7 @@ document.addEventListener('DOMContentLoaded', function() {
       e.preventDefault();
       return;
     }
+    if (sidebarDepthKey(e)) { e.preventDefault(); return; }
     var k = keymapFind(e.key);
     if (!k || k.run(keyTarget(k), e.key) === false) { return; }
     e.preventDefault();
@@ -538,6 +539,20 @@ function commoditiesMultiInit() {
 // instead of giving it a column.
 function sidebarNarrow() {
   return window.matchMedia('(max-width: 768px)').matches;
+}
+
+// Shift with a digit key from 1 to 9 sets the sidebar's depth, as its - and
+// + do (default-layout.hamlet's script), while the sidebar is showing. The
+// key is recognised by its place, since the character it types varies by
+// layout. Where it types a character that is a shortcut already, that
+// wins: the digit itself (eg on AZERTY, setting the report's depth), or eg
+// / (searching, on German keyboards). Says whether it was such a key.
+function sidebarDepthKey(e) {
+  var m = /^Digit([1-9])$/.exec(e.code || '');
+  if (!e.shiftKey || !m || keymapFind(e.key)) { return false; }
+  var menu = document.getElementById('sidebar-menu');
+  if (menu && menu.hledgerDepthTo && sidebarOpen() && !fullWindowOn()) { menu.hledgerDepthTo(parseInt(m[1], 10)); }
+  return true;
 }
 
 function sidebarOpen() {

@@ -100,18 +100,22 @@ $if elem ViewPermission perms
         var changed = changedByHand();
         steps.forEach(function (b) { b.disabled = stepTo(b) === depth && !changed; });
       }
+      // Set the tree to a depth (within 1 and the deepest), as - and + do;
+      // also the shift-digit keys' action (hledger.js), so kept on the sidebar.
+      function depthTo(n) {
+        n = Math.max(1, Math.min(deepest, n));
+        if (n === depth && !changedByHand()) { return; }
+        depth = n;
+        choice = {};
+        rows.forEach(function (r) { r.expanded = baseline(r); });
+        apply();
+        saveChoices();
+        try { localStorage.setItem('sidebarDepth', depth); } catch (e) {}
+        stepsUpdate();
+      }
+      menu.hledgerDepthTo = depthTo;
       steps.forEach(function (b) {
-        b.addEventListener('click', function () {
-          var n = stepTo(b);
-          if (n === depth && !changedByHand()) { return; }
-          depth = n;
-          choice = {};
-          rows.forEach(function (r) { r.expanded = baseline(r); });
-          apply();
-          saveChoices();
-          try { localStorage.setItem('sidebarDepth', depth); } catch (e) {}
-          stepsUpdate();
-        });
+        b.addEventListener('click', function () { depthTo(stepTo(b)); });
       });
       var stepper = menu.querySelector('.depth-stepper');
       if (stepper && deepest < 2) { stepper.hidden = true; }
@@ -241,6 +245,11 @@ $if elem ViewPermission perms
           <tr>
             <th><kbd>s</kbd>
             <td>_{HMsg "toggle sidebar"}
+          <tr>
+            <th><kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>9</kbd>
+            $# TRANSLATORS: in the help, what shift with a digit key does: fold or open the sidebar's account tree to that many levels.
+            <td>_{HMsg "set the sidebar's account depth"}
+
           <tr>
             <th><kbd>o</kbd>
             <td>_{HMsg "toggle report options"}

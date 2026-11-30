@@ -2165,6 +2165,11 @@ msgstr ""
 msgid "toggle sidebar"
 msgstr ""
 
+#. in the help, what shift with a digit key does: fold or open the sidebar's account tree to that many levels.
+#: hledger-web/templates/default-layout.hamlet
+msgid "set the sidebar's account depth"
+msgstr ""
+
 #: hledger-web/templates/default-layout.hamlet
 msgid "toggle report options"
 msgstr ""

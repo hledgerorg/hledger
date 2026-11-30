@@ -875,6 +875,46 @@ test.describe('report tree folding', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  // Shift with a digit key sets the sidebar's depth, as - and + do, while
+  // the sidebar shows; the digit alone still sets the report's.
+  test('shift with a digit key sets the sidebar\'s depth', async ({ page }) => {
+    await page.goto('/journal');
+    const body = page.locator('body');
+    const food = () => page.locator('#sidebar-menu tr[data-acct="expenses:food"]');
+    const groceries = () => page.locator('#sidebar-menu tr[data-acct="expenses:food:groceries"]');
+    await expect(food()).toBeHidden();
+    await body.press('Shift+Digit2');
+    await expect(food()).toBeVisible();
+    await expect(groceries()).toBeHidden();
+    // beyond the deepest, all open
+    await body.press('Shift+Digit9');
+    await expect(groceries()).toBeVisible();
+    await expect(page.locator('#sidebar-menu .depth-step[data-step="1"]')).toBeDisabled();
+    await body.press('Shift+Digit1');
+    await expect(food()).toBeHidden();
+    await expect(page).toHaveURL(/\/journal$/);
+    // not while the sidebar is hidden
+    await body.press('s');
+    await body.press('Shift+Digit3');
+    await body.press('s');
+    await expect(food()).toBeHidden();
+    // the digit alone sets the report's depth, as before
+    await body.press('2');
+    await expect(page).toHaveURL(/depth=2/);
+    await expect(food()).toBeHidden();
+    // where shift with a digit key types a character that is a shortcut
+    // already, that wins: the digit (AZERTY), or / (German)
+    const shifted = (key, code) => page.evaluate(([key, code]) => document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key, code, shiftKey: true, bubbles: true, cancelable: true })), [key, code]);
+    await shifted('3', 'Digit3');
+    await expect(page).toHaveURL(/depth=3/);
+    await expect(food()).toBeHidden();
+    await shifted('/', 'Digit7');
+    await expect(page.locator('#searchform input[name=q]')).toBeFocused();
+    await expect(food()).toBeHidden();
+    expect(pageErrors).toEqual([]);
+  });
+
   // A step sets the whole tree to the new depth, forgetting the carets'
   // choices; a caret clicked back to the depth's fold is forgotten too.
   test('a step resets the carets\' choices', async ({ page }) => {
