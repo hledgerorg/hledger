@@ -29,6 +29,7 @@ import Data.Map qualified as M
 import Data.Traversable (for)
 import Data.IORef (IORef, readIORef, writeIORef)
 import Data.Maybe (catMaybes, fromMaybe, isJust, listToMaybe)
+import Data.Set qualified as S
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
@@ -190,8 +191,10 @@ instance Yesod App where
     showSidebar <- shouldShowSidebar
     chartHidden <- (== Just "0") <$> uiCookie "showchart"
     tableHidden <- (== Just "0") <$> uiCookie "showtable"
-    -- and the sidebar's balances, hidden or shown by their heading
-    balancesHidden <- (== Just "0") <$> uiCookie "showbalances"
+    -- and the sidebar's balances, hidden or shown by their heading:
+    -- hidden until chosen, since on a large journal they cost much of
+    -- each page's time
+    balancesHidden <- (/= Just "1") <$> uiCookie "showbalances"
     -- The policy is sent from here rather than from a middleware, so that
     -- the header and the page's script tags always carry the same nonce;
     -- error pages come through here too, in a handler state of their own.
@@ -286,11 +289,25 @@ instance Yesod App where
           -- TRANSLATORS: above the sidebar's accounts, the date of their balances (eg "Balances on 2024-12-31"), and its tooltip.
           [ (trf trs "Balances on {date}" [("date", showDate d)],
              tr trs "Each account's balance at the end of this day: the end of the search's dates, or else the journal's last date")
-          | Just e <- [spanEnd $ fst $ reportSpan j rspec'], let d = addDays (-1) e ]
+          | Just e <- [balancesEnd], let d = addDays (-1) e ]
+        balancesEnd = spanEnd $ fst $ reportSpan j rspec'
         accounts =
-          balanceReportAsHtml RegisterR here sidebarReports sidebarParams (registerKeptParams sidebarParams) hideEmptyAccts totlabel tottitle (listToMaybe balancesCaption) sidebarStepper trs j qparam account $
+          balanceReportAsHtml RegisterR here sidebarReports sidebarParams (registerKeptParams sidebarParams) hideEmptyAccts totlabel tottitle (listToMaybe balancesCaption) sidebarStepper (not balancesHidden) trs j qparam account $
+          if balancesHidden then sidebarNames else
           styleAmounts (journalCommodityStylesWith HardRounding j) $
           balanceReport rspec' j
+        -- With its balances hidden, the sidebar is just account names,
+        -- found without the balance report: the accounts the report would
+        -- list, those of the postings its search matches, from any date up
+        -- to the end of its dates (its balances being historical), clipped
+        -- (not filtered) by any per-account depth limit, with their parents, in the
+        -- report's order.
+        sidebarNames =
+          let undated = filterQuery (\t -> not (queryIsDateOrDate2 t || queryIsDepth t)) sidebarQ
+              names = S.toList $ S.fromList
+                [ clipAccountName (queryDepth sidebarQ) (paccount p)
+                | p <- journalPostings j, maybe True (postingDate p <) balancesEnd, undated `matchesPosting` p ]
+          in ([(a, accountLeafName a, accountNameLevel a - 1, nullmixedamt) | a <- sortAccountNamesByDeclaration j True names], nullmixedamt)
 
         topShow = if showSidebar then "col-sm-4 col-md-4" else "sidebar-hidden" :: Text
         sidebarExpanded = if showSidebar then "true" else "false" :: Text

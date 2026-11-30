@@ -200,6 +200,11 @@ failing msg = liftIO (expectationFailure msg) >> error "unreachable: expectation
 uiCookieName :: String -> BS.ByteString
 uiCookieName name = fromString $ name <> "_" <> show defport
 
+-- | Have the sidebar show its balances, hidden by default, for the
+-- tests of its amounts.
+withSidebarBalances :: YesodExample site ()
+withSidebarBalances = testSetCookie defaultSetCookie{setCookieName = uiCookieName "showbalances", setCookieValue = "1"}
+
 -- | Run hledger-web's built-in tests using the hspec test runner.
 hledgerWebTest :: IO ()
 hledgerWebTest = do
@@ -1466,6 +1471,7 @@ hledgerWebTest = do
       bodyNotContains "/journal?q=date%3A2025-02%20%22not%3Adesc%3Ax%20y%22#"
 
     yit "links the sidebar's amounts where their account names go" $ do
+      withSidebarBalances
       get JournalR
       statusIs 200
       -- (at the default depth 1, the top-level accounts)
@@ -1508,7 +1514,19 @@ hledgerWebTest = do
       statusIs 200
       bodyContainsInOrder ["<p class=\"report-links reports\"><a href=\"" <> T.pack base <> "/journal\"", "searchform", "report-controls", "<h2>"]
 
+    yit "serves the sidebar without its balances by default, just the account names" $ do
+      get JournalR
+      statusIs 200
+      bodyContains "<tr data-indent=\"0\" data-acct=\"assets\">"
+      -- no amounts, total row, or ledger-based muting
+      bodyNotContains "Show this account&#39;s transactions matched by the search"
+      bodyNotContains "<tr class=\"total\">"
+      bodyNotContains "class=\"acct empty\""
+      -- the heading, which reloads the page to show them
+      bodyContains "<button class=\"balances-toggle\" type=\"button\" data-reload=\"1\""
+
     yit "links the sidebar's total to the register of the search" $ do
+      withSidebarBalances
       request $ do
         setMethod "GET"
         setUrl JournalR
@@ -1971,7 +1989,8 @@ hledgerWebTest = do
         addGetParam "pct" "1"
       statusIs 200
       bodyContains "Could not calculate percentages:"
-      bodyContains "16 AAPL"
+      -- the table's amounts (monthly changes), as the cli would show them
+      bodyContains "<span class=\"amount\">10 AAPL</span>"
       bodyContains "pct=1"
 
     yit "shows percentages when a conversion yields one commodity" $ do
@@ -2024,6 +2043,7 @@ hledgerWebTest = do
       bodyContains ("href=\"" ++ defbaseurl defhost defport ++ "/balancesheet?accum=change&amp;depth=1&amp;value=end\"")
 
     yit "shows the sidebar's amounts the way the page's value parameter asks, naming its net row by the mode" $ do
+      withSidebarBalances
       get JournalR
       statusIs 200
       bodyContains "Net flows:"
@@ -2319,6 +2339,7 @@ hledgerWebTest = do
   runTests "hledger-web balance page zero items" [] ej $ do
 
     yit "shows zero items by default, as the sidebar does" $ do
+      withSidebarBalances
       getWhole BalanceR []
       statusIs 200
       bodyContains "href=\"register?account=assets:zeroed&amp;interval=none&amp;depth=all\""

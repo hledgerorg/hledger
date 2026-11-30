@@ -100,16 +100,25 @@ helplink topic label _ = H.a ! A.href u ! A.target "hledgerhelp" $ toHtml label
 -- row is marked. Any given caption (the balances' date, with its tooltip)
 -- and, if asked, the - and + buttons that fold or open a level of the
 -- accounts (default-layout.hamlet's script) are shown above the
--- accounts, in one row.
+-- accounts, in one row. Without balances (the sidebar's default), the
+-- report is just account names, with no amounts or total row.
 balanceReportAsHtml ::
-  Eq r => r -> r -> [(r, Text, Text)] -> [(Text, Text)] -> [(Text, Text)] -> Bool -> Text -> Text -> Maybe (Text, Text) -> Bool -> Translations -> Journal -> Text -> Maybe (AccountName, Bool) -> BalanceReport -> HtmlUrl r
-balanceReportAsHtml registerR here reports reportParams kept hideEmpty totlabel tottitle mcaption stepper trs j qparam maccount (items, total) =
+  Eq r => r -> r -> [(r, Text, Text)] -> [(Text, Text)] -> [(Text, Text)] -> Bool -> Text -> Text -> Maybe (Text, Text) -> Bool -> Bool -> Translations -> Journal -> Text -> Maybe (AccountName, Bool) -> BalanceReport -> HtmlUrl r
+balanceReportAsHtml registerR here reports reportParams kept hideEmpty totlabel tottitle mcaption stepper withBalances trs j qparam maccount (items, total) =
   $(hamletFile "templates/balance-report.hamlet")
   where
     l = ledgerFromJournal Any j
     indent a = preEscapedString $ concat $ replicate (2 + 2 * a) "&nbsp;"
-    hasSubAccounts acct = maybe True (not . null . asubs) (ledgerAccount l acct)
-    isInterestingAccount acct = maybe False isInteresting (ledgerAccount l acct)
+    -- Without balances, these are found from the names alone, not the
+    -- journal's ledger, whose balances would cost what hiding them saves;
+    -- and every account is shown, since which are zero is not known.
+    hasSubAccounts acct
+      | withBalances = maybe True (not . null . asubs) (ledgerAccount l acct)
+      | otherwise    = acct `Set.member` parents
+    parents = Set.fromList [parentAccountName a | (a, _, _, _) <- items]
+    isInterestingAccount acct
+      | withBalances = maybe False isInteresting (ledgerAccount l acct)
+      | otherwise    = True
       -- Costs and cost bases are stripped before the zero test, since they
       -- keep bought-and-fully-sold amounts from cancelling (eg a disposed
       -- lot, +10 A @ one cost and -10 A at another), and the sidebar

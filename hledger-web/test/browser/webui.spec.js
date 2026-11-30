@@ -786,30 +786,36 @@ test.describe('report tree folding', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  // The sidebar's Balances heading hides its amounts and total, leaving
-  // the account names, and the server keeps them hidden on the next page.
-  test('its Balances heading hides and shows the balances, and the choice survives navigation', async ({ page }) => {
+  // The sidebar's balances are hidden at first, and not even served; its
+  // Balances heading shows them (reloading the page), or hides them again
+  // in place, and the server keeps the choice on the next page.
+  test('its Balances heading shows and hides the balances, and the choice survives navigation', async ({ page }) => {
     await page.goto('/journal');
     const toggle = page.locator('#sidebar-menu .balances-toggle');
+    const word = toggle.locator('.balances-word');
+    const date = toggle.locator('.balances-date');
     const amount = page.locator('#sidebar-menu tr[data-acct="assets"] td.amount');
     const total = page.locator('#sidebar-menu tr.total');
     const name = page.locator('#sidebar-menu tr[data-acct="assets"] a.acct-name');
-    await expect(toggle.locator('.balances-date')).toHaveText(/^Balances on \d{4}-\d\d-\d\d$/);
-    await expect(toggle.locator('.balances-word')).toBeHidden();
+    await expect(name).toBeVisible();
+    await expect(amount).toHaveCount(0);
+    await expect(total).toHaveCount(0);
+    await expect(word).toHaveText('Balances');
+    await expect(word).toBeVisible();
+    await expect(date).toBeHidden();
+    await toggle.click();
+    await expect(amount).toBeVisible();
+    await expect(total).toBeVisible();
+    await expect(date).toHaveText(/^Balances on \d{4}-\d\d-\d\d$/);
+    await expect(word).toBeHidden();
+    await page.goto('/balance');
     await expect(amount).toBeVisible();
     await toggle.click();
     await expect(amount).toBeHidden();
     await expect(total).toBeHidden();
     await expect(name).toBeVisible();
-    await expect(toggle.locator('.balances-word')).toHaveText('Balances');
-    await expect(toggle.locator('.balances-word')).toBeVisible();
-    await expect(toggle.locator('.balances-date')).toBeHidden();
-    await page.goto('/balance');
-    await expect(amount).toBeHidden();
-    await expect(name).toBeVisible();
-    await toggle.click();
-    await expect(amount).toBeVisible();
-    await expect(total).toBeVisible();
+    await page.goto('/journal');
+    await expect(amount).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
 

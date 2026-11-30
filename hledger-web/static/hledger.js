@@ -61,6 +61,14 @@ document.addEventListener('DOMContentLoaded', function() {
   var balancesToggle = document.querySelector('#sidebar-menu .balances-toggle');
   if (balancesToggle) {
     balancesToggle.addEventListener('click', function() {
+      // Balances not served (the default) need the page again, from the
+      // server, keeping the reader's place.
+      if (balancesToggle.hasAttribute('data-reload')) {
+        setCookie('showbalances', '1');
+        try { sessionStorage.setItem('pageScrollTop', document.documentElement.scrollTop); } catch (e) {}
+        location.reload();
+        return;
+      }
       var hidden = document.getElementById('sidebar-menu').classList.toggle('balances-hidden');
       setCookie('showbalances', hidden ? '0' : '1');
     });
