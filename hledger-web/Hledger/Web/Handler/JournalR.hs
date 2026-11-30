@@ -99,13 +99,14 @@ getJournalR = do
       commodityRow = commodityLinks trs JournalR carried qparam commoditiesOpen
         -- TRANSLATORS: the hint below the commodity filter row.
         (tr trs "Shift-click selects several commodities.") j
-      -- The depth links clip the sidebar's accounts, or in tree mode
-      -- fold them, and carry to the reports.
+      -- The depth and the accounts mode take effect on the report pages
+      -- (the sidebar has a depth of its own, and is always a tree), so
+      -- they are shown dimmed, carried there.
       deepest = deepestDepth j
-      depthRow = depthLinks trs JournalR carried qparam deepest
-      -- The amounts mode converts the sidebar's amounts, and tree mode
-      -- adds its fold carets; the journal's entries always show as written.
-      listRow = paramLinks listParam trs JournalR (qps ++ carried) (accountlistmode_ roptsStartup) elist
+      depthRow = inertControls trs $ depthLinks trs JournalR carried qparam deepest
+      listRow = inertControls trs $ paramLinks listParam trs JournalR (qps ++ carried) (accountlistmode_ roptsStartup) elist
+      -- The amounts mode converts the sidebar's amounts; the journal's
+      -- entries always show as written.
       amountsRow = amountLinks trs JournalR (qps ++ removeAttributes ["value"] carried)
         (amountModeOf roptsStartup) (amountModeOf $ maybe id setAmountMode mmode roptsStartup)
       pricesRow = pricesLinks trs JournalR (qps ++ removeAttributes ["infer"] carried) inferOn

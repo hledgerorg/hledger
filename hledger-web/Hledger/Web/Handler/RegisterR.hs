@@ -129,13 +129,13 @@ getRegisterR = do
       commodityRow = commodityLinks trs RegisterR modeParams qparam commoditiesOpen
         -- TRANSLATORS: the hint below the commodity filter row.
         (tr trs "Shift-click selects several commodities.") j
-      -- The depth links clip the sidebar's accounts, or in tree mode
-      -- fold them, and carry to the reports; the register's rows always
-      -- show in full.
+      -- The depth and the accounts mode take effect on the report pages
+      -- (the sidebar has a depth of its own, and is always a tree; the
+      -- register's rows always show in full), so they are shown dimmed,
+      -- carried there.
       deepest = deepestDepth j
-      depthRow = depthLinks trs RegisterR modeParams qparam deepest
-      -- Tree mode adds the sidebar's fold carets.
-      listRow = paramLinks listParam trs RegisterR (qParams qparam ++ modeParams) (accountlistmode_ $ _rsReportOpts rspec0) elist
+      depthRow = inertControls trs $ depthLinks trs RegisterR modeParams qparam deepest
+      listRow = inertControls trs $ paramLinks listParam trs RegisterR (qParams qparam ++ modeParams) (accountlistmode_ $ _rsReportOpts rspec0) elist
       amountsRow = amountLinks trs RegisterR (qParams qparam ++ removeAttributes ["value"] modeParams)
         (amountModeOf $ _rsReportOpts rspec0) (amountModeOf ropts)
       costsRow = costsLinks trs RegisterR (qParams qparam ++ removeAttributes ["costs"] modeParams) costsOn
