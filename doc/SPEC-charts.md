@@ -185,9 +185,13 @@ Count charts (`pnCounts`) instead cap text at one cell per unit when no SCALE is
 - SVG: self-contained, deterministic (one-decimal coordinates, one element per line, for golden tests), system fonts, literal colours in CSS
   (librsvg doesn't support `var()`), a `prefers-color-scheme` dark variant (omitted when embedded in html, which is light).
   Ticks by d3's 1-2-5 rule. Tooltips as `<title>` (marks wrapped in `<g>`, as blaze-svg leaf elements can't have children);
-  over periods, a line has invisible 8px-wide targets for them along all of it, each point's from halfway to its neighbours;
+  over periods, a line has invisible 8px-wide targets for them along all of it, each point's from halfway to its neighbours
+  (a path starting at the point, so a page's script can mark it);
   by date, a line's points where it changes have invisible 12px circles; beyond 400 points, only the last point in each 4px column
-  has one; a step line's flat stretches have no points inside them. The dashed average line has a solid 8px target over it, since a dashed stroke's gaps get no hover.
+  has one; a step line's flat stretches have no points inside them. Lines' targets carry the line's colour class (transparent all the same).
+  The dashed average line has a solid 8px target over it, since a dashed stroke's gaps get no hover.
+  hledger-web shows these tooltips itself, at once (hledger.js turns the titles into `data-tip` and `aria-label`), with a swatch of the mark's colour
+  and, on a line, a dot on the point described; the CLI's HTML and SVG output keep the browser's own tooltips.
   880px wide (shrinking to fit narrower pages), 14px text (estimated widths per kind of character, measured in Chrome with SF Pro);
   bars at most 56px (64px for single-period columns), 2px gaps between segments, and 3px rounded ends
   (each stack is clipped to one rounded outline, so the end is the same however thin its outermost segment); lines 3px, thinned to 4 points per pixel column

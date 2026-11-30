@@ -53,14 +53,21 @@ test.describe('journal data is rendered as text, not markup', () => {
     expect(await xssFired(page)).toBe(false);
   });
 
-  // The register chart's tooltips, SVG titles drawn by the server, name the
-  // register's account: in the payload account's register, its name.
+  // The register chart's tooltips, SVG titles drawn by the server and shown
+  // by hledger.js, name the register's account: in the payload account's
+  // register, its name.
   test('the register chart shows a payload in an account name as text', async ({ page }) => {
     await page.goto('/journal?depth=all');
     await page.locator('#sidebar-menu a', { hasText: 'xss<script>' }).first().click();
     const chart = page.locator('.register-chart');
-    await expect(chart.locator('title').first()).toContainText('xss<script>alert(1)</script>');
+    const mark = chart.locator('g[data-tip]').first();
+    await expect(mark).toHaveAttribute('data-tip', /xss<script>alert\(1\)<\/script>/);
+    await mark.hover();
+    const tip = page.locator('.chart-tooltip');
+    await expect(tip).toContainText('xss<script>alert(1)</script>');
     expect(await chart.locator('script').count()).toBe(0);
+    expect(await tip.locator('script').count()).toBe(0);
+    expect(await xssFired(page)).toBe(false);
     expect(pageErrors).toEqual([]);
   });
 
@@ -174,6 +181,10 @@ test.describe('the content security policy', () => {
     await expectNoViolations(page, violations);
     // clicking went to the transaction's row, which can scroll the chart away
     await page.locator('.register-chart').scrollIntoViewIfNeeded();
+    // hovering a mark shows its tooltip, coloured and placed through the DOM
+    await page.locator('.register-chart g[data-tip]').first().hover();
+    await expect(page.locator('.chart-tooltip')).toBeVisible();
+    await expectNoViolations(page, violations);
     const box = await page.locator('.register-chart rect.plot').first().boundingBox(), y = box.y + box.height / 2;
     await page.mouse.move(box.x + box.width * 0.3, y);
     await page.mouse.down();

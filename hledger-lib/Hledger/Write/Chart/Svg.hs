@@ -352,7 +352,7 @@ timeSvg SvgOptions{svgWidth = width, svgPlotHeight = plotheight, svgPointLink, s
     forM_ maverage $ \(tip, q) -> withTooltip tip $ do
       let y = yof $ toD q
       S.line ! A.class_ "average" ! A.x1 (toValue $ num plotleft) ! A.x2 (toValue $ num plotright) ! A.y1 (toValue $ num y) ! A.y2 (toValue $ num y)
-      hitLine [(plotleft, y), (plotright, y)]
+      hitLine "" (plotleft, y) [(plotright, y)]
   )
   where
     xlabels = case xscale of
@@ -429,17 +429,19 @@ timeSvg SvgOptions{svgWidth = width, svgPlotHeight = plotheight, svgPointLink, s
       let target (j, _, _, q) = linked j . withTooltip (tooltip (fromMaybe "" $ xlabels `atMay` j) s q)
       case datearray of
         Just _ -> forM_ (hitPoints $ changes $ catMaybes pts) $ \p@(_, x, y, _) -> target p $
-          S.circle ! A.class_ "hit" ! A.cx (toValue $ num x) ! A.cy (toValue $ num y) ! A.r "6"
+          S.circle ! A.class_ (toValue $ withClass cls "hit") ! A.cx (toValue $ num x) ! A.cy (toValue $ num y) ! A.r "6"
         Nothing -> forM_ (runs pts) $ \run -> let hs = hitPoints run in
-          forM_ (zip3 (Nothing : map Just hs) hs (map Just (drop 1 hs) ++ [Nothing])) $ \(mprev, p, mnext) -> target p $
-            hitLine $ stretch mprev p mnext
-    -- a point's stretch of a line: from halfway to the previous point, to halfway to the next; or a lone point's short dash
-    stretch mprev (_, x, y, _) mnext = case (mprev, mnext) of
-      (Nothing, Nothing) -> linePoints [(x, y)]
-      _ -> [halfway o | Just o <- [mprev]] ++ [(x, y)] ++ [halfway o | Just o <- [mnext]]
-      where halfway (_, x', y', _) = ((x + x') / 2, (y + y') / 2)
-    -- an invisible line a little wider than the visible ones, as a tooltip target
-    hitLine ps = S.polyline ! A.class_ "hit-line" ! A.points (toValue $ T.unwords [num x <> "," <> num y | (x, y) <- ps])
+          forM_ (zip3 (Nothing : map Just hs) hs (map Just (drop 1 hs) ++ [Nothing])) $ \(mprev, p@(_, x, y, _), mnext) -> target p $
+            hitLine cls (x, y) $ stretchEnds mprev p mnext
+    -- the ends of a point's stretch of a line: halfway to the previous point and to the next; or a lone point's short dash
+    stretchEnds mprev (_, x, y, _) mnext = case (mprev, mnext) of
+      (Nothing, Nothing) -> [(x - 6, y), (x + 6, y)]
+      _ -> [((x + x') / 2, (y + y') / 2) | Just (_, x', y', _) <- [mprev, mnext]]
+    -- An invisible line a little wider than the visible ones, as a tooltip target: from a point out to each of the given ends.
+    -- With the point first, and the line's class (its colour), a page's script can mark the point and show the colour.
+    hitLine cls (x, y) ends = S.path ! A.class_ (toValue $ withClass cls "hit-line")
+      ! A.d (toValue $ T.unwords $ concat [["M", num x, num y, "L", num ex, num ey] | (ex, ey) <- ends])
+    withClass cls c = T.unwords $ c : [cls | not (T.null cls)]
     -- the points a line is drawn through: thinned, and stepped on a date scale; or for a lone point
     -- (eg a single period's, or a register's one transaction), a short dash across it, like the legend's,
     -- since a line through one point is not drawn
@@ -928,10 +930,10 @@ tests_Hledger_Write_Chart_Svg = testGroup "Write.Chart.Svg" [
      barPath True 10 100 20 (-50) True @?= "M 10 100 V 53 Q 10 50 13 50 H 27 Q 30 50 30 53 V 100 Z"
      barPath False 10 5 12 (-30) False @?= "M 10 5 H -20 Q -20 5 -20 5 V 17 Q -20 17 -20 17 H 10 Z"
   ,testCase "a long line has tooltips all along it, at most one per 4px column" $ do
-     let hits = T.count "class=\"hit\"" $ svgText defaultSvgOptions $ lineChart 1000
+     let hits = T.count "<circle class=\"hit" $ svgText defaultSvgOptions $ lineChart 1000
      assertBool ("tooltip targets: " ++ show hits) (hits >= 150 && hits <= 220)
   ,testCase "a line by date has tooltips where it changes" $ do
-     T.count "class=\"hit\"" (svgText defaultSvgOptions $ lineChartOf [1, 1, 1, 2, 2, 2]) @?= 2
+     T.count "<circle class=\"hit" (svgText defaultSvgOptions $ lineChartOf [1, 1, 1, 2, 2, 2]) @?= 2
   ,testCase "dropFlat" $ do
      dropFlat [(0, 1), (1, 1), (1, 1), (2, 1), (2, 2), (3, 2)] @?= [(0, 1), (2, 1), (2, 2), (3, 2)]
   ,testCase "a line's points can link somewhere, out of the tab order" $ do
@@ -969,9 +971,10 @@ tests_Hledger_Write_Chart_Svg = testGroup "Write.Chart.Svg" [
      assertBool "no line" $ not $ "line total" `T.isInfixOf` svg
   ,testCase "a line over periods has tooltips all along it, each point's from halfway to its neighbours" $ do
      let svg = svgText defaultSvgOptions $ netChart MarkLine 3
-         targets = map (T.takeWhile (/= '"') . T.drop (T.length "points=\"")) $ drop 1 $ T.splitOn "class=\"hit-line\" " svg
-     map (length . T.words) targets @?= [2, 3, 2]
-     assertBool "no circles" $ not $ "class=\"hit\"" `T.isInfixOf` svg
+         -- each target's path: from its point, a line to each end
+         targets = map (T.takeWhile (/= '"') . T.drop (T.length "d=\"")) $ drop 1 $ T.splitOn "class=\"hit-line total\" " svg
+     map (T.count "M") targets @?= [1, 2, 1]
+     assertBool "no circles" $ not $ "class=\"hit" `T.isInfixOf` T.replace "hit-line" "" svg
   ,testCase "a line of one point is drawn as a short dash, so that it shows" $ do
      let points = T.takeWhile (/= '"') . T.drop (T.length "points=\"") . snd . T.breakOn "points=\"" . svgText defaultSvgOptions
      length (T.words $ points $ lineChartOf [5]) @?= 2

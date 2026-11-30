@@ -335,10 +335,10 @@
 <polyline class="line total" points="256.6,170 661.5,300" />
 <g>
 <title>Jan · Net · 70</title>
-<polyline class="hit-line" points="256.6,170 459,235" />
+<path class="hit-line total" d="M 256.6 170 L 459 235" />
 </g>
 <g>
 <title>Feb · Net · 20</title>
-<polyline class="hit-line" points="459,235 661.5,300" />
+<path class="hit-line total" d="M 661.5 300 L 459 235" />
 </g>
 </svg>

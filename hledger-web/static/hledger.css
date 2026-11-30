@@ -420,14 +420,16 @@ tr:target > td {
 /* Hovering a transaction shows its journal entry in this tooltip (see
    entryTooltipInit in hledger.js), which is as wide as the entry's longest
    line and set in a fixed-width font, so that the amounts line up as they do
-   in the journal. hledger.js places it and keeps it within the window. */
-.entry-tooltip {
+   in the journal. hledger.js places it and keeps it within the window.
+   Hovering a chart's mark shows its tooltip in a box like it (see
+   chartTooltipInit), in the page's font. */
+.entry-tooltip,
+.chart-tooltip {
   position: fixed;
   z-index: 1070;  /* bootstrap's level for tooltips */
   width: max-content;
   overflow: hidden;
   padding: 6px 10px;
-  font-family: Menlo, Monaco, Consolas, "Courier New", monospace;
   font-size: 12px;
   line-height: 1.45;
   background-color: var(--surface);
@@ -435,6 +437,46 @@ tr:target > td {
   border-radius: 4px;
   box-shadow: 0 3px 9px rgba(0, 0, 0, .2);
   /* Like a browser tooltip, it is never in the pointer's way. */
+  pointer-events: none;
+}
+.entry-tooltip {
+  font-family: Menlo, Monaco, Consolas, "Courier New", monospace;
+}
+.chart-tooltip {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.chart-tooltip-head {
+  font-weight: 600;
+}
+/* The mark's colour, which hledger.js sets as the swatch's color: a square
+   for a bar, a short line for a line, dashed for the average. */
+.chart-tooltip-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border-radius: 2px;
+  background-color: currentColor;
+}
+.chart-tooltip-swatch.line,
+.chart-tooltip-swatch.dashed {
+  width: 14px;
+  height: 0;
+  vertical-align: 3px;
+  border-radius: 0;
+  border-top: 3px solid currentColor;
+  background-color: transparent;
+}
+.chart-tooltip-swatch.dashed {
+  border-top-style: dashed;
+  border-top-width: 2px;
+}
+/* The dot hledger.js puts on the line point whose tooltip is shown. */
+.hledger-chart .hover-dot {
+  stroke: var(--surface);
+  stroke-width: 2;
   pointer-events: none;
 }
 .entry-tooltip > div {

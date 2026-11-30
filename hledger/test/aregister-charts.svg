@@ -285,18 +285,18 @@
 <polyline class="line ta0" points="62.1,190 141.5,190 141.5,229 677.4,229 677.4,99 856,99 856,203" />
 <g>
 <title>2024-01-01 · assets:bank · 100</title>
-<circle class="hit" cx="62.1" cy="190" r="6" />
+<circle class="hit ta0" cx="62.1" cy="190" r="6" />
 </g>
 <g>
 <title>2024-01-05 · assets:bank · 70</title>
-<circle class="hit" cx="141.5" cy="229" r="6" />
+<circle class="hit ta0" cx="141.5" cy="229" r="6" />
 </g>
 <g>
 <title>2024-02-01 · assets:bank · 170</title>
-<circle class="hit" cx="677.4" cy="99" r="6" />
+<circle class="hit ta0" cx="677.4" cy="99" r="6" />
 </g>
 <g>
 <title>2024-02-10 · assets:bank · 90</title>
-<circle class="hit" cx="856" cy="203" r="6" />
+<circle class="hit ta0" cx="856" cy="203" r="6" />
 </g>
 </svg>

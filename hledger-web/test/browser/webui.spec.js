@@ -802,6 +802,67 @@ test.describe('entry tooltip', () => {
 
 });
 
+test.describe('chart tooltip', () => {
+
+  // A point in a chart mark (a g with a tooltip) where it is the mark under
+  // the pointer, not one drawn over it, such as a line across a bar.
+  async function exposedPoint(mark) {
+    return mark.evaluate(g => {
+      const r = g.getBoundingClientRect();
+      for (const fy of [0.5, 0.3, 0.7, 0.1, 0.9]) {
+        for (const fx of [0.5, 0.3, 0.7, 0.1, 0.9]) {
+          const x = r.x + r.width * fx, y = r.y + r.height * fy;
+          const el = document.elementFromPoint(x, y);
+          if (el && el.closest('g[data-tip]') === g) { return { x, y }; }
+        }
+      }
+      return null;
+    });
+  }
+
+  // hledger.js shows a mark's tooltip at once, in place of the browser's (the
+  // SVG titles become aria-labels): its first part in bold, then a swatch of
+  // the mark's colour and the rest.
+  test('hovering a mark shows its tooltip at once', async ({ page }) => {
+    await page.goto('/balancesheet');
+    const chart = page.locator('.report-chart svg.hledger-chart').first();
+    await expect(chart.locator('g > title')).toHaveCount(0);
+    const bar = chart.locator('g[data-tip]:has(> path.fill)').first();
+    const [head, ...rest] = (await bar.getAttribute('aria-label')).split(' · ');
+    const p = await exposedPoint(bar);
+    await page.mouse.move(p.x, p.y);
+    const tip = page.locator('.chart-tooltip');
+    await expect(tip).toBeVisible();
+    await expect(tip.locator('.chart-tooltip-head')).toHaveText(head);
+    await expect(tip).toContainText(rest.join(' · '));
+    await expect(tip.locator('.chart-tooltip-swatch.bar')).toHaveCount(1);
+    await page.mouse.move(1, 1);
+    await expect(tip).toBeHidden();
+  });
+
+  // A point's tooltip target on a line runs halfway to its neighbours, so a
+  // dot marks the point described, in the line's colour.
+  test('on a line, a dot marks the point described', async ({ page }) => {
+    await page.goto('/incomestatement');
+    const target = page.locator('.report-chart g[data-tip]:has(> path.hit-line)').nth(1);
+    const [, ...rest] = (await target.getAttribute('aria-label')).split(' · ');
+    const p = await exposedPoint(target);
+    await page.mouse.move(p.x, p.y);
+    await expect(page.locator('.chart-tooltip')).toContainText(rest.join(' · '));
+    await expect(page.locator('.chart-tooltip-swatch.line')).toHaveCount(1);
+    const dot = page.locator('.hledger-chart .hover-dot');
+    await expect(dot).toHaveCount(1);
+    const start = await target.locator('path').evaluate(path => {
+      const s = path.getPointAtLength(0);
+      return { x: s.x, y: s.y };
+    });
+    expect(Number(await dot.getAttribute('cx'))).toBeCloseTo(start.x, 0);
+    expect(Number(await dot.getAttribute('cy'))).toBeCloseTo(start.y, 0);
+    await page.mouse.move(1, 1);
+    await expect(dot).toHaveCount(0);
+  });
+});
+
 test.describe('register chart', () => {
 
   // Its plots carry their date scales, from which hledger.js reads the dates

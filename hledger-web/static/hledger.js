@@ -160,6 +160,7 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 
   entryTooltipInit();
+  chartTooltipInit();
   registerChartInit();
   chartWidthRecord();
   var resizing;
@@ -808,6 +809,142 @@ function entryTooltipPlace(tip, x, y) {
   tip.style.top = top + 'px';
   // An entry taller than the window is cut off; the css marks the cut.
   tip.classList.toggle('clipped', tip.scrollHeight > tip.clientHeight);
+}
+
+//----------------------------------------------------------------------
+// CHART TOOLTIP
+//
+// A chart's marks (bars, lines, the average line) carry their tooltips as SVG
+// titles (see Hledger.Write.Chart.Svg), which a browser shows only after a
+// pause, in its own small box. Here, hovering a mark shows its tooltip at
+// once, in a box like the entry tooltip's: the part before the first " · " (a
+// period, date or account) in bold, then a swatch of the mark's colour and
+// the rest. On a line, a dot marks the point described. The titles become
+// aria-labels, which screen readers still read but browsers don't show.
+
+function chartTooltipInit() {
+  var charts = document.querySelectorAll('svg.hledger-chart');
+  if (!charts.length) { return; }
+  charts.forEach(function(svg) {
+    svg.querySelectorAll('g > title').forEach(function(title) {
+      var g = title.parentNode;
+      g.setAttribute('data-tip', title.textContent);
+      g.setAttribute('role', 'img');
+      g.setAttribute('aria-label', title.textContent);
+      title.remove();
+    });
+  });
+  var tip = document.createElement('div');
+  tip.className = 'chart-tooltip';
+  tip.setAttribute('aria-hidden', 'true');
+  tip.hidden = true;
+  document.body.appendChild(tip);
+
+  var mark = null;  // the mark under the pointer, whose tooltip is shown
+  var dot = null;   // the dot on a line's point, if one is shown
+
+  function hide() {
+    tip.hidden = true;
+    mark = null;
+    if (dot) { dot.remove(); dot = null; }
+  }
+  // Mouse only, as with the entry tooltip; and not while a button is down,
+  // eg while dragging across the register chart.
+  function track(e) {
+    var g = e.pointerType === 'mouse' && !e.buttons && e.target.closest
+      ? e.target.closest('svg.hledger-chart g[data-tip]') : null;
+    if (!g) {
+      if (mark) { hide(); }
+      return;
+    }
+    if (g !== mark) {
+      hide();
+      mark = g;
+      chartTooltipFill(tip, g);
+      dot = chartTooltipDot(g);
+    }
+    entryTooltipPlace(tip, e.clientX, e.clientY);
+  }
+  document.addEventListener('pointerover', track);
+  document.addEventListener('pointermove', track);
+  document.addEventListener('pointerout', function(e) {
+    if (!e.relatedTarget) { hide(); }
+  });
+  document.addEventListener('pointerdown', hide);
+  document.addEventListener('keydown', hide);
+  document.addEventListener('scroll', hide, true);
+  window.addEventListener('blur', hide);
+}
+
+// Put a mark's tooltip in the box: its first part in bold, then a swatch and
+// the rest. Set as text, so that journal content cannot be parsed as markup.
+function chartTooltipFill(tip, g) {
+  var text = g.getAttribute('data-tip');
+  var i = text.indexOf(' · ');
+  var head = document.createElement('div');
+  head.className = 'chart-tooltip-head';
+  head.textContent = i < 0 ? text : text.slice(0, i);
+  tip.textContent = '';
+  tip.appendChild(head);
+  if (i >= 0) {
+    var rest = document.createElement('div');
+    var swatch = chartTooltipSwatch(g);
+    if (swatch) { rest.appendChild(swatch); }
+    rest.appendChild(document.createTextNode(text.slice(i + 3)));
+    tip.appendChild(rest);
+  }
+}
+
+// The visible line that a line's tooltip target (an invisible .hit or
+// .hit-line, carrying the line's colour class) belongs to, if any.
+function chartTooltipLine(target) {
+  var cls = Array.prototype.filter.call(target.classList, function(c) {
+    return c !== 'hit' && c !== 'hit-line';
+  })[0];
+  return cls ? target.closest('svg').querySelector('.line.' + CSS.escape(cls)) : null;
+}
+
+// A swatch of a mark's colour: a square for a bar, a short line for a line,
+// dashed for the average. None if its colour is not a plain one.
+function chartTooltipSwatch(g) {
+  var el = g.firstElementChild;
+  if (!el) { return null; }
+  var kind = 'line';
+  var colour;
+  if (el.matches('.hit, .hit-line')) {
+    var line = chartTooltipLine(el);
+    colour = line && getComputedStyle(line).stroke;
+  } else if (el.matches('.average, .mark')) {
+    if (el.matches('.average')) { kind = 'dashed'; }
+    colour = getComputedStyle(el).stroke;
+  } else {
+    kind = 'bar';
+    colour = getComputedStyle(el).fill;
+  }
+  if (!colour || colour === 'none' || colour.indexOf('url(') >= 0) { return null; }
+  var swatch = document.createElement('span');
+  swatch.className = 'chart-tooltip-swatch ' + kind;
+  swatch.style.color = colour;
+  return swatch;
+}
+
+// On a line, a dot on the point a tooltip describes: the start of its
+// target's path, or its circle's centre. Its colour is the line's.
+function chartTooltipDot(g) {
+  var el = g.firstElementChild;
+  if (!el || !el.matches('.hit, .hit-line')) { return null; }
+  var p = el.matches('.hit')
+    ? { x: el.cx.baseVal.value, y: el.cy.baseVal.value }
+    : el.getPointAtLength(0);
+  var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  dot.setAttribute('class', 'hover-dot');
+  dot.setAttribute('cx', p.x);
+  dot.setAttribute('cy', p.y);
+  dot.setAttribute('r', 4.5);
+  var line = chartTooltipLine(el);
+  if (line) { dot.style.fill = getComputedStyle(line).stroke; }
+  el.closest('svg').appendChild(dot);
+  return dot;
 }
 
 //----------------------------------------------------------------------
