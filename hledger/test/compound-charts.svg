@@ -9,6 +9,7 @@
 .hledger-chart .mark{stroke-width:2.5}
 .hledger-chart .average{stroke-width:2;stroke-dasharray:5 4}
 .hledger-chart .hit,.hledger-chart .plot{fill:transparent}
+.hledger-chart .hit-line{fill:none;stroke:transparent;stroke-width:8;stroke-linecap:round}
 .hledger-chart .hatch{stroke-width:2.5}
 .hledger-chart .bg{fill:#fcfcfb}
 .hledger-chart .title{fill:#0b0b0b}
@@ -334,10 +335,10 @@
 <polyline class="line total" points="256.6,170 661.5,300" />
 <g>
 <title>Jan · Net · 70</title>
-<circle class="hit" cx="256.6" cy="170" r="6" />
+<polyline class="hit-line" points="256.6,170 459,235" />
 </g>
 <g>
 <title>Feb · Net · 20</title>
-<circle class="hit" cx="661.5" cy="300" r="6" />
+<polyline class="hit-line" points="459,235 661.5,300" />
 </g>
 </svg>
