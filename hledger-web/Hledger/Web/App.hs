@@ -267,18 +267,26 @@ instance Yesod App where
         -- The links to the journal and reports at the top of every page,
         -- above the search, with the sidebar links' parameters.
         reportsRow = reportLinks trs here sidebarParams $ reportLinkItems $ reportMenuFor jHasLots
-        -- What the sidebar's bottom row is, in the current amounts mode:
-        -- the whole journal's net. Label it by what that means.
-        (totlabel, tottitle) = case amountModeOf ropts' of
-          Just AtCost ->
-            (tr trs "Net, at cost:",
-             tr trs "The sum of every account, converted to cost: zero for balanced books; anything left comes from unbalanced virtual postings.")
-          Just (AtVal _) ->
-            (tr trs "Unbooked gains:",
-             tr trs "The sum of every account at market value: appreciation not booked by any entry. If realized gains are booked, this is the unrealized gains.")
-          _ ->
-            (tr trs "Net flows:",
-             tr trs "The sum of every account: open positions in each commodity, and the cash that paid for them. Zero when nothing crosses commodities.")
+        -- The sidebar's search, apart from its dates and depth: what decides
+        -- which postings its accounts and total include.
+        sidebarSearch = filterQuery (\t -> not (queryIsDateOrDate2 t || queryIsDepth t)) sidebarQ
+        -- The sidebar's bottom row, the sum of its accounts: of those the
+        -- search matches, or else of every account, which shows what is
+        -- left unbalanced (more at balancing-the-accounting-equation.md).
+        (totlabel, tottitle)
+          | sidebarSearch /= Any =
+            (tr trs "Total:",
+             tr trs "The sum of the accounts matched by the search.")
+          | otherwise = case amountModeOf ropts' of
+            Just AtCost ->
+              (tr trs "Total at cost:",
+               tr trs "The sum of every account, converted to cost. Not zero when something is unbalanced.")
+            Just (AtVal _) ->
+              (tr trs "Total at value:",
+               tr trs "The sum of every account at market value. Not zero when values have changed and no entry records the gain or loss, eg unrealized investment gains.")
+            _ ->
+              (tr trs "Total:",
+               tr trs "The sum of every account. Not zero when something is unbalanced, eg conversions using @ without --infer-equity.")
         -- The - and + buttons above the sidebar's accounts, which fold or
         -- open a level of them, where there is more than one level.
         sidebarStepper = deepestDepth j > 1
@@ -303,10 +311,9 @@ instance Yesod App where
         -- (not filtered) by any per-account depth limit, with their parents, in the
         -- report's order.
         sidebarNames =
-          let undated = filterQuery (\t -> not (queryIsDateOrDate2 t || queryIsDepth t)) sidebarQ
-              names = S.toList $ S.fromList
+          let names = S.toList $ S.fromList
                 [ clipAccountName (queryDepth sidebarQ) (paccount p)
-                | p <- journalPostings j, maybe True (postingDate p <) balancesEnd, undated `matchesPosting` p ]
+                | p <- journalPostings j, maybe True (postingDate p <) balancesEnd, sidebarSearch `matchesPosting` p ]
           in ([(a, accountLeafName a, accountNameLevel a - 1, nullmixedamt) | a <- sortAccountNamesByDeclaration j True names], nullmixedamt)
 
         topShow = if showSidebar then "col-sm-4 col-md-4" else "sidebar-hidden" :: Text

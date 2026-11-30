@@ -2042,11 +2042,11 @@ hledgerWebTest = do
       bodyContains ("href=\"" ++ defbaseurl defhost defport ++ "/balancesheet?accum=change&amp;depth=1\"")
       bodyContains ("href=\"" ++ defbaseurl defhost defport ++ "/balancesheet?accum=change&amp;depth=1&amp;value=end\"")
 
-    yit "shows the sidebar's amounts the way the page's value parameter asks, naming its net row by the mode" $ do
+    yit "shows the sidebar's amounts the way the page's value parameter asks, naming its total row by the mode" $ do
       withSidebarBalances
       get JournalR
       statusIs 200
-      bodyContains "Net flows:"
+      bodyContains "Total:"
       request $ do
         setMethod "GET"
         setUrl JournalR
@@ -2055,13 +2055,20 @@ hledgerWebTest = do
       statusIs 200
       -- 1 AAPL at $80, 10 at $90, 5 at $110, summed at cost
       bodyContains "$1,530.00"
-      bodyContains "Net, at cost:"
+      bodyContains "Total at cost:"
       request $ do
         setMethod "GET"
         setUrl JournalR
         addGetParam "value" "end"
       statusIs 200
-      bodyContains "Unbooked gains:"
+      bodyContains "Total at value:"
+      -- with a search, the total is of the accounts it matches
+      request $ do
+        setMethod "GET"
+        setUrl JournalR
+        addGetParam "q" "assets"
+      statusIs 200
+      bodyContains "The sum of the accounts matched by the search."
 
     yit "offers the journal's commodities as filters, escaping their symbols" $ do
       get BalanceR
