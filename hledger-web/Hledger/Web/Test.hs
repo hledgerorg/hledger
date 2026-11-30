@@ -1515,6 +1515,18 @@ hledgerWebTest = do
       statusIs 200
       bodyContains ("<a href=\"" ++ base ++ "/register?q=expenses\" title=\"Show the transactions matched by the search\">")
 
+    yit "dates the sidebar's balances: the journal's last date, or the search's last day" $ do
+      get JournalR
+      statusIs 200
+      bodyContains "<span class=\"balances-date\""
+      bodyContains ">Balances on 2025-02-05</span>"
+      request $ do
+        setMethod "GET"
+        setUrl JournalR
+        addGetParam "q" "date:2025-01"
+      statusIs 200
+      bodyContains ">Balances on 2025-01-31</span>"
+
   -- The register: a period's transactions, with a running total from zero,
   -- or with accum=historical, the account's balance from before the period.
   runTests "hledger-web register page" [] bj $ do

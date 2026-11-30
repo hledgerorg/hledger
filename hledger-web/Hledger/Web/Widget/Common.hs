@@ -97,10 +97,11 @@ helplink topic label _ = H.a ! A.href u ! A.target "hledgerhelp" $ toHtml label
 -- route, label, and title, with the parameters their links carry), then
 -- the accounts, linking to their registers with the given parameters
 -- (see 'Hledger.Web.ReportPage.registerKeptParams'). The current page's
--- row is marked. Any given depth stepper is shown above the accounts.
+-- row is marked. Any given caption (the balances' date, with its tooltip)
+-- and depth stepper are shown above the accounts, in one row.
 balanceReportAsHtml ::
-  Eq r => r -> r -> [(r, Text, Text)] -> [(Text, Text)] -> [(Text, Text)] -> Bool -> Text -> Text -> Maybe H.Html ->Translations -> Journal -> Text -> Maybe (AccountName, Bool) -> BalanceReport -> HtmlUrl r
-balanceReportAsHtml registerR here reports reportParams kept hideEmpty totlabel tottitle mstepper trs j qparam maccount (items, total) =
+  Eq r => r -> r -> [(r, Text, Text)] -> [(Text, Text)] -> [(Text, Text)] -> Bool -> Text -> Text -> Maybe (Text, Text) -> Maybe H.Html -> Translations -> Journal -> Text -> Maybe (AccountName, Bool) -> BalanceReport -> HtmlUrl r
+balanceReportAsHtml registerR here reports reportParams kept hideEmpty totlabel tottitle mcaption mstepper trs j qparam maccount (items, total) =
   $(hamletFile "templates/balance-report.hamlet")
   where
     l = ledgerFromJournal Any j

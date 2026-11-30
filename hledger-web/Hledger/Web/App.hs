@@ -32,7 +32,7 @@ import Data.Maybe (catMaybes, fromMaybe, isJust, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
-import Data.Time.Calendar (Day)
+import Data.Time.Calendar (Day, addDays)
 import Data.Time.Clock.POSIX (getPOSIXTime)
 import Network.HTTP.Conduit (Manager)
 import Network.HTTP.Types (status403)
@@ -54,7 +54,7 @@ import Yesod.Form.I18n.Portuguese (portugueseFormMessage)
 import Yesod.Form.I18n.Russian (russianFormMessage)
 import Yesod.Form.I18n.Spanish (spanishFormMessage)
 
-import Hledger.Utils.I18n (Translations(..), i18n, langTagCandidates, resolveLang, tr, trc)
+import Hledger.Utils.I18n (Translations(..), i18n, langTagCandidates, resolveLang, tr, trc, trf)
 import Hledger
 import Hledger.Cli (CliOpts(..), journalCheckChange, journalPrepareLotDetail, journalReloadIfChanged, writeFileWithBackupIfChanged)
 import Hledger.Cli.Commands.Balancesheet (balancesheetSpec)
@@ -289,8 +289,16 @@ instance Yesod App where
           | "depth" `elem` keptParamNames here, deepest > 1 =
               Just $ depthStepper trs (urlrender here) ([("q", qparam) | not (T.null qparam)] ++ filter ((/= "depth") . fst) keptParams ++ depthParams q) deepest
           | otherwise = Nothing
+        -- The date of the sidebar's balances, above its accounts: the last
+        -- day of its report's span, the search's dates or else the
+        -- journal's (none if the journal has no transactions).
+        balancesCaption =
+          -- TRANSLATORS: above the sidebar's accounts, the date of their balances (eg "Balances on 2024-12-31"), and its tooltip.
+          [ (trf trs "Balances on {date}" [("date", showDate d)],
+             tr trs "Each account's balance at the end of this day: the end of the search's dates, or else the journal's last date")
+          | Just e <- [spanEnd $ fst $ reportSpan j rspec'], let d = addDays (-1) e ]
         accounts =
-          balanceReportAsHtml RegisterR here sidebarReports sidebarParams (registerKeptParams sidebarParams) hideEmptyAccts totlabel tottitle sidebarStepper trs j qparam account $
+          balanceReportAsHtml RegisterR here sidebarReports sidebarParams (registerKeptParams sidebarParams) hideEmptyAccts totlabel tottitle (listToMaybe balancesCaption) sidebarStepper trs j qparam account $
           styleAmounts (journalCommodityStylesWith HardRounding j) $
           underAll $ balanceReport rspec' j
         -- A sidebar folded at depth 0: the row a depth 0 report shows,

@@ -761,6 +761,17 @@ msgstr ""
 msgid "The sum of every account: open positions in each commodity, and the cash that paid for them. Zero when nothing crosses commodities."
 msgstr ""
 
+#. above the sidebar's accounts, the date of their balances (eg "Balances on 2024-12-31"), and its tooltip.
+#: hledger-web/Hledger/Web/App.hs
+#, python-brace-format
+msgid "Balances on {date}"
+msgstr ""
+
+#. above the sidebar's accounts, the date of their balances (eg "Balances on 2024-12-31"), and its tooltip.
+#: hledger-web/Hledger/Web/App.hs
+msgid "Each account's balance at the end of this day: the end of the search's dates, or else the journal's last date"
+msgstr ""
+
 #. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
 msgid "Balance sheet"

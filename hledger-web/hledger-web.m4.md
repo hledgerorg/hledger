@@ -170,7 +170,7 @@ Click a point to go to its transaction, or drag across the chart to see the tran
 The register's Costs option shows the costs recorded with its amounts.
 
 The **sidebar** lists accounts and their balances (parent balances include subaccounts).
-These are historical balances, as of the end of the report period set by date:, otherwise the latest.
+These are historical balances, as of the end of the report period set by date:, otherwise the latest (the date is shown).
 It is always a tree, with carets that fold and open each group, whether the Accounts option
 is List or Tree. It starts folded to the depth limit, if there is one, and the browser remembers
 the groups you open or close.
