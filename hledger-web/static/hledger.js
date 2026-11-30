@@ -216,6 +216,7 @@ var keymap = [
   { keys: ['h', '?'], run: helpToggle },
   { keys: ['g'], run: gomenuShow },
   { keys: ['s'], run: function() { if (fullWindowLeave()) { sidebarShow(); } else { sidebarToggleHere(); } } },
+  { keys: ['b'], at: sidebarBalancesToggle, run: function(button) { if (!button) { return false; } button.click(); } },
   { keys: ['o'], run: function() { if (fullWindowLeave()) { controlsShow(); } else { controlsToggle(); } } },
   { keys: ['a', 'n'], run: function() { addformShow(); } },
   { keys: ['f'], run: fullWindowToggle },
@@ -553,6 +554,12 @@ function sidebarDepthKey(e) {
   var menu = document.getElementById('sidebar-menu');
   if (menu && menu.hledgerDepthTo && sidebarOpen() && !fullWindowOn()) { menu.hledgerDepthTo(parseInt(m[1], 10)); }
   return true;
+}
+
+// The sidebar's Balances heading, while the sidebar shows.
+function sidebarBalancesToggle() {
+  if (!sidebarOpen() || fullWindowOn()) { return null; }
+  return document.querySelector('#sidebar-menu .balances-toggle');
 }
 
 function sidebarOpen() {

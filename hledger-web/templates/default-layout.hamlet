@@ -251,6 +251,9 @@ $if elem ViewPermission perms
             <td>_{HMsg "set the sidebar's account depth"}
 
           <tr>
+            <th><kbd>b</kbd>
+            <td>_{HMsg "show or hide the sidebar's balances"}
+          <tr>
             <th><kbd>o</kbd>
             <td>_{HMsg "toggle report options"}
           <tr>

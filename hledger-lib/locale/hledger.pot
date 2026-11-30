@@ -2171,6 +2171,10 @@ msgid "set the sidebar's account depth"
 msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
+msgid "show or hide the sidebar's balances"
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
 msgid "toggle report options"
 msgstr ""
 

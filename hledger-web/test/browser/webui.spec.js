@@ -819,6 +819,26 @@ test.describe('report tree folding', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  // b clicks the sidebar's Balances heading, while the sidebar shows.
+  test('b shows and hides the sidebar\'s balances', async ({ page }) => {
+    await page.goto('/journal');
+    const body = page.locator('body');
+    const amount = page.locator('#sidebar-menu tr[data-acct="assets"] td.amount');
+    await expect(amount).toHaveCount(0);
+    await body.press('b');
+    await expect(amount).toBeVisible();
+    await body.press('b');
+    await expect(amount).toBeHidden();
+    await body.press('b');
+    await expect(amount).toBeVisible();
+    // not while the sidebar is hidden
+    await body.press('s');
+    await body.press('b');
+    await body.press('s');
+    await expect(amount).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
+
   // The sidebar's - and + fold or open a level of its tree in place,
   // whatever the page's own depth, and its depth is remembered.
   test('its - and + fold or open a level, in place, apart from the page\'s depth', async ({ page }) => {
