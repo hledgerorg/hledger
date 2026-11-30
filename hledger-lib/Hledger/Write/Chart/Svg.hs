@@ -95,6 +95,9 @@ data SvgOptions = SvgOptions
                              --   dates (data-d0, data-d1) and their x positions (data-x0, data-x1), between which dates are spaced evenly ?
   , svgToday      :: Maybe Day  -- ^ today's date, if each plot of values by date should be shaded as of it: the future, after it,
                                 --   and the past where values are below zero (eg an overdrawn account), with the zero line in red.
+  , svgIds        :: Text    -- ^ the prefix of the ids that the chart's elements refer to (its clipping paths and hatching).
+                             --   Charts on one page need different ones when one may be hidden while another is shown,
+                             --   since a hidden chart's patterns and clipping paths may not apply to another's elements.
   }
 
 -- | A self-contained chart: with its styles, including their dark variant, 880px wide, plots 260px high, no links, no date scale, and no shading.
@@ -107,6 +110,7 @@ defaultSvgOptions = SvgOptions
   , svgPointLink  = const Nothing
   , svgDateScale  = False
   , svgToday      = Nothing
+  , svgIds        = "hledger-chart"
   }
 
 -- | A chart as SVG markup, which can also be embedded in HTML, drawn with these options.
@@ -115,8 +119,11 @@ chartSvgMarkupWith opts c = chartSvgMarkupColoured (chartColouring c) opts c
 
 -- | Each of a chart's panels as a chart of its own, in SVG markup drawn with these options,
 -- coloured as in the whole chart; eg for a page to show one commodity's panel at a time.
+-- Each has its own ids (see 'svgIds'), the given prefix numbered.
 chartPanelsSvgMarkupWith :: SvgOptions -> Chart -> [Svg]
-chartPanelsSvgMarkupWith opts c = [chartSvgMarkupColoured (chartColouring c) opts c{chPanels = [p]} | p <- chPanels c]
+chartPanelsSvgMarkupWith opts c =
+  [ chartSvgMarkupColoured (chartColouring c) opts{svgIds = svgIds opts <> "-" <> T.pack (show k)} c{chPanels = [p]}
+  | (k, p) <- zip [0 :: Int ..] (chPanels c) ]
 
 -- | A chart as SVG markup, drawn with these options and this colouring.
 chartSvgMarkupColoured :: Colouring -> SvgOptions -> Chart -> Svg
@@ -193,7 +200,7 @@ panelSvg opts xaxis colouring showheading top Panel{pnUnit, pnSeries, pnGroupNam
     when (headingh > 0) $
       S.text_ ! A.class_ "heading" ! A.x (toValue $ num pad) ! A.y (toValue $ num (top + 16)) $ S.toMarkup (acommodity pnUnit)
     -- a hatching pattern, for contra amounts and shortfalls
-    when hashatching $ S.defs $ S.pattern ! A.id_ (toValue hatchId) ! A.width "5" ! A.height "5" ! A.patternunits "userSpaceOnUse" ! A.patterntransform "rotate(45)" $
+    when hashatching $ S.defs $ S.pattern ! A.id_ (toValue $ hatchId $ svgIds opts) ! A.width "5" ! A.height "5" ! A.patternunits "userSpaceOnUse" ! A.patterntransform "rotate(45)" $
       S.line ! A.class_ "hatch" ! A.x1 "0" ! A.y1 "0" ! A.x2 "0" ! A.y2 "5"
     legendm
     bodym
@@ -234,13 +241,13 @@ panelSvg opts xaxis colouring showheading top Panel{pnUnit, pnSeries, pnGroupNam
     drawn = zipWith (\c s -> DrawSeries (colourClass c) s (seriesValues s)) (seriesColours colouring items) items
     -- the series are listed in a legend when there are several, or when one is an "other" series, whose muted colour needs explaining
     listseries = length drawn > 1 || any ((== SeriesOther) . seRole . dsSeries) drawn
-    (legendh, legendm) = legendSvg (svgWidth opts) (top + headingh) listseries
+    (legendh, legendm) = legendSvg (svgIds opts) (svgWidth opts) (top + headingh) listseries
                            [(dsClass d, seMark s, lbFull $ seLabel s, seRole s == SeriesShortfall) | d <- drawn, let s = dsSeries d]
                            (if length items > 1 then mtotalmark else Nothing) hascontra (suLabel <$> maverage)
     hascontra = or [isContra s q | s <- items, seMark s == MarkBar, Just q <- seValues s]
     hashatching = or [isHatched s q | s <- items, seMark s == MarkBar, Just q <- seValues s]
     (bodyh, bodym) = case xaxis of
-      XCategories ls -> categoriesSvg (svgWidth opts) (svgPlotHeight opts) (top + headingh + legendh) pnScale pnUnit drawn mtotal mtotalmark pnValueLabels ls
+      XCategories ls -> categoriesSvg (svgIds opts) (svgWidth opts) (svgPlotHeight opts) (top + headingh + legendh) pnScale pnUnit drawn mtotal mtotalmark pnValueLabels ls
       XPeriods ps    -> timeSvg opts (top + headingh + legendh) pnScale pnLayout pnUnit drawn mtotalmark averageline pnValueLabels (EvenScale $ map snd ps)
       XDates ds      -> timeSvg opts (top + headingh + legendh) pnScale pnLayout pnUnit drawn mtotalmark Nothing pnValueLabels (DateScale ds)
     averageline = (\su -> (suLabel su <> " · " <> showSummary su, aquantity $ suValue su)) <$> maverage
@@ -248,8 +255,8 @@ panelSvg opts xaxis colouring showheading top Panel{pnUnit, pnSeries, pnGroupNam
 -- | A legend: a swatch and label for each series, flowing left to right, if they are to be listed (eg when there are several).
 -- A series drawn hatched (a shortfall) has a hatched swatch. If there are contra amounts, a neutral hatched swatch is shown for them too.
 -- If an average line is drawn (with this label), a dashed swatch is shown for it, even when the series are not listed.
-legendSvg :: Double -> Double -> Bool -> [(Text, Mark, Text, Bool)] -> Maybe Series -> Bool -> Maybe Text -> (Double, Svg)
-legendSvg width top listseries entries mtotal hascontra maveragelabel
+legendSvg :: Text -> Double -> Double -> Bool -> [(Text, Mark, Text, Bool)] -> Maybe Series -> Bool -> Maybe Text -> (Double, Svg)
+legendSvg ids width top listseries entries mtotal hascontra maveragelabel
   | null allentries = (0, mempty)
   | otherwise = (fromIntegral (length rows) * legendRowHeight + 8, mapM_ drawRow (zip [0 ..] rows))
   where
@@ -282,7 +289,7 @@ legendSvg width top listseries entries mtotal hascontra maveragelabel
                           ! A.y1 (toValue $ num y) ! A.y2 (toValue $ num y)
           MarkBar | hatched -> do
                           swatch x y ! A.class_ ("fill " <> toValue cls)
-                          swatch x y ! A.fill (toValue $ "url(#" <> hatchId <> ")")
+                          swatch x y ! A.fill (toValue $ "url(#" <> hatchId ids <> ")")
           MarkBar    -> swatch x y ! A.class_ ("fill " <> toValue cls)
         S.text_ ! A.class_ "label" ! A.x (toValue $ num (x + 20)) ! A.y (toValue $ num (y + 5)) $ S.toMarkup lbl
     swatch x y = S.rect ! A.x (toValue $ num x) ! A.y (toValue $ num (y - 6)) ! A.width "12" ! A.height "12" ! A.rx "3"
@@ -294,7 +301,7 @@ data XScale = EvenScale [Text] | DateScale [Day]
 -- | Draw series over time, along the given x scale:
 -- vertical stacked bars (with the grouped layout, a stack per group, side by side), lines, and total marks or lines.
 timeSvg :: SvgOptions -> Double -> Maybe Quantity -> BarLayout -> Amount -> [DrawSeries] -> Maybe Series -> Maybe (Text, Quantity) -> [Maybe Text] -> XScale -> (Double, Svg)
-timeSvg SvgOptions{svgWidth = width, svgPlotHeight = plotheight, svgPointLink, svgDateScale, svgToday} top mscale layout unit drawn mtotal maverage vlabels xscale = (plotheight + 32 + labelroom, do
+timeSvg SvgOptions{svgWidth = width, svgPlotHeight = plotheight, svgPointLink, svgDateScale, svgToday, svgIds} top mscale layout unit drawn mtotal maverage vlabels xscale = (plotheight + 32 + labelroom, do
     -- the plot's area with its date scale, if wanted, beneath the rest so that their tooltips and links still work
     when (svgDateScale && isJust datearray) $
       S.rect ! A.class_ "plot"
@@ -403,7 +410,7 @@ timeSvg SvgOptions{svgWidth = width, svgPlotHeight = plotheight, svgPointLink, s
     yof = clamp plottop plotbottom . yofline
     yofline v = plottop + plotheight * (hi - v) / (hi - lo)
     -- an id for the plot's clipping path, unique within the chart
-    clipid = "hledger-chart-clip-" <> num top
+    clipid = svgIds <> "-clip-" <> num top
     band = (plotright - plotleft) / fromIntegral (max 1 n)
     xcenter j = case datearray of
       Just a | Arr.inRange (Arr.bounds a) j -> xofday (a Arr.! j)
@@ -416,7 +423,7 @@ timeSvg SvgOptions{svgWidth = width, svgPlotHeight = plotheight, svgPointLink, s
     groupwidth = fromIntegral nbars * barwidth + 2 * fromIntegral (nbars - 1)
     labelevery = max 1 $ ceiling ((maximumDef 0 (map textWidth xlabels) + 12) / band) :: Int
     stack :: Text -> Double -> [(DrawSeries, Quantity)] -> Double -> Svg
-    stack lbl x segs = vstack (lo, hi) yof x barwidth [(d, q, tooltip lbl (dsSeries d) q) | (d, q) <- segs]
+    stack lbl x segs = vstack svgIds (lo, hi) yof x barwidth [(d, q, tooltip lbl (dsSeries d) q) | (d, q) <- segs]
     lineSvg :: Text -> Series -> Svg
     lineSvg cls s = do
       -- runs of consecutive values, so that gaps break the line
@@ -478,10 +485,10 @@ placeXLabels width = reverse . foldl' place []
 -- | Draw series of categories (eg accounts): as vertical bars, or as horizontal bars when there are more than 'maxColumns' categories.
 -- Categories with no values at all (eg accounts without this commodity) are left out.
 -- With a single series, each category's bar has its own account type's colour, if known.
-categoriesSvg :: Double -> Double -> Double -> Maybe Quantity -> Amount -> [DrawSeries] -> Maybe Series -> Maybe Series -> [Maybe Text] -> [ChartLabel] -> (Double, Svg)
-categoriesSvg width plotheight top mscale unit drawn mtotal mtotalmark vlabels labels
-  | length rows <= maxColumns = columnsSvg width plotheight top mscale unit rows rowValue valueText mmark
-  | otherwise                 = barsSvg width top mscale unit rows rowValue valueText mmark
+categoriesSvg :: Text -> Double -> Double -> Double -> Maybe Quantity -> Amount -> [DrawSeries] -> Maybe Series -> Maybe Series -> [Maybe Text] -> [ChartLabel] -> (Double, Svg)
+categoriesSvg ids width plotheight top mscale unit drawn mtotal mtotalmark vlabels labels
+  | length rows <= maxColumns = columnsSvg ids width plotheight top mscale unit rows rowValue valueText mmark
+  | otherwise                 = barsSvg ids width top mscale unit rows rowValue valueText mmark
   where
     rows = [ (l, j, [(categoryColoured j l d, q) | d <- drawn, Just q <- [valueAt (dsValues d) j]])
            | (j, l) <- zip [0 ..] labels, not $ all (isNothing . flip valueAt j . dsValues) drawn ]
@@ -512,8 +519,8 @@ maxColumns = 30
 -- | Draw categories as vertical bars (stacked if several series), with their names below (angled if they don't fit),
 -- and their values above the bars (when they fit), in a plot this high.
 -- The values are shown as the given function says, if at all. If a total's name is given, the values (the total's) are also marked across the bars.
-columnsSvg :: Double -> Double -> Double -> Maybe Quantity -> Amount -> [(ChartLabel, Int, [(DrawSeries, Quantity)])] -> (Int -> Maybe Quantity) -> (Int -> Quantity -> Maybe Text) -> Maybe Text -> (Double, Svg)
-columnsSvg width plotheight top mscale unit rows rowValue valueText mmark = (plotheight + 22 + negroom + labelheight, do
+columnsSvg :: Text -> Double -> Double -> Double -> Maybe Quantity -> Amount -> [(ChartLabel, Int, [(DrawSeries, Quantity)])] -> (Int -> Maybe Quantity) -> (Int -> Quantity -> Maybe Text) -> Maybe Text -> (Double, Svg)
+columnsSvg ids width plotheight top mscale unit rows rowValue valueText mmark = (plotheight + 22 + negroom + labelheight, do
     -- gridlines and y tick labels
     forM_ ticks $ \t -> do
       S.line ! A.class_ (if t == 0 then "axis" else "grid")
@@ -531,8 +538,8 @@ columnsSvg width plotheight top mscale unit rows rowValue valueText mmark = (plo
       -- the bar
       let tip d q = T.intercalate " · " $ nub [lbFull lbl, lbFull (seLabel $ dsSeries d), showValue unit q]
           bx = x - barwidth / 2
-      vstack (lo, hi) yof bx barwidth [(d, q, tip d q) | (d, q) <- segs, q > 0] 1
-      vstack (lo, hi) yof bx barwidth [(d, q, tip d q) | (d, q) <- segs, q < 0] (-1)
+      vstack ids (lo, hi) yof bx barwidth [(d, q, tip d q) | (d, q) <- segs, q > 0] 1
+      vstack ids (lo, hi) yof bx barwidth [(d, q, tip d q) | (d, q) <- segs, q < 0] (-1)
       -- the total, if marked: a thin line across the bar
       forM_ mmark $ \tname -> forM_ (rowValue j) $ \q -> withTooltip (T.intercalate " · " $ nub $ [lbFull lbl, tname, showValue unit q] ++ maybe [] pure (valueText j q)) $ do
         let y = toValue $ num (yof $ toD q)
@@ -577,8 +584,8 @@ columnsSvg width plotheight top mscale unit rows rowValue valueText mmark = (plo
 -- | Draw categories as horizontal bars (rows; stacked if several series), with their names on the left (indented as in the report)
 -- and an aligned value column on the right.
 -- The values are shown as the given function says, if at all. If a total's name is given, the values (the total's) are also marked across the bars.
-barsSvg :: Double -> Double -> Maybe Quantity -> Amount -> [(ChartLabel, Int, [(DrawSeries, Quantity)])] -> (Int -> Maybe Quantity) -> (Int -> Quantity -> Maybe Text) -> Maybe Text -> (Double, Svg)
-barsSvg width top mscale unit rows rowValue valueText mmark = (fromIntegral (length rows) * rowHeight + 32, do
+barsSvg :: Text -> Double -> Double -> Maybe Quantity -> Amount -> [(ChartLabel, Int, [(DrawSeries, Quantity)])] -> (Int -> Maybe Quantity) -> (Int -> Quantity -> Maybe Text) -> Maybe Text -> (Double, Svg)
+barsSvg ids width top mscale unit rows rowValue valueText mmark = (fromIntegral (length rows) * rowHeight + 32, do
     -- gridlines and x tick labels (labels thinned to avoid overlap, always including zero)
     forM_ ticks $ \t -> do
       S.line ! A.class_ (if t == 0 then "axis" else "grid")
@@ -621,7 +628,7 @@ barsSvg width top mscale unit rows rowValue valueText mmark = (fromIntegral (len
           starts = 0 : cums
           clipped = any (\c -> c > hi || c < lo) (lastMay cums)
           outer = maybe (xof 0) xof (lastMay cums)
-      roundedEnd (not clipped) False (xof 0) (ymid - thickness / 2) thickness (outer - xof 0) $
+      roundedEnd ids (not clipped) False (xof 0) (ymid - thickness / 2) thickness (outer - xof 0) $
         forM_ (zip3 [0 :: Int ..] segs (zip starts cums)) $ \(k, (d, q), (c0, c1)) -> do
           let gap = if k > 0 && abs (xof c1 - xof c0) >= 4 then 2 else 0  -- no gap for tiny segments, which it would hide
               xbase = xof c0 + sign * gap   -- the end nearer the axis, after the gap (the sums are negative for negative segments)
@@ -629,7 +636,7 @@ barsSvg width top mscale unit rows rowValue valueText mmark = (fromIntegral (len
           let path = toValue $ barPath False xbase (ymid - thickness / 2) thickness (sign * len) False
           when (len > 0.5) $ withTooltip (T.intercalate " · " [lbFull lbl, lbFull (seLabel $ dsSeries d), showValue unit q]) $ do
             S.path ! A.class_ ("fill " <> toValue (dsClass d)) ! A.d path
-            when (isHatched (dsSeries d) q) $ S.path ! A.fill (toValue $ "url(#" <> hatchId <> ")") ! A.d path
+            when (isHatched (dsSeries d) q) $ S.path ! A.fill (toValue $ "url(#" <> hatchId ids <> ")") ! A.d path
       -- a bar clipped by a fixed scale has a small triangle beyond its end
       when clipped $ clipMark False (xof $ if sign > 0 then hi else lo) ymid thickness sign
 
@@ -637,13 +644,13 @@ barsSvg width top mscale unit rows rowValue valueText mmark = (fromIntegral (len
 -- segments (each with its series, value and tooltip) from zero outward (up if sign is 1, down if -1),
 -- 2px apart (except tiny ones, which a gap would hide), with a rounded end (see 'roundedEnd').
 -- If the bar extends beyond the y scale's range (lo, hi), it is clipped, with a small triangle beyond its end instead.
-vstack :: (Double, Double) -> (Double -> Double) -> Double -> Double -> [(DrawSeries, Quantity, Text)] -> Double -> Svg
-vstack (lo, hi) yof x width segs sign = do
+vstack :: Text -> (Double, Double) -> (Double -> Double) -> Double -> Double -> [(DrawSeries, Quantity, Text)] -> Double -> Svg
+vstack ids (lo, hi) yof x width segs sign = do
   let cums = scanl1 (+) [toD q | (_, q, _) <- segs]
       starts = 0 : cums
       clipped = any (\c -> c > hi || c < lo) (lastMay cums)
       outer = maybe (yof 0) yof (lastMay cums)
-  roundedEnd (not clipped) True x (yof 0) width (outer - yof 0) $
+  roundedEnd ids (not clipped) True x (yof 0) width (outer - yof 0) $
     forM_ (zip3 [0 :: Int ..] segs (zip starts cums)) $ \(k, (d, q, tip), (c0, c1)) -> do
       let gap = if k > 0 && abs (yof c1 - yof c0) >= 4 then 2 else 0
           ybase = yof c0 - sign * gap   -- the end nearer zero, after the gap
@@ -652,25 +659,25 @@ vstack (lo, hi) yof x width segs sign = do
       when (len > 0.5) $ withTooltip tip $ do
         S.path ! A.class_ ("fill " <> toValue (dsClass d)) ! A.d path
         -- a contra amount or shortfall is hatched
-        when (isHatched (dsSeries d) q) $ S.path ! A.fill (toValue $ "url(#" <> hatchId <> ")") ! A.d path
+        when (isHatched (dsSeries d) q) $ S.path ! A.fill (toValue $ "url(#" <> hatchId ids <> ")") ! A.d path
   when clipped $ clipMark True (yof $ if sign > 0 then hi else lo) (x + width / 2) width sign
 
 -- | Draw a bar's segments (if rounded) clipped to the bar's outline with a rounded outer end, so that the end
 -- is rounded the same however thin its outermost segment. The bar is vertical or horizontal, with its base at a, b
 -- (its left or top edge, at the axis), the given size across, and length (negative for up or left).
--- The clipping path's id, unique within the chart, is made from these (with the prefix 'run' makes unique within its pages).
-roundedEnd :: Bool -> Bool -> Double -> Double -> Double -> Double -> Svg -> Svg
-roundedEnd rounded vertical a b size len segments
+-- The clipping path's id, unique within the chart, is made from these, after the chart's prefix (see 'svgIds').
+roundedEnd :: Text -> Bool -> Bool -> Double -> Double -> Double -> Double -> Svg -> Svg
+roundedEnd ids rounded vertical a b size len segments
   | not rounded || abs len < 0.5 = segments
   | otherwise = do
       S.defs $ S.clippath ! A.id_ (toValue clipid) $ S.path ! A.d (toValue $ barPath vertical a b size len True)
       S.g ! A.clipPath (toValue $ "url(#" <> clipid <> ")") $ segments
   where
-    clipid = "hledger-chart-clip-bar" <> T.intercalate "_" [if vertical then "v" else "h", num a, num b, num len]
+    clipid = ids <> "-clip-bar" <> T.intercalate "_" [if vertical then "v" else "h", num a, num b, num len]
 
--- | The id of the hatching pattern for contra amounts.
-hatchId :: Text
-hatchId = "hledger-chart-hatch"
+-- | The id of the hatching pattern for contra amounts and shortfalls, after the chart's prefix (see 'svgIds').
+hatchId :: Text -> Text
+hatchId ids = ids <> "-hatch"
 
 -- | A small triangle pointing outward from the edge of a plot, marking a bar that was clipped there:
 -- for a vertical bar (at y position edge, centred on x position mid) or a horizontal one (at x position edge, centred on y position mid).
@@ -975,6 +982,14 @@ tests_Hledger_Write_Chart_Svg = testGroup "Write.Chart.Svg" [
          targets = map (T.takeWhile (/= '"') . T.drop (T.length "d=\"")) $ drop 1 $ T.splitOn "class=\"hit-line total\" " svg
      map (T.count "M") targets @?= [1, 2, 1]
      assertBool "no circles" $ not $ "class=\"hit" `T.isInfixOf` T.replace "hit-line" "" svg
+  ,testCase "a chart's ids have the given prefix, and each of its panels drawn separately its own" $ do
+     let svg = svgText defaultSvgOptions{svgIds = "x"} $ netChart MarkLine 2
+     assertBool "the prefix" $ "id=\"x-clip-bar" `T.isInfixOf` svg
+     assertBool "not the default" $ not $ "hledger-chart-clip" `T.isInfixOf` svg
+     let chart = netChart MarkLine 2
+         panels = map (TL.toStrict . renderSvg) $ chartPanelsSvgMarkupWith defaultSvgOptions chart{chPanels = chPanels chart ++ chPanels chart}
+     map ("id=\"hledger-chart-0-clip-bar" `T.isInfixOf`) panels @?= [True, False]
+     map ("id=\"hledger-chart-1-clip-bar" `T.isInfixOf`) panels @?= [False, True]
   ,testCase "a line of one point is drawn as a short dash, so that it shows" $ do
      let points = T.takeWhile (/= '"') . T.drop (T.length "points=\"") . snd . T.breakOn "points=\"" . svgText defaultSvgOptions
      length (T.words $ points $ lineChartOf [5]) @?= 2

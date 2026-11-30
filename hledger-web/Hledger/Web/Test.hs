@@ -2219,6 +2219,18 @@ hledgerWebTest = do
       testSetCookie defaultSetCookie{setCookieName = uiCookieName "chartwidth", setCookieValue = "100"}
       broker
       bodyContains "class=\"hledger-chart\" width=\"320\""
+      -- with the column's widths with the sidebar shown and hidden, drawn at
+      -- both, for the page to show the one for the sidebar's state
+      testSetCookie defaultSetCookie{setCookieName = uiCookieName "chartwidths", setCookieValue = "800,1200"}
+      broker
+      bodyContainsInOrder
+        [ "<div class=\"chart-width\" data-sidebar=\"shown\">", "class=\"hledger-chart\" width=\"800\""
+        , "<div class=\"chart-width\" data-sidebar=\"hidden\">", "class=\"hledger-chart\" width=\"1200\"" ]
+      -- the same with the sidebar either way, eg on a narrow screen: drawn once, as it is
+      testSetCookie defaultSetCookie{setCookieName = uiCookieName "chartwidths", setCookieValue = "800,800"}
+      broker
+      bodyNotContains "chart-width"
+      bodyContains "class=\"hledger-chart\" width=\"320\""
 
   -- A journal whose accounts have no recognizable types has empty statements.
   uj <- fmap (either error' id) . runExceptT . journalFinalise biopts "untyped.journal" "" =<<

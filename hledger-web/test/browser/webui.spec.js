@@ -1035,14 +1035,18 @@ test.describe('register chart', () => {
   // Hiding the sidebar widens the main column, and hledger.js has the
   // chart redrawn that wide in place, keeping the commodity chosen in its
   // legend, its tooltips, and its drag selection.
-  test('is redrawn as wide as its column when the sidebar is hidden', async ({ page }) => {
+  test('is as wide as its column when the sidebar is hidden, with no redraw', async ({ page }) => {
+    // the first page records the column's widths, so the next draws the chart at both
     await page.goto('/journal');
     await page.goto('/register?account=equity:opening');
+    let fetches = 0;
+    page.on('request', r => { if (r.resourceType() === 'fetch') { fetches++; } });
     const shown = page.locator('.register-chart svg:visible');
     await page.locator('.register-chart > label', { hasText: 'ZZZ' }).click();
     const drawn = Number(await shown.getAttribute('width'));
     await page.locator('#sidebar-toggle').click();
     await expect.poll(async () => Number(await shown.getAttribute('width'))).toBeGreaterThan(drawn);
+    expect(fetches).toBe(0);
     await expect(shown).toHaveAttribute('aria-label', 'Period Total: ZZZ');
     const wide = Number(await shown.getAttribute('width'));
     expect(Math.abs(await shown.evaluate(svg => svg.getBoundingClientRect().width) - wide)).toBeLessThan(1);
@@ -1060,13 +1064,18 @@ test.describe('register chart', () => {
   });
 
   // The report pages' charts too.
-  test('a report chart is redrawn as wide as its column when the sidebar is hidden', async ({ page }) => {
+  // Resizing the window changes the column's widths, and the charts, which
+  // fit it meanwhile, are redrawn for them.
+  test('a report chart is redrawn as wide as its column when the window is resized', async ({ page }) => {
     await page.goto('/journal');
     await page.goto('/balancesheet');
-    const chart = page.locator('.report-chart svg.hledger-chart').first();
-    const drawn = Number(await chart.getAttribute('width'));
-    await page.locator('#sidebar-toggle').click();
-    await expect.poll(async () => Number(await chart.getAttribute('width'))).toBeGreaterThan(drawn);
+    const shown = page.locator('.report-chart svg.hledger-chart:visible').first();
+    const drawn = Number(await shown.getAttribute('width'));
+    await page.setViewportSize({ width: 1000, height: 720 });
+    await expect.poll(async () => Number(await shown.getAttribute('width'))).toBeLessThan(drawn);
+    await expect(page.locator('#main-content')).not.toHaveClass(/charts-stretched/);
+    const w = Number(await shown.getAttribute('width'));
+    expect(Math.abs(await shown.evaluate(svg => svg.getBoundingClientRect().width) - w)).toBeLessThan(1);
     await expect(page.locator('.report-chart svg g > title')).toHaveCount(0);
   });
 });

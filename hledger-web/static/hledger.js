@@ -162,6 +162,9 @@ document.addEventListener('DOMContentLoaded', function() {
   chartWidthRecord();
   var resizing;
   window.addEventListener('resize', function() {
+    // the charts fit the column as it changes, until they are redrawn for it
+    var main = document.getElementById('main-content');
+    if (main && document.querySelector('.report-chart svg.hledger-chart')) { main.classList.add('charts-stretched'); }
     clearTimeout(resizing);
     resizing = setTimeout(function() { chartsFit(); sidebarButtonUpdate(); }, 250);
   });
@@ -545,7 +548,8 @@ function sidebarButtonUpdate() {
   if (button) { button.setAttribute('aria-expanded', sidebarOpen() ? 'true' : 'false'); }
 }
 
-function sidebarToggle() {
+// Switch the sidebar, and the columns beside it, between shown and hidden.
+function sidebarClassesToggle() {
   var sidebar = document.getElementById('sidebar-menu');
   var main = document.getElementById('main-content');
   var spacer = document.getElementById('spacer');
@@ -556,6 +560,11 @@ function sidebarToggle() {
     main.classList.toggle('col-md-8'); main.classList.toggle('col-sm-8');
     main.classList.toggle('col-md-12'); main.classList.toggle('col-sm-12');
   }
+}
+
+function sidebarToggle() {
+  var sidebar = document.getElementById('sidebar-menu');
+  sidebarClassesToggle();
   // The server reads this cookie, so the next page renders the way we left it.
   setCookie('showsidebar', sidebar && sidebar.classList.contains('col-any-0') ? '0' : '1');
   sidebarButtonUpdate();
@@ -1022,36 +1031,64 @@ function chartTooltipDot(g) {
 // this register's url without its date terms (data-baselink).
 
 // Keep the width of the page's main column in the chartwidth cookie, for
-// the server to draw charts that wide (chartWidth): a chart drawn wider
-// than its column is shrunk to fit, its text with it. Measured on every
-// page, so that it is known before a chart is shown. Returns the width, if
-// known.
+// the server to draw charts that wide (chartWidths): a chart drawn wider
+// than its column is shrunk to fit, its text with it. And its widths with
+// the sidebar shown and hidden, in the chartwidths cookie, for the server
+// to draw charts for both, so that showing or hiding the sidebar needs no
+// redraw. Measured on every page, so that they are known before a chart is
+// shown. Returns the width, if known.
 function chartWidthRecord() {
   var main = document.getElementById('main-content');
   if (!main) { return 0; }
-  var style = getComputedStyle(main);
-  var w = Math.floor(main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
-  if (w > 0 && String(w) !== getCookie('chartwidth')) { setCookie('chartwidth', w); }
-  return w > 0 ? w : 0;
+  var width = function() {
+    var style = getComputedStyle(main);
+    return Math.max(0, Math.floor(main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)));
+  };
+  var w = width();
+  if (!w) { return 0; }
+  if (String(w) !== getCookie('chartwidth')) { setCookie('chartwidth', w); }
+  // the width with the sidebar in its other state, measured by switching
+  // it there and back, before anything is drawn
+  var sidebar = document.getElementById('sidebar-menu');
+  if (sidebar) {
+    sidebarClassesToggle();
+    var other = width();
+    sidebarClassesToggle();
+    var hidden = sidebar.classList.contains('col-any-0');
+    var both = (hidden ? other : w) + ',' + (hidden ? w : other);
+    if (other && both !== getCookie('chartwidths')) { setCookie('chartwidths', both); }
+  }
+  return w;
 }
 
 // When the main column's width changes on this page (the sidebar shown or
-// hidden, full window mode, a window resize), record it, and if the page's
-// charts were drawn at another width, redraw them at this one: fetch the
-// page again, now drawn with the new width, and put its charts in place of
-// these. Only the latest redraw's response is used. If it fails, the charts
-// stay as they were, shrunk to fit or narrower than the column.
+// hidden, full window mode, a window resize), record it, and if the
+// page's charts (the ones for the sidebar's state, if drawn for both)
+// were drawn at another width, redraw them at this one: fetch the page
+// again, now drawn with the new width, and put its charts in place of
+// these. Until then they are stretched or shrunk to fit (hledger.css).
+// Only the latest redraw's response is used. If it fails, the charts stay
+// as they are.
 var chartsRedraws = 0;
 function chartsFit() {
   var w = chartWidthRecord();
-  var svg = document.querySelector('.report-chart svg.hledger-chart, .register-chart svg.hledger-chart');
-  // the width the server draws at for this one (chartWidth)
-  if (!w || !svg || Math.max(320, Math.min(2400, w)) === Number(svg.getAttribute('width'))) { return; }
+  var main = document.getElementById('main-content');
+  var state = main && main.classList.contains('col-md-12') ? 'hidden' : 'shown';
+  var svg = document.querySelector('.chart-width[data-sidebar=' + state + '] svg.hledger-chart') ||
+            document.querySelector('.report-chart svg.hledger-chart');
+  // the width the server draws at for this one (chartWidths)
+  if (!w || !svg || Math.max(320, Math.min(2400, w)) === Number(svg.getAttribute('width'))) {
+    if (main) { main.classList.remove('charts-stretched'); }
+    return;
+  }
+  main.classList.add('charts-stretched');
   var n = ++chartsRedraws;
   fetch(location.href, { cache: 'no-store' })
     .then(function(r) { return r.ok ? r.text() : Promise.reject(r.status); })
     .then(function(html) {
-      if (n === chartsRedraws) { chartsReplace(new DOMParser().parseFromString(html, 'text/html')); }
+      if (n !== chartsRedraws) { return; }
+      chartsReplace(new DOMParser().parseFromString(html, 'text/html'));
+      main.classList.remove('charts-stretched');
     })
     .catch(function() {});
 }

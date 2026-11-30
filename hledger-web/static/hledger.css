@@ -730,6 +730,20 @@ dialog:focus {
   pointer-events: none;
 }
 
+/* A chart drawn at two widths (Widget.Chart.chartAtWidths), for the main
+   column with the sidebar shown and hidden: only the one for the sidebar's
+   state is shown, so showing or hiding the sidebar needs no redraw. */
+#main-content.col-md-8 .chart-width[data-sidebar=hidden],
+#main-content.col-md-12 .chart-width[data-sidebar=shown] {
+  display: none;
+}
+/* While a chart waits to be redrawn at a new width (hledger.js chartsFit),
+   eg during a window resize, it is stretched or shrunk to fit, its text
+   with it. */
+#main-content.charts-stretched .hledger-chart {
+  width: 100%;
+}
+
 /* With several commodities, a legend chooses the one charted, on the
    register and the report pages (Widget.Chart.chartLegend). Its entries
    are the labels of radio buttons, hidden but still reached from the

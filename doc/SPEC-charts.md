@@ -203,7 +203,12 @@ Count charts (`pnCounts`) instead cap text at one cell per unit when no SCALE is
   with plots of another height than 260px, and about one y tick per 50px;
   with links on lines' tooltip targets, one per x position (eg to a register's rows), left out of the tab order;
   with each date plot's scale (`data-` attributes on a transparent rectangle under it), for a page's script to select dates by dragging;
-  shaded as of today: the future, and the past below zero (tinted with the expenses' red), with the zero line red.
+  shaded as of today: the future, and the past below zero (tinted with the expenses' red), with the zero line red;
+  with another prefix for its ids (clipping paths, hatching), for pages showing several charts of which some may be hidden
+  (a hidden chart's patterns and clipping paths may not apply to another's elements); `chartPanelsSvgMarkupWith` numbers each panel's.
+  hledger-web draws each chart at the main column's widths with the sidebar shown and hidden, when they differ, and CSS shows the one
+  for the sidebar's state, so showing or hiding it needs no redraw; other width changes (resizing, full window mode) fetch the page
+  again for its charts, which meanwhile are stretched to fit.
 - Tests: shelltest; SVG goldens are separate files compared with diff, since shelltest treats lines starting with `<` as input.
 
 ## Decisions and rejected alternatives

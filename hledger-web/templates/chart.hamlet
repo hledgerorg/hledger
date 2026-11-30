@@ -1,4 +1,5 @@
-$# The chart is SVG, drawn by the server as wide as the page's main column,
+$# The chart is SVG, drawn by the server as wide as the page's main column
+$# (with the sidebar shown and hidden; see Widget.Chart.chartAtWidths),
 $# and styled by /chart.css. With several commodities, a legend chooses the
 $# one charted: its entries are the labels of radio buttons, each followed
 $# by its commodity's chart, which the css shows while it is chosen, with no
@@ -12,8 +13,8 @@ $if not (null charts)
   #{chartToggle trs}
   $if length charts == 1
     <div .register-chart .report-chart data-baselink=@?{nodatelink}>
-      $forall c <- charts
-        #{svg c}
+      $forall (k, c) <- indexed
+        #{svg k c}
       $if leftout > 0
         <p .chart-note>#{moreCommodities trs leftout}
   $else

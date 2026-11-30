@@ -6,7 +6,8 @@
 {-# LANGUAGE OverloadedStrings #-}
 
 module Hledger.Web.Widget.Chart (
-  chartWidth,
+  chartWidths,
+  chartAtWidths,
   reportChart,
   chartLegend,
   chartToggle,
@@ -14,7 +15,7 @@ module Hledger.Web.Widget.Chart (
 ) where
 
 import Data.Text qualified as T
-import Safe (readMay)
+import Safe (atMay, readMay)
 import Text.Blaze ((!), (!?))
 import Text.Blaze.Html5 qualified as H
 import Text.Blaze.Html5.Attributes qualified as A
@@ -25,12 +26,35 @@ import Hledger.Write.Chart (Chart(..), Panel(..), setChartLayout)
 import Hledger.Write.Chart.Svg (SvgOptions(..), chartPanelsSvgMarkupWith, chartSvgMarkupWith, defaultSvgOptions)
 import Hledger.Web.Import
 
--- | How wide to draw a chart: as wide as the page's main column, which
--- the browser measures and keeps in the chartwidth cookie (hledger.js),
--- from 320 to 2400 pixels; or by default, 880.
-chartWidth :: Handler Double
-chartWidth = maybe (svgWidth defaultSvgOptions) (fromIntegral . max 320 . min (2400 :: Int)) . (>>= readMay . T.unpack)
-  <$> uiCookie "chartwidth"
+-- | The widths to draw a page's charts at: as wide as the page's main
+-- column, which the browser measures and keeps in cookies (hledger.js),
+-- from 320 to 2400 pixels, or by default 880. When the column's width
+-- with the sidebar shown and with it hidden differ (chartwidths), both,
+-- each with the sidebar state it is for, so that showing or hiding the
+-- sidebar needs no redraw (see 'chartAtWidths'); otherwise its width as
+-- it is (chartwidth).
+chartWidths :: Handler [(Maybe Text, Double)]
+chartWidths = do
+  mw <- (>>= width) <$> uiCookie "chartwidth"
+  mboth <- (>>= widthPair) <$> uiCookie "chartwidths"
+  return $ case mboth of
+    Just (shown, hidden) | shown /= hidden -> [(Just "shown", shown), (Just "hidden", hidden)]
+    _ -> [(Nothing, fromMaybe (svgWidth defaultSvgOptions) mw)]
+  where
+    width = fmap (fromIntegral . max 320 . min (2400 :: Int)) . readMay . T.unpack
+    widthPair t = case T.splitOn "," t of
+      [a, b] -> (,) <$> width a <*> width b
+      _      -> Nothing
+
+-- | A chart drawn at each of the given widths (see 'chartWidths'), by a
+-- function drawing it at a width, with its ids (see 'svgIds') ending in
+-- the given suffix, which differs for each width. At several widths, each
+-- is in an element that hledger.css shows only while the sidebar is in the
+-- state it is for.
+chartAtWidths :: [(Maybe Text, Double)] -> (Text -> Double -> Html) -> Html
+chartAtWidths ws draw = forM_ ws $ \(mstate, w) -> case mstate of
+  Nothing    -> draw "" w
+  Just state -> H.div ! A.class_ "chart-width" ! H.dataAttribute "sidebar" (H.toValue state) $ draw ("-" <> state) w
 
 -- | A report's chart, to go between its heading and its table: as wide
 -- as the page's main column, in the layout its report prefers, untitled,
@@ -41,16 +65,19 @@ chartWidth = maybe (svgWidth defaultSvgOptions) (fromIntegral . max 320 . min (2
 -- (hledger.js, hledger.css), as do the buttons of 'chartToggle' and 'dataToggle'.
 reportChart :: Translations -> Text -> Chart -> Widget
 reportChart trs label chart = unless (null panels) $ do
-  w <- liftHandler chartWidth
+  ws <- liftHandler chartWidths
   addStylesheet ChartCssR
-  let opts = defaultSvgOptions{svgStyles = False, svgWidth = w, svgPlotHeight = 200}
+  let opts sfx w = defaultSvgOptions{svgStyles = False, svgWidth = w, svgPlotHeight = 200, svgIds = "report-chart" <> sfx}
+      -- each panel's chart, at a width
+      panelsAt sfx w = chartPanelsSvgMarkupWith (opts sfx w) chart'
   toWidget $ (\c -> chartToggle trs <> c <> dataToggle trs) $ case panels of
-    [_] -> H.div ! A.class_ "report-chart" $
-             chartSvgMarkupWith opts chart' ! H.customAttribute "aria-label" (H.toValue label)
+    [_] -> H.div ! A.class_ "report-chart" $ chartAtWidths ws $ \sfx w ->
+             chartSvgMarkupWith (opts sfx w) chart' ! H.customAttribute "aria-label" (H.toValue label)
     _   -> H.div ! A.class_ "report-chart with-legend" $
              chartLegend "report-chart" legendlabel
-               [ (name, svg ! H.customAttribute "aria-label" (H.toValue $ label <> ": " <> name))
-               | (p, svg) <- zip panels $ chartPanelsSvgMarkupWith opts chart'
+               [ (name, chartAtWidths ws $ \sfx w ->
+                    forM_ (panelsAt sfx w `atMay` k) (! H.customAttribute "aria-label" (H.toValue $ label <> ": " <> name)))
+               | (k, p) <- zip [0 ..] panels
                , let c = acommodity $ pnUnit p
                , let name = if T.null c then nosymbol else c
                ]

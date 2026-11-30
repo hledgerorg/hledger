@@ -26,7 +26,7 @@ import Hledger.Write.Chart (Chart(..))
 import Hledger.Write.Chart.Svg (SvgOptions(..), chartSvgMarkupWith, defaultSvgOptions)
 import Hledger.Web.Import
 import Hledger.Web.Paging
-import Hledger.Web.Widget.Chart (chartLegend, chartToggle, chartWidth, dataToggle)
+import Hledger.Web.Widget.Chart (chartAtWidths, chartLegend, chartToggle, chartWidths, dataToggle)
 import Hledger.Web.Param (Param(..), lookupParam, paramLinks, paramSetting, paramSettings)
 import Hledger.Web.ReportPage (accumParam, amountModeOf, calcParam, deepestDepth, depthParams, intervalLinks, listParam, optionsSummary, parseInterval, parseValue, removeAttributes, setAmountMode, sortParam, valueParams)
 import Hledger.Web.WebOptions
@@ -68,8 +68,9 @@ getRegisterR = do
   calcCur <- fromMaybe CalcChange <$> lookupParam calcParam
   urlrender <- getUrlRenderParams
   pagereq <- pageRequest
-  -- How wide to draw the chart: as wide as the page's main column.
-  chartwidth <- chartWidth
+  -- How wide to draw the chart: as wide as the page's main column, with the
+  -- sidebar shown and hidden.
+  chartwidths <- chartWidths
 
   let title = case account of
         Nothing         -> tr trs "all accounts"
@@ -295,9 +296,9 @@ decorateLinks = concatMap $ \(acct, (name, comma)) ->
 -- date terms. Its styles are served by ChartCssR, since the
 -- Content-Security-Policy allows no inline styles.
 registerChartHtml ::
-  Translations -> Journal -> Day -> Double -> Text -> [(Text, Text)] -> (Transaction -> Text) -> Text -> Text ->
+  Translations -> Journal -> Day -> [(Maybe Text, Double)] -> Text -> [(Text, Text)] -> (Transaction -> Text) -> Text -> Text ->
   AccountTransactionsReport -> HtmlUrl AppRoute
-registerChartHtml trs j today width q modeParams pointLink acct balancelabel items = $(hamletFile "templates/chart.hamlet")
+registerChartHtml trs j today widths q modeParams pointLink acct balancelabel items = $(hamletFile "templates/chart.hamlet")
  where
    nodatelink = (RegisterR, [("q", t) | let t = T.unwords $ removeDates q, not (T.null t)] ++ modeParams)
    -- The commodities charted: at most ten, those with the most transactions.
@@ -337,17 +338,21 @@ registerChartHtml trs j today width q modeParams pointLink acct balancelabel ite
        go _ [r] = [r]
        go n (r : more) = let n' = qty r in if n' == n then go n more else r : go n' more
    -- the legend's entries: each chart's commodity's name, and the chart
-   legend = [(commodityName c, svg c) | c <- charts]
+   legend = [(commodityName c, svg k c) | (k, c) <- indexed]
+   -- the charts, numbered for their ids
+   indexed = zip [0 :: Int ..] charts
    -- TRANSLATORS: a chart legend's entry for amounts written without a commodity symbol.
    commodityName (c, _, _) = if T.null c then tr trs "no symbol" else c
-   svgopts rowsat = defaultSvgOptions
+   svgopts k sfx w rowsat = defaultSvgOptions
      { svgStyles     = False
-     , svgWidth      = width
+     , svgWidth      = w
      , svgPlotHeight = 150
-     , svgPointLink  = \k -> pointLink . triOrigTransaction <$> M.lookup k rowsat
+     , svgPointLink  = \j' -> pointLink . triOrigTransaction <$> M.lookup j' rowsat
      , svgDateScale  = True
      , svgToday      = Just today
+     , svgIds        = "register-chart-" <> T.pack (show k) <> sfx
      }
-   -- a commodity's chart as SVG, named for screen readers by the balance and the commodity
-   svg (c, chart, rowsat) = chartSvgMarkupWith (svgopts rowsat) chart H.! H.customAttribute "aria-label" (H.toValue label)
+   -- a commodity's chart as SVG, at each width, named for screen readers by the balance and the commodity
+   svg k (c, chart, rowsat) = chartAtWidths widths $ \sfx w ->
+     chartSvgMarkupWith (svgopts k sfx w rowsat) chart H.! H.customAttribute "aria-label" (H.toValue label)
      where label = if T.null c then balancelabel else balancelabel <> ": " <> c
