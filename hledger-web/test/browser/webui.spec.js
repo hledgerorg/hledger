@@ -748,6 +748,31 @@ test.describe('report tree folding', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  // The account links' padding comes before their names, so the sidebar's
+  // carets sit over it, keeping a top-level caret on screen when the
+  // sidebar slides in, which leaves its left edge just off screen.
+  test('in tree mode its carets hug their account names, on screen on a narrow screen', async ({ page }) => {
+    await page.setViewportSize({ width: 400, height: 700 });
+    await page.goto('/journal?list=tree&depth=all');
+    await page.locator('#sidebar-toggle').click();
+    const row = page.locator('#sidebar-menu tr[data-acct="expenses"]');
+    const caret = row.locator('.tree-caret');
+    await expect.poll(async () => (await caret.boundingBox()).x).toBeGreaterThanOrEqual(0);
+    // the gap between the glyph and the name's text is under a few pixels
+    const gap = await row.evaluate(tr => {
+      const c = tr.querySelector('.tree-caret').getBoundingClientRect();
+      const a = tr.querySelector('a.acct-name');
+      return a.getBoundingClientRect().left + parseFloat(getComputedStyle(a).paddingLeft) - c.right;
+    });
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThan(5);
+    // and a click on it still folds, rather than following the link
+    await caret.click();
+    await expect(page.locator('#sidebar-menu tr[data-acct="expenses:food"]')).toBeHidden();
+    await expect(page).toHaveURL(/\/journal/);
+    expect(pageErrors).toEqual([]);
+  });
+
   // A depth limit is each page's baseline: the sidebar starts folded to
   // it, groups opened or closed by hand are remembered over it, and a
   // caret clicked back to its page's baseline is forgotten.

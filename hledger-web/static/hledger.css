@@ -1157,6 +1157,10 @@ body.fullwindow #fullwindow-exit {
    the account names sit exactly where list mode puts them; the glyph
    hugs the name. */
 .tree-caret { display: inline-block; width: 1.1em; margin-left: -1.1em; text-align: right; padding-right: 0.15em; cursor: pointer; color: var(--link, #337ab7); user-select: none; }
+/* The sidebar's account links have 20px of padding before the name, so
+   there its carets move over it, above the link so a click folds, to hug
+   the name too (and stay on screen when the sidebar slides in). */
+#sidebar-menu .tree-caret { position: relative; left: 20px; z-index: 1; }
 /* Depth 0 has no indent to absorb, so it gets one caret-width of its own. */
 .report-table td.account.indent-0  { padding-left: 1.1em; }
 .report-table td.account.indent-1  { padding-left: 1.6em; }
