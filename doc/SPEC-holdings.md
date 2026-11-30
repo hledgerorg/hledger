@@ -159,7 +159,8 @@ Notes:
   single cost commodity; a multi-commodity average is not meaningful).
   The totals Unit price cell stays blank: within one commodity it would just
   repeat the market price shown on every row.
-- Possible future columns: a long/short-term capital gains indicator.
+- Possible future columns: a long/short-term capital gains indicator
+  (see PLAN-gain-terms.md).
 
 ## Valuation
 - Prices are market prices at the report date, from P directives, and from
