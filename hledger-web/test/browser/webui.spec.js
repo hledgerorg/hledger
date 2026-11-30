@@ -1031,4 +1031,42 @@ test.describe('register chart', () => {
     expect(wide).toBeGreaterThan(drawn);
     expect(Math.abs(wideshown - wide)).toBeLessThan(1);
   });
+
+  // Hiding the sidebar widens the main column, and hledger.js has the
+  // chart redrawn that wide in place, keeping the commodity chosen in its
+  // legend, its tooltips, and its drag selection.
+  test('is redrawn as wide as its column when the sidebar is hidden', async ({ page }) => {
+    await page.goto('/journal');
+    await page.goto('/register?account=equity:opening');
+    const shown = page.locator('.register-chart svg:visible');
+    await page.locator('.register-chart > label', { hasText: 'ZZZ' }).click();
+    const drawn = Number(await shown.getAttribute('width'));
+    await page.locator('#sidebar-toggle').click();
+    await expect.poll(async () => Number(await shown.getAttribute('width'))).toBeGreaterThan(drawn);
+    await expect(shown).toHaveAttribute('aria-label', 'Period Total: ZZZ');
+    const wide = Number(await shown.getAttribute('width'));
+    expect(Math.abs(await shown.evaluate(svg => svg.getBoundingClientRect().width) - wide)).toBeLessThan(1);
+    await expect(page.locator('.register-chart svg g > title')).toHaveCount(0);
+    await expect(shown.locator('g[data-tip]').first()).toBeAttached();
+    // the redrawn plot can be dragged across
+    const plot = await shown.locator('rect.plot').first().boundingBox();
+    const y = plot.y + plot.height / 2;
+    await page.mouse.move(plot.x + plot.width * 0.2, y);
+    await page.mouse.down();
+    await page.mouse.move(plot.x + plot.width * 0.5, y);
+    await page.mouse.move(plot.x + plot.width * 0.8, y);
+    await page.mouse.up();
+    await expect(page).toHaveURL(/date(:|%3A)\d{4}-\d\d-\d\d\.\.\d{4}-\d\d-\d\d/);
+  });
+
+  // The report pages' charts too.
+  test('a report chart is redrawn as wide as its column when the sidebar is hidden', async ({ page }) => {
+    await page.goto('/journal');
+    await page.goto('/balancesheet');
+    const chart = page.locator('.report-chart svg.hledger-chart').first();
+    const drawn = Number(await chart.getAttribute('width'));
+    await page.locator('#sidebar-toggle').click();
+    await expect.poll(async () => Number(await chart.getAttribute('width'))).toBeGreaterThan(drawn);
+    await expect(page.locator('.report-chart svg g > title')).toHaveCount(0);
+  });
 });

@@ -163,7 +163,7 @@ document.addEventListener('DOMContentLoaded', function() {
   var resizing;
   window.addEventListener('resize', function() {
     clearTimeout(resizing);
-    resizing = setTimeout(function() { chartWidthRecord(); sidebarButtonUpdate(); }, 250);
+    resizing = setTimeout(function() { chartsFit(); sidebarButtonUpdate(); }, 250);
   });
 
   // Unless something has focus already: a long page can be clicked or
@@ -559,7 +559,7 @@ function sidebarToggle() {
   // The server reads this cookie, so the next page renders the way we left it.
   setCookie('showsidebar', sidebar && sidebar.classList.contains('col-any-0') ? '0' : '1');
   sidebarButtonUpdate();
-  chartWidthRecord();
+  chartsFit();
 }
 
 function fullWindowOn() {
@@ -576,7 +576,7 @@ function fullWindowToggle() {
   try {
     if (on) { sessionStorage.setItem('fullwindow', '1'); } else { sessionStorage.removeItem('fullwindow'); }
   } catch (e) {}
-  chartWidthRecord();
+  chartsFit();
 }
 
 function fullWindowLeave() {
@@ -859,17 +859,8 @@ function entryTooltipPlace(tip, x, y, above) {
 // aria-labels, which screen readers still read but browsers don't show.
 
 function chartTooltipInit() {
-  var charts = document.querySelectorAll('svg.hledger-chart');
-  if (!charts.length) { return; }
-  charts.forEach(function(svg) {
-    svg.querySelectorAll('g > title').forEach(function(title) {
-      var g = title.parentNode;
-      g.setAttribute('data-tip', title.textContent);
-      g.setAttribute('role', 'img');
-      g.setAttribute('aria-label', title.textContent);
-      title.remove();
-    });
-  });
+  if (!document.querySelector('svg.hledger-chart')) { return; }
+  chartTitlesToLabels(document);
   var tip = document.createElement('div');
   tip.className = 'chart-tooltip';
   tip.setAttribute('aria-hidden', 'true');
@@ -934,6 +925,18 @@ function chartTooltipInit() {
   document.addEventListener('keydown', hide);
   document.addEventListener('scroll', hide, true);
   window.addEventListener('blur', hide);
+}
+
+// Turn the marks' titles in the charts within root into the data-tip and
+// aria-label attributes that chartTooltipInit's handlers use.
+function chartTitlesToLabels(root) {
+  root.querySelectorAll('svg.hledger-chart g > title').forEach(function(title) {
+    var g = title.parentNode;
+    g.setAttribute('data-tip', title.textContent);
+    g.setAttribute('role', 'img');
+    g.setAttribute('aria-label', title.textContent);
+    title.remove();
+  });
 }
 
 // Put a mark's tooltip in the box: its first part in bold, then a swatch and
@@ -1019,15 +1022,60 @@ function chartTooltipDot(g) {
 // this register's url without its date terms (data-baselink).
 
 // Keep the width of the page's main column in the chartwidth cookie, for
-// the server to draw the register chart that wide (registerChartHtml): a
-// chart drawn wider than its column is shrunk to fit, its text with it.
-// Measured on every page, so that it is known before a register is shown.
+// the server to draw charts that wide (chartWidth): a chart drawn wider
+// than its column is shrunk to fit, its text with it. Measured on every
+// page, so that it is known before a chart is shown. Returns the width, if
+// known.
 function chartWidthRecord() {
   var main = document.getElementById('main-content');
-  if (!main) { return; }
+  if (!main) { return 0; }
   var style = getComputedStyle(main);
   var w = Math.floor(main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
   if (w > 0 && String(w) !== getCookie('chartwidth')) { setCookie('chartwidth', w); }
+  return w > 0 ? w : 0;
+}
+
+// When the main column's width changes on this page (the sidebar shown or
+// hidden, full window mode, a window resize), record it, and if the page's
+// charts were drawn at another width, redraw them at this one: fetch the
+// page again, now drawn with the new width, and put its charts in place of
+// these. Only the latest redraw's response is used. If it fails, the charts
+// stay as they were, shrunk to fit or narrower than the column.
+var chartsRedraws = 0;
+function chartsFit() {
+  var w = chartWidthRecord();
+  var svg = document.querySelector('.report-chart svg.hledger-chart, .register-chart svg.hledger-chart');
+  // the width the server draws at for this one (chartWidth)
+  if (!w || !svg || Math.max(320, Math.min(2400, w)) === Number(svg.getAttribute('width'))) { return; }
+  var n = ++chartsRedraws;
+  fetch(location.href, { cache: 'no-store' })
+    .then(function(r) { return r.ok ? r.text() : Promise.reject(r.status); })
+    .then(function(html) {
+      if (n === chartsRedraws) { chartsReplace(new DOMParser().parseFromString(html, 'text/html')); }
+    })
+    .catch(function() {});
+}
+
+// Put the charts of a freshly drawn copy of this page in place of this
+// page's, if it has as many, keeping the commodity chosen in each legend,
+// and the focus if it was in one; then set them up as at page load.
+function chartsReplace(doc) {
+  var sel = '.report-chart, .register-chart';
+  var olds = document.querySelectorAll(sel);
+  var news = doc.querySelectorAll(sel);
+  if (olds.length !== news.length) { return; }
+  var focused = document.activeElement;
+  olds.forEach(function(old, i) {
+    var fresh = document.importNode(news[i], true);
+    var same = function(el) { return el && el.id ? fresh.querySelector('#' + CSS.escape(el.id)) : null; };
+    var chosen = same(old.querySelector('input[type=radio]:checked'));
+    if (chosen) { chosen.checked = true; }
+    var refocus = old.contains(focused) ? same(focused) : null;
+    old.replaceWith(fresh);
+    if (refocus) { refocus.focus(); }
+  });
+  chartTitlesToLabels(document);
+  registerChartInit();
 }
 
 // Let the register chart's plots, if this page has any, be dragged across.
