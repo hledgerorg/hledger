@@ -31,6 +31,8 @@ module Hledger.Cli.Commands.Holdings (
  ,holdingsReport
  ,holdingsReportAsChart
  ,holdingsReportsAsChart
+ ,holdingsPeriodReports
+ ,holdingsPeriodsTitle
  ,showage
  ,showPercentWith
 ) where
@@ -1304,6 +1306,71 @@ flatHoldingsReportAt mkeeplot HoldingsReportOpts{hroLots=showlots, hroRounding=r
         pdiv = case asprecision (astyle avg) of Precision n -> n; _ -> defaultMaxDisplayPrecision
         pstyle = case asprecision (astyle costa) of Precision n -> n; _ -> 2
 
+-- | A report spec with these start and end dates in place of its query's dates
+-- (Nothing for the end date keeps the query's end date).
+holdingsSpecWithDates :: ReportSpec -> Maybe EFDay -> Maybe EFDay -> ReportSpec
+holdingsSpecWithDates rspec mb me =
+  rspec{_rsQuery = And [ filterQuery (not . queryIsDateOrDate2) $ _rsQuery rspec
+                       , Date $ DateSpan mb (me <|> (Exact <$> queryEndDate False (_rsQuery rspec)))]}
+
+-- | Holdings reports at the end of each of the report spec's periods (it should have a report interval),
+-- like the single-date report computed at each period's end. Their gain columns cover the time since acquisition
+-- (Historical), each period (PerPeriod), or the time since the first period's start (Cumulative).
+-- List/tree mode and lots don't matter here (only the reports' totals are meant to be shown),
+-- so these are flat and without lots.
+holdingsPeriodReports :: HoldingsReportOpts -> BalanceAccumulation -> ReportSpec -> Journal -> [(DateSpan, HoldingsReport)]
+holdingsPeriodReports hropts accum rspec j =
+  [ (spn, holdingsReport hropts{hroLots = False} (rspecFor mb e) j)
+  | spn@(DateSpan mb (Just e)) <- periodspans ]
+  where
+    -- each period's report: as of its end, with gains since acquisition, or
+    -- during the period, or since the first period's start
+    rspecFor mb e = (holdingsSpecWithDates rspec mstart (Just e)){_rsReportOpts = (_rsReportOpts rspec){accountlistmode_ = ALFlat}}
+      where mstart = case accum of
+              Historical -> Nothing
+              PerPeriod  -> mb
+              Cumulative -> mfirststart
+    mfirststart = case periodspans of
+      DateSpan mb _ : _ -> mb
+      []                -> Nothing
+    -- The periods: as usual (with no end date, ending with the journal's last
+    -- postings), but since values change with market prices, with no end date
+    -- they always extend to today, and the period containing today ends today,
+    -- like the single-date report. (Periods after it, from future-dated
+    -- postings, are kept.)
+    periodspans
+      | isJust (queryEndDate False $ _rsQuery rspec) = defspans
+      | reachestoday defspans = map clip defspans
+      | otherwise = map clip $ spansOf rspec{_rsQuery = And [_rsQuery rspec, Date $ DateSpan Nothing (Just $ Exact tomorrow)]}
+      where
+        spansOf = maybeDayPartitionToDateSpans . snd . reportSpanBothDates j
+        defspans = spansOf rspec
+        tomorrow = addDays 1 $ _rsDay rspec
+        reachestoday = any (\(DateSpan _ me) -> maybe False ((>= tomorrow) . fromEFDay) me)
+        clip spn@(DateSpan mb (Just e))
+          | fromEFDay e > tomorrow && maybe True ((< tomorrow) . fromEFDay) mb = DateSpan mb (Just $ Exact tomorrow)
+          | otherwise = spn
+        clip spn = spn
+
+-- | The default title of some holdings reports at period ends (see 'holdingsPeriodReports'),
+-- saying which dates they cover and what their gain columns cover.
+holdingsPeriodsTitle :: I18n.Translations -> BalanceAccumulation -> [(DateSpan, HoldingsReport)] -> T.Text
+holdingsPeriodsTitle trs accum rpts = case (map (hrDate . snd) rpts, accum) of
+  -- TRANSLATORS: the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
+  ([], _) -> tr "Holdings at period ends"
+  (ds, Historical) -> trf "Holdings at period ends, {dates}" [("dates", showdates ds)]
+  -- TRANSLATORS: the title of the holdings report with a report interval and --change; {dates} is a date range like 2026-01-31..2026-06-30.
+  (ds, PerPeriod)  -> trf "Holdings at period ends, {dates}, gains in each period" [("dates", showdates ds)]
+  -- TRANSLATORS: the title of the holdings report with a report interval and --cumulative; {dates} is a date range like 2026-01-31..2026-06-30, {start} the report start date.
+  (ds, Cumulative) -> trf "Holdings at period ends, {dates}, gains since {start}" [("dates", showdates ds), ("start", maybe "" (showDate . fromEFDay) mfirststart)]
+  where
+    tr = I18n.tr trs
+    trf = I18n.trf trs
+    showdates ds = showDate (minimum ds) <> ".." <> showDate (maximum ds)
+    mfirststart = case rpts of
+      (DateSpan mb _, _) : _ -> mb
+      []                     -> Nothing
+
 -- | Show the holdings report: the assets held in lot-tracked accounts
 -- as of the report end date, one row per account (or per lot, with --lots).
 --
@@ -1345,7 +1412,7 @@ holdings opts@CliOpts{rawopts_=rawopts, reportspec_=rspec@ReportSpec{_rsReportOp
 
     rpt = holdingsReport
       HoldingsReportOpts{hroLots = boolopt "lots" rawopts, hroRounding = rounding, hroPriceOracle = Just priceoracle}
-      (if maccum == Just Historical then rspecWithDates Nothing Nothing else rspec) j
+      (if maccum == Just Historical then holdingsSpecWithDates rspec Nothing Nothing else rspec) j
 
     -- --change, --cumulative or --historical/-H, if specified: which period the
     -- gain columns cover. In the single-date report, a start date gives the gains
@@ -1358,58 +1425,15 @@ holdings opts@CliOpts{rawopts_=rawopts, reportspec_=rspec@ReportSpec{_rsReportOp
     priceoracle = journalPriceOracle (infer_prices_ ropts) j
     paccum = fromMaybe Historical maccum
 
-    -- The report spec with these start and end dates in place of the query's dates
-    -- (Nothing for its end date keeps the query's end date).
-    rspecWithDates mb me = rspec{_rsQuery = And [filterQuery (not . queryIsDateOrDate2) $ _rsQuery rspec
-                                               , Date $ DateSpan mb (me <|> (Exact <$> queryEndDate False (_rsQuery rspec)))]}
     rowlines = hrRows rpt
     reportdate = hrDate rpt
 
-    -- With a report interval, the holdings at the end of each period (their totals, in a row per period),
-    -- like the single-date report computed at each period's end. List/tree mode and --lots don't matter here.
+    -- With a report interval, the holdings at the end of each period (their totals, in a row per period).
     periodic = interval_ ropts /= NoInterval
-    periodrpts :: [(DateSpan, HoldingsReport)]
-    periodrpts =
-      [ (spn, holdingsReport HoldingsReportOpts{hroLots = False, hroRounding = rounding, hroPriceOracle = Just priceoracle} (rspecFor mb e) j)
-      | spn@(DateSpan mb (Just e)) <- periodspans ]
-    -- each period's report: as of its end, with gains since acquisition, or
-    -- during the period, or since the first period's start
-    rspecFor mb e = (rspecWithDates mstart (Just e)){_rsReportOpts = ropts{accountlistmode_ = ALFlat}}
-      where mstart = case paccum of
-              Historical -> Nothing
-              PerPeriod  -> mb
-              Cumulative -> mfirststart
-    mfirststart = case periodspans of
-      DateSpan mb _ : _ -> mb
-      []                -> Nothing
-    -- The periods: as usual (with no end date, ending with the journal's last
-    -- postings), but since values change with market prices, with no end date
-    -- they always extend to today, and the period containing today ends today,
-    -- like the single-date report. (Periods after it, from future-dated
-    -- postings, are kept.)
-    periodspans
-      | isJust (queryEndDate False $ _rsQuery rspec) = defspans
-      | reachestoday defspans = map clip defspans
-      | otherwise = map clip $ spansOf rspec{_rsQuery = And [_rsQuery rspec, Date $ DateSpan Nothing (Just $ Exact tomorrow)]}
-      where
-        spansOf = maybeDayPartitionToDateSpans . snd . reportSpanBothDates j
-        defspans = spansOf rspec
-        tomorrow = addDays 1 $ _rsDay rspec
-        reachestoday = any (\(DateSpan _ me) -> maybe False ((>= tomorrow) . fromEFDay) me)
-        clip spn@(DateSpan mb (Just e))
-          | fromEFDay e > tomorrow && maybe True ((< tomorrow) . fromEFDay) mb = DateSpan mb (Just $ Exact tomorrow)
-          | otherwise = spn
-        clip spn = spn
+    periodrpts = holdingsPeriodReports
+      HoldingsReportOpts{hroLots = False, hroRounding = rounding, hroPriceOracle = Just priceoracle} paccum rspec j
     ptotals = [(hrDate r, (hrStyles r, hrTotals r)) | (_, r) <- periodrpts]
-    -- TRANSLATORS: the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-    ptitle = effectiveTitle ropts $ case (map fst ptotals, paccum) of
-      ([], _) -> tr "Holdings at period ends"
-      (ds, Historical) -> trf "Holdings at period ends, {dates}" [("dates", showdates ds)]
-      -- TRANSLATORS: the title of the holdings report with a report interval and --change; {dates} is a date range like 2026-01-31..2026-06-30.
-      (ds, PerPeriod)  -> trf "Holdings at period ends, {dates}, gains in each period" [("dates", showdates ds)]
-      -- TRANSLATORS: the title of the holdings report with a report interval and --cumulative; {dates} is a date range like 2026-01-31..2026-06-30, {start} the report start date.
-      (ds, Cumulative) -> trf "Holdings at period ends, {dates}, gains since {start}" [("dates", showdates ds), ("start", maybe "" (showDate . fromEFDay) mfirststart)]
-      where showdates ds = showDate (minimum ds) <> ".." <> showDate (maximum ds)
+    ptitle = effectiveTitle ropts $ holdingsPeriodsTitle (translations_ ropts) paccum periodrpts
     -- The Units, Avg cost and Unit price columns are shown only when some period has a single commodity
     -- (they are blank otherwise); Weight is always 100%, and Date and Age don't apply.
     showunits = any (isJust . htUnits . snd . snd) ptotals
