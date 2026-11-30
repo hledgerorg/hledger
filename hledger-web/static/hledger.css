@@ -973,11 +973,13 @@ ul {
 #sidebar-toggle .sidebar-icon {
     display: block;
 }
+/* The icon's sidebar pane is white while the sidebar shows, and filled
+   while it is hidden. */
 #sidebar-toggle .sidebar-icon-pane {
-    fill: none;
+    fill: currentColor;
 }
 #sidebar-toggle[aria-expanded="true"] .sidebar-icon-pane {
-    fill: currentColor;
+    fill: none;
 }
 
 /* Full window mode (the f key) shows only the page's heading and data, and
@@ -1213,6 +1215,20 @@ body.fullwindow #fullwindow-exit {
    it: the content of the All accounts link above, and clear of the left
    edge, which on a narrow screen is off the screen. */
 #sidebar-menu .main-menu tr.depth-row .depth-stepper { float: left; margin-left: 0; padding-left: 33px; }
+/* The balances' date is a button, like the reports' Chart and Data
+   buttons, that hides the sidebar's balances (the amounts, and the total
+   row), leaving the account names the whole width; it then reads just
+   "Balances". */
+#sidebar-menu .balances-toggle { padding: 0; border: 0; background: none; color: inherit; }
+#sidebar-menu .balances-toggle:hover { color: var(--link, #337ab7); }
+#sidebar-menu .balances-toggle::before { content: "▾"; display: inline-block; width: 1.1em; font-size: 1.25em; line-height: 1; color: var(--link, #337ab7); }
+#sidebar-menu.balances-hidden .balances-toggle::before { content: "▸"; }
+#sidebar-menu .balances-word,
+#sidebar-menu.balances-hidden .balances-date,
+#sidebar-menu.balances-hidden .main-menu td.amount,
+#sidebar-menu.balances-hidden .main-menu tr.total { display: none; }
+#sidebar-menu.balances-hidden .balances-word { display: inline; }
+#sidebar-menu.balances-hidden .main-menu td.acct { max-width: none; }
 /* The sidebar's steps are buttons (they fold in place, not links to
    another page), looking like the table's link steps. */
 #sidebar-menu .main-menu tr.depth-row button.depth-step { padding: 0; border: 0; background: none; font-size: 12px; font-weight: 600; line-height: inherit; color: var(--link, #337ab7); cursor: pointer; }

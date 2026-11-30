@@ -15,7 +15,7 @@ $# top left either way: with the sidebar hidden, the spacer shrinks to fit it.
   <h1>#{takeFileName (journalFilePath j)}
 
 $if elem ViewPermission perms
-  <div#sidebar-menu .sidebar-offcanvas.#{sideShowmd}.#{sideShowsm}>
+  <div#sidebar-menu .sidebar-offcanvas.#{sideShowmd}.#{sideShowsm} :balancesHidden:.balances-hidden>
     <table .main-menu .table>
       ^{accounts}
   $# Fold the sidebar's account tree as soon as its markup is parsed, ie

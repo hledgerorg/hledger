@@ -171,6 +171,7 @@ The register's Costs option shows the costs recorded with its amounts.
 
 The **sidebar** lists accounts and their balances (parent balances include subaccounts).
 These are historical balances, as of the end of the report period set by date:, otherwise the latest (the date is shown).
+Click that "Balances on DATE" heading to hide the balances, leaving just the account names, or to show them again.
 It is always a tree, with carets that fold and open each group, whether the Accounts option
 is List or Tree. The − and + above it fold or open a level of the whole tree,
 without changing the page; its depth is its own, apart from the page's depth limit.

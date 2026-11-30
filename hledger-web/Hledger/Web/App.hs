@@ -190,6 +190,8 @@ instance Yesod App where
     showSidebar <- shouldShowSidebar
     chartHidden <- (== Just "0") <$> uiCookie "showchart"
     tableHidden <- (== Just "0") <$> uiCookie "showtable"
+    -- and the sidebar's balances, hidden or shown by their heading
+    balancesHidden <- (== Just "0") <$> uiCookie "showbalances"
     -- The policy is sent from here rather than from a middleware, so that
     -- the header and the page's script tags always carry the same nonce;
     -- error pages come through here too, in a handler state of their own.

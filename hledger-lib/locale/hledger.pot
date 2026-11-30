@@ -2074,6 +2074,14 @@ msgstr ""
 msgid "Open the accounts one level more"
 msgstr ""
 
+#: hledger-web/templates/balance-report.hamlet
+msgid "Show or hide the balances"
+msgstr ""
+
+#: hledger-web/templates/balance-report.hamlet
+msgid "Balances"
+msgstr ""
+
 #. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
 msgid "Show general journal entries, most recent first"

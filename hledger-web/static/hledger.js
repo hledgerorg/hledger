@@ -55,6 +55,17 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   });
 
+  // The sidebar's Balances heading hides or shows its balances: a class
+  // on the sidebar does it (hledger.css), and a cookie remembers it, which
+  // the server reads, so the next page renders the same way.
+  var balancesToggle = document.querySelector('#sidebar-menu .balances-toggle');
+  if (balancesToggle) {
+    balancesToggle.addEventListener('click', function() {
+      var hidden = document.getElementById('sidebar-menu').classList.toggle('balances-hidden');
+      setCookie('showbalances', hidden ? '0' : '1');
+    });
+  }
+
   // The hideemptyaccts cookie was replaced by the empty parameter;
   // clear it from browsers that still carry it. Older versions set it
   // with a one-year max-age, so this can safely be removed after

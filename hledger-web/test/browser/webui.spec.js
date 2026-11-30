@@ -786,6 +786,33 @@ test.describe('report tree folding', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  // The sidebar's Balances heading hides its amounts and total, leaving
+  // the account names, and the server keeps them hidden on the next page.
+  test('its Balances heading hides and shows the balances, and the choice survives navigation', async ({ page }) => {
+    await page.goto('/journal');
+    const toggle = page.locator('#sidebar-menu .balances-toggle');
+    const amount = page.locator('#sidebar-menu tr[data-acct="assets"] td.amount');
+    const total = page.locator('#sidebar-menu tr.total');
+    const name = page.locator('#sidebar-menu tr[data-acct="assets"] a.acct-name');
+    await expect(toggle.locator('.balances-date')).toHaveText(/^Balances on \d{4}-\d\d-\d\d$/);
+    await expect(toggle.locator('.balances-word')).toBeHidden();
+    await expect(amount).toBeVisible();
+    await toggle.click();
+    await expect(amount).toBeHidden();
+    await expect(total).toBeHidden();
+    await expect(name).toBeVisible();
+    await expect(toggle.locator('.balances-word')).toHaveText('Balances');
+    await expect(toggle.locator('.balances-word')).toBeVisible();
+    await expect(toggle.locator('.balances-date')).toBeHidden();
+    await page.goto('/balance');
+    await expect(amount).toBeHidden();
+    await expect(name).toBeVisible();
+    await toggle.click();
+    await expect(amount).toBeVisible();
+    await expect(total).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
+
   // The sidebar's - and + fold or open a level of its tree in place,
   // whatever the page's own depth, and its depth is remembered.
   test('its - and + fold or open a level, in place, apart from the page\'s depth', async ({ page }) => {

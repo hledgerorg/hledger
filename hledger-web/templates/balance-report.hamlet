@@ -8,6 +8,9 @@ $forall (route, label, title) <- reports
 $# The - and + buttons that fold or open a level of the accounts
 $# (default-layout.hamlet's script) at the left, over the account names,
 $# and the balances' date at the right, over the amounts, when given.
+$# The date is a button that hides or shows the balances (hledger.js,
+$# remembered in the showbalances cookie); while they are hidden it
+$# reads just "Balances".
 $if isJust mcaption || stepper
   <tr .depth-row>
     <td colspan=2>
@@ -16,7 +19,9 @@ $if isJust mcaption || stepper
           <button .depth-step type=button data-step=-1 title=#{tr trs "Fold the accounts one level more"}>&#x2212;
           <button .depth-step type=button data-step=1 title=#{tr trs "Open the accounts one level more"}>+
       $maybe (caption, captiontitle) <- mcaption
-        <span .balances-date title=#{captiontitle}>#{caption}
+        <button .balances-toggle type=button title=#{tr trs "Show or hide the balances"}>
+          <span .balances-date title=#{captiontitle}>#{caption}
+          <span .balances-word>#{tr trs "Balances"}
 $forall (acct, adisplay, aindent, abal) <- items
   <tr data-indent=#{aindent} data-acct=#{acct}
      :matchesAcctSelector acct:.inacct
