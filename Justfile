@@ -545,9 +545,9 @@ installtest:
 # Each line is a name, some hledger arguments, and after # what the chart shows (no apostrophes, which would end the list).
 # LASTYEAR and LASTMONTH are replaced by those of the journal's last transaction, keeping long charts to a manageable size.
 CHARTS := '
-bal-single           bal expenses -2 --chart                                     # A single-period balance report shows a bar per account, coloured by account type. Each commodity gets its own chart.
-bal-multi            bal -V -Q expenses --chart                                  # A multi-period balance report shows stacked bars per period, and a legend. Accounts get distinct, name-based colours if they are of one type.
-bal-types            bal -V -Q not:cur:IRAUSD not:cur:VACHR assets liabilities --chart      # With more than one account type, accounts use tints of the account type colour. (A blue, L amber, E violet, R green, X red)
+bal-single           bal expenses -2 --chart                                     # A single-period balance report shows a bar per account, in shades of its account type colour. Each commodity gets its own chart.
+bal-multi            bal -V -Q expenses --chart                                  # A multi-period balance report shows stacked bars per period, and a legend. Accounts get shades of their account type colour, chosen by name.
+bal-types            bal -V -Q not:cur:IRAUSD not:cur:VACHR assets liabilities --chart      # With more than one account type, each type has its own colour. (A blue, L amber, E violet, R green, X red)
 bal-balances         bal -V -Q not:cur:IRAUSD not:cur:VACHR assets liabilities --chart -H   # The same chart as above, but showing end balances instead of balance changes.
 is-grouped           is  -V -Q not:cur:IRAUSD not:cur:VACHR --chart              # An income statement shows revenues and expenses grouped side by side by default.
 is-diverging         is  -V -Q not:cur:IRAUSD not:cur:VACHR --chart=diverging    # Or as diverging bars. = is required between --chart and its value.

@@ -30,6 +30,14 @@
 .hledger-chart .line.ta2{stroke:#7faee6}
 .hledger-chart .fill.ta3{fill:#b4d0f1}
 .hledger-chart .line.ta3{stroke:#b4d0f1}
+.hledger-chart .fill.ta4{fill:#2466b6}
+.hledger-chart .line.ta4{stroke:#2466b6}
+.hledger-chart .fill.ta5{fill:#5593de}
+.hledger-chart .line.ta5{stroke:#5593de}
+.hledger-chart .fill.ta6{fill:#174276}
+.hledger-chart .line.ta6{stroke:#174276}
+.hledger-chart .fill.ta7{fill:#d4e4f7}
+.hledger-chart .line.ta7{stroke:#d4e4f7}
 .hledger-chart .fill.tl0{fill:#eda100}
 .hledger-chart .line.tl0{stroke:#eda100}
 .hledger-chart .fill.tl1{fill:#a67100}
@@ -38,6 +46,14 @@
 .hledger-chart .line.tl2{stroke:#f4c766}
 .hledger-chart .fill.tl3{fill:#f9dea6}
 .hledger-chart .line.tl3{stroke:#f9dea6}
+.hledger-chart .fill.tl4{fill:#c98900}
+.hledger-chart .line.tl4{stroke:#c98900}
+.hledger-chart .fill.tl5{fill:#f1b433}
+.hledger-chart .line.tl5{stroke:#f1b433}
+.hledger-chart .fill.tl6{fill:#825900}
+.hledger-chart .line.tl6{stroke:#825900}
+.hledger-chart .fill.tl7{fill:#fbeccc}
+.hledger-chart .line.tl7{stroke:#fbeccc}
 .hledger-chart .fill.te0{fill:#4a3aa7}
 .hledger-chart .line.te0{stroke:#4a3aa7}
 .hledger-chart .fill.te1{fill:#342975}
@@ -46,6 +62,14 @@
 .hledger-chart .line.te2{stroke:#9289ca}
 .hledger-chart .fill.te3{fill:#c0bae0}
 .hledger-chart .line.te3{stroke:#c0bae0}
+.hledger-chart .fill.te4{fill:#3f318e}
+.hledger-chart .line.te4{stroke:#3f318e}
+.hledger-chart .fill.te5{fill:#6e61b9}
+.hledger-chart .line.te5{stroke:#6e61b9}
+.hledger-chart .fill.te6{fill:#29205c}
+.hledger-chart .line.te6{stroke:#29205c}
+.hledger-chart .fill.te7{fill:#dbd8ed}
+.hledger-chart .line.te7{stroke:#dbd8ed}
 .hledger-chart .fill.tr0{fill:#008300}
 .hledger-chart .line.tr0{stroke:#008300}
 .hledger-chart .fill.tr1{fill:#005c00}
@@ -54,6 +78,14 @@
 .hledger-chart .line.tr2{stroke:#66b566}
 .hledger-chart .fill.tr3{fill:#a6d4a6}
 .hledger-chart .line.tr3{stroke:#a6d4a6}
+.hledger-chart .fill.tr4{fill:#006f00}
+.hledger-chart .line.tr4{stroke:#006f00}
+.hledger-chart .fill.tr5{fill:#339c33}
+.hledger-chart .line.tr5{stroke:#339c33}
+.hledger-chart .fill.tr6{fill:#004800}
+.hledger-chart .line.tr6{stroke:#004800}
+.hledger-chart .fill.tr7{fill:#cce6cc}
+.hledger-chart .line.tr7{stroke:#cce6cc}
 .hledger-chart .fill.tx0{fill:#e34948}
 .hledger-chart .line.tx0{stroke:#e34948}
 .hledger-chart .fill.tx1{fill:#9f3332}
@@ -62,6 +94,14 @@
 .hledger-chart .line.tx2{stroke:#ee9291}
 .hledger-chart .fill.tx3{fill:#f5bfbf}
 .hledger-chart .line.tx3{stroke:#f5bfbf}
+.hledger-chart .fill.tx4{fill:#c13e3d}
+.hledger-chart .line.tx4{stroke:#c13e3d}
+.hledger-chart .fill.tx5{fill:#e96d6d}
+.hledger-chart .line.tx5{stroke:#e96d6d}
+.hledger-chart .fill.tx6{fill:#7d2828}
+.hledger-chart .line.tx6{stroke:#7d2828}
+.hledger-chart .fill.tx7{fill:#f9dbda}
+.hledger-chart .line.tx7{stroke:#f9dbda}
 .hledger-chart .fill.s0{fill:#2a78d6}
 .hledger-chart .line.s0{stroke:#2a78d6}
 .hledger-chart .fill.s1{fill:#eb6834}
@@ -116,6 +156,14 @@
 .hledger-chart .line.ta2{stroke:#285ea0}
 .hledger-chart .fill.ta3{fill:#bad5f6}
 .hledger-chart .line.ta3{stroke:#bad5f6}
+.hledger-chart .fill.ta4{fill:#619fea}
+.hledger-chart .line.ta4{stroke:#619fea}
+.hledger-chart .fill.ta5{fill:#3073c3}
+.hledger-chart .line.ta5{stroke:#3073c3}
+.hledger-chart .fill.ta6{fill:#d7e7fa}
+.hledger-chart .line.ta6{stroke:#d7e7fa}
+.hledger-chart .fill.ta7{fill:#1f4a7e}
+.hledger-chart .line.ta7{stroke:#1f4a7e}
 .hledger-chart .fill.tl0{fill:#c98500}
 .hledger-chart .line.tl0{stroke:#c98500}
 .hledger-chart .fill.tl1{fill:#dfb666}
@@ -124,6 +172,14 @@
 .hledger-chart .line.tl2{stroke:#8d5d00}
 .hledger-chart .fill.tl3{fill:#ecd4a6}
 .hledger-chart .line.tl3{stroke:#ecd4a6}
+.hledger-chart .fill.tl4{fill:#d49d33}
+.hledger-chart .line.tl4{stroke:#d49d33}
+.hledger-chart .fill.tl5{fill:#ab7100}
+.hledger-chart .line.tl5{stroke:#ab7100}
+.hledger-chart .fill.tl6{fill:#f4e7cc}
+.hledger-chart .line.tl6{stroke:#f4e7cc}
+.hledger-chart .fill.tl7{fill:#6f4900}
+.hledger-chart .line.tl7{stroke:#6f4900}
 .hledger-chart .fill.te0{fill:#9085e9}
 .hledger-chart .line.te0{stroke:#9085e9}
 .hledger-chart .fill.te1{fill:#bcb6f2}
@@ -132,6 +188,14 @@
 .hledger-chart .line.te2{stroke:#655da3}
 .hledger-chart .fill.te3{fill:#d8d4f7}
 .hledger-chart .line.te3{stroke:#d8d4f7}
+.hledger-chart .fill.te4{fill:#a69ded}
+.hledger-chart .line.te4{stroke:#a69ded}
+.hledger-chart .fill.te5{fill:#7a71c6}
+.hledger-chart .line.te5{stroke:#7a71c6}
+.hledger-chart .fill.te6{fill:#e9e7fb}
+.hledger-chart .line.te6{stroke:#e9e7fb}
+.hledger-chart .fill.te7{fill:#4f4980}
+.hledger-chart .line.te7{stroke:#4f4980}
 .hledger-chart .fill.tr0{fill:#008300}
 .hledger-chart .line.tr0{stroke:#008300}
 .hledger-chart .fill.tr1{fill:#66b566}
@@ -140,6 +204,14 @@
 .hledger-chart .line.tr2{stroke:#005c00}
 .hledger-chart .fill.tr3{fill:#a6d4a6}
 .hledger-chart .line.tr3{stroke:#a6d4a6}
+.hledger-chart .fill.tr4{fill:#339c33}
+.hledger-chart .line.tr4{stroke:#339c33}
+.hledger-chart .fill.tr5{fill:#006f00}
+.hledger-chart .line.tr5{stroke:#006f00}
+.hledger-chart .fill.tr6{fill:#cce6cc}
+.hledger-chart .line.tr6{stroke:#cce6cc}
+.hledger-chart .fill.tr7{fill:#004800}
+.hledger-chart .line.tr7{stroke:#004800}
 .hledger-chart .fill.tx0{fill:#e66767}
 .hledger-chart .line.tx0{stroke:#e66767}
 .hledger-chart .fill.tx1{fill:#f0a4a4}
@@ -148,6 +220,14 @@
 .hledger-chart .line.tx2{stroke:#a14848}
 .hledger-chart .fill.tx3{fill:#f6caca}
 .hledger-chart .line.tx3{stroke:#f6caca}
+.hledger-chart .fill.tx4{fill:#eb8585}
+.hledger-chart .line.tx4{stroke:#eb8585}
+.hledger-chart .fill.tx5{fill:#c45858}
+.hledger-chart .line.tx5{stroke:#c45858}
+.hledger-chart .fill.tx6{fill:#fae1e1}
+.hledger-chart .line.tx6{stroke:#fae1e1}
+.hledger-chart .fill.tx7{fill:#7e3939}
+.hledger-chart .line.tx7{stroke:#7e3939}
 .hledger-chart .fill.s0{fill:#3987e5}
 .hledger-chart .line.s0{stroke:#3987e5}
 .hledger-chart .fill.s1{fill:#d95926}
@@ -204,7 +284,7 @@
 <g clip-path="url(#hledger-chart-clip-barv_157.1_296_-26)">
 <g>
 <title>expenses:food · Balance · 10</title>
-<path class="fill tx0" d="M 157.1 296 V 270 Q 157.1 270 157.1 270 H 221.1 Q 221.1 270 221.1 270 V 296 Z" />
+<path class="fill tx1" d="M 157.1 296 V 270 Q 157.1 270 157.1 270 H 221.1 Q 221.1 270 221.1 270 V 296 Z" />
 </g>
 </g>
 <text class="value" x="189.1" y="264" text-anchor="middle">10</text>
@@ -217,7 +297,7 @@
 <g clip-path="url(#hledger-chart-clip-barv_427_296_-13)">
 <g>
 <title>expenses:food:dining · Balance · 5</title>
-<path class="fill tx0" d="M 427 296 V 283 Q 427 283 427 283 H 491 Q 491 283 491 283 V 296 Z" />
+<path class="fill tx2" d="M 427 296 V 283 Q 427 283 427 283 H 491 Q 491 283 491 283 V 296 Z" />
 </g>
 </g>
 <text class="value" x="459" y="277" text-anchor="middle">5</text>

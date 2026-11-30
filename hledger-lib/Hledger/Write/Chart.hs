@@ -35,6 +35,7 @@ module Hledger.Write.Chart (
   chartColouring,
   stableSlots,
   stableSlotsFavouringFirst,
+  categoryTints,
   seriesSize,
   maxTints,
   mainAccountType,
@@ -73,7 +74,7 @@ import Data.Text qualified as T
 import Data.Time (Day)
 import GHC.Generics (Generic)
 
-import Hledger.Data.Amount (AmountFormat(..), machineFmt, showAmountWith)
+import Hledger.Data.Amount (AmountFormat(..), machineFmt, nullamt, showAmountWith)
 import Hledger.Data.Dates (showDate)
 import Hledger.Data.Json ()
 import Hledger.Data.AccountType (isAccountSubtypeOf)
@@ -219,7 +220,7 @@ data Colour
 
 -- | How many tints of a type's colour renderers provide, to distinguish several accounts of one type.
 maxTints :: Int
-maxTints = 4
+maxTints = 8
 
 -- | How many categorical colours renderers provide (see 'IndexColour').
 categoricalColours :: Int
@@ -227,8 +228,9 @@ categoricalColours = 8
 
 -- | How a chart's accounts are coloured (decided for the whole chart, so that colours mean the same in all of its panels).
 data Colouring
-  = ByName  -- ^ in distinct colours chosen by name, to tell them apart: when they are all of one type (whose hue would tell nothing), or of unknown type
-  | ByType  -- ^ by main account type (in tints chosen by name): when they are of several types
+  = ByName  -- ^ in distinct colours chosen by name, to tell them apart: when none has a known type
+  | ByType  -- ^ by main account type (in tints chosen by name): when any has a known type, even if all are of one type,
+            --   so that a type's hue means the same in every chart, and an account keeps its colour in other charts
   | Single  -- ^ by type, or if unknown in the lone colour: when each panel shows just one account, so there is nothing to tell apart
   deriving (Show, Eq)
 
@@ -237,12 +239,12 @@ data Colouring
 chartColouring :: Chart -> Colouring
 chartColouring Chart{chPanels}
   | all ((<= 1) . length . filter ((/= SeriesTotal) . seRole) . pnSeries) chPanels = Single
-  | S.size (S.fromList [mainAccountType t | p <- chPanels, s <- pnSeries p, seRole s `elem` [SeriesItem, SeriesShortfall], Just t <- [lbType $ seLabel s]]) > 1 = ByType
+  | or [isJust $ lbType $ seLabel s | p <- chPanels, s <- pnSeries p, seRole s `elem` [SeriesItem, SeriesShortfall]] = ByType
   | otherwise = ByName
 
 -- | Colours for a panel's series, in order, for the chart's colouring (see 'chartColouring').
 -- Coloured by type, each account of known type gets its main type's hue, in one of several tints
--- (repeating when there are more than 'maxTints' of a type). Otherwise, and accounts of unknown type, get categorical colours;
+-- (shared when there are more than 'maxTints' of a type). Otherwise, and accounts of unknown type, get categorical colours;
 -- except that a lone series which is not an account (eg a total, or "..." for all accounts), or a lone account of unknown type
 -- in a chart of single accounts, gets a hue that no account type uses.
 --
@@ -279,6 +281,18 @@ seriesColours colouring series = zipWith colour series' slots
         | onlyone && (colouring == Single || not (lbAccount $ seLabel s)) -> LoneColour
         | otherwise    -> IndexColour k
 
+-- | A tint for each of these categories (eg a single-period chart's accounts, with their values), chosen by name
+-- among the categories of the same main account type, as 'seriesColours' chooses them for series:
+-- so that accounts of one type can be told apart, and tend to keep their tints in a multi-period chart.
+categoryTints :: [ChartLabel] -> [Maybe Quantity] -> [Int]
+categoryTints labels vals = [M.findWithDefault 0 j tints | j <- [0 .. length labels - 1]]
+  where
+    cats = [(j, mainAccountType <$> lbType l, (lbFull l, maybe 0 abs v)) | (j, l, v) <- zip3 [0 :: Int ..] labels (vals ++ repeat Nothing)]
+    tints = M.fromList $ concat
+      [ zip js $ stableSlotsFavouringFirst 0.5 maxTints items
+      | t <- nub [t | (_, t, _) <- cats]
+      , let (js, items) = unzip [(j, item) | (j, t', item) <- cats, t' == t] ]
+
 -- | A series' size, for ranking: the sum of its absolute values.
 seriesSize :: Series -> Quantity
 seriesSize = sum . map abs . catMaybes . seValues
@@ -288,7 +302,7 @@ seriesSize = sum . map abs . catMaybes . seValues
 -- Each name has its own order of preference for the slots (from a hash of it), and gets the first one still free.
 -- The names choose in order of their sizes (largest first; then by name), so that adding or removing small items
 -- (or removing the largest) disturbs few others; positions don't matter.
--- When there are more names than slots, some slots are shared.
+-- When there are more names than slots, slots are shared: once all are taken, the names choose among them all again.
 stableSlots :: Ord a => Int -> [(Text, a)] -> [Int]
 stableSlots = stableSlotsFavouringFirst 0
 
@@ -303,8 +317,9 @@ stableSlotsFavouringFirst bias n items
     assigned = snd $ foldl' place (S.empty, M.empty) $ sortOn (\(i, (nm, size)) -> (Down size, nm, i)) $ zip [0 :: Int ..] items
     place (used, m) (i, (nm, _)) =
       let prefs = preferences nm
-          slot = fromMaybe (fromMaybe 0 $ listToMaybe prefs) $ find (`S.notMember` used) prefs
-      in (S.insert slot used, M.insert i slot m)
+          used' = if S.size used >= n then S.empty else used
+          slot = fromMaybe (fromMaybe 0 $ listToMaybe prefs) $ find (`S.notMember` used') prefs
+      in (S.insert slot used', M.insert i slot m)
     -- a name's slots, in its order of preference
     -- (by the slot's position, if biased, plus a pseudo-random fraction from the name)
     preferences nm = sortOn (\k -> bias * fromIntegral k + fromIntegral (hash (nm <> "/" <> T.pack (show k))) / 2 ^ (32 :: Int)) [0 .. n - 1]
@@ -420,13 +435,21 @@ tests_Hledger_Write_Chart = testGroup "Write.Chart" [
      length [c | c@(TypeColour Asset _) <- cs] @?= 1
      length (nub $ tints [c | c@(TypeColour Expense _) <- cs]) @?= 2
      length (nub [k | IndexColour k <- cs]) @?= 2
+     -- as many accounts of one type as there are tints get a tint each
+     length (nub $ tints $ seriesColours ByType [ser (T.pack $ show i) (Just Expense) | i <- [1 .. maxTints]]) @?= maxTints
+     -- a chart is coloured by type when any account has a type, even if all are of one type; by name when none has
+     let chartOf ts = Chart "" (XCategories []) [Panel nullamt [ser (T.pack $ show i) t | (i, t) <- zip [1 :: Int ..] ts] [] Nothing Diverging False [] []]
+     chartColouring (chartOf [Just Expense, Just Expense]) @?= ByType
+     chartColouring (chartOf [Just Expense, Nothing]) @?= ByType
+     chartColouring (chartOf [Nothing, Nothing]) @?= ByName
+     chartColouring (chartOf [Just Expense]) @?= Single
      -- colours follow the accounts, not their positions
      seriesColours ByType [ser "e2" (Just Expense), ser "e1" (Just Expense)] @?= reverse (seriesColours ByType [ser "e1" (Just Expense), ser "e2" (Just Expense)])
-     -- otherwise (eg when all accounts are of one type) accounts get categorical colours, all different
-     let rs = seriesColours ByName [ser (T.pack $ show i) (Just Revenue) | i <- [0 .. maxTints]]
-     length (nub [k | IndexColour k <- rs]) @?= maxTints + 1
+     -- coloured by name (as when no account has a type) accounts get categorical colours, all different
+     let rs = seriesColours ByName [ser (T.pack $ show i) (Just Revenue) | i <- [1 .. categoricalColours]]
+     length (nub [k | IndexColour k <- rs]) @?= categoricalColours
      -- and keep them when fewer are shown, down to one
-     seriesColours ByName (take 1 [ser (T.pack $ show i) (Just Revenue) | i <- [0 .. maxTints]]) @?= take 1 rs
+     seriesColours ByName (take 1 [ser (T.pack $ show i) (Just Revenue) | i <- [1 .. categoricalColours]]) @?= take 1 rs
      -- typed series which are not accounts (eg a holding's cost, gain and loss) get their types' first tints, whatever their names
      let nonacct n t = (ser n (Just t)){seLabel = ChartLabel n n 0 (Just t) False}
      seriesColours ByType [nonacct n t | (n, t) <- [("Kosten", Asset), ("Gewinn", Revenue), ("Verlust", Expense)]]
@@ -446,4 +469,12 @@ tests_Hledger_Write_Chart = testGroup "Write.Chart" [
      all (`elem` [0 .. 7]) slots @?= True
      length (nub $ stableSlots 2 items) @?= 2         -- more items than slots: they share them
      stableSlots 0 items @?= [0, 0, 0]
+     -- with twice as many items as slots, each slot is shared by two
+     let many = stableSlots 4 [(T.pack $ show i, i) | i <- [1 .. 8 :: Int]]
+     [length $ filter (== k) many | k <- [0 .. 3]] @?= [2, 2, 2, 2]
+  ,testCase "categoryTints" $ do
+     let lbl n t = ChartLabel n n 0 t True
+         ts = categoryTints [lbl "e1" (Just Expense), lbl "a" (Just Asset), lbl "e2" (Just Expense), lbl "e3" (Just Expense)] [Just 3, Just 2, Just 1, Nothing]
+     length ts @?= 4
+     length (nub [t | (i, t) <- zip [0 :: Int ..] ts, i /= 1]) @?= 3  -- the categories of a type get different tints
   ]

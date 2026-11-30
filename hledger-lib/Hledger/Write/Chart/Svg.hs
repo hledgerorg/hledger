@@ -466,11 +466,15 @@ categoriesSvg width plotheight top mscale unit drawn mtotal mtotalmark vlabels l
   | length rows <= maxColumns = columnsSvg width plotheight top mscale unit rows rowValue valueText mmark
   | otherwise                 = barsSvg width top mscale unit rows rowValue valueText mmark
   where
-    rows = [ (l, j, [(categoryColoured l d, q) | d <- drawn, Just q <- [valueAt (dsValues d) j]])
+    rows = [ (l, j, [(categoryColoured j l d, q) | d <- drawn, Just q <- [valueAt (dsValues d) j]])
            | (j, l) <- zip [0 ..] labels, not $ all (isNothing . flip valueAt j . dsValues) drawn ]
-    categoryColoured lbl d = case (drawn, lbType lbl) of
-      ([_], Just at) -> d{dsClass = colourClass $ TypeColour (mainAccountType at) 0}
+    categoryColoured j lbl d = case (drawn, lbType lbl) of
+      ([_], Just at) -> d{dsClass = colourClass $ TypeColour (mainAccountType at) (fromMaybe 0 $ tints `atMay` j)}
       _              -> d
+    -- with a single series, each category's tint of its type's colour
+    tints = case drawn of
+      [d] -> categoryTints labels (seValues $ dsSeries d)
+      _   -> []
     mtotalvals = seriesValues <$> mtotal
     -- the name of the total, if it is to be marked across the bars, at the value
     mmark = lbFull . seLabel <$> mtotalmark

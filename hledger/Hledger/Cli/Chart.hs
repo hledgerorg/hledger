@@ -185,9 +185,10 @@ collapsedHtml label html = htmlAsLazyText $ do
     H.preEscapedLazyText html
   nl
 
--- | The most series to show in each section of a compound report chart: as many as can have distinct tints of a type's colour, and "other".
+-- | The most series to show in each section of a compound report chart: four accounts and "other"
+-- (fewer than the type's 'maxTints', to keep these charts simple).
 maxSectionSeries :: Int
-maxSectionSeries = maxTints + 1
+maxSectionSeries = 5
 
 -- | The most series to show in one panel. Beyond this, the smallest series are combined into one "other" series.
 maxSeries :: Int

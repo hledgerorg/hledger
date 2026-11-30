@@ -127,18 +127,24 @@ How hues, shades and fill characters are chosen (`chartColouring`, `seriesColour
 
    | the chart's accounts | colouring | hue tells you |
    |---|---|---|
-   | of several main types | by type | the type: assets blue, liabilities amber, equity violet, revenues green, expenses red (untyped accounts: categorical) |
-   | all of one type, or untyped | by name | which account: 8 distinct categorical hues |
+   | some with a known type (even if all of one type) | by type | the type: assets blue, liabilities amber, equity violet, revenues green, expenses red (untyped accounts: categorical) |
+   | all untyped | by name | which account: 8 distinct categorical hues |
    | one per panel | single | the type, or cyan if untyped (nothing needs telling apart) |
 
-   In a single-period chart with one series, each category's bar has its own account type's hue.
+   So a type's hue means the same in every chart, and an account keeps its colour when drilling down (eg from `is` to its expenses).
+   In a single-period chart with one series, each category's bar has its own account type's hue, in a shade chosen by name
+   among the categories of its type (`categoryTints`), as for series.
 2. **Roles override that**: totals and net are ink; a lone series that isn't an account (eg activity's counts) is cyan, a hue no type uses;
    "other" series are grey, or when coloured by type, a greyed version of their type's hue (60% grey), so that several (one per type)
    can be told apart; contra amounts are hatched (`╱`/`/` in text), drawn nearest the axis, with a neutral hatched legend swatch;
    shortfall series (eg holdings' unrealised loss, beyond the value) are hatched in their colour, in their place in the stack,
    with a hatched legend swatch of their own.
-3. **Shades within a type**: 4 tints, ordered most visible first: base, darker, lighter, palest (mixed with white/black by [0, -0.3, 0.4, 0.65]);
-   on dark backgrounds, where a darker shade sinks into the surface, base, lighter, darker, palest ([0, 0.4, -0.3, 0.65]).
+3. **Shades within a type**: 8 tints (`maxTints`), ordered most visible first: base, darker, lighter, palest, then four between and beyond those
+   (mixed with white/black by [0, -0.3, 0.4, 0.65, -0.15, 0.2, -0.45, 0.8]);
+   on dark backgrounds, where a darker shade sinks into the surface, lighter ones come first ([0, 0.4, -0.3, 0.65, 0.2, -0.15, 0.8, -0.45]).
+   Enough for `bal`'s 8 series of one type; with more accounts of a type (eg a single-period chart's bars), shades are shared,
+   spread over all of them. Compound charts show 4 accounts and "other" per section (`maxSectionSeries`), so they use the first shades.
+   Terminals with only basic colours have 2 shades per type, so text charts there rely on the fill characters.
    Preferences favour the first (`stableSlotsFavouringFirst 0.5`), so pale shades appear mainly when several accounts of a type share a panel.
    (Darker first was considered: deeper but less vivid, unvalidated, and poorly visible on dark backgrounds.)
 4. **Fill characters** (text only; SVG uses solid fills with 2px gaps): `█ ▓ ▒ ░` (`# = + :` in ASCII), best looking first.
@@ -211,12 +217,12 @@ Count charts (`pnCounts`) instead cap text at one cell per unit when no SCALE is
   removed, since they repainted accounts as others were removed.
 - Colouring by type or by name was decided per panel at first; then for the whole chart, since a commodity's panel with one asset account
   (eg in bcexample's bs) got a categorical colour while the USD panel's assets were blue. A lone account got a categorical colour too,
-  which looked arbitrary; hence the "single" colouring. Always using type hues was rejected: 4 tints (2 shades in basic ANSI)
-  can't tell apart a one-type chart's accounts.
+  which looked arbitrary; hence the "single" colouring. Always using type hues was rejected at first: 4 tints (2 shades in basic ANSI)
+  can't tell apart a one-type chart's accounts. Later (2026-11) adopted, with 8 tints: one-type charts in categorical hues were
+  inconsistent with the others (hue meant the type in one chart, the account in the next, and an account changed colour when drilling down).
 - Single-period charts keep type hues even when all accounts are of one type: each account is its own bar, labelled on the axis,
   so colour isn't needed to identify it, and stays free to show the type (as in mixed-type single-period charts).
-  Colouring each bar by name would add colour that encodes nothing; in multi-period charts accounts are unlabelled stacked segments,
-  so there colour (with the legend) is what identifies them.
+  All bars had the type's base shade at first; later (2026-11) each has its own shade, as in multi-period charts, where an account tends to keep it.
 - The name hash was plain FNV-1a at first: its last character (the slot number) was poorly mixed, giving only a few dozen orders of
   preference, so colours collided more often than chance; murmur3's finaliser fixed that.
 - Tints and fill characters were chosen without bias at first; the pale tints looked washed out, and the stippled characters

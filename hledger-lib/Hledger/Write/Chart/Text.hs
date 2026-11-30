@@ -188,8 +188,12 @@ panelLines TextChartOpts{tcWidth, tcUnicode} xaxis colouring showheading Panel{p
       TotalColour     -> StylePlain
     -- in a chart of categories (eg accounts) with a single series, each category's bar has its own account type's colour, if known
     categoryStyle j st = case (xaxis, single) of
-      (XCategories ls, True) | Just l <- ls `atMay` j, Just at <- lbType l -> StyleType (mainAccountType at) 0
+      (XCategories ls, True) | Just l <- ls `atMay` j, Just at <- lbType l -> StyleType (mainAccountType at) (fromMaybe 0 $ categorytints `atMay` j)
       _ -> st
+    -- with a single series of categories, each category's tint of its type's colour
+    categorytints = case (xaxis, drawn) of
+      (XCategories ls, [s]) -> categoryTints ls (seValues s)
+      _ -> []
     mtotalvals = seriesValues <$> mtotal
     fillchars = if tcUnicode then "█▓▒░" else "#=+:"  -- best looking first
     fillChar = cyclicAt ' ' fillchars

@@ -62,7 +62,7 @@ categorical =
 -- then the other of those, then lighter still.
 tintFraction :: Bool -> Int -> Double
 tintFraction dark k = fromMaybe 0 $ take maxTints fractions `atMay` (k `mod` maxTints)
-  where fractions = if dark then [0, 0.4, -0.3, 0.65] else [0, -0.3, 0.4, 0.65]
+  where fractions = if dark then [0, 0.4, -0.3, 0.65, 0.2, -0.15, 0.8, -0.45] else [0, -0.3, 0.4, 0.65, -0.15, 0.2, -0.45, 0.8]
 
 -- | Mix a #rrggbb colour with white (by a positive fraction) or black (by a negative fraction).
 tint :: Double -> Text -> Text
