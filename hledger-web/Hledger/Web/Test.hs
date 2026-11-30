@@ -864,11 +864,12 @@ hledgerWebTest = do
       -- a bar per account, and the chart's styles from the stylesheet
       bodyContains ">assets:bank:checking</text>"
       bodyContains "/chart.css"
-      -- with an interval (by default, monthly), the accounts over time, and their total
+      -- with an interval (by default, monthly), the accounts over time, without their total
+      -- (for all accounts, only what conversions or valuation leave over)
       get BalanceR
       statusIs 200
       bodyContains ">expenses</text>"
-      bodyContains ">Total</text>"
+      bodyNotContains ">Total</text>"
 
     yit "hides the chart or the table as the c and d keys left them" $ do
       get BalanceR

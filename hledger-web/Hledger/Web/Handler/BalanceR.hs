@@ -73,13 +73,14 @@ getBalanceR = do
                 | otherwise = mbrAsked
             br = styleAmounts styles $ balanceReport rspecR j
             -- The chart, as balance --chart draws it, of the report clipped at
-            -- any depth limit the table folds at.
+            -- any depth limit the table folds at; but without the total, which
+            -- for all accounts is only what conversions or valuation leave over.
             clipped report rpt = maybe rpt (\rs -> styleAmounts styles $ report rs j) $ chartReportSpec q rspecR
             brClipped = clipped balanceReport br
             mbrClipped = clipped multiBalanceReport mbr
             chart = case rpInterval of
               NoInterval -> balanceReportAsChart (journalAccountType j) roptsR "" brClipped
-              _ -> multiBalanceReportAsChart (journalAccountType j) roptsR "" mbrClipped
+              _ -> multiBalanceReportAsChart (journalAccountType j) roptsR{no_total_ = True} "" mbrClipped
             colspans = prDates mbr
             -- What links staying on this page keep: the period as given, and each
             -- report-shaping parameter that is not at its default.
