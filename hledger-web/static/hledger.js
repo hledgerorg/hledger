@@ -226,7 +226,7 @@ var keymap = [
   { keys: ['/'], run: function() { fullWindowLeave(); focusSearch(); } },
   { keys: ['z'], at: '.zero-balances a:not(.current)', run: linkFollow },
   { keys: ['t'], at: rowLink('list', -1),            run: linkToggle },
-  { keys: ['H'], at: rowLink('accum', 1),            run: linkToggle },
+  { keys: ['H'], at: rowLink('accum', -1),           run: linkToggle },
   { keys: ['L'], at: rowLink('lots', 1),             run: linkToggle },
   { keys: ['V'], at: rowLink('amounts', -1),         run: linkToggle },
   { keys: ['B'], at: rowLink('amounts', 1),          run: linkToggle },

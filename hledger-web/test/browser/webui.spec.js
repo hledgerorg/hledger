@@ -415,6 +415,21 @@ test.describe('keyboard shortcuts', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('"H" toggles ending balances, and back to balance changes, whatever the default', async ({ page }) => {
+    await page.goto('/balance');
+    await page.locator('body').press('H');
+    await expect(page).toHaveURL(/accum=historical/);
+    await page.locator('body').press('H');
+    await expect(page).not.toHaveURL(/accum=/);
+    // the balance sheet shows ending balances by default
+    await page.goto('/balancesheet');
+    await page.locator('body').press('H');
+    await expect(page).toHaveURL(/accum=change/);
+    await page.locator('body').press('H');
+    await expect(page).not.toHaveURL(/accum=/);
+    expect(pageErrors).toEqual([]);
+  });
+
   test('"+" and "-" step the depth limit through the Depth links, stopping at the ends', async ({ page }) => {
     // the fixture's deepest accounts are at depth 4, whose link removes the limit (depth=all)
     await page.goto('/balance?depth=3');

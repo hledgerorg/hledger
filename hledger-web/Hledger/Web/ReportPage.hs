@@ -375,21 +375,22 @@ readParam p = either (Left . BadParamValue (paramName p)) Right . parseParam p
 
 -- | The accum parameter: whether a report shows balance changes, ending
 -- balances, or cumulative totals; absent for the page's own default.
--- The H key toggles Ending balances, the second link (hledger.js).
+-- The links follow the command line's order: --change, --cumulative,
+-- --historical. The H key toggles Ending balances, the last link (hledger.js).
 accumParam :: Param BalanceAccumulation
 accumParam = Param
   { paramName  = "accum"
-  , paramModes = [PerPeriod, Historical, Cumulative]
+  , paramModes = [PerPeriod, Cumulative, Historical]
   , paramWord  = \case
       PerPeriod  -> "change"
-      Historical -> "historical"
       Cumulative -> "cumulative"
+      Historical -> "historical"
   -- TRANSLATORS: the label before a report's accumulation mode links, and the links' text and tooltips.
   , paramRowLabel = \trs -> tr trs "Show:"
   , paramLabel = \trs -> \case
       PerPeriod  -> (tr trs "Balance changes", tr trs "Show how much each balance changed in each period")
-      Historical -> (tr trs "Ending balances", tr trs "Show each balance at the end of each period, including everything before it")
       Cumulative -> (tr trs "Cumulative totals", tr trs "Show each balance's change since the start of the report (--cumulative)")
+      Historical -> (tr trs "Ending balances", tr trs "Show each balance at the end of each period, including everything before it")
   }
 
 -- | The calc parameter: what a report's cells calculate, as the balance
