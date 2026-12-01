@@ -1096,6 +1096,10 @@ hledgerWebTest = do
       statusIs 200
       bodyContains "<span class=\"options-summary\">Monthly · Depth 2</span>"
       bodyNotContains ", filtered</h2>"
+      -- including the interval picked to suit the report's span, when none is chosen
+      get BalanceR
+      statusIs 200
+      bodyContains "<span class=\"options-summary\">Monthly · Depth 1</span>"
 
     yit "keeps the depth in the search form" $ do
       request $ do
@@ -1892,7 +1896,7 @@ hledgerWebTest = do
         setUrl IncomestatementR
         addGetParam "chart" "grouped"
       statusIs 200
-      bodyContains "<span class=\"options-summary\">Depth 1 · Grouped chart</span>"
+      bodyContains "<span class=\"options-summary\">Monthly · Depth 1 · Grouped chart</span>"
       bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/incomestatement?depth=1&amp;chart=grouped\"")
       bodyContains "/balancesheet?chart=grouped\""
       request $ do

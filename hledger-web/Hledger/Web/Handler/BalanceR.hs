@@ -158,7 +158,7 @@ getBalanceR = do
             yearsDays = map tdate $
               entriesReport rspecOrig{_rsQuery = filterQuery (\x -> not (queryIsDateOrDate2 x || queryIsDepth x)) q} j
             yearsNav = yearsRow trs BalanceR qparam today pageParams yearsDays
-            controlRows = controlsToggle trs controlsOpen (optionsSummary trs deepest pageParams) $ \render -> foldMap ($ render) $
+            controlRows = controlsToggle trs controlsOpen (optionsSummary trs deepest $ withIntervalInEffect rpInterval pageParams) $ \render -> foldMap ($ render) $
               [ paramLinks accumParam trs BalanceR (qParams ++ pageParams) PerPeriod accum
               , intervalLinks trs BalanceR (removeAttributes ["interval"] pageParams) qparam rpInterval
               , yearsNav

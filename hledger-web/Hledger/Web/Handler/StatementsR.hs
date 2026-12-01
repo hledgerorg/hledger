@@ -205,7 +205,7 @@ statementPage here tabtitle spec mequity = do
             yearsDays = map tdate $
               entriesReport rspecOrig{_rsQuery = filterQuery (\x -> not (queryIsDateOrDate2 x || queryIsDepth x)) q} j
             yearsNav = yearsRow trs here qparam today pageParams yearsDays
-            controlRows = controlsToggle trs controlsOpen (optionsSummary trs deepest pageParams) $ \render -> foldMap ($ render) $
+            controlRows = controlsToggle trs controlsOpen (optionsSummary trs deepest $ withIntervalInEffect rpInterval pageParams) $ \render -> foldMap ($ render) $
               [ equityLinks trs here (qParams ++ removeAttributes ["equity"] pageParams) shown | Just shown <- [mequity] ] ++
               [ paramLinks accumParam trs here (qParams ++ pageParams) (cbcaccum spec) accum
               , intervalLinks trs here (removeAttributes ["interval"] pageParams) qparam rpInterval

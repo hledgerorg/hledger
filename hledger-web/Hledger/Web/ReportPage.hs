@@ -30,6 +30,7 @@ module Hledger.Web.ReportPage (
   sortParam,
   optionsSummary,
   optionsSummaryWith,
+  withIntervalInEffect,
   registerKeptParams,
   valueWord,
   amountModeOf,
@@ -492,6 +493,15 @@ registerKeptParams ps = [p | p@(k, _) <- ps, k `elem` ["depth", "value", paramNa
 -- beyond the given deepest account's depth, as "Depth all".
 optionsSummary :: Translations -> Int -> [(Text, Text)] -> [Text]
 optionsSummary = optionsSummaryWith accumParam
+
+-- | Parameters for 'optionsSummary': the given ones, and the interval in
+-- effect if none was chosen, ie the one picked to suit the report's span
+-- (see 'autoInterval'), which the interval links show marked, so that
+-- the summary lists it too.
+withIntervalInEffect :: Interval -> [(Text, Text)] -> [(Text, Text)]
+withIntervalInEffect ivl ps
+  | any ((== "interval") . fst) ps = ps
+  | otherwise = ps ++ [("interval", w) | Just w <- [intervalPeriodExpr ivl]]
 
 -- | 'optionsSummary' for a page whose accum parameter's links have
 -- their own labels (the holdings page's gains), given by this Param.
