@@ -227,7 +227,9 @@ A holding's bar shows its cost basis, and its unrealised gain stacked on top, re
 or if it has lost value, the part of its cost basis it is still worth, reaching its market value, and the part lost beyond it (hatched).
 So the solid part of a bar always reaches the market value.
 In graphical charts these are coloured like assets (blue), revenues (green) and expenses (red).
-Each bar's unrealised gain percent is shown after its value, in green if positive or red if negative (in graphical charts, above the bar, since the axis shows the values).
+Each bar's unrealised gain percent is shown after its value, in green if positive or red if negative.
+Graphical charts show it instead of the value (which the axis shows), at the right of the bars, which are horizontal so that there is room for all of them.
+With a report interval, each period's gain percent is above its bar, where there is room.
 A holding without a market price is shown as its cost basis, in grey.
 There is a chart panel for each commodity the holdings are valued in; use `-X COMM` to see them all in one.
 With a report interval, there is a bar for each period end instead, showing all the holdings then:

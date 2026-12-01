@@ -493,10 +493,11 @@ placeXLabels width = reverse . foldl' place []
 -- | Draw series of categories (eg accounts): as vertical bars, or as horizontal bars when there are more than 'maxColumns' categories.
 -- Categories with no values at all (eg accounts without this commodity) are left out.
 -- With a single series, each category's bar has its own account type's colour, if known.
+-- Categories with value labels (see 'pnValueLabels') are always drawn as horizontal bars, which have room for them all.
 categoriesSvg :: Text -> Double -> Double -> Double -> Maybe Quantity -> Amount -> [DrawSeries] -> Maybe Series -> Maybe Series -> [Maybe Text] -> [ChartLabel] -> (Double, Svg)
 categoriesSvg ids width plotheight top mscale unit drawn mtotal mtotalmark vlabels labels
-  | length rows <= maxColumns = columnsSvg ids width plotheight top mscale unit rows rowValue rowTip valueText mmark
-  | otherwise                 = barsSvg ids width top mscale unit rows rowValue rowTip valueText mmark
+  | length rows <= maxColumns && null vlabels = columnsSvg ids width plotheight top mscale unit rows rowValue rowTip valueText mmark
+  | otherwise = barsSvg ids width top mscale unit rows rowValue rowTip valueText mmark
   where
     rows = [ (l, j, [(categoryColoured j l d, q) | d <- drawn, Just q <- [valueAt (dsValues d) j]])
            | (j, l) <- zip [0 ..] labels, not $ all (isNothing . flip valueAt j . dsValues) drawn ]
@@ -527,6 +528,7 @@ categoriesSvg ids width plotheight top mscale unit drawn mtotal mtotalmark vlabe
       _           -> Nothing
 
 -- | The most categories to draw as vertical bars; beyond this, they are drawn as horizontal bars (rows), which can show many more names.
+-- (Or always, when they have value labels; see 'categoriesSvg'.)
 maxColumns :: Int
 maxColumns = 30
 

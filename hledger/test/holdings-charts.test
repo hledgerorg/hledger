@@ -224,3 +224,8 @@ $ hledger -f- holdings -e 2025-01-01 -O svg | grep -c 'class="mark'
 # ** 13. but shown in the bars' tooltips, with the gain percent.
 $ hledger -f- holdings -e 2025-01-01 -O svg | grep -o 'XYZ · Cost[^<]*'
 XYZ · Cost · 450 USD · Value 450 USD · -40.0%
+
+# ** 14. In SVG, the single-date chart is drawn as horizontal bars, which have room for every gain percent, at their right.
+$ hledger -f- holdings -e 2025-01-01 -O svg | grep -o 'class="value"[^>]*text-anchor="end">[^<]*' | sed 's/.*>//'
++66.7%
+-40.0%
