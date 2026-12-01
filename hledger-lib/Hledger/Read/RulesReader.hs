@@ -51,7 +51,7 @@ import Control.Monad (guard, unless, void, when)
 import Control.Monad.Except       (ExceptT(..), liftEither, throwError, withExceptT)
 import Control.Monad.Fail qualified as Fail
 import Control.Monad.IO.Class     (MonadIO, liftIO)
-import Control.Monad.State.Strict (StateT, get, modify', evalStateT)
+import Control.Monad.State.Strict (StateT, get, gets, modify', evalStateT)
 import Control.Monad.Trans.Class  (lift)
 import Data.Char                  (toLower, toUpper, isAsciiLower, isDigit, isSpace, isAlphaNum, ord)
 import Data.Bifunctor             (first)
@@ -964,10 +964,12 @@ commentcharp = oneOf (";#" :: [Char])
 directivep :: CsvRulesParser (DirectiveName, Text)
 directivep = (do
   lift $ dbgparse 8 "trying directive"
+  doff <- getOffset
   d <- choiceInState $ map (lift . string) directives
   (voff, v) <- (((char ':' >> lift (many spacenonewline)) <|> lift (some spacenonewline)) >> ((,) <$> getOffset <*> directivevalp))
        <|> (optional (char ':') >> lift skipNonNewlineSpaces >> lift eolof >> return (0, ""))
   checkDirectiveValue voff d v
+  checkSingleSource doff d
   return (d, v)
   ) <?> "directive"
 
@@ -991,6 +993,16 @@ checkDirectiveValue off d v0 = let v = T.strip v0 in case d of
     isValidDecimalMark t = case T.uncons t of
       Just (c, rest) -> T.null rest && isDecimalMark c
       Nothing        -> False
+
+-- | Report an error if this is a second source rule (#2862).
+-- Only one source rule is used, so others would be silently ignored.
+checkSingleSource :: Int -> DirectiveName -> CsvRulesParser ()
+checkSingleSource off d = do
+  seen <- gets $ elem "source" . map fst . rdirectives
+  when (d == "source" && seen) $ customFailure $ parseErrorAt off $ unlines
+    ["only one source rule is allowed, but this is another one."
+    ,"To read several data files, use one rules file for each"
+    ,"(they can share common rules with include)."]
 
 directives :: [Text]
 directives =

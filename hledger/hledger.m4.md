@@ -3488,6 +3488,9 @@ source ./Checking1.csv
 
 If the file does not exist, it is just considered empty, without raising an error.
 
+A rules file (and any included rules file) can have only one `source` rule.
+To read several data files, use a rules file for each; they can [include](#include) their common rules.
+
 The file path is resolved this way:
 
 - Absolute paths and `~`-prefixed paths are used as-is.
@@ -4826,7 +4829,8 @@ If you get a confusing error while reading a CSV file, it may help to try to und
 2. Top level rules (`date-format`, `fields`, `newest-first`, `skip` etc) are read, top to bottom.
    "Top level rules" means non-conditional rules.
    If a rule occurs more than once, the last one wins;
-   except for the `skip` rule, where the first one wins.
+   except for the `skip` rule, where the first one wins,
+   and the `source` rule, which may occur only once.
    A rule written after an `include` would override the same rule in the included file.
 
 3. The CSV file is read as text.
