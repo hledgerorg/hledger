@@ -16,7 +16,7 @@ API/developer-ish changes in hledger-lib.
 For user-visible changes, see the hledger package changelog.
 
 
-# 49dc110f
+# 6688d535
 
 # 2.0 (since 1.52.4)
 
@@ -177,7 +177,10 @@ For user-visible changes, see the hledger, hledger-ui and hledger-web changelogs
 
 - Hledger.Data.Posting gains postingRemoveHiddenAndVisibleTag.
 
-- Hledger.Write.Chart gains totalsAreBarEnds, a per-position version of totalIsBarEnd.
+- Charts: Chart has a new chNotes field (notes shown below the chart), and ChartLabel a new lbTipLines field (more tooltip lines).
+  SeriesRole has a new SeriesProvisional constructor (amounts not yet final, drawn hatched), and Mark a new MarkNone (not drawn).
+  SvgOptions has a new svgIds field, a prefix for the ids in a chart, so that several charts on one page don't share them.
+  Hledger.Write.Chart gains legendListsSeries, chartWithoutTotalMarks, hatchedSeries and categoryTints, and totalIsBarEnd is removed.
 
 - Text.Tabular.AsciiWide's renderColumns is faster with many-line cells.
   (Dmitry Astapov)

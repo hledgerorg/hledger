@@ -16,7 +16,7 @@ User-visible changes in hledger-web.
 See also the hledger changelog.
 
 
-# 49dc110f
+# 6688d535
 
 # 2.0 (since 1.52.4)
 
@@ -125,7 +125,14 @@ The most notable changes since hledger-web 1.52; each is described below.
   The balance sheet has Equity as an option, and the balance report is called All accounts, as in hledger-ui.
   The holdings report is for journals using lots; in tree mode, accounts are heading rows with subtotals,
   and lots fold beneath their holdings. When its report period has a start date, it shows the gains during that period.
+  It can also show a report interval, like `holdings -M`, with a Gains option choosing what the gain columns cover.
+  Gains and losses are shown in green or red, and the `z` key shows or hides closed positions.
   (Henning Thielemann, Arthur Cinader, Simon Michael)
+
+- hledger-web now opens on the balance sheet, rather than the journal,
+  and with a default report interval, chosen to suit the period shown (monthly for up to two years, quarterly for up to six, otherwise yearly).
+  Pages show depth 1 by default: just the top-level accounts, so that tables and charts start simple and readable.
+  `-` and `+` steps and a List/Tree switch beside a table's Account heading make deeper accounts easy to reach.
 
 - The report pages have an Options panel, offering most of hledger's report options and filters
   (report interval, changes or end balances, depth, valuation, lots etc.), so reports can be reshaped in the browser.
@@ -133,10 +140,22 @@ The most notable changes since hledger-web 1.52; each is described below.
   (Arthur Cinader, Simon Michael)
 
 - Reports show a chart at the top, drawn by hledger's new chart engine (see the hledger changelog).
-  `c` and `d` toggle display of the chart and the data (persistently), so you can use hledger-web with either or both visible.
+  The Chart and Data buttons, or the `c` and `d` keys, show or hide the chart and the data (persistently),
+  so you can use hledger-web with either or both visible.
   When there's more than one commodity, `[` and `]` step between their charts.
+  Charts are redrawn to fit when the page's width changes, and show their tooltips immediately, also on touch screens.
   This replaces the old register chart; jQuery and Flot are no longer used.
   (Simon Michael, Arthur Cinader, [#2800], [#2784])
+
+- The Chart option chooses the Diverging (default) or Grouped layout, and the `N` key shows or hides the net total line.
+  The `--chart` startup option accepts the same values as the commands' `--chart`: a layout, `net`, and SCALE amounts.
+
+- The sidebar now always lists the full account tree, for navigation, whatever the search.
+  It has its own persistent depth, starting at 1, adjustable with the fold carets, its `-` and `+` controls, or a shift-DIGIT key.
+  Its balances are now hidden by default, making pages with a large journal about twice as fast, and smaller;
+  clicking the Balances heading, or pressing the `b` key, toggles them.
+  They are now historical balances, as of the report's end date (previously, the changes during the search's period).
+  A button shows or hides the sidebar, on all screen sizes.
 
 - The journal and register views are now paged, showing the newest 1000 matching transactions and page navigation links.
   When the matches span more than one year, a years row links to each year (grouped by decade when there are more than twenty).
@@ -204,6 +223,9 @@ The most notable changes since hledger-web 1.52; each is described below.
 
 - `a` (open the add form) now works on all pages. `f` toggles full window mode, showing only the report.
   `/` puts the cursor at the end of the search field. `escape` exits the search field or full window mode, in addition to cancelling things.
+  `delete` and `backspace` clear the search, as in hledger-ui.
+
+- `n` and `p` go to the next and previous page; `n` no longer opens the add form (use `a` for that).
 
 - Keyboard focus is managed better; after a page load or a search, keyboard scrolling and shortcuts work
   without having to click the page first.
@@ -273,13 +295,81 @@ The most notable changes since hledger-web 1.52; each is described below.
   and edit and upload now respect `--strict` and `-I`.
   ([#2864], [#2869])
 
-## Improvements
+## Reports
+
+- hledger-web now opens on the balance sheet, rather than the journal,
+  and with a default report interval, chosen to suit the period shown (monthly for up to two years, quarterly for up to six, otherwise yearly).
+  To remove the interval, choose None in options or press the current interval's hotkey again.
+
+- hledger-web now shows depth 1 by default: just the top-level accounts, so that tables and charts start simple and readable.
+  `depth=all` (the deepest Depth link, or the last `+` step) means no limit.
+
+- Deeper accounts are easier to reach: `-` and `+` steps beside a table's Account heading change the depth by one level
+  (in tree mode, folding or opening a level of the whole tree), with a List/Tree switch beside them.
+
+- The Options panel's summary (when closed) now consistently shows the depth and interval.
+  Some options are shown muted when they don't affect the current page.
+
+- The Show options row now lists Balance changes, Cumulative totals and Ending balances, in the same order
+  as hledger's `--change`, `--cumulative` and `--historical`.
 
 - Search supports hledger's new `change:` and `balance:` query terms, and `amt:` with a commodity symbol,
   and `::` (`find:`) also searches hidden and inherited tags. The search help is updated. (See the hledger changelog.)
 
-- On the holdings page, when the report period has a start date, the gain columns show the gains during that period,
+## Holdings
+
+- When the report period has a start date, the gain columns show the gains during that period,
   and the heading names it.
+
+- The holdings page can show a report interval, like `holdings -M`: the holdings' totals at each period's end, with a bar per period in the chart.
+  Each date links to the holdings on that date.
+  The holdings page shows current holdings, with no interval, by default; it keeps its own interval, independent of the other pages.
+  A Gains option chooses what the gain columns cover: each period, the time since the report start, or the time since acquisition (the default),
+  like `--change`, `--cumulative` and `--historical`. The `H` key switches between the first and last of these.
+
+- The `z` key shows or hides closed (fully disposed) positions.
+  When they are hidden, a note below the table says how many, with a link which shows them.
+
+- Gains and losses (UGain, UGain%, RGain and XIRR, and their totals) are shown in green or red, like the holdings command.
+
+- Other holdings command improvements (sorting, charts, handling unpriced holdings) apply here too (see the hledger changelog).
+
+## Sidebar
+
+- The sidebar has a button, visible on all screen sizes.
+
+- The sidebar now always lists the full account tree, for navigation.
+  It has its own independent persistent account depth, defaulting to 1, adjustable with the fold carets or `-` and `+` controls
+  or a shift-DIGIT key.
+
+- The sidebar balances are now hidden by default, making pages with a large journal about twice as fast, and smaller.
+  Clicking the Balances heading, or pressing the `b` key, toggles them.
+  They are now historical balances, as of the current report end date, which is shown.
+  The total's label and tooltip has been improved.
+
+## Charts
+
+- Charts and data tables now have a visible clickable heading to toggle them.
+
+- Charts can be switched between Diverging (default) and Grouped layout at runtime with the Chart option.
+
+- Charts' net total lines are now hidden by default, and toggleable with the `N` key.
+
+- `hledger-web --chart` now accepts the same values as the commands' `--chart`: a layout, `net`, and SCALE amounts.
+  With `net`, net total lines are shown at first (but a viewer's own choice with `N` takes precedence).
+  SCALE amounts fix the scales of the report and register charts, so that they can be compared.
+
+- Charts are redrawn smoothly when the sidebar or full window mode are toggled or the window is resized, utilising the available space.
+
+- Charts now show clearer, immediate tooltips, and with support for touch screens.
+
+- The chart improvements in hledger apply here too (see the hledger changelog).
+
+## Navigation and keys
+
+- The `n` and `p` keys go to the next and previous page, with no `g` prefix required. (`n` no longer opens the add form; use `a` for that).
+
+- The `delete` and `backspace` keys clear the search, as in hledger-ui.
 
 [#2864]: https://github.com/hledgerorg/hledger/issues/2864
 [#2869]: https://github.com/hledgerorg/hledger/issues/2869

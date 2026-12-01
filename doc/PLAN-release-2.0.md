@@ -56,6 +56,10 @@ In order.
   - [x] phase 2 edits (Nov 28; to review)
   - [x] phase 3 links, `just changelogs-check` passes (Nov 28)
   - [ ] review; re-run `just changelogs` for later commits before finalising
+  - [x] second batch, 49dc110f..6688d535 (mostly web and charts): drafted and polished into the since-1.99.6 sections (Dec 1; to review).
+        New breaking change: more than one CSV `source` rule is an error (#2862).
+        Removals and merges listed in changelog-2.0-removals-2.md (session scratchpad).
+  - [x] copy the second batch into the since-1.52.4 sections (Dec 1; to review)
 - [x] Look for new breaking changes since 1.99.6, including ones not marked with `!` (Nov 28).
   None beyond those found in phase 1 cleanup. Checked and not breaking: CSV amount expressions
   (common amount forms like `$-5`, `USD -5`, `€-1.234,56` parse as in 1.52; changed ones were errors);
@@ -65,6 +69,7 @@ In order.
   init, row queries and assert rules in What's new; empty account name parts, Ledger-style assert and
   stray end apply year in Errors; apply year in file reading; fancyassertions, register zero amounts,
   change:/balance: prefixes, files and accounts --locations in commands.
+  Dec 1, uncommitted: the CSV source rule error, and hledger-web's new defaults.
   The new links point to /2.0/hledger.html, which exists only after the release's manuals snapshot;
   the older /1.99.6/ links should switch to /2.0/ at release too.
 - [x] Draft the 1.x -> 2.0 changelogs (from 1.52.4), all five (Nov 28; to review).

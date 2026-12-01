@@ -9,7 +9,7 @@
 
 User-visible changes in the hledger command line tool and library.
 
-# 49dc110f
+# 6688d535
 
 # 2.0 (since 1.52.4)
 
@@ -107,6 +107,7 @@ New errors you might see:
   (Journal format)
 
 - In CSV rules files, `*` at the start of a line no longer begins a comment; use `#` or `;`.
+  And more than one `source` rule in a rules file (including its included files) is now an error.
   (Data import)
 
 - Ledger-style `assert EXPR` directives, previously ignored, must now use hledger's assert syntax.
@@ -274,6 +275,10 @@ New errors you might see:
   `source` looks for bare file names and relative paths first in `data/`, then in `~/Downloads`
   (paths beginning with `./` or `../` are still relative to the rules file);
   and `archive` saves to `data/archive/` (previously, a data directory next to the rules file).
+
+- More than one `source` rule in a CSV rules file is now an error, suggesting to
+  use one rules file per data file. Previously all but one `source` rule was silently ignored.
+  ([#2862])
 
 - Fixed: `import` no longer writes entries which would make the journal unreadable.
   It now runs all enabled journal checks with the new entries (eg balance assertions, valid lot movements,
@@ -558,11 +563,16 @@ New errors you might see:
 
   - In tree mode, accounts with subaccounts or several commodities are heading rows showing their subtree's totals.
     (Arthur Cinader, [#2779])
-  - With a report interval (eg `-M`), it shows the totals at each period end, up to today; `--change`, `--cumulative` or `-H`
-    select whether the gain columns show gains during each period, since the report start, or since acquisition (the default).
+  - With a report interval (eg `-M`), it shows the totals at each period end, up to today, titled eg "Monthly holdings";
+    `--change`, `--cumulative` or `-H` select whether the gain columns show gains during each period, since the report start,
+    or since acquisition (the default).
   - When the report period has a start date (`-b`, `-p`, `date:`), the gain columns show the gains during the report period.
     Eg `hledger holdings -p today` shows today's gains.
+  - When some holdings have no market price, the totals show the others' value and gains, and a note names the ones excluded.
+  - When closed positions (fully disposed commodities or accounts) are hidden, as they are without `-E`,
+    a note says how many, since the RGain and XIRR totals include them.
   - `balance:` and `change:` queries can select holdings by units, value, or (with `-B`) cost, eg `holdings balance:'>$1000'`.
+  - `-S/--sort-amount` sorts holdings by Total value, largest first, with unpriced holdings last (or with `-B`, by Total cost).
   - With colour, gains are green and losses red.
   - It has csv, tsv, html, fods and json output, and can show charts.
 
@@ -700,12 +710,12 @@ New errors you might see:
 
 - hledger now has easy charting built in. Most reports can be shown as charts, with `--chart`.
   In the terminal, these are bar charts, using colour and Unicode block characters when supported.
-  Charts adapt to the report options and data, showing subperiods, stacked bars, net amount/end balance marks,
+  Charts adapt to the report options and data, showing subperiods, stacked bars, end balances,
   contra amounts hatched, largest amounts prioritised, totals/averages, etc. Each commodity gets its own chart.
   If csv, tsv or json output is selected, the chart's data is shown instead.
 
-- When colour is available, accounts are coloured by type: assets blue, liabilities amber, equity violet, revenues green, expenses red.
-  In a multi-period chart whose accounts are all of one type, accounts get stable unique colours instead.
+- When colour is available, accounts are coloured by type: assets blue, liabilities amber, equity violet, revenues green, expenses red,
+  with each account of a type in a different shade. Accounts of unknown type get distinct colours.
 
 - `--view` opens a report in the system's default viewer for its format.
   It writes an output file if you didn't specify one (in hledger's cache directory), choosing html format if you didn't specify that.
@@ -715,12 +725,13 @@ New errors you might see:
   Or, SVG charts can be added to html reports (`-o FILE.html --chart`).
   (Simon Michael, Arthur Cinader)
 
-- In compound reports like bs and is, `--chart=grouped` (side by side) or `--chart=diverging` (opposite sides of the axis)
-  override the default layout of subreport amounts. `--chart=SCALE` (eg `--chart=5000`) draws charts at a fixed scale,
-  so that separate charts can be compared. These can be combined, eg `--chart=grouped,5000`.
+- In compound reports like bs and is, all accounts are stacked in one bar per period, on opposite sides of the axis (the diverging layout);
+  `--chart=grouped` shows each section's accounts in a bar of their own, side by side, as `balance --chart=grouped` does for each account type.
+  `--chart=net` also draws the net total. `--chart=SCALE` (eg `--chart=5000`) draws charts at a fixed scale,
+  so that separate charts can be compared. These can be combined, eg `--chart=grouped,net,5000`.
 
-- `holdings` has a chart, showing a bar per holding (or lot) with its cost basis, unrealised gain or loss, and gain percentage;
-  or with a report interval, the overall stats per period.
+- `holdings` has a chart, showing a horizontal bar per holding (or lot) with its cost basis, unrealised gain or loss, and gain percentage;
+  or with a report interval, the cost basis and value per period (or with `--change` or `--cumulative`, the gains).
   `activity` now shows a chart of transactions per week, using the new chart engine; `--postings` counts postings, per account.
   It now supports `-w/--width`, `-S`, `-T`, `-A`, and svg, html, csv, tsv and json output.
 
@@ -815,6 +826,7 @@ New errors you might see:
 - examples/home-page-example.journal is the example from the hledger.org home page.
 - hledger.conf.sample is updated, with command-listing helpers and a custom `watch` command.
 - bcexample's beancount prices are converted to P directives, so `-V` works.
+- examples/hbcexample.journal is a copy of bcexample.journal with current dates and valid hledger 2 lot entries.
 
 ### Scripts/addons
 
@@ -902,6 +914,7 @@ New errors you might see:
 [#2856]: https://github.com/hledgerorg/hledger/issues/2856
 [#2857]: https://github.com/hledgerorg/hledger/issues/2857
 [#2858]: https://github.com/hledgerorg/hledger/issues/2858
+[#2862]: https://github.com/hledgerorg/hledger/issues/2862
 [#2866]: https://github.com/hledgerorg/hledger/issues/2866
 [#2869]: https://github.com/hledgerorg/hledger/issues/2869
 
@@ -924,6 +937,9 @@ In brief; each is described more fully in its section below.
 - Ledger-style `assert EXPR` directives, previously ignored, must now use hledger's assert syntax.
   The hledger-check-fancyassertions add-on is removed, replaced by assert rules.
   (Assert rules)
+
+- More than one `source` rule in a CSV rules file (including its included files) is now an error.
+  (Data import)
 
 ## Error messages
 
@@ -976,6 +992,10 @@ In brief; each is described more fully in its section below.
   A value counts as an expression if it contains an operator: a `*`, `/`, or a `+` or `-` which is not a leading or exponent sign.
   Within an expression, parentheses group (so `-(%price + %fee)` is the sum negated).
   If there's no operator, values follow the traditional sign conventions (eg parentheses mean negative);
+
+- More than one `source` rule in a CSV rules file is now an error, suggesting to
+  use one rules file per data file. Previously all but one `source` rule was silently ignored.
+  ([#2862])
 
 - Errors about a CSV record, or an entry converted from CSV, now name the rules file,
   which helps when importing several sources.
@@ -1060,6 +1080,10 @@ In brief; each is described more fully in its section below.
 - Fixed: `--verbose-tags` showed a `lotsplit-posting` tag on postings merged back from several lots, and `tag:lotsplit` matched it,
   but in other reports that query matched nothing. Now this tag appears only with `--lots`.
 
+- Fixed: a cost basis or lot selector with trailing zeros, like `{$46.00}`, is now compared at its written precision (2 decimal places).
+  Previously the zeros were ignored, so `{$46.00}` could select a lot costing $45.56, consuming the wrong lots and recording the wrong gain;
+  and `{$46.00} @ $45.56` was accepted, silently replacing the written cost basis.
+
 - When a disposal or transfer spanning several lots is shown as one posting (without `--lots`),
   its cost basis annotation now keeps the details its lots share, eg `{2023-06-25, 123.02 USD}`, instead of just `{}`.
   ([#2843])
@@ -1103,10 +1127,30 @@ In brief; each is described more fully in its section below.
 - With a report interval and no end date, holdings' periods now continue up to today,
   since values change with market prices (previously they stopped at the last transaction).
 
+- With a report interval, the title now names the interval, like other reports' titles,
+  eg "Quarterly holdings, 2026-03-31..2026-06-30, ..." (instead of "Holdings at period ends, ...").
+
+- When some holdings have no market price, the totals now show the other holdings' value and gains,
+  and a note below the table names the ones excluded.
+  Previously, one unpriced holding blanked the totals' Total value, UGain, UGain% and XIRR, from its acquisition until it got a price.
+  With a report interval, the periods whose totals exclude some holdings are starred, in the table and the chart,
+  and the JSON, CSV and TSV output list the excluded commodities for each period (`unpriced`).
+  A period's gains exclude the holdings unpriced at either its start or its end, so that they compare the same holdings.
+
 - The Weight column is now shown even when some holdings have no market price; those are left out of the weights.
+
+- When closed positions (fully disposed commodities or accounts) are hidden, as they are without `-E`,
+  a note below the table now says how many, since the RGain and XIRR totals include them.
 
 - A sold-off holding (shown with `-E`) now shows $0 cost, value and UGain, instead of blanks,
   and a zero Total cost is shown with its commodity symbol.
+
+- With `-S/--sort-amount`, holdings are sorted more usefully.
+  In list mode, every line (one commodity in one account) is sorted by its Total value, largest first,
+  so that the Total value column reads in order.
+  In tree mode, sibling accounts are sorted by their subtotals, and the holdings within each account by their Total value.
+  Holdings with no market price come last, sorted by their Total cost.
+  With `-B`, everything is sorted by Total cost instead.
 
 - With colour, gains are shown in green and losses in red.
 
@@ -1172,10 +1216,45 @@ In brief; each is described more fully in its section below.
 
 ## Charts
 
-- In text holdings charts, gain percentages are shown in green and loss percentages in red.
+- Accounts are now always coloured by their account type, so a hue means the same in every chart,
+  and an account keeps its colour when drilling down (eg from `is` to its expenses).
+  Each type now has eight shades instead of four, shared evenly between its accounts,
+  and in single-period charts each account's bar has its own shade.
+  Accounts of unknown type still get distinct hues.
 
-- In text charts, a total is now marked (┃) only on bars which don't end at it.
-  Eg in a holdings chart, gains no longer get a redundant mark at the end of their bar, hiding the last part of the gain.
+- Charts now draw the net total line only when it's asked for, by including `net` in `--chart`'s value
+  (eg `--chart=net`, or `--chart=grouped,net,5000`).
+  Text charts still show it as a number on each row, and chart data (CSV, TSV, JSON) always includes it.
+  `--chart`'s KIND and `net` can be given in either order, before any SCALE amounts; giving two KINDs is now an error.
+
+- `balance --chart=grouped` now draws a bar per account type in each period, side by side:
+  assets, liabilities, equity, revenues, expenses, then any accounts of unknown type ("Other").
+  Previously, balance ignored grouped.
+  The chart's JSON data now includes each series' group, and the groups' names.
+
+- Compound reports' charts (`is`, `cf`) now use the diverging layout by default, like `bs`'s (all accounts stacked in one bar per period).
+  The side-by-side layout can be selected with `--chart=grouped`.
+
+- SVG charts over time now consistently show the net or total as a continuous line (when enabled).
+
+- Charts of end balances (eg `bs`) now also show an average with `-A`, below the chart, and in graphical charts, as a dashed line.
+
+- A single-period balance chart (a bar per account) now shows the report's total below the chart, eg "Total $2"
+  (except with `-N` or `--percent`).
+
+- A chart now also shows its legend when there is just one account.
+
+- In SVG charts, a line's tooltip (eg the net line's, or the dashed average line's) now shows anywhere along it, not just near its points.
+  And the tooltip of an "other (N accounts)" series lists the accounts it combines, largest first, up to ten.
+
+- The single-period holdings chart is now drawn as horizontal bars, with every holding's gain percent at its right,
+  and room for long account and commodity names.
+
+- With a report interval and `--change` or `--cumulative`, the holdings chart now shows the gains which the table shows:
+  realised gains solid and unrealised ones hatched, losses below zero, and the net gain.
+  Previously it always showed the cost basis and value, whose gain is since acquisition.
+
+- In holdings charts, gain percents are shown in green and loss percents in red.
 
 ## Other commands
 
@@ -1208,6 +1287,7 @@ In brief; each is described more fully in its section below.
 - examples/templates is now examples/file-layouts, with simple, default, years and year-dirs layouts, a readme, and a check script.
   The simple, default and years layouts are what `hledger init` writes.
 - examples/lots/investments-5y.py generates a large investment journal, for measuring holdings, roi and lots performance.
+- examples/hbcexample.journal is a copy of bcexample.journal with current dates and valid hledger 2 lot entries.
 
 ## Scripts/addons
 
@@ -1236,6 +1316,7 @@ In brief; each is described more fully in its section below.
 [#2856]: https://github.com/hledgerorg/hledger/issues/2856
 [#2857]: https://github.com/hledgerorg/hledger/issues/2857
 [#2858]: https://github.com/hledgerorg/hledger/issues/2858
+[#2862]: https://github.com/hledgerorg/hledger/issues/2862
 [#2866]: https://github.com/hledgerorg/hledger/issues/2866
 [#2869]: https://github.com/hledgerorg/hledger/issues/2869
 

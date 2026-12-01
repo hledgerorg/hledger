@@ -20,7 +20,7 @@ General changes in the hledger project.
 For package-specific changes, see the hledger package changelogs.
 
 
-# 49dc110f
+# 6688d535
 
 # 2.0 (since 1.52.4)
 
@@ -51,7 +51,7 @@ For package-specific changes, see the hledger package changelogs.
 - New specs and notes:
   SPEC-assert, SPEC-balance-change-queries, SPEC-charts, SPEC-finalising, SPEC-holdings, SPEC-lots
   (with a tested comparison of lot handling in Ledger, Beancount and hledger), SPEC-print, SPEC-special-postings;
-  NOTE-performance; PLAN-release-2.0
+  NOTE-performance; PLAN-gain-terms, PLAN-release-2.0
 - BENCHMARKS is renamed to PERFORMANCE and rewritten for both users and developers, with performance tips and detailed stats for hledger and other PTA apps
 - CHANGELOGS is retired, superseded by RELEASING and the changelogs skill
 - CODE: added module maps, reading order, conventions and debug output; queries vs report options; report periods, intervals and date spans
@@ -73,7 +73,8 @@ For package-specific changes, see the hledger package changelogs.
 
 ## Tools/infrastructure
 
-- AI skills: changelogs, release, credits, translations, binary-badges and regen-shelltests skills help AI assistants with those tasks
+- AI skills: changelogs, release, credits, translations, binary-badges and regen-shelltests skills help AI assistants with those tasks;
+  the pcc skill runs hledger's pre-commit checks
 - ai: `just ai ...` recipes report AI usage from Claude Code sessions, commit messages' "AI usage:" lines, and the doc/ai journal
 - benchmarking: scripts moved into bench/, updated; `just perftest`; generatejournal has --start and --days, for sparse and dense journals (Arthur Cinader)
 - build: git changes now recompile only the GitInfo module (7.8s -> 4.8s for hledger); stack-prof.yaml is a profiling build config;
@@ -81,7 +82,8 @@ For package-specific changes, see the hledger package changelogs.
 - changelogs: `just changelogs` pre-cleans its drafts (routine commits dropped, AI usage lines stripped, breaking changes lifted to the top,
   possible duplicates flagged), and finds its resume point even after a rebase; `just changelogs-check` verifies resume points, issue links and leftover draft markers;
   changelog section headings are simplified
-- chartsdemo: `just chartsdemo`, `chartsdemo-html`, `chartsdemo-page` and `chartsdemo-images` show or save a representative set of charts
+- chartsdemo: `just chartsdemo`, `chartsdemo-html`, `chartsdemo-page` and `chartsdemo-images` show or save a representative set of charts,
+  from examples/hbcexample.journal
 - checkanchors (`just anchortest`): checks that #anchor links in the manual sources point to existing headings
 - CI: third-party actions and runner images updated; the addon functional tests run again (they had been accidentally excluded since 2017);
   hledger-web's browser tests run on pull requests, as a non-blocking check; an experimental mac workflow uses the hx build tool
@@ -106,17 +108,23 @@ For package-specific changes, see the hledger package changelogs.
 
 ## Docs
 
+- AI: using AI tools efficiently
 - ai/README: heading and link updates
-- DECISIONS: why a same-day lot entry reordering proposal [#2866] was declined
+- DECISIONS: why a same-day lot entry reordering proposal [#2866] was declined; why error positions show only file and line
+- PERFORMANCE: benchmark with realistic account names and commodities
+- PLAN-gain-terms: short-term/long-term capital gains planning
 - PLAN-release-2.0: the 2.0 release
 - RELEASING, changelogs skill: updates from the 1.99.6 release
 - SPEC-assert, SPEC-balance-change-queries: the design of assert rules and change:/balance: queries
+- TESTS: how to drive hledger-ui from a script, with tmux
 
 ## Tools/infrastructure
 
 - ANNOUNCE: approximately-sized versions for Mastodon and Bluesky/X
 - binary-badges skill: site commits carry the AI usage line
-- chartsdemo: `just chartsdemo-page FILE` and `just chartsdemo-images DIR` save the demo charts (html, SVG and PNG), eg for the site
+- chartsdemo: `just chartsdemo-page FILE` and `just chartsdemo-images DIR` save the demo charts (html, SVG and PNG), eg for the site;
+  the demo uses examples/hbcexample.journal, and includes holdings, grouped and net charts
+- pcc skill: hledger's pre-commit checks
 - stack: stack.yaml and stack912.yaml use the latest nightly snapshot
 
 [#2866]: https://github.com/hledgerorg/hledger/issues/2866
