@@ -35,6 +35,7 @@ getJournalR = do
   mlist <- lookupParam listParam
   inferOn <- (== Just "1") <$> lookupGetParam "infer"
   minterval <- lookupGetParam "interval"
+  mhinterval <- lookupGetParam "hinterval"
   totalOn <- (== Just "1") <$> lookupGetParam "total"
   avgOn   <- (== Just "1") <$> lookupGetParam "avg"
   sortAmt <- fromMaybe False <$> lookupParam sortParam
@@ -77,6 +78,7 @@ getJournalR = do
       -- invisible.
       stickyParams =
         [("interval", w) | Just w <- [mfilter (not . T.null) minterval]] ++
+        [("hinterval", w) | Just w <- [mfilter (not . T.null) mhinterval]] ++
         [("total", "1") | totalOn] ++
         [("avg", "1") | avgOn] ++
         paramSettings sortParam False sortAmt ++

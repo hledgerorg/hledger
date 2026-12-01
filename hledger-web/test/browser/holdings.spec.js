@@ -105,7 +105,10 @@ test.describe('holdings page', () => {
 
   test('with an interval, the "H" key toggles gains in each period, and back to gains since acquisition', async ({ page }) => {
     const errors = watchPageErrors(page);
-    await page.goto(URL + '/holdings?interval=monthly');
+    await page.goto(URL + '/holdings');
+    // the interval keys set the holdings page's own interval
+    await page.locator('body').press('M');
+    await expect(page).toHaveURL(/[?&]hinterval=monthly/);
     await expect(page.locator('.report-links.accum a.current')).toHaveText('Since acquisition');
     await page.locator('body').press('H');
     await expect(page).toHaveURL(/accum=change/);

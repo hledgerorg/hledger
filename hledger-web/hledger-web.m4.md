@@ -317,7 +317,8 @@ The main ones, with their keyboard shortcuts:
 - **Interval** (`D`, `W`, `M`, `Q`, `Y`): one column for the whole period,
   or one per day, week, month, quarter or year
   (see [Report intervals](hledger.md#report-intervals)).
-  Until you choose one, the reports pick an interval to suit the period shown:
+  Until you choose one, the reports pick an interval to suit the period shown
+  (except holdings, whose interval is its own; see [Holdings](#holdings)):
   monthly for up to two years, quarterly for up to six, yearly beyond.
   Click a column's heading to see the report for just its dates.
 - **Show** (`H`): balance changes in each period, or ending balances
@@ -416,6 +417,9 @@ like [holdings with a report interval](hledger.md#holdings-over-time):
 a row for each period's end, with the totals of all the holdings then,
 and a bar for each in the chart.
 Each row's date links to the holdings on that date.
+This page's interval is its own, since it makes a different report here:
+choosing one doesn't change the other reports' interval, nor theirs this page's,
+and an interval given at startup (eg `-M`) is theirs.
 Its **Gains** option chooses what the gain columns cover:
 each period, the time since the report's start date, or the time since acquisition (the default).
 With the first two, the chart shows those gains: realised, and unrealised (hatched).
@@ -434,7 +438,8 @@ These are the parameters, most corresponding to hledger options:
 - `q` - the search
 - `account` - the account whose register to show (with its subaccounts, unless `subs=0`)
 - `page` - which page of transactions to show, in the journal and register (1 is the newest)
-- `interval` - `daily`, `weekly`, `monthly`, `quarterly` or `yearly` (like `-D`, `-W`, `-M`, `-Q`, `-Y`), or `none` for one column; without it the reports pick one (except the holdings page)
+- `interval` - `daily`, `weekly`, `monthly`, `quarterly` or `yearly` (like `-D`, `-W`, `-M`, `-Q`, `-Y`), or `none` for one column; without it the reports pick one
+- `hinterval` - the holdings page's own interval, in the same words; without it, none
 - `depth` - a number (like `--depth`), or `all` for no limit; without it, 1 (except on the holdings page)
 - `accum` - `change`, `historical` or `cumulative` (like `--change`, `-H`, `--cumulative`);
   on the holdings page, with an interval, what the gains cover

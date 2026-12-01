@@ -61,6 +61,7 @@ getRegisterR = do
   inferOn <- (== Just "1") <$> lookupGetParam "infer"
   date2On <- (== Just "1") <$> lookupGetParam "date2"
   minterval <- lookupGetParam "interval"
+  mhinterval <- lookupGetParam "hinterval"
   totalOn <- (== Just "1") <$> lookupGetParam "total"
   avgOn   <- (== Just "1") <$> lookupGetParam "avg"
   sortAmt <- fromMaybe False <$> lookupParam sortParam
@@ -102,6 +103,7 @@ getRegisterR = do
       -- along and shown dimmed below, so it survives visiting a register.
       stickyParams =
         [("interval", w) | Just w <- [mfilter (not . T.null) minterval]] ++
+        [("hinterval", w) | Just w <- [mfilter (not . T.null) mhinterval]] ++
         [("total", "1") | totalOn] ++
         [("avg", "1") | avgOn] ++
         paramSettings sortParam False sortAmt ++

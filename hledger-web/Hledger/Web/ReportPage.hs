@@ -47,6 +47,7 @@ module Hledger.Web.ReportPage (
   relinkDateHeaders,
   reportLinks,
   intervalLinks,
+  intervalLinksWith,
   reportTable,
   depthStepper,
   chartReportSpec,
@@ -340,7 +341,12 @@ reportLinks trs here kept items =
 -- the search (and its dates) and the given parameters; the interval
 -- being shown is marked.
 intervalLinks :: Translations -> r -> [(Text, Text)] -> Text -> Interval -> HtmlUrl r
-intervalLinks trs route kept qparam current =
+intervalLinks = intervalLinksWith "interval"
+
+-- | 'intervalLinks' setting this parameter, eg the holdings page's own
+-- interval (hinterval).
+intervalLinksWith :: Text -> Translations -> r -> [(Text, Text)] -> Text -> Interval -> HtmlUrl r
+intervalLinksWith ivlparam trs route kept qparam current =
   -- The D, W, M, Q, and Y keys follow these links, by their order
   -- here (hledger.js).
   -- TRANSLATORS: the label before a report's interval links.
@@ -358,7 +364,7 @@ intervalLinks trs route kept qparam current =
       , (tr trs "Daily",     tr trs "Show a column per day",                Just "daily",     Days 1)
       ]
     link mword =
-      (route, [("q", qparam) | not (T.null qparam)] ++ kept ++ [("interval", w) | Just w <- [mword]])
+      (route, [("q", qparam) | not (T.null qparam)] ++ kept ++ [(ivlparam, w) | Just w <- [mword]])
 
 -- | A parameter that turns something on: "1", or "0" or nothing for off.
 parseFlag :: Text -> Maybe Text -> Either ReportParamError Bool

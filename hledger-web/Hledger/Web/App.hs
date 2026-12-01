@@ -563,13 +563,15 @@ normaliseUrlState today qparam = do
     (True, Just route, Just MovedOptions{moSearch, moDepth, moInterval, moAccount}) -> do
       params <- reqGetParams <$> getRequest
       let mivltext = intervalPeriodExpr =<< moInterval
-          replaced = ["q", "period"] ++ ["depth" | isJust moDepth] ++ ["interval" | isJust mivltext]
+          -- the holdings page's interval is its own
+          ivlparam = if route == HoldingsR then "hinterval" else "interval"
+          replaced = ["q", "period"] ++ ["depth" | isJust moDepth] ++ [ivlparam | isJust mivltext]
                      ++ concat [["account", "subs"] | isJust moAccount]
           params' =
             [("q", moSearch) | not (T.null moSearch)] ++
             maybe [] (\(a, subs) -> accountParams subs a) moAccount ++
             [p | p@(k, _) <- params, k `notElem` replaced] ++
-            [("interval", w) | Just w <- [mivltext]] ++
+            [(ivlparam, w) | Just w <- [mivltext]] ++
             [("depth", T.pack (show n)) | Just n <- [moDepth]]
       redirect (route, params')
     _ -> return ()
@@ -650,7 +652,7 @@ keptParamNames route
 -- only the control it names. date2 has no control, being deprecated,
 -- but is preserved like the rest.
 stickyParamNames :: [Text]
-stickyParamNames = ["interval", "depth", "value", paramName listParam, "total", "avg", paramName sortParam, "pct", paramName calcParam, "infer", "date2", "empty", "lots", paramName chartParam]
+stickyParamNames = ["interval", "hinterval", "depth", "value", paramName listParam, "total", "avg", paramName sortParam, "pct", paramName calcParam, "infer", "date2", "empty", "lots", paramName chartParam]
 
 -- | Are zero-balance accounts hidden ? The empty parameter says (1
 -- shows them, 0 hides them, the direction of the command line's

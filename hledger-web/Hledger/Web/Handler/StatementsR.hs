@@ -122,8 +122,9 @@ statementPage here tabtitle spec mequity = do
             -- What links staying on this page keep: the period as given, the
             -- accumulation mode when it is not the report's own, and each
             -- report-shaping parameter that is not at its default.
-            -- (only a chosen interval: the automatic one follows the report's span)
-            intervalParams = [p | p@("interval", _) <- params]
+            -- (only a chosen interval: the automatic one follows the report's span),
+            -- and the holdings page's own interval, carried along for it
+            intervalParams = [p | p@(k, _) <- params, k `elem` ["interval", "hinterval"]]
             accumParams = paramSettings accumParam (cbcaccum spec) accum
             valParams = valueParams roptsOrig rpValue
             listParams  = paramSettings listParam (accountlistmode_ roptsOrig) (accountlistmode_ ropts)

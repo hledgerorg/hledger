@@ -531,7 +531,7 @@ hledgerWebTest = do
     yit "with an interval, shows the holdings' totals at each period's end, as holdings -M does" $ do
       request $ do
         setMethod "GET"
-        setUrl (HoldingsR, [("q", "date:2026-01-01..2026-03-01"), ("interval", "monthly")])
+        setUrl (HoldingsR, [("q", "date:2026-01-01..2026-03-01"), ("hinterval", "monthly")])
       statusIs 200
       bodyContains "Holdings at period ends, 2026-01-31..2026-02-28"
       bodyContains ">Avg cost<"
@@ -545,7 +545,7 @@ hledgerWebTest = do
     yit "with an interval and accum=change, shows the gains in each period" $ do
       request $ do
         setMethod "GET"
-        setUrl (HoldingsR, [("q", "date:2026-01-01..2026-03-01"), ("interval", "monthly"), ("accum", "change")])
+        setUrl (HoldingsR, [("q", "date:2026-01-01..2026-03-01"), ("hinterval", "monthly"), ("accum", "change")])
       statusIs 200
       bodyContains "Holdings at period ends, 2026-01-31..2026-02-28, gains in each period"
       -- each date links to the holdings on that date, with gains in that period
@@ -556,6 +556,39 @@ hledgerWebTest = do
       bodyContains ">Realised gain</text>"
       bodyContains ">Unrealised gain</text>"
       bodyNotContains ">Cost</text>"
+
+    yit "has an interval of its own, carrying the other pages' interval along for them" $ do
+      request $ do
+        setMethod "GET"
+        setUrl (HoldingsR, [("interval", "monthly")])
+      statusIs 200
+      bodyNotContains "Holdings at period ends"
+      -- its interval links set its own interval, keeping the other pages'
+      bodyContains "/holdings?interval=monthly&amp;depth=all&amp;hinterval=yearly\""
+      -- an interval typed in its search becomes its own
+      request $ do
+        setMethod "GET"
+        setUrl HoldingsR
+        addGetParam "q" "date:monthly"
+      statusIs 303
+      loc <- headerValue "Location"
+      assertEq "the interval moves to the holdings interval" loc (T.pack (defbaseurl defhost defport) <> "/holdings?hinterval=monthly")
+
+    yit "keeps its interval while other pages are visited" $ do
+      request $ do
+        setMethod "GET"
+        setUrl (BalanceR, [("hinterval", "monthly")])
+      statusIs 200
+      -- the balance page's own links, and the links to other pages, carry it
+      bodyContains "/balance?hinterval=monthly&amp;depth=1&amp;interval=yearly\""
+      bodyContains "/holdings?hinterval=monthly"
+
+  runTests "hledger-web holdings page with a startup interval" [("monthly", "")] lj $ do
+
+    yit "starts without an interval, the startup one being the other report pages'" $ do
+      get HoldingsR
+      statusIs 200
+      bodyNotContains "Holdings at period ends"
 
     yit "shows one row per lot with lots=1" $ do
       request $ do
@@ -658,7 +691,7 @@ hledgerWebTest = do
     yit "with an interval, stars the periods whose totals leave some out" $ do
       request $ do
         setMethod "GET"
-        setUrl (HoldingsR, [("q", "date:2026-01"), ("interval", "monthly")])
+        setUrl (HoldingsR, [("q", "date:2026-01"), ("hinterval", "monthly")])
       statusIs 200
       bodyContains ">2026-01-31*</a>"
       bodyContains "<p class=\"report-note\">* Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: BBB</p>"

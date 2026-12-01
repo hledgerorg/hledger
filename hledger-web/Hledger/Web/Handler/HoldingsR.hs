@@ -68,13 +68,22 @@ getHoldingsR = do
       checkValue rp@ReportParams{rpRopts} = case value_ rpRopts of
         Just (AtThen _) -> Left ValueThenUnsupported
         _               -> Right rp
+      -- This page has an interval of its own, the hinterval parameter,
+      -- since one makes it a different report (the holdings over time),
+      -- rather than adding columns. The other report pages' shared
+      -- interval parameter it only carries along, for them.
+      hintervalParams = [p | p@("hinterval", _) <- params]
+      foreignIntervalParams = [p | p@("interval", _) <- params]
+      -- the parameters as this page reads them: its own interval as the
+      -- interval
+      ownParams = [("interval", v) | (_, v) <- hintervalParams] ++ [p | p@(k, _) <- params, k `notElem` ["interval", "hinterval"]]
 
   defaultLayout $ do
     -- the add form, which the a key opens
     when (AddPermission `elem` perms) $ addModal AddR j today
     -- TRANSLATORS: the browser tab title of this page.
     setTitleI (HMsg "holdings - hledger-web")
-    case reportParams rspecOrig (journalDateSpan False j) qparam q qopts hideEmpty params >>= checkValue of
+    case reportParams rspecOrig (journalDateSpan False j) qparam q qopts hideEmpty ownParams >>= checkValue of
       Left err -> Yesod.toWidget $ do
         H.h2 $ H.toHtml $ withFilter $ reportTitle roptsOrig $ tr trs "Holdings"
         paramError trs err
@@ -101,11 +110,11 @@ getHoldingsR = do
             -- With a report interval, the holdings at each period's end,
             -- with gains since acquisition, in each period, or since the
             -- first period's start (the accum parameter), as holdings -M
-            -- shows them. Only a chosen interval (the interval parameter,
-            -- or a startup one) makes this page periodic: unlike the other
-            -- report pages, it picks none to suit the report's span.
-            intervalChosen = isJust (mfilter (not . T.null) $ lookup "interval" params) || isJust (intervalFromQueryOpts qopts)
-            ivl = if intervalChosen then rpInterval else interval_ roptsOrig
+            -- shows them. Only a chosen interval (the hinterval parameter)
+            -- makes this page periodic: unlike the other report pages, it
+            -- picks none to suit the report's span, nor takes a startup one.
+            intervalChosen = isJust (mfilter (not . T.null) $ lookup "hinterval" params) || isJust (intervalFromQueryOpts qopts)
+            ivl = if intervalChosen then rpInterval else NoInterval
             periodic = ivl /= NoInterval
             gains = fromMaybe Historical rpAccum
             prpts = holdingsPeriodReports
@@ -113,9 +122,9 @@ getHoldingsR = do
                       gains rspec{_rsReportOpts = ropts{interval_ = ivl}} jfull
 
             -- What links staying on this page keep: each report-shaping
-            -- parameter that is not at its default, including the interval,
-            -- and with an interval, the gains.
-            intervalParams = [p | p@("interval", _) <- params]
+            -- parameter that is not at its default, including its interval,
+            -- and with an interval, the gains; and the other pages' interval.
+            intervalParams = hintervalParams ++ foreignIntervalParams
             gainsParams = if periodic then paramSettings holdingsGainsParam Historical gains else []
             valParams   = valueParams roptsOrig rpValue
             listParams  = paramSettings listParam (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
@@ -131,7 +140,7 @@ getHoldingsR = do
             qParams = [("q", qparam) | not (T.null qparam)]
             -- An account cell links to the account's register, keeping
             -- the states that page reads.
-            registerKept = removeAttributes ["interval", paramName holdingsGainsParam, paramName sortParam, "closed"] pageParams
+            registerKept = removeAttributes [paramName holdingsGainsParam, paramName sortParam, "closed"] pageParams
             acctlink acct = urlrender RegisterR $
               qParams ++ accountParams True acct ++ registerKept
             -- A position's cell links to that register filtered to the
@@ -333,8 +342,7 @@ getHoldingsR = do
             -- acquisition, during the period, or since the first period's start
             periodParams (DateSpan mb me) =
               [("q", T.unwords qt) | let qt = dateTerm False (DateSpan mstart me) ++ removeDates qparam, not (null qt)] ++
-              [("interval", "none") | interval_ roptsOrig /= NoInterval] ++
-              removeAttributes ["interval", paramName holdingsGainsParam] pageParams
+              removeAttributes ["hinterval", paramName holdingsGainsParam] pageParams
               where
                 mstart = case gains of
                   Historical -> Nothing
@@ -348,8 +356,10 @@ getHoldingsR = do
             yearsDays = map tdate $
               entriesReport rspecOrig{_rsQuery = filterQuery (\x -> not (queryIsDateOrDate2 x || queryIsDepth x)) q} jfull
             yearsNav = yearsRow trs HoldingsR qparam today pageParams yearsDays
-            controlRows = controlsToggle trs controlsOpen (optionsSummaryWith holdingsGainsParam trs deepest pageParams) $ \render -> foldMap ($ render) $
-              [ intervalLinks trs HoldingsR (removeAttributes ["interval"] pageParams) qparam ivl ] ++
+            -- the options in effect, this page's interval among them
+            summaryParams = [(if k == "hinterval" then "interval" else k, v) | (k, v) <- pageParams, k /= "interval"]
+            controlRows = controlsToggle trs controlsOpen (optionsSummaryWith holdingsGainsParam trs deepest summaryParams) $ \render -> foldMap ($ render) $
+              [ intervalLinksWith "hinterval" trs HoldingsR (removeAttributes ["hinterval"] pageParams) qparam ivl ] ++
               [ paramLinks holdingsGainsParam trs HoldingsR (qParams ++ pageParams) Historical gains | periodic ] ++
               [ yearsNav
               , statusLinks trs HoldingsR pageParams qparam
