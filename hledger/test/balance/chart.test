@@ -101,10 +101,14 @@ $ hledger -f - bal -M --chart -O csv
 "","k","item","bar","Feb","0"
 "","other (4 accounts)","other","bar","Jan","10"
 "","other (4 accounts)","other","bar","Feb","0"
+"","Total","total","line","Jan","0"
+"","Total","total","line","Feb","0"
 "EUR","x","item","bar","Jan","5"
 "EUR","x","item","bar","Feb","3"
 "EUR","y","item","bar","Jan","-5"
 "EUR","y","item","bar","Feb","-3"
+"EUR","Total","total","line","Jan","0"
+"EUR","Total","total","line","Feb","0"
 
 # ** 7. A single-period report charts one bar per account.
 # An account with no amount in a panel's commodity has no value there.
@@ -163,15 +167,15 @@ Jan   15  ▓▓▓▓▒▒
 Feb  100  ████████████████████████████████████████
 
 # ** 12. Negative values grow left from an axis.
-# A total that is zero in every period, as here (all accounts of a balanced journal), is not shown, since it would add nothing.
+# A total that is zero in every period, as here (all accounts of a balanced journal), is shown too.
 $ hledger -f - bal -M --chart -w 50
 Balance changes in 2024-01-01..2024-02-29:
 
 ▓ assets:cash  ▒ expenses:food
-░ expenses:food:dining  █ expenses:rent
+░ expenses:food:dining  █ expenses:rent  ┃ Total
 
-Jan                     ▓▓▓│▒▒░
-Feb  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓│██████████████████████
+Jan  0                   ▓▓▓┃▒▒░
+Feb  0  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓┃████████████████████
 
 # ** 13. A single-period chart has a bar per account, indented in tree mode.
 $ hledger -f - bal --tree --chart -w 40
@@ -437,8 +441,8 @@ Average 20
 $ hledger -f - bal a --chart='10.000 EUR' -w 30
 a  5.000,00 EUR  ██████▌
 
-# ** 38. In SVG, with net, the total isn't drawn when it would be just the top of each stack, ie when no period has values of both signs
-# (eg time logged). Here, until March, there is no total line (or legend entry); with March, there is one, and a legend entry.
+# ** 38. In SVG, with net, the total is drawn even when it is just the top of each stack, ie when no period has values of both signs
+# (eg time logged): here, until March, as well as with March. (The line, and its legend entry.)
 <
 2024-01-01
   (a)   1
@@ -452,8 +456,8 @@ a  5.000,00 EUR  ██████▌
   (a)   5
   (b)  -1
 
-$ hledger -f - bal -M -e 2024-03 -O svg --chart=net | grep -c 'class="line total"' || true
-0
+$ hledger -f - bal -M -e 2024-03 -O svg --chart=net | grep -c 'class="line total"'
+2
 
 $ hledger -f - bal -M -O svg --chart=net | grep -c 'polyline class="line total"'
 1

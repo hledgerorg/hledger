@@ -75,17 +75,17 @@ report  -->  adapter (Hledger.Cli.Chart; smart defaults)  -->  Chart (Hledger.Wr
 - **Nets and totals**: in SVG (with `net`, see above) over time, an ink line joining the periods' values, over bars as well as lines (period changes as well as end balances),
   so that all charts show totals the same way; in text, and in SVG over a single period or categories, a thin ink line mark across the bars (1.5px in SVG; `┃` in text).
   A total that isn't a trend (holdings' value, in a single-date holdings chart) isn't drawn (`MarkNone`), since the bars' solid parts reach it; over time (holdings with a report interval), it is a line like the others.
-  Not when it is zero in every period (eg all accounts of a balanced journal, or `bse`'s net),
-  where it would add nothing; the table's total row still shows it. So chart data has no total records then either.
+  Also when it is zero in every period (eg all accounts of a balanced journal, or `bse`'s net), in text and chart data too
+  (it was once left out then, as adding nothing, but since graphical charts draw it only when asked for, the special case went).
   hledger-web's All accounts page draws it as the CLI does, though for all accounts it is only what conversions between commodities,
   or valuation, leave over (eg `$-99, 90 EUR`), small beside the accounts' amounts, so drawn along the axis:
   since the web hides totals until the N key shows them, that is the viewer's choice.
   (The page once omitted it, whatever the query, which also lost it for narrower queries like `revenues expenses`;
   omitting it whenever the query names no accounts was tried too. Neither is as simple or predictable as following the CLI.)
-  Not for bars in one stack (not grouped side by side) whose total is just the end of the bar at every x position (`totalIsBarEnd`),
-  ie the sum of its positive or negative values: eg activity's counts, or time logged; there it is shown only as the value.
-  So it is marked with values of both signs, or a total that isn't the bars' sum (eg holdings' value, with a loss shown beyond it).
-  In text, this is decided per row (`totalsAreBarEnds`): the total is marked only on the rows where it isn't the bar's end
+  In SVG it is drawn even when it is just the end of the bars at every x position, ie the sum of their positive or negative values
+  (eg activity's counts, a single cash account's flows, or time logged): it was once left out then, as adding nothing,
+  but that made it come and go with the data (eg on the cashflow statement), and it is drawn only when asked for.
+  In text, which always shows it, this is decided per row (`totalsAreBarEnds`): the total is marked only on the rows where it isn't the bar's end
   (a mark at the end would add nothing, and hide the last cell), and the legend lists it if any row is marked.
   Diverging and grouped text charts still mark it on every row.
   Nor, for marks, in SVG charts over time whose bars are narrower than about 24px (periods narrower than 32px, the chart's width divided by their number;

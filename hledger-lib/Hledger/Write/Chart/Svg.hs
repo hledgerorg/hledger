@@ -217,7 +217,7 @@ data DrawSeries = DrawSeries
 
 -- | Draw one panel with its top at the given y; return its height and markup.
 panelSvg :: SvgOptions -> XAxis -> Colouring -> Bool -> Double -> Panel -> (Double, Svg)
-panelSvg opts xaxis colouring showheading top Panel{pnUnit, pnSeries, pnGroupNames, pnScale, pnLayout, pnSummary, pnValueLabels} =
+panelSvg opts xaxis colouring showheading top Panel{pnUnit, pnSeries, pnScale, pnLayout, pnSummary, pnValueLabels} =
   (headingh + legendh + bodyh + summaryh, do
     when (headingh > 0) $
       S.text_ ! A.class_ "heading" ! A.x (toValue $ num pad) ! A.y (toValue $ num (top + 16)) $ S.toMarkup (acommodity pnUnit)
@@ -241,16 +241,15 @@ panelSvg opts xaxis colouring showheading top Panel{pnUnit, pnSeries, pnGroupNam
     -- The series drawn as marks: items and "other" (bars or lines), and the total (dots or a line). Other markers are not drawn yet.
     items = [s | s <- pnSeries, seRole s /= SeriesTotal, seMark s `notElem` [MarkMarker, MarkNone]]
     mtotal = find ((== SeriesTotal) . seRole) pnSeries
-    -- The total, if it's to be marked: not when it is always just the end of the bar, ie with bars in one stack
-    -- (not side by side) whose total is their positive or negative sum at every x position (eg counts, or time logged).
-    -- Nor when it would be marked across the bars of periods too narrow for it (eg weekly over years):
+    -- The total, if it's to be marked: always (even where it is just the end of the bars, or zero), since a graphical
+    -- chart draws it only when asked for (--chart=net, hledger-web's N key); but not when it would be marked across
+    -- the bars of periods too narrow for it (eg weekly over years):
     -- the marks, wider than the bars, would run together and hide them.
     -- A total line over the bars of just one period (eg a single-period balance sheet's net) would be a single point,
     -- so it is marked across them instead.
     -- A total that isn't to be drawn (MarkNone) is shown only as the value, in tooltips.
     mtotalmark = case mtotal of
       Just t | seMark t == MarkNone -> Nothing
-      Just t | onestack && all ((== MarkBar) . seMark) items && totalIsBarEnd items t -> Nothing
       Just t | crowded && seMark t /= MarkLine && hasbars -> Nothing
       Just t | xcount == Just 1 && seMark t == MarkLine && hasbars -> Just t{seMark = MarkMarker}
       _ -> mtotal
@@ -261,7 +260,6 @@ panelSvg opts xaxis colouring showheading top Panel{pnUnit, pnSeries, pnGroupNam
       XDates ds      -> Just $ length ds
       XCategories _  -> Nothing
     crowded = maybe False (\k -> svgWidth opts / fromIntegral (max 1 k) < minMarkedPeriodWidth) xcount
-    onestack = not (pnLayout == Grouped && length pnGroupNames > 1)
     drawn = zipWith (\c s -> DrawSeries (colourClass c) s (seriesValues s)) (seriesColours colouring items) items
     listseries = legendListsSeries (case xaxis of XCategories _ -> True; _ -> False) (map dsSeries drawn)
     (legendh, legendm) = legendSvg (svgIds opts) (svgWidth opts) (top + headingh) listseries

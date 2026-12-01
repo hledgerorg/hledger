@@ -264,7 +264,7 @@ multiBalanceReportAsChart accttype ropts@ReportOpts{balanceaccum_, balancecalc_,
         totalqs = map (quantityIn c) $ prrAmounts totals
         total =
           [ Series (plainLabel $ I18n.tr translations_ "Total") SeriesTotal MarkLine (map Just totalqs) 0 0
-          | length series > 1, not no_total_, not percent_, any (/= 0) totalqs ]
+          | length series > 1, not no_total_, not percent_ ]
 
 -- | Chart a single-period balance report, as one bar per account (horizontal, since the accounts are categories).
 -- There is one panel per commodity, most-used commodity first;
@@ -346,7 +346,7 @@ compoundBalanceReportAsChart accttype sectiontypes ropts@ReportOpts{balancecalc_
           { pnUnit   = unit
           , pnSeries = series ++
               [ Series (plainLabel netlabel) SeriesTotal MarkLine (map Just netqs) 0 0
-              | showtotal, any (/= 0) netqs ]
+              | showtotal ]
           , pnGroupNames = [t | (t, _, _) <- subreports]
           , pnScale = Nothing
           , pnLayout = Diverging
@@ -472,7 +472,7 @@ postingsReportAsChart accttype startbals ropts@ReportOpts{average_, translations
         totalqs = map sum $ transpose [map (quantityIn c) amts | (_, amts) <- rows]
         total =
           [ Series (plainLabel $ I18n.tr translations_ "Total") SeriesTotal MarkLine (map Just totalqs) 0 0
-          | length series > 1, any (/= 0) totalqs ]
+          | length series > 1 ]
 
 -- Helpers
 

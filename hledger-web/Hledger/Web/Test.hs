@@ -968,11 +968,11 @@ hledgerWebTest = do
       bodyContains ">assets:bank:checking</text>"
       bodyContains "/chart.css"
       -- with an interval (by default, monthly), the accounts over time, and their total, as with balance --chart:
-      -- none for all accounts here, since it is zero in every month, but drawn for some accounts
+      -- also for all accounts here, though it is zero in every month
       get BalanceR
       statusIs 200
       bodyContains ">expenses</text>"
-      bodyNotContains ">Total</text>"
+      bodyContains ">Total</text>"
       request $ do
         setMethod "GET"
         setUrl BalanceR
