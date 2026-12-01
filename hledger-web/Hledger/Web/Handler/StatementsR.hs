@@ -41,7 +41,7 @@ import Hledger.Web.Widget.Chart (reportChart)
 import Hledger.Web.Widget.Common
   (amountLinks, columnsLinks, commodityLinks, controlsToggle,
    depthLinks, equityLinks, helplink,
-   lotsLinks, percentLinks, pricesLinks, realLinks,
+   lotsLinks, pricesLinks, realLinks,
    statusLinks, zeroBalanceLinks)
 
 getBalancesheetR, getBalancesheetequityR, getIncomestatementR, getCashflowR :: Handler Html
@@ -127,23 +127,16 @@ statementPage here tabtitle spec mequity = do
             intervalParams = [p | p@(k, _) <- params, k `elem` ["interval", "hinterval"]]
             accumParams = paramSettings accumParam (cbcaccum spec) accum
             valParams = valueParams roptsOrig rpValue
-            listParams  = paramSettings listParam (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
-            totalParams = [("total", "1") | row_total_ ropts]
-            avgParams   = [("avg", "1") | average_ ropts]
-            sortParams  = paramSettings sortParam False (sort_amount_ ropts)
-            pctParams   = [("pct", "1") | percent_ ropts]
-            calcParams  = paramSettings calcParam CalcChange (balancecalc_ ropts)
             chartParams = paramSettings chartParam Diverging rpChartLayout
-            inferParams = [("infer", "1") | infer_prices_ ropts, not (infer_prices_ roptsOrig)]
-            date2Params = [("date2", "1") | date2_ ropts, not (date2_ roptsOrig)]
             emptyParams = [("empty", if hideEmpty then "0" else "1") | hideEmpty /= empty_ roptsOrig]
             lotsParams  = [("lots", "1") | lotsShown]
             equityParams = [("equity", "1") | mequity == Just True]
             pageParams =
               dbg1 "statement pageParams" $
-              equityParams ++ intervalParams ++ accumParams ++ valParams ++ listParams ++
-              totalParams ++ avgParams ++ sortParams ++ pctParams ++ calcParams ++
-              inferParams ++ date2Params ++ emptyParams ++ lotsParams ++ chartParams ++ depthParams q
+              equityParams ++
+              intervalParams ++ accumParams ++ valParams ++
+              urlArgGroup roptsOrig ropts ++
+              emptyParams ++ lotsParams ++ chartParams ++ depthParams q
             qParams = [("q", qparam) | not (T.null qparam)]
             -- The figures' registers convert amounts as the report does. One
             -- showing them as recorded must say so when the register's
@@ -223,10 +216,9 @@ statementPage here tabtitle spec mequity = do
               [ lotsLinks trs here (qParams ++ removeAttributes ["lots"] pageParams) lotsShown | jHasLots ] ++
               [ columnsLinks trs here (qParams ++ removeAttributes ["total", "avg"] pageParams) (row_total_ ropts) (average_ ropts)
               | rpInterval /= NoInterval ] ++
-              [ paramLinks sortParam trs here (qParams ++ pageParams) False (sort_amount_ ropts)
-              , percentLinks trs here (qParams ++ removeAttributes ["pct"] pageParams) (percent_ ropts)
-              , paramLinks calcParam trs here (qParams ++ pageParams) CalcChange (balancecalc_ ropts)
-              , paramLinks chartParam trs here (qParams ++ pageParams) Diverging rpChartLayout ]
+              linkGroupLast trs here qParams pageParams ropts
+              ++
+              [ paramLinks chartParam trs here (qParams ++ pageParams) Diverging rpChartLayout ]
         Yesod.toWidget controlRows
         Yesod.toWidget $ H.h2 $ H.toHtml $ withFilter $ cbrTitle cbr
         for_ pctErr $ Yesod.toWidget . pctError trs
