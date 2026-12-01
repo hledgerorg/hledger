@@ -108,7 +108,7 @@ webflags =
       "KIND,net,SCALE"
       ("set the charts' defaults, as the commands' --chart does. "
         ++ "KIND: lay out the statements' charts with each period's sections in one bar, above and below zero (diverging, the default), or side by side (grouped). "
-        ++ "net: show the net total lines at first (the N key toggles them). "
+        ++ "net: show the net total lines by default (the N key toggles them, and the browser remembers that). "
         ++ "SCALE: the amount that fills the charts (eg 1000 or 1000 USD; one per commodity), for comparable charts.")
   , flagReq
       ["lang"]

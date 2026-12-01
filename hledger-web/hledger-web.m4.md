@@ -82,10 +82,10 @@ Flags:
                                charts with each period's sections in one bar,
                                above and below zero (diverging, the default),
                                or side by side (grouped). net: show the net
-                               total lines at first (the N key toggles them).
-                               SCALE: the amount that fills the charts (eg 1000
-                               or 1000 USD; one per commodity), for comparable
-                               charts.
+                               total lines by default (the N key toggles them,
+                               and the browser remembers that). SCALE: the
+                               amount that fills the charts (eg 1000 or 1000
+                               USD; one per commodity), for comparable charts.
      --lang=LANG               show the web UI in this language (en, de, es,
                                ru, zh); or with auto, use each viewer's browser
                                language if available, otherwise the server's.
@@ -379,7 +379,8 @@ You can also click the Chart and Data buttons at their top right corners,
 whose carets show whether they are shown.
 The `N` key shows or hides the net total line (or marks), eg a statement's net, or holdings' value or net gain;
 this is hidden at first, leaving the bars it totals (or with `--chart=net` at startup, shown at first).
-The browser remembers this for each hledger-web server.
+The browser remembers this for each hledger-web server,
+and once you have chosen with `N`, your choice wins over `--chart=net`.
 
 ## From a report to its transactions
 
