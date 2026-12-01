@@ -1064,7 +1064,8 @@ hledgerWebTest = do
       -- the report's own account links are relative (the sidebar's are not),
       -- and carry the search's dates, so the register they open is restricted too
       bodyContains "href=\"register?q=date:2025-01&amp;account=assets&amp;depth=1\""
-      bodyNotContains "account=expenses"
+      -- (expenses, first posted to in February, is only in the sidebar, which lists every account)
+      bodyNotContains "href=\"register?q=date:2025-01&amp;account=expenses"
 
     yit "honors a depth limit in the search" $ do
       request $ do
@@ -1543,12 +1544,12 @@ hledgerWebTest = do
         addGetParam "q" "depth:assets=2"
         addGetParam "depth" "all"
       statusIs 200
-      -- assets' subaccounts are clipped to depth 2, in the table and the
-      -- sidebar, leaving assets:bank with its subaccounts' total
+      -- assets' subaccounts are clipped to depth 2 in the table, leaving
+      -- assets:bank with its subaccounts' total
       bodyContains "<tr><td class=\"account indent-0 depth-2\"><a href=\"register?q=depth:assets%3d2&amp;account=assets:bank&amp;list=tree&amp;depth=all\""
-      bodyContains "<tr data-indent=\"1\" data-acct=\"assets:bank\">"
-      bodyNotContains ">checking</a>"
-      bodyNotContains "data-acct=\"assets:bank:checking\""
+      bodyNotContains "href=\"register?q=depth:assets%3d2&amp;account=assets:bank:checking"
+      -- but not in the sidebar, which always lists every account
+      bodyContains "data-acct=\"assets:bank:checking\""
 
   -- The journal, register, and sidebar link to one another: a date to that
   -- day's journal entries, an account to its register, an amount to the
@@ -1609,11 +1610,11 @@ hledgerWebTest = do
       get JournalR
       statusIs 200
       -- (at the default depth 1, the top-level accounts)
-      bodyContains ("<a href=\"" ++ base ++ "/register?account=assets\" title=\"Show this account&#39;s transactions matched by the search\">")
+      bodyContains ("<a href=\"" ++ base ++ "/register?account=assets\" title=\"Show the transactions behind this balance\">")
       -- an empty search adds no search to the account links
       bodyNotContains "/register?q=&amp;account"
-      -- an unfiltered journal's total is zero, and does not link
-      bodyNotContains "Show the transactions matched by the search"
+      -- a balanced journal's total is zero, and does not link
+      bodyNotContains "Show the transactions behind this total"
 
     yit "keeps the search, minus its account term, on the sidebar's Journal link" $ do
       request $ do
@@ -1653,20 +1654,27 @@ hledgerWebTest = do
       statusIs 200
       bodyContains "<tr data-indent=\"0\" data-acct=\"assets\">"
       -- no amounts, total row, or ledger-based muting
-      bodyNotContains "Show this account&#39;s transactions matched by the search"
+      bodyNotContains "Show the transactions behind this balance"
       bodyNotContains "<tr class=\"total\">"
       bodyNotContains "class=\"acct empty\""
       -- the heading, which reloads the page to show them
       bodyContains "<button class=\"balances-toggle\" type=\"button\" data-reload=\"1\""
 
-    yit "links the sidebar's total to the register of the search" $ do
+    yit "lists every account in the sidebar, whatever the search, with their balances at the end of its dates" $ do
       withSidebarBalances
       request $ do
         setMethod "GET"
         setUrl JournalR
-        addGetParam "q" "expenses"
+        addGetParam "q" "expenses date:2025-01"
       statusIs 200
-      bodyContains ("<a href=\"" ++ base ++ "/register?q=expenses\" title=\"Show the transactions matched by the search\">")
+      -- assets and income too, and expenses, first posted to in February, at zero
+      bodyContains "<tr data-indent=\"0\" data-acct=\"assets\">"
+      bodyContains "<tr data-indent=\"0\" data-acct=\"income\">"
+      bodyContains "<tr data-indent=\"0\" data-acct=\"expenses\">"
+      -- the account names link to their registers with the search; the
+      -- balances, which only the search's dates decide, with just those
+      bodyContains ("<a class=\"acct-name\" href=\"" ++ base ++ "/register?q=expenses%20date%3A2025-01&amp;account=assets\"")
+      bodyContains ("<a href=\"" ++ base ++ "/register?q=date%3A2025-01&amp;account=assets\" title=\"Show the transactions behind this balance\">")
 
     yit "dates the sidebar's balances: the journal's last date, or the search's last day" $ do
       get JournalR
@@ -2196,13 +2204,13 @@ hledgerWebTest = do
         addGetParam "value" "end"
       statusIs 200
       bodyContains "Total at value:"
-      -- with a search, the total is of the accounts it matches
+      -- whatever the search, the total is of every account
       request $ do
         setMethod "GET"
         setUrl JournalR
         addGetParam "q" "assets"
       statusIs 200
-      bodyContains "The sum of the accounts matched by the search."
+      bodyContains "The sum of every account."
 
     yit "offers the journal's commodities as filters, escaping their symbols" $ do
       get BalanceR
@@ -2485,8 +2493,8 @@ hledgerWebTest = do
       statusIs 200
       bodyContains "href=\"register?account=assets:zeroed&amp;interval=none&amp;depth=all\""
       -- a zero sidebar amount has an empty register, and no link
-      bodyNotContains "account=assets%3Azeroed&amp;depth=all\" title=\"Show this account&#39;s transactions matched by the search\""
-      bodyContains "account=assets%3Akept&amp;depth=all\" title=\"Show this account&#39;s transactions matched by the search\""
+      bodyNotContains "account=assets%3Azeroed&amp;depth=all\" title=\"Show the transactions behind this balance\""
+      bodyContains "account=assets%3Akept&amp;depth=all\" title=\"Show the transactions behind this balance\""
       -- and says so in the row of links; hiding them is the empty parameter
       bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/balance?interval=none&amp;depth=all\" title=\"Show accounts whose balances are zero\"")
       bodyContains ("href=\"" ++ defbaseurl defhost defport ++ "/balance?interval=none&amp;depth=all&amp;empty=0\" title=\"Hide accounts whose balances are zero\"")

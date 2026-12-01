@@ -176,7 +176,8 @@ With several commodities, use the legend, or the `[` and `]` keys, to choose the
 Click a point to go to its transaction, or drag across the chart to see the transactions of those dates.
 The register's Costs option shows the costs recorded with its amounts.
 
-The **sidebar** lists accounts, and optionally their balances (parent balances include subaccounts).
+The **sidebar** lists every account, and optionally their balances (parent balances include subaccounts).
+The search doesn't change it, except that its dates set the balances' date.
 The balances are hidden at first, since on a large journal they take much of each page's time;
 click the "Balances" heading above the accounts to show them, or to hide them again.
 These are historical balances, as of the end of the report period set by date:, otherwise the latest
@@ -191,7 +192,7 @@ The button at the top left (or the `s` key) shows or hides the sidebar,
 and it stays the way you left it from page to page.
 On a narrow screen, it slides the sidebar in or out.
 
-Click an account name to see its register, or an amount to see the transactions it is made of.
+Click an account name to see its register, with the search, or an amount to see the transactions it is made of.
 In the journal and register, click a date to see that day's journal entries.
 
 The **search form** filters every view with hledger's [query](hledger.md#queries) syntax,

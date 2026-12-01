@@ -29,7 +29,6 @@ import Data.Map qualified as M
 import Data.Traversable (for)
 import Data.IORef (IORef, readIORef, writeIORef)
 import Data.Maybe (catMaybes, fromMaybe, isJust, listToMaybe)
-import Data.Set qualified as S
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
@@ -222,11 +221,13 @@ instance Yesod App where
           ,infer_prices_    = infer_prices_ (_rsReportOpts rspec) || inferparam
           ,no_elide_        = True    -- every level its own row, so the tree can fold at any level
           }
-        -- The sidebar is always the whole account tree, whatever the
-        -- page's depth limit, folded in the browser to a depth of its
-        -- own, by its carets and its - and + buttons (the inline script
-        -- in default-layout.hamlet). Per-account depth limits still clip.
-        sidebarQ = filterQuery (not . queryIsFlatDepth) q
+        -- The sidebar is always the whole account tree, every account,
+        -- whatever the search and the page's depth limit, so that it stays
+        -- the same to navigate by; it is folded in the browser to a depth
+        -- of its own, by its carets and its - and + buttons (the inline
+        -- script in default-layout.hamlet). Only the search's dates, by
+        -- their end, decide the date of its (historical) balances.
+        sidebarQ = filterQuery queryIsDateOrDate2 q
         rspec' = rspec{_rsQuery=sidebarQ,_rsReportOpts=ropts'}
 
     -- The parameters the search form and its clear button keep, so that
@@ -269,17 +270,9 @@ instance Yesod App where
         -- The links to the journal and reports at the top of every page,
         -- above the search, with the sidebar links' parameters.
         reportsRow = reportLinks trs here sidebarParams $ reportLinkItems $ reportMenuFor jHasLots
-        -- The sidebar's search, apart from its dates and depth: what decides
-        -- which postings its accounts and total include.
-        sidebarSearch = filterQuery (\t -> not (queryIsDateOrDate2 t || queryIsDepth t)) sidebarQ
-        -- The sidebar's bottom row, the sum of its accounts: of those the
-        -- search matches, or else of every account, which shows what is
-        -- left unbalanced (more at balancing-the-accounting-equation.md).
-        (totlabel, tottitle)
-          | sidebarSearch /= Any =
-            (tr trs "Total:",
-             tr trs "The sum of the accounts matched by the search.")
-          | otherwise = case amountModeOf ropts' of
+        -- The sidebar's bottom row, the sum of every account, which shows
+        -- what is left unbalanced (more at balancing-the-accounting-equation.md).
+        (totlabel, tottitle) = case amountModeOf ropts' of
             Just AtCost ->
               (tr trs "Total at cost:",
                tr trs "The sum of every account, converted to cost. Not zero when something is unbalanced.")
@@ -302,21 +295,23 @@ instance Yesod App where
           | Just e <- [balancesEnd], let d = addDays (-1) e ]
         balancesEnd = spanEnd $ fst $ reportSpan j rspec'
         accounts =
-          balanceReportAsHtml RegisterR here sidebarReports sidebarParams (registerKeptParams sidebarParams) hideEmptyAccts totlabel tottitle (listToMaybe balancesCaption) sidebarStepper (not balancesHidden) trs j qparam account $
-          if balancesHidden then sidebarNames else
-          styleAmounts (journalCommodityStylesWith HardRounding j) $
-          balanceReport rspec' j
-        -- With its balances hidden, the sidebar is just account names,
-        -- found without the balance report: the accounts the report would
-        -- list, those of the postings its search matches, from any date up
-        -- to the end of its dates (its balances being historical), clipped
-        -- (not filtered) by any per-account depth limit, with their parents, in the
-        -- report's order.
-        sidebarNames =
-          let names = S.toList $ S.fromList
-                [ clipAccountName (queryDepth sidebarQ) (paccount p)
-                | p <- journalPostings j, maybe True (postingDate p <) balancesEnd, sidebarSearch `matchesPosting` p ]
-          in ([(a, accountLeafName a, accountNameLevel a - 1, nullmixedamt) | a <- sortAccountNamesByDeclaration j True names], nullmixedamt)
+          balanceReportAsHtml RegisterR here sidebarReports sidebarParams (registerKeptParams sidebarParams) hideEmptyAccts totlabel tottitle (listToMaybe balancesCaption) sidebarStepper (not balancesHidden) trs j qparam account
+            sidebarRows
+        -- Every account, declared or posted to, with its parents, in the
+        -- report's order, with its balance if they are shown (from the
+        -- balance report, which lists only those with postings by then;
+        -- none for the others), and their total. With the balances hidden,
+        -- the balance report is not run.
+        sidebarRows =
+          ( [ (a, accountLeafName a, accountNameLevel a - 1, M.findWithDefault nullmixedamt a bals)
+            | a <- sortAccountNamesByDeclaration j True $ expandAccountNames $ journalAccountNamesDeclaredOrImplied j ]
+          , total )
+          where
+            (bals, total)
+              | balancesHidden = (M.empty, nullmixedamt)
+              | otherwise =
+                  let (items, tot) = styleAmounts (journalCommodityStylesWith HardRounding j) $ balanceReport rspec' j
+                  in (M.fromList [(a, amt) | (a, _, _, amt) <- items], tot)
 
         topShow = if showSidebar then "col-sm-4 col-md-4" else "sidebar-hidden" :: Text
         sidebarExpanded = if showSidebar then "true" else "false" :: Text

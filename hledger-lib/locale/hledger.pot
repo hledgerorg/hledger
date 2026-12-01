@@ -811,10 +811,6 @@ msgstr ""
 
 #. ---- Entries for hledger-web. ----
 #: hledger-web/Hledger/Web/App.hs
-msgid "The sum of the accounts matched by the search."
-msgstr ""
-
-#: hledger-web/Hledger/Web/App.hs
 msgid "Total at cost:"
 msgstr ""
 
@@ -2185,11 +2181,11 @@ msgid "only"
 msgstr ""
 
 #: hledger-web/templates/balance-report.hamlet
-msgid "Show this account's transactions matched by the search"
+msgid "Show the transactions behind this balance"
 msgstr ""
 
 #: hledger-web/templates/balance-report.hamlet
-msgid "Show the transactions matched by the search"
+msgid "Show the transactions behind this total"
 msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet

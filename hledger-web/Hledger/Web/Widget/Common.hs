@@ -128,9 +128,12 @@ balanceReportAsHtml registerR here reports reportParams kept hideEmpty totlabel 
     qps = [("q", qparam) | not (T.null qparam)]
     acctlink acct = (registerR, qps ++ accountParams True acct ++ kept)
     acctonlylink acct = (registerR, qps ++ accountParams False acct ++ kept)
-    -- The register of everything, for the sidebar's search; the search
-    -- form's clear button is the way out of a search.
-    totallink = (registerR, qps ++ kept)
+    -- The amounts are every account's balances at the end of the search's
+    -- dates, whatever its other terms, so their links keep just the dates:
+    -- an account's register, and the register of everything.
+    dqps = [("q", t) | let t = T.unwords (onlyDates qparam), not (T.null t)]
+    amountlink acct = (registerR, dqps ++ accountParams True acct ++ kept)
+    totallink = (registerR, dqps ++ kept)
 
 -- | A page's rows of report controls behind a disclosure, closed by
 -- default so the page stays uncluttered. Opening it is remembered per
@@ -608,6 +611,10 @@ transactionFragment j Transaction{tindex, tsourcepos} =
 -- | The search's terms without its date terms, each quoted if it needs to be.
 removeDates :: Text -> [Text]
 removeDates = map quoteIfSpaced . Anchor.removeDates . searchTerms
+
+-- | A search's date terms alone.
+onlyDates :: Text -> [Text]
+onlyDates = map quoteIfSpaced . filter (\t -> any (`T.isPrefixOf` t) ["date:", "date2:"]) . searchTerms
 
 -- | What 'normalisedSearch' moves out of a search: the search without
 -- it, and the options found.
