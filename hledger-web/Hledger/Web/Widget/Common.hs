@@ -386,10 +386,11 @@ lotsLinks trs route kept on =
 -- | Links that show or hide fully closed positions: commodities no
 -- longer held, with realized gains to show (the closed parameter;
 -- 1 shows them - the empty parameter keeps meaning zero balances).
+-- On this page the z key follows the other link (hledger.js).
 closedLinks :: Translations -> r -> [(Text, Text)] -> Bool -> Bool -> HtmlUrl r
 closedLinks trs route kept dfltHidden hidden =
   -- TRANSLATORS: the label before the holdings page's closed-position links, and the links' text and tooltips.
-  linksRow (tr trs "Closed positions:")
+  linksRowClass "closed-positions" (tr trs "Closed positions:")
     [ (trc trs "closed" "Hidden", tr trs "Show only open positions", link True, hidden)
     , (trc trs "closed" "Shown", tr trs "Also show fully disposed positions and their realized gains (-E)", link False, not hidden)
     ]

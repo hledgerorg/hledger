@@ -224,7 +224,7 @@ which work when you are not typing in a field:
 - `N` - show or hide the chart's net total line (on pages whose chart has one)
 - `d` - show or hide the report's data, its table (on pages with a chart)
 - `f` - full window: show only the report's heading and data, or everything (`s`, `o` and `/` leave it, showing what they ask for)
-- `z` - show or hide accounts with zero balances
+- `z` - show or hide accounts with zero balances (on the holdings page: closed positions)
 - `t` - show accounts as a tree, or a list
 - `H` - show ending balances, or balance changes
 - `L` - show or hide lot detail
@@ -407,8 +407,10 @@ showing its cost basis and unrealised gain or loss.
 Its own options can show:
 
 - each lot separately (**Lots**, `L`),
-- fully disposed positions and their realised gains (**Closed positions**),
+- fully disposed positions and their realised gains (**Closed positions**, `z`),
 - all values in the market valuation commodity (**Values**).
+
+Closed positions are hidden by default, as in the `holdings` command, but the totals' RGain and XIRR always include them.
 
 Its depth limit doesn't fold accounts: as on the command line, it merges
 the deeper accounts' positions, by commodity, into the accounts at the limit.

@@ -56,9 +56,10 @@ getHoldingsR = do
       -- subaccounts, so the Depth row extends to them, as in hledger-ui.
       deepest = deepestDepth j
       -- Fully closed positions are hidden by default, as on the command
-      -- line; the closed parameter (or startup -E) shows them. They have
-      -- their own parameter because the empty parameter keeps its usual
-      -- meaning here: the sidebar's zero-balance accounts.
+      -- line; the closed parameter (or startup -E) shows them, and here
+      -- the z key toggles it (hledger.js). They have their own parameter
+      -- because the empty parameter keeps its usual meaning here: the
+      -- sidebar's zero-balance accounts, which are shown by default.
       closedShown = case mclosedparam of
         Just "1" -> True
         Just "0" -> False

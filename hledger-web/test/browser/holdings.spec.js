@@ -30,6 +30,7 @@ test.beforeAll(async () => {
   fs.writeFileSync(journal, [
     'commodity AAA  ; lots:',
     'commodity BBB  ; lots:',
+    'commodity CCC  ; lots:',
     'P 2026-02-01 AAA $12.00',
     '',
     '2026-01-01 buy one',
@@ -43,6 +44,16 @@ test.beforeAll(async () => {
     '2026-01-02 buy bbb',
     '    assets:other:broker2    1 BBB @ $2.00',
     '    assets:cash    $-2.00',
+    '',
+    // a closed position, hidden by default
+    '2026-01-03 buy ccc',
+    '    assets:closed    1 CCC {$5.00}',
+    '    assets:cash    $-5.00',
+    '',
+    '2026-01-04 sell ccc',
+    '    assets:closed    -1 CCC {$5.00} @ $6.00',
+    '    assets:cash    $6.00',
+    '    revenues:gains',
     '',
   ].join('\n'));
   ({ child: server, url: URL } = await startServer(
@@ -100,6 +111,19 @@ test.describe('holdings page', () => {
     await expect(lotCells.first()).toBeVisible();
     await page.locator('body').press('L');
     await expect(page).not.toHaveURL(/lots=1/);
+    expect(errors).toEqual([]);
+  });
+
+  test('the "z" key toggles closed positions, following the Closed positions row', async ({ page }) => {
+    const errors = watchPageErrors(page);
+    await page.goto(URL + '/holdings');
+    const closedRow = page.locator('.report-table td.account', { hasText: 'closed' });
+    await expect(closedRow).toHaveCount(0);
+    await page.locator('body').press('z');
+    await expect(page).toHaveURL(/closed=1/);
+    await expect(closedRow).toHaveCount(1);
+    await page.locator('body').press('z');
+    await expect(page).not.toHaveURL(/closed=/);
     expect(errors).toEqual([]);
   });
 
