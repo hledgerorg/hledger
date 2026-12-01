@@ -71,7 +71,7 @@ In order.
   change:/balance: prefixes, files and accounts --locations in commands.
   Dec 1, uncommitted: the CSV source rule error, and hledger-web's new defaults.
   The new links point to /2.0/hledger.html, which exists only after the release's manuals snapshot;
-  the older /1.99.6/ links should switch to /2.0/ at release too.
+  the older /1.99.6/ links (also in start-tracking-lots.md) are switched to /2.0/ too (Dec 1, anchors checked against the 2.x manual).
 - [x] Draft the 1.x -> 2.0 changelogs (from 1.52.4), all five (Nov 28; to review).
   Each changelog now has, below the commit hash heading: `# 2.0 (since 1.52.4) 2026-12-01` (the overall changes)
   and `# 2.0 (since 1.99.6) 2026-12-01` (the recent changes), then the old 1.99.x sections, still to be dropped.
