@@ -225,6 +225,8 @@ var keymap = [
   { keys: ['[', ']'], at: '#main-content .with-legend', run: commodityStep },
   { keys: ['N'], at: '#main-content .report-chart .total', run: netToggle },
   { keys: ['/'], run: function() { fullWindowLeave(); focusSearch(); } },
+  // As the search form's clear button does, when there is a search.
+  { keys: ['Backspace', 'Delete'], at: '#search-clear', run: function(a) { if (!a) { return false; } linkFollow(a); } },
   { keys: ['z'], at: '.zero-balances a:not(.current)', run: linkFollow },
   { keys: ['t'], at: rowLink('list', -1),            run: linkToggle },
   { keys: ['H'], at: rowLink('accum', -1),           run: linkToggle },

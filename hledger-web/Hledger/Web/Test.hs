@@ -1706,7 +1706,7 @@ hledgerWebTest = do
         addGetParam "account" "assets:bank:checking"
         addGetParam "q" "date:2025"
       statusIs 200
-      bodyContains ("<a class=\"btn btn-default\" href=\"" ++ defbaseurl defhost defport ++ "/register?account=assets%3Abank%3Achecking\" title=\"Clear search terms\"")
+      bodyContains ("<a class=\"btn btn-default\" id=\"search-clear\" href=\"" ++ defbaseurl defhost defport ++ "/register?account=assets%3Abank%3Achecking\" title=\"Clear search terms\"")
       bodyContains "<input type=\"hidden\" name=\"account\" value=\"assets:bank:checking\">"
 
     yit "names the other accounts of a type: search's transactions" $ do

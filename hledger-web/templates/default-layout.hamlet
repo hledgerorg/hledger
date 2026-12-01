@@ -176,7 +176,7 @@ $# likewise the N key shows the charts' total or net lines (shownet).
         <input type=hidden name=#{name} value=#{value}>
       <div .input-group-btn>
         $if not (T.null qparam)
-          <a href=@?{(here, keptParams)} .btn .btn-default title=_{HMsg "Clear search terms"}>
+          <a #search-clear href=@?{(here, keptParams)} .btn .btn-default title=_{HMsg "Clear search terms"}>
             <span .glyphicon .glyphicon-remove-circle>
         <button .btn .btn-default type=submit title=_{HMsg "Apply search terms"}>
           <span .glyphicon .glyphicon-search>
@@ -277,6 +277,11 @@ $if elem ViewPermission perms
           <tr>
             <th><kbd>/</kbd>
             <td>_{HMsg "focus search form"}
+          <tr>
+            $# TRANSLATORS: in the help, what the Del key does: clear the search box, showing everything again.
+            <th><kbd>Del</kbd>
+            <td>_{HMsg "clear the search"}
+
           <tr>
             <th><kbd>Esc</kbd>
             <td>_{HMsg "cancel"}

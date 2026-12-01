@@ -229,6 +229,7 @@ which work when you are not typing in a field:
 - `D`, `W`, `M`, `Q`, `Y` - set the report interval (daily, weekly, monthly, quarterly, yearly); pressed again, remove it
 - `0`-`9`, `-`, `+` - set or adjust the account depth limit (`-` and `+` step between 0 and the deepest)
 - `/` - focus the search form, ready to add a term (escape to leave it)
+- `Delete` or `Backspace` - clear the search, as its clear button does
 
 The pages are light or dark, following your OS or browser's color scheme setting,
 and switch when it changes.

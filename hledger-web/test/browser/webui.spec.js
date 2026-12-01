@@ -266,6 +266,25 @@ test.describe('keyboard shortcuts', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('delete or backspace clears the search, keeping the page\'s other parameters', async ({ page }) => {
+    const search = page.locator('#searchform input[name=q]');
+    await page.goto('/register?account=assets:bank:checking&q=date:2008');
+    await page.locator('body').press('Delete');
+    await expect(page).toHaveURL(/\/register\?account=assets%3Abank%3Achecking$/);
+    await expect(search).toHaveValue('');
+    await page.goto('/journal?q=assets');
+    await page.locator('body').press('Backspace');
+    await expect(page).toHaveURL(/\/journal$/);
+    // in the search field, backspace just edits it
+    await page.goto('/journal?q=assets');
+    await search.click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Backspace');
+    await expect(search).toHaveValue('asset');
+    await expect(page).toHaveURL(/q=assets/);
+    expect(pageErrors).toEqual([]);
+  });
+
   test('"f" toggles full window mode, which survives navigation; escape or its button leave it', async ({ page }) => {
     await page.goto('/balance?interval=none');
     const sidebar = page.locator('#sidebar-menu');

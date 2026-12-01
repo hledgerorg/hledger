@@ -2257,6 +2257,11 @@ msgstr ""
 msgid "focus search form"
 msgstr ""
 
+#. in the help, what the Del key does: clear the search box, showing everything again.
+#: hledger-web/templates/default-layout.hamlet
+msgid "clear the search"
+msgstr ""
+
 #: hledger-web/templates/default-layout.hamlet
 msgid "cancel"
 msgstr ""
