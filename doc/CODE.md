@@ -223,6 +223,9 @@ For ways to run it during development, see
   `*Options` declares command line options; in hledger-web, `*R` is a route handler.
 - Most modules `import Hledger`, which re-exports the hledger-lib API.
 - Tags whose names begin with `_` are hidden tags for internal use; `print` shows them only with `--verbose-tags`.
+- `print` shows each posting's `poriginal` version (see `transactionWithMostlyOriginalPostings` in Print.hs), unless `-x` is used.
+  So when generating or inferring a posting, either leave `poriginal` unset (the posting shows as itself)
+  or set it to the version that should be displayed.
 - Code style: post-qualified imports (`import Data.Map qualified as M`),
   and the -Wall variant shown in [DEVWORKFLOWS](DEVWORKFLOWS.md#type-check-quickly).
 - Keep imports compatible with the oldest supported GHC (see `tested-with:` in hledger-lib/package.yaml).
