@@ -16,8 +16,8 @@ Flags:
                             indented leaf names
      --drop=N               omit N leading account name parts; in tree mode,
                             remove the first N levels
-  -S --sort-amount          sort by value (or cost) instead of account name,
-                            largest first
+  -S --sort-amount          sort by value (or with -B, cost) instead of
+                            account name, largest first
   -N --no-total             omit the final total row
      --change               show gains during the report period, or with a
                             report interval, during each period (default with a
@@ -113,14 +113,19 @@ are valued in the default or given valuation commodity instead, and the
 cost columns are also converted to it (at the valuation date, so percent
 gain is unaffected). Cashflows are not converted, however, so the XIRR
 column is left blank for holdings whose cashflows are in a different commodity.
-`--value=then` is not supported, and `-B/--cost` doesn't change the report (but see `balance:` below).
+`--value=then` is not supported, and `-B/--cost` doesn't change the report's figures (but see sorting and `balance:` below).
+
+`-S/--sort-amount` sorts the accounts by their Total value, largest first,
+and each account's holdings likewise (in tree mode, each level is sorted, keeping subtrees together).
+Holdings with no market price are sorted by their Total cost instead.
+With `-B`, everything is sorted by Total cost.
 
 Amounts are displayed with their commodity's display precision.
 `--round` can select another rounding strategy.
 The percent columns (Weight, UGain%, XIRR) are shown with the display style configured for the `%` commodity (eg by `-c '0.00 %'`).
 With [colour](#colour) enabled, the gain columns (UGain, UGain%, RGain, XIRR) show gains in green and losses in red.
 
-Query arguments and report flags like `--depth`, `-S/--sort-amount`, `--title` etc. work as usual.
+Query arguments and report flags like `--depth`, `--title` etc. work as usual.
 [`balance:` and `change:`](#balance-and-change-queries) query terms test each line (one commodity in one account).
 A line has two amounts, its units and its Total value, and the term's commodity symbol selects which is tested:
 

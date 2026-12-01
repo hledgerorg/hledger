@@ -86,7 +86,7 @@ holdingsmode = hledgerCommandMode
    [flagNone ["no-elide"] (setboolopt "no-elide") "in tree mode, don't squash boring parent accounts; in list mode, also show parent accounts (usually zero, hidden without -E)"
    ,flagNone ["full-names"] (setboolopt "full-names") "in tree mode, show full account names instead of indented leaf names"
    ,flagReq  ["drop"] (\s opts -> Right $ setopt "drop" s opts) "N" "omit N leading account name parts; in tree mode, remove the first N levels"
-   ,flagNone ["sort-amount","S"] (setboolopt "sort-amount") "sort by value (or cost) instead of account name, largest first"
+   ,flagNone ["sort-amount","S"] (setboolopt "sort-amount") "sort by value (or with -B, cost) instead of account name, largest first"
    ,flagNone ["no-total","N"] (setboolopt "no-total") "omit the final total row"
    ,flagNone ["change"] (setboolopt "change") "show gains during the report period, or with a report interval, during each period (default with a start date and no interval)"
    ,flagNone ["cumulative"] (setboolopt "cumulative") "with a report interval, show gains from the report start date to each period's end"
@@ -1098,7 +1098,6 @@ flatHoldingsReportAt mkeeplot HoldingsReportOpts{hroLots=showlots, hroRounding=r
             lots = [l | (c', l) <- M.findWithDefault [] acct ix, c' == c]
             mktvalue = maybe nullmixedamt (mixed . snd) $ lotsValuation lots
             cost = mixed [costvaluer $ multiplyAmount (aquantity a) cb | (a, mcb) <- lots, Just cb <- [cbCost =<< mcb]]
-        atcost = conversionop_ ropts == Just ToCost
         -- like rowCostValuer, but from all lots, since this decides which are kept
         costvaluer = costValuerTo $ case lotsValuation $ map snd $ M.findWithDefault [] acct allUnderLotIx of
           Just (_, [v]) -> Just $ acommodity v
@@ -1170,13 +1169,16 @@ flatHoldingsReportAt mkeeplot HoldingsReportOpts{hroLots=showlots, hroRounding=r
               , not $ any (`S.member` rowaccset) (parentAccountNames $ prrFullName r) ]
       where rowaccset = S.fromList $ map prrFullName rows
 
+    -- With -B/--cost, -S sorts and the change:/balance: terms test cost instead of value.
+    atcost = conversionop_ ropts == Just ToCost
+
     -- The display order: by account name, or with -S by each row's Value
-    -- (falling back to Cost), largest first. Sorting compares the keys
-    -- along each row's chain of displayed ancestors, so an overlapping
-    -- subaccount row sorts with its displayed parent (and tree mode's
-    -- sections, which keep this order, get each level sorted). Ties (and
-    -- rows mixing commodities, which are summed crudely) keep the
-    -- account name order.
+    -- (falling back to Cost; or with -B, by Cost), largest first. Sorting
+    -- compares the keys along each row's chain of displayed ancestors, so
+    -- an overlapping subaccount row sorts with its displayed parent (and
+    -- tree mode's sections, which keep this order, get each level sorted).
+    -- Ties (and rows mixing commodities, which are summed crudely) keep
+    -- the account name order.
     sortedrows
       | not $ sort_amount_ ropts = rows
       | otherwise = sortOn keypath rows
@@ -1185,15 +1187,25 @@ flatHoldingsReportAt mkeeplot HoldingsReportOpts{hroLots=showlots, hroRounding=r
         keypath r = mapMaybe (`M.lookup` keymap) $ reverse (parentAccountNames a) ++ [a]
           where a = prrFullName r
         rowSortKey r = case mvalueOf (prrFullName r) of
-          Just val -> sumq val
-          Nothing  -> sumq $ rowLotCosts r
-          where sumq = sum . map aquantity
+          Just val | not atcost -> sumAmountQuantities val
+          _                     -> sumAmountQuantities $ rowLotCosts r
+
+    -- A row's holdings in display order: by commodity, or with -S by
+    -- Value (falling back to Cost; or with -B, by Cost), largest first,
+    -- ties keeping the commodity order.
+    sortedHoldings :: [Holding] -> [Holding]
+    sortedHoldings
+      | not $ sort_amount_ ropts = id
+      | otherwise = sortOn $ \h -> Down $ sumAmountQuantities $
+          if atcost || null (hValue h) then hCost h else hValue h
+
+    sumAmountQuantities = sum . map aquantity
 
     -- The displayed table lines: each report row's holdings, one line per
     -- commodity, with the report row kept for rendering the account cell
     -- (repeated on each of its lines).
     rowlines :: [(PeriodicReportRow DisplayName MixedAmount, Holding)]
-    rowlines = [(r, h) | r <- sortedrows, h <- rowHoldings r]
+    rowlines = [(r, h) | r <- sortedrows, h <- sortedHoldings $ rowHoldings r]
 
     -- One display line per report line.
     displaylines :: [HoldingsLine]

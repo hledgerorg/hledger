@@ -350,7 +350,47 @@ $ hledger -f- holdings -e 2026-04-01 -O csv
 "assets:apples","AAPL","2026-01-15","75","10","$50","$72","$500","$720","26.0","$220","44.0","","490.5"
 "assets:msoft","MSFT","2026-02-15","44","5","$400","$410","$2000","$2050","74.0","$50","2.5","","22.7"
 
-# ** 20. CSV/TSV amounts have no digit group marks; the decimal mark
+# ** 20. -S also sorts each account's holdings by value, largest first
+# (here BBB before AAA).
+<
+commodity AAA ; lots:
+commodity BBB ; lots:
+commodity CCC ; lots:
+
+2026-01-15 buy
+    assets:broker       1 AAA @ $300
+    assets:broker      10 BBB @ $40
+    assets:other        1 CCC @ $750
+    assets:cash
+
+P 2026-03-31 AAA $200
+P 2026-03-31 BBB $50
+P 2026-03-31 CCC $650
+
+$ hledger -f- holdings -e 2026-04-01 -S
+Holdings on 2026-03-31
+
+               ||       Date  Age   Units  Avg cost  Unit price  Total cost  Total value  Weight  UGain  UGain%  RGain    XIRR 
+===============++==============================================================================================================
+ assets:broker || 2026-01-15  75d  10 BBB       $40         $50        $400         $500   37.0%   $100   25.0%         196.5% 
+ assets:broker || 2026-01-15  75d   1 AAA      $300        $200        $300         $200   14.8%  $-100  -33.3%         -86.1% 
+ assets:other  || 2026-01-15  75d   1 CCC      $750        $650        $750         $650   48.1%  $-100  -13.3%         -50.2% 
+---------------++--------------------------------------------------------------------------------------------------------------
+               ||                                                     $1450        $1350  100.0%  $-100   -6.9%         -29.4% 
+
+# ** 21. With -B, -S sorts accounts and holdings by cost instead.
+$ hledger -f- holdings -e 2026-04-01 -S -B
+Holdings on 2026-03-31
+
+               ||       Date  Age   Units  Avg cost  Unit price  Total cost  Total value  Weight  UGain  UGain%  RGain    XIRR 
+===============++==============================================================================================================
+ assets:other  || 2026-01-15  75d   1 CCC      $750        $650        $750         $650   48.1%  $-100  -13.3%         -50.2% 
+ assets:broker || 2026-01-15  75d  10 BBB       $40         $50        $400         $500   37.0%   $100   25.0%         196.5% 
+ assets:broker || 2026-01-15  75d   1 AAA      $300        $200        $300         $200   14.8%  $-100  -33.3%         -86.1% 
+---------------++--------------------------------------------------------------------------------------------------------------
+               ||                                                     $1450        $1350  100.0%  $-100   -6.9%         -29.4% 
+
+# ** 22. CSV/TSV amounts have no digit group marks; the decimal mark
 # follows the commodity's display style, as in other commands' CSV output.
 <
 commodity AAAA ; lots:
@@ -366,20 +406,20 @@ $ hledger -f- holdings -e 2026-04-01 -O csv
 "account","commodity","date","age","units","unitcost","unitprice","totalcost","totalvalue","weight","ugain","ugainpct","rgain","xirr"
 "assets:stocks","AAAA","2026-01-15","75","1000,5","2,25 €","3,10 €","2251,12 €","3101,55 €","100.0","850,42 €","37.8","","376.2"
 
-# ** 21. HTML output: an HTML table like the text table, with single-line
+# ** 23. HTML output: an HTML table like the text table, with single-line
 # cells and a totals row.
 $ hledger -f- holdings -e 2026-04-01 -O html
 > /<td class="account">assets:stocks<\/td><td class="date">2026-01-15<\/td><td align="right" class="age">75d<\/td><td align="right" class="units"><span class="amount">1000,5 AAAA<\/span><\/td>/
 
-# ** 22. FODS output: a flat opendocument spreadsheet.
+# ** 24. FODS output: a flat opendocument spreadsheet.
 $ hledger -f- holdings -e 2026-04-01 -O fods
 > /office:mimetype="application\/vnd\.oasis\.opendocument\.spreadsheet"/
 
-# ** 23. JSON output: an array of holding objects with the CSV fields.
+# ** 25. JSON output: an array of holding objects with the CSV fields.
 $ hledger -f- holdings -e 2026-04-01 -O json
 > /"unitcost": "2,25 €"/
 
-# ** 24. Ages of a year or more are shown in years with one decimal digit.
+# ** 26. Ages of a year or more are shown in years with one decimal digit.
 <
 commodity AAPL ; lots:
 
@@ -396,7 +436,7 @@ Holdings on 2026-03-31
 --------++--------------------------------------------------------------------------------------------------------------
         ||                   10 AAPL       $50                    $500                                                  
 
-# ** 25. Realised gains of fully disposed lots have no row of their own
+# ** 27. Realised gains of fully disposed lots have no row of their own
 # with --lots, but are included in the totals row, which shows
 # account-level realised gain (and XIRR), consistent with other modes.
 <
@@ -423,7 +463,7 @@ Holdings on 2026-03-31
 ---------------------------------++--------------------------------------------------------------------------------------------------------------
                                  ||                  10 AAPL        $60                    $600                                       $200       
 
-# ** 26. --drop omits leading account name parts in list mode.
+# ** 28. --drop omits leading account name parts in list mode.
 $ hledger -f- holdings -e 2026-04-01 --drop 1
 Holdings on 2026-03-31
 
@@ -433,7 +473,7 @@ Holdings on 2026-03-31
 --------++-------------------------------------------------------------------------------------------------------------
         ||                  10 AAPL       $60                    $600                                       $200       
 
-# ** 27. A display style declared for the "%" commodity (eg with -c)
+# ** 29. A display style declared for the "%" commodity (eg with -c)
 # styles the percent columns: Weight, UGain% and XIRR.
 <
 commodity AAPL ; lots:
@@ -457,7 +497,7 @@ Holdings on 2026-03-31
 --------++--------------------------------------------------------------------------------------------------------------------
         ||                  5 AAPL       $50                    $250         $360  100.00 %   $110  44.00 %   $100  1865.32 % 
 
-# ** 28. A % style inferred from journal % amounts also styles the
+# ** 30. A % style inferred from journal % amounts also styles the
 # percent columns (here, adding a space before the sign).
 <
 commodity AAPL ; lots:
@@ -480,7 +520,7 @@ Holdings on 2026-03-31
 --------++-----------------------------------------------------------------------------------------------------------------
         ||                  10 AAPL       $50                    $500         $720  100.0 %   $220  44.0 %         490.5 % 
 
-# ** 29. An account holding several commodities gets one line per commodity,
+# ** 31. An account holding several commodities gets one line per commodity,
 # each with its own attributes (avg cost, cost, value, weight, gains, xirr).
 # A commodity fully disposed from the account (here DEF) is hidden by
 # default, but its realised gain still appears in the totals row, which
@@ -529,7 +569,7 @@ Holdings on 2026-06-30
 ----------------++-------------------------------------------------------------------------------------------------------------
                 ||                                                       $50          $85  100.0%    $35   70.0%    $20  17.4% 
 
-# ** 30. -E/--empty also shows zero-units lines for fully disposed
+# ** 32. -E/--empty also shows zero-units lines for fully disposed
 # commodities, keeping their realised gain and realised XIRR visible. #2693
 $ hledger -f- holdings -e 2026-07-01 -E
 Holdings on 2026-06-30
@@ -542,7 +582,7 @@ Holdings on 2026-06-30
 ----------------++---------------------------------------------------------------------------------------------------------------
                 ||                                                       $50          $85  100.0%    $35   70.0%    $20    17.4% 
 
-# ** 31. With --lots, lots of different commodities can share a subaccount
+# ** 33. With --lots, lots of different commodities can share a subaccount
 # name (same date and cost); each still gets its own line. #2693
 $ hledger -f- holdings -e 2026-07-01 --lots
 Holdings on 2026-06-30
@@ -555,7 +595,7 @@ Holdings on 2026-06-30
 ----------------------------------++--------------------------------------------------------------------------------------------------------------
                                   ||                                                        $50          $85  100.0%    $35   70.0%    $20  17.4% 
 
-# ** 32. The csv/tsv/json outputs likewise include zero-units records
+# ** 34. The csv/tsv/json outputs likewise include zero-units records
 # for fully disposed commodities only with -E. #2693
 $ hledger -f- holdings -e 2026-07-01 -O csv -E
 "account","commodity","date","age","units","unitcost","unitprice","totalcost","totalvalue","weight","ugain","ugainpct","rgain","xirr"
@@ -563,7 +603,7 @@ $ hledger -f- holdings -e 2026-07-01 -O csv -E
 "assets:broker1","GHI","2020-01-01","2372","1","$10","$40","$10","$40","47.1","$30","300.0","","23.8"
 "assets:broker1","DEF","","","0","","$30","0","0","0.0","0","","$20","1209.5"
 
-# ** 33. A fully disposed account is hidden by default, but its realised
+# ** 35. A fully disposed account is hidden by default, but its realised
 # gain and cashflows are still included in the totals row's RGain and XIRR,
 # which cover all lots within the query. #2693, #2769
 <
@@ -593,7 +633,7 @@ Holdings on 2026-06-30
 ----------------++--------------------------------------------------------------------------------------------------------------
                 ||                   1 ABC       $10                     $10          $15  100.0%     $5   50.0%    $20  159.3% 
 
-# ** 34. -E shows the fully disposed account as a zero-units row, and the
+# ** 36. -E shows the fully disposed account as a zero-units row, and the
 # totals then include its realised gain and cashflows. #2693
 $ hledger -f- holdings -e 2026-07-01 -E
 Holdings on 2026-06-30
@@ -605,7 +645,7 @@ Holdings on 2026-06-30
 ----------------++---------------------------------------------------------------------------------------------------------------
                 ||                   1 ABC       $10                     $10          $15  100.0%     $5   50.0%    $20   159.3% 
 
-# ** 35. Lots are valued individually, each in its own cost commodity;
+# ** 37. Lots are valued individually, each in its own cost commodity;
 # a row's Unit price, Total value and UGain aggregate them, showing multiple amounts
 # when the lots' cost commodities differ (like Total cost).
 <
@@ -631,7 +671,7 @@ Holdings on 2026-03-31
 ------------------++--------------------------------------------------------------------------------------------------------------------
                   ||                  20 AAPL                        $500, €450   $720, €600          $220, €150                        
 
-# ** 36. So values and value totals do not depend on how lots are
+# ** 38. So values and value totals do not depend on how lots are
 # grouped into rows: aggregating with --depth changes no numbers.
 $ hledger -f- holdings -e 2026-04-01 --depth 1
 Holdings on 2026-03-31
@@ -642,7 +682,7 @@ Holdings on 2026-03-31
 --------++------------------------------------------------------------------------------------------------------------
         ||            20 AAPL                        $500, €450   $720, €600          $220, €150                      
 
-# ** 37. Likewise when regrouping with --pivot.
+# ** 39. Likewise when regrouping with --pivot.
 $ hledger -f- holdings -e 2026-04-01 --pivot cur:acct --depth 1
 Holdings on 2026-03-31
 
@@ -651,7 +691,7 @@ Holdings on 2026-03-31
  AAPL ||            20 AAPL              $72, €60  $500, €450   $720, €600          $220, €150                      
 ------++------------------------------------------------------------------------------------------------------------
       ||            20 AAPL                        $500, €450   $720, €600          $220, €150                      
-# ** 38. An AVERAGE account's Avg cost and Total cost columns show the pool's
+# ** 40. An AVERAGE account's Avg cost and Total cost columns show the pool's
 # running average cost, computed from the lot postings' cost basis
 # annotations (the costless lot subaccount names carry no cost).
 # Here: (10*$10 + 10*$30 - 5*$20) / 15 = $20; a disposal doesn't
@@ -680,7 +720,7 @@ Holdings on 2026-03-31
 ---------------++-------------------------------------------------------------------------------------------------------
                ||            15 AAPL       $20                    $300                                       $100       
 
-# ** 39. With --lots, each AVERAGE lot row shows the pool's average as its
+# ** 41. With --lots, each AVERAGE lot row shows the pool's average as its
 # unit cost (as in the lot state, where every pool lot carries the current
 # average), not its original acquisition cost. And since all displayed lots
 # here are in AVERAGE pools, the column keeps its "Avg cost" title.
@@ -694,7 +734,7 @@ Holdings on 2026-03-31
 ----------------------------++-------------------------------------------------------------------------------------------------------------
                             ||                  15 AAPL       $20                    $300                                       $100       
 
-# ** 40. The average is calculated as of the report end date: before the
+# ** 42. The average is calculated as of the report end date: before the
 # second acquisition, it is the first acquisition's cost.
 $ hledger -f- holdings -e 2026-01-15
 Holdings on 2026-01-14
@@ -705,7 +745,7 @@ Holdings on 2026-01-14
 ---------------++-------------------------------------------------------------------------------------------------------------
                ||                  10 AAPL       $10                    $100                                                  
 
-# ** 41. An AVERAGEALL pool spans all accounts holding the commodity:
+# ** 43. An AVERAGEALL pool spans all accounts holding the commodity:
 # each account shows the global average, not its own acquisitions' average.
 <
 commodity AAPL  ; lots:AVERAGEALL
@@ -728,8 +768,8 @@ Holdings on 2026-02-28
 ----------------++-------------------------------------------------------------------------------------------------------------
                 ||                  20 AAPL       $20                    $400                                                  
 
-# ** 42. The cost column's heading matches what is shown: with --lots it is
-# "Unit cost", or "Avg cost" when the lots shown all use AVERAGE (test 39),
+# ** 44. The cost column's heading matches what is shown: with --lots it is
+# "Unit cost", or "Avg cost" when the lots shown all use AVERAGE (test 41),
 # or "Unit/Avg cost" when averaged and non-averaged lots are shown together.
 <
 commodity AAPL  ; lots:AVERAGE
@@ -753,7 +793,7 @@ Holdings on 2026-01-31
 ----------------------------------++------------------------------------------------------------------------------------------------------------------
                                   ||                                                            $300                                                  
 
-# ** 43. Assets held in a lots:NONE account do not appear in the holdings report,
+# ** 45. Assets held in a lots:NONE account do not appear in the holdings report,
 # or affect its aggregated values. Eg assets:ira does not affect this --depth 1 report.
 <
 commodity AAA ; lots:
@@ -773,7 +813,7 @@ Holdings on 2026-01-31
 --------++------------------------------------------------------------------------------------------------------------
         ||                  10 AAA       $10                    $100                                                  
 
-# ** 44. A zero-cost lot (eg bonus shares / a stock dividend) is fully valued: its name keeps
+# ** 46. A zero-cost lot (eg bonus shares / a stock dividend) is fully valued: its name keeps
 # the cost commodity ({..., $0}, not {..., 0}), so its value commodity is
 # known and Unit price, Total value, UGain and the totals appear.
 <
@@ -799,7 +839,7 @@ Holdings on 2026-01-01
 ---------------------------------++---------------------------------------------------------------------------------------------------------------
                                  ||                   15 AAA      $6.67                    $100         $165  100.0%    $65   65.0%         65.1% 
 
-# ** 45. When lots are held in both an account and its subaccount, list
+# ** 47. When lots are held in both an account and its subaccount, list
 # mode shows each row with just its own lots (all columns, including
 # RGain and XIRR, cover only those), and the totals include both.
 <
@@ -828,7 +868,7 @@ Holdings on 2026-03-31
 -------------------++--------------------------------------------------------------------------------------------------------------
                    ||                  4 AAA       $15                     $60         $100  100.0%    $40   66.7%    $10  1928.8% 
 
-# ** 46. RGain is shown with the cost commodity's display style, even when
+# ** 48. RGain is shown with the cost commodity's display style, even when
 # the cost basis it is derived from has more precision (here from an
 # inferred per-unit cost).
 <
@@ -851,7 +891,7 @@ Holdings on 2026-02-28
 ------------------------------------------++-------------------------------------------------------------------------------------------------------------
                                           ||                  2 AAA     $33.33                  $66.67                                      $16.67       
 
-# ** 47. --round=none keeps the unrounded RGain, like the other cost columns.
+# ** 49. --round=none keeps the unrounded RGain, like the other cost columns.
 $ hledger -f- holdings -e 2026-03-01 --lots --round=none
 Holdings on 2026-02-28
 
@@ -861,7 +901,7 @@ Holdings on 2026-02-28
 ------------------------------------------++------------------------------------------------------------------------------------------------------------------------
                                           ||                  2 AAA  $33.33333333              $66.66666666                                      $16.66666667       
 
-# ** 48. Avg cost is shown with the cost commodity's display precision,
+# ** 50. Avg cost is shown with the cost commodity's display precision,
 # like the other amounts, and adds up to 2 decimal digits beyond it when
 # the average is inexact (so eg $100.333.. is not shown as $100).
 <
@@ -888,7 +928,7 @@ Holdings on 2026-02-28
 -------------++------------------------------------------------------------------------------------------------------------
              ||                  25 AAA   $100.20               $2,505.00                                                  
 
-# ** 49. An AVERAGEALL pool's average cost is over all of its accounts' lots,
+# ** 51. An AVERAGEALL pool's average cost is over all of its accounts' lots,
 # even when a query shows only some of them.
 <
 commodity AAPL  ; lots: AVERAGEALL
@@ -910,7 +950,7 @@ Holdings on 2026-03-31
 ----------++-------------------------------------------------------------------------------------------------------------
           ||                  10 AAPL       $60                    $600                                                  
 
-# ** 50. The totals row's RGain is the same in list mode, where the fully
+# ** 52. The totals row's RGain is the same in list mode, where the fully
 # disposed account has no row, and in tree mode, where a parent row covers
 # it. #2769
 <
@@ -938,7 +978,7 @@ Holdings on 2026-10-06
 -------------++-----------------------------------------------------------------------------------------------------------
              ||                  2NVDA       10e                     20e                                        30e       
 
-# ** 51. Likewise in tree mode (where the fully disposed sibling also
+# ** 53. Likewise in tree mode (where the fully disposed sibling also
 # does not stop its parent being squashed: only accounts with holdings
 # count).
 $ hledger -f- holdings -e 2026-10-07 -t
@@ -971,7 +1011,7 @@ P 2026-02-01 AAA $12.00
     assets:other:broker2    -1 BBB @ $3.00
     assets:cash    $3.00
 
-# ** 52. Tree mode with market prices: headings also total the value,
+# ** 54. Tree mode with market prices: headings also total the value,
 # weight, and gain columns, computed like the totals row.
 $ hledger -f- holdings -e 2026-03-01 --tree -E
 Holdings on 2026-02-28
@@ -984,13 +1024,13 @@ Holdings on 2026-02-28
 -----------------++-------------------------------------------------------------------------------------------------------------
                  ||                  5 AAA    $10.60                  $53.00       $60.00  100.0%  $7.00   13.2%  $1.00  142.4% 
 
-# ** 53. Tree-mode csv output keeps the flat position records: no
+# ** 55. Tree-mode csv output keeps the flat position records: no
 # heading or totals records.
 $ hledger -f- holdings -e 2026-03-01 --tree -O csv
 "account","commodity","date","age","units","unitcost","unitprice","totalcost","totalvalue","weight","ugain","ugainpct","rgain","xirr"
 "assets:broker","AAA","2026-01-01","58","5","$10.60","$12.00","$53.00","$60.00","100.0","$7.00","13.2","","118.4"
 
-# ** 54. The html output's register links name labeled lot subaccounts
+# ** 56. The html output's register links name labeled lot subaccounts
 # whole, url-encoded, in the account parameter.
 $ hledger -f- bal --lots -O html --base-url https://h | tr '<' '\n' | grep -F 0001 | head -1
 a href="https://h/register?account=assets:broker:%7b2026-01-01,+%220001%22,+$10.00%7d" title="Show transactions affecting this account and subaccounts">assets:broker:{2026-01-01, &quot;0001&quot;, $10.00}
@@ -1010,7 +1050,7 @@ P 2026-02-01 BBB $24.00
     investments:x     100 BBB @ $20.00
     investments:cash
 
-# ** 55. With -S, the top-level accounts are also sorted by amount:
+# ** 57. With -S, the top-level accounts are also sorted by amount:
 # the tree follows the flat report's row order at every level.
 $ hledger -f- holdings -e 2026-03-01 --tree -S
 Holdings on 2026-02-28
@@ -1022,7 +1062,7 @@ Holdings on 2026-02-28
 ---------------++-----------------------------------------------------------------------------------------------------------------
                ||                                                   $2020.00     $2424.00  100.0%  $404.00   20.0%         221.6% 
 
-# ** 56. --depth with --lots shows each depth-clipped position once;
+# ** 58. --depth with --lots shows each depth-clipped position once;
 # clipped rows are not mistaken for lots.
 $ hledger -f- holdings -e 2026-03-01 --tree --lots --depth 1
 Holdings on 2026-02-28
@@ -1034,7 +1074,7 @@ Holdings on 2026-02-28
 -------------++------------------------------------------------------------------------------------------------------------------
              ||                                                    $2020.00     $2424.00  100.0%  $404.00   20.0%         221.6% 
 
-# ** 57. --drop removes the first N levels from the tree: these roots
+# ** 59. --drop removes the first N levels from the tree: these roots
 # are the level-2 accounts.
 $ hledger -f- holdings -e 2026-03-01 --tree --drop 1
 Holdings on 2026-02-28
@@ -1047,7 +1087,7 @@ Holdings on 2026-02-28
         ||                                                   $2020.00     $2424.00  100.0%  $404.00   20.0%         221.6% 
 
 
-# ** 58. With a report interval, holdings shows the totals of the holdings at the end of each period,
+# ** 60. With a report interval, holdings shows the totals of the holdings at the end of each period,
 # each computed as on that date (eg valued at its market prices, with realised gains and XIRR up to then).
 <
 commodity AAA ; lots:
@@ -1075,7 +1115,7 @@ Monthly holdings, 2026-01-31..2026-03-31
  2026-02-28 ||  6 AAA       $10         $15         $60          $90    $30   50.0%    $20  1566.4% 
  2026-03-31 ||  6 AAA       $10          $9         $60          $54    $-6  -10.0%    $20   108.0% 
 
-# ** 59. List/tree mode and --lots make no difference to those totals, and are ignored.
+# ** 61. List/tree mode and --lots make no difference to those totals, and are ignored.
 $ hledger -f- holdings -M -e 2026-04-01 --tree --lots
 Monthly holdings, 2026-01-31..2026-03-31
 
@@ -1085,14 +1125,14 @@ Monthly holdings, 2026-01-31..2026-03-31
  2026-02-28 ||  6 AAA       $10         $15         $60          $90    $30   50.0%    $20  1566.4% 
  2026-03-31 ||  6 AAA       $10          $9         $60          $54    $-6  -10.0%    $20   108.0% 
 
-# ** 60. CSV output has a record per period end.
+# ** 62. CSV output has a record per period end.
 $ hledger -f- holdings -M -e 2026-04-01 -O csv
 "date","units","avgcost","unitprice","totalcost","totalvalue","ugain","ugainpct","rgain","xirr","unpriced"
 "2026-01-31","10","$10","$12","$100","$120","$20","20.0","","820.5",""
 "2026-02-28","6","$10","$15","$60","$90","$30","50.0","$20","1566.4",""
 "2026-03-31","6","$10","$9","$60","$54","$-6","-10.0","$20","108.0",""
 
-# ** 61. A holding which has lost all of its value has an XIRR of -100%.
+# ** 63. A holding which has lost all of its value has an XIRR of -100%.
 <
 commodity F  ; lots:
 
@@ -1112,7 +1152,7 @@ Holdings on 2025-05-31
                ||                    10 F       $10                    $100            0          $-100  -100.0%         -100.0% 
 >= 0
 
-# ** 62. A holding bought on the report date at its market price has an XIRR of 0% (no time has passed).
+# ** 64. A holding bought on the report date at its market price has an XIRR of 0% (no time has passed).
 <
 commodity F  ; lots:
 
@@ -1132,7 +1172,7 @@ Holdings on 2025-06-01
                ||                   10 F       $10                    $100         $100  100.0%     $0    0.0%         0.0% 
 >= 0
 
-# ** 63. A holding bought on the report date with a partial loss has no XIRR (unlike a total loss; see test 61).
+# ** 65. A holding bought on the report date with a partial loss has no XIRR (unlike a total loss; see test 63).
 <
 commodity F  ; lots:
 
@@ -1152,7 +1192,7 @@ Holdings on 2025-06-01
                ||                   10 F       $10                    $100          $50  100.0%   $-50  -50.0%              
 >= 0
 
-# ** 64. balance: and change: test each line (one commodity in one account). With no commodity symbol, its units,
+# ** 66. balance: and change: test each line (one commodity in one account). With no commodity symbol, its units,
 <
 commodity A  ; lots:
 commodity C  ; lots:
@@ -1178,7 +1218,7 @@ Holdings on 2026-01-31
             ||             25 A       $52                   $1300        $2500   96.2%  $1200   92.3%         866109.3% 
 >= 0
 
-# ** 65. or with the line's commodity symbol.
+# ** 67. or with the line's commodity symbol.
 $ hledger -f - holdings -e 2026-02-01 balance:'>10 A'
 Holdings on 2026-01-31
 
@@ -1189,8 +1229,8 @@ Holdings on 2026-01-31
             ||             25 A       $52                   $1300        $2500   96.2%  $1200   92.3%         866109.3% 
 >= 0
 
-# ** 66. With the value's commodity symbol, its Total value. An unpriced line (C) has none. Totals follow the lines shown.
-# But Weight stays the share of all the priced holdings (see test 71).
+# ** 68. With the value's commodity symbol, its Total value. An unpriced line (C) has none. Totals follow the lines shown.
+# But Weight stays the share of all the priced holdings (see test 73).
 $ hledger -f - holdings -e 2026-02-01 balance:'>$150'
 Holdings on 2026-01-31
 
@@ -1201,7 +1241,7 @@ Holdings on 2026-01-31
             ||             25 A       $52                   $1300        $2500   96.2%  $1200   92.3%         866109.3% 
 >= 0
 
-# ** 67. Negated: lines without such a value, including unpriced ones.
+# ** 69. Negated: lines without such a value, including unpriced ones.
 $ hledger -f - holdings -e 2026-02-01 not:balance:'>$150'
 Holdings on 2026-01-31
 
@@ -1215,8 +1255,8 @@ Holdings on 2026-01-31
 Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: C
 >= 0
 
-# ** 68. change: tests the line's change in units during the report period
-# (a start date also makes the gain columns cover that period; see test 75),
+# ** 70. change: tests the line's change in units during the report period
+# (a start date also makes the gain columns cover that period; see test 77),
 $ hledger -f - holdings -e 2026-02-01 -b 2026-01-15 change:'>0'
 Holdings on 2026-01-31, gains in 2026-01-15..2026-01-31
 
@@ -1227,7 +1267,7 @@ Holdings on 2026-01-31, gains in 2026-01-15..2026-01-31
             ||             25 A       $52                   $1300        $2500   96.2%   $200    8.7%         553.2% 
 >= 0
 
-# ** 69. or that change's value (5 A at $100).
+# ** 71. or that change's value (5 A at $100).
 $ hledger -f - holdings -e 2026-02-01 -b 2026-01-15 change:'>$400' change:'<$600'
 Holdings on 2026-01-31, gains in 2026-01-15..2026-01-31
 
@@ -1238,7 +1278,7 @@ Holdings on 2026-01-31, gains in 2026-01-15..2026-01-31
             ||             25 A       $52                   $1300        $2500   96.2%   $200    8.7%         553.2% 
 >= 0
 
-# ** 70. Tree mode's account headings follow the lines shown too.
+# ** 72. Tree mode's account headings follow the lines shown too.
 $ hledger -f - holdings -e 2026-02-01 --tree balance:'>$50'
 Holdings on 2026-01-31
 
@@ -1251,7 +1291,7 @@ Holdings on 2026-01-31
           ||                   26 A    $51.92                   $1350        $2600  100.0%  $1250   92.6%         842720.4% 
 >= 0
 
-# ** 71. Weight is each line's share of all the priced holdings (so above, hidden lines still counted).
+# ** 73. Weight is each line's share of all the priced holdings (so above, hidden lines still counted).
 # An unpriced holding (C) has no Weight and doesn't prevent the others'. The totals' value, gains and XIRR are those of
 # the priced holdings, as a note below the table says, and the Weight is the priced lines'.
 $ hledger -f - holdings -e 2026-02-01
@@ -1268,7 +1308,7 @@ Holdings on 2026-01-31
 Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: C
 >= 0
 
-# ** 72. -B/--cost doesn't change the report: units stay units (they were shown converted to cost).
+# ** 74. -B/--cost doesn't change the report: units stay units (they were shown converted to cost).
 $ hledger -f - holdings -e 2026-02-01 -B
 Holdings on 2026-01-31
 
@@ -1283,7 +1323,7 @@ Holdings on 2026-01-31
 Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: C
 >= 0
 
-# ** 73. But with -B, balance: with the cost's commodity symbol tests Total cost instead of Total value (so an unpriced line can match),
+# ** 75. But with -B, balance: with the cost's commodity symbol tests Total cost instead of Total value (so an unpriced line can match),
 $ hledger -f - holdings -e 2026-02-01 -B balance:'<$60'
 Holdings on 2026-01-31
 
@@ -1297,7 +1337,7 @@ Holdings on 2026-01-31
 Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: C
 >= 0
 
-# ** 74. and change: tests the cost of the change in units (5 A at $60).
+# ** 76. and change: tests the cost of the change in units (5 A at $60).
 $ hledger -f - holdings -e 2026-02-01 -b 2026-01-15 -B change:'$300'
 Holdings on 2026-01-31, gains in 2026-01-15..2026-01-31
 
@@ -1308,7 +1348,7 @@ Holdings on 2026-01-31, gains in 2026-01-15..2026-01-31
             ||             25 A       $52                   $1300        $2500   96.2%   $200    8.7%         553.2% 
 >= 0
 
-# ** 75. With a report start date, the gain columns cover the period since then:
+# ** 77. With a report start date, the gain columns cover the period since then:
 # UGain is the change in unrealised gain ($95 now - $20 at the start), UGain% is that relative to
 # the value at the start plus the net cost added since ($120 + $75), RGain is that realised in the period,
 # and XIRR is the period's annualised return, counting the value at the start as invested then.
@@ -1349,7 +1389,7 @@ Holdings on 2026-02-28, gains in 2026-02
             ||             15 A    $11.67                    $175         $270  100.0%    $75   38.5%     $5   5362.1% 
 >= 0
 
-# ** 76. Without a start date, the same holdings' gains since they were acquired.
+# ** 78. Without a start date, the same holdings' gains since they were acquired.
 $ hledger -f - holdings -e 2026-03-01 -E
 Holdings on 2026-02-28
 
@@ -1361,7 +1401,7 @@ Holdings on 2026-02-28
             ||             15 A    $11.67                    $175         $270  100.0%    $95   54.3%     $5  1169.8% 
 >= 0
 
-# ** 77. A start date before anything was held gives the same.
+# ** 79. A start date before anything was held gives the same.
 $ hledger -f - holdings -b 2025-01-01 -e 2026-03-01 -E
 Holdings on 2026-02-28, gains in 2025-01-01..2026-02-28
 
@@ -1373,7 +1413,7 @@ Holdings on 2026-02-28, gains in 2025-01-01..2026-02-28
             ||             15 A    $11.67                    $175         $270  100.0%    $95   54.3%     $5  1169.8% 
 >= 0
 
-# ** 78. A one-day period (-p DATE) shows that day's gains, relative to the previous day's prices.
+# ** 80. A one-day period (-p DATE) shows that day's gains, relative to the previous day's prices.
 $ hledger -f - holdings -p 2026-02-28
 Holdings on 2026-02-28, gains in 2026-02-28
 
@@ -1384,7 +1424,7 @@ Holdings on 2026-02-28, gains in 2026-02-28
             ||             15 A    $11.67                    $175         $270  100.0%    $45   20.0%              
 >= 0
 
-# ** 79. Period gains in tree mode with lots: each lot shows them too.
+# ** 81. Period gains in tree mode with lots: each lot shows them too.
 $ hledger -f - holdings -b 2026-02-01 -e 2026-03-01 --tree --lots
 Holdings on 2026-02-28, gains in 2026-02
 
@@ -1397,7 +1437,7 @@ Holdings on 2026-02-28, gains in 2026-02
                      ||                   15 A     $11.67                    $175         $270  100.0%    $75   38.5%     $5   5362.1% 
 >= 0
 
-# ** 80. A report interval shows totals at each period end, with gains since acquisition as before.
+# ** 82. A report interval shows totals at each period end, with gains since acquisition as before.
 $ hledger -f - holdings -b 2026-01-01 -e 2026-03-01 -M
 Monthly holdings, 2026-01-31..2026-02-28
 
@@ -1407,7 +1447,7 @@ Monthly holdings, 2026-01-31..2026-02-28
  2026-02-28 ||  15 A    $11.67         $18        $175         $270    $95   54.3%     $5  1169.8% 
 >= 0
 
-# ** 81. A start date after the last posting, with no end date, still shows the holdings.
+# ** 83. A start date after the last posting, with no end date, still shows the holdings.
 $ hledger -f - holdings --today 2026-03-06 -b lastweek
 Holdings on 2026-03-06, gains in 2026-02-23..2026-03-06
 
@@ -1418,7 +1458,7 @@ Holdings on 2026-03-06, gains in 2026-02-23..2026-03-06
             ||             15 A    $11.67                    $175         $270  100.0%    $45   20.0%         25608.6% 
 >= 0
 
-# ** 82. With a report interval and no end date, the periods continue up to today, after the last transaction, and the current one ends today.
+# ** 84. With a report interval and no end date, the periods continue up to today, after the last transaction, and the current one ends today.
 $ hledger -f - holdings --today 2026-05-20 -Q
 Quarterly holdings, 2026-03-31..2026-05-20
 
@@ -1428,7 +1468,7 @@ Quarterly holdings, 2026-03-31..2026-05-20
  2026-05-20 ||  15 A    $11.67         $18        $175         $270    $95   54.3%     $5  211.9% 
 >= 0
 
-# ** 83. With a report interval, --change shows each period's gains (which add up: $20 + $75 = the $95 of test 80).
+# ** 85. With a report interval, --change shows each period's gains (which add up: $20 + $75 = the $95 of test 82).
 $ hledger -f - holdings -M -e 2026-03-01 --change
 Monthly holdings, 2026-01-31..2026-02-28, gains in each period
 
@@ -1438,7 +1478,7 @@ Monthly holdings, 2026-01-31..2026-02-28, gains in each period
  2026-02-28 ||  15 A    $11.67         $18        $175         $270    $75   38.5%     $5  5362.1% 
 >= 0
 
-# ** 84. --cumulative shows the gains since the report start date, at each period end.
+# ** 86. --cumulative shows the gains since the report start date, at each period end.
 $ hledger -f - holdings -M -b 2026-02-01 -e 2026-04-01 --cumulative
 Monthly holdings, 2026-02-28..2026-03-31, gains since 2026-02-01
 
@@ -1448,7 +1488,7 @@ Monthly holdings, 2026-02-28..2026-03-31, gains since 2026-02-01
  2026-03-31 ||  15 A    $11.67         $18        $175         $270    $75   38.5%     $5   657.4% 
 >= 0
 
-# ** 85. In the single-date report, --historical/-H shows gains since acquisition, ignoring the start date.
+# ** 87. In the single-date report, --historical/-H shows gains since acquisition, ignoring the start date.
 $ hledger -f - holdings -b 2026-02-01 -e 2026-03-01 -H
 Holdings on 2026-02-28
 
@@ -1459,7 +1499,7 @@ Holdings on 2026-02-28
             ||             15 A    $11.67                    $175         $270  100.0%    $95   54.3%     $5  1169.8% 
 >= 0
 
-# ** 86. The Units, Avg cost and Unit price columns are omitted when no period has a single commodity.
+# ** 88. The Units, Avg cost and Unit price columns are omitted when no period has a single commodity.
 $ hledger -f - holdings -M -e 2026-02-01
 Monthly holdings, 2026-01-31..2026-01-31
 
@@ -1468,7 +1508,7 @@ Monthly holdings, 2026-01-31..2026-01-31
  2026-01-31 ||       $200         $220    $20   10.0%         219.1% 
 >= 0
 
-# ** 87. A chart shows cost and value as of the report date, also when the period's gains are unknown (no price at the start).
+# ** 89. A chart shows cost and value as of the report date, also when the period's gains are unknown (no price at the start).
 <
 commodity X  ; lots:
 P 2026-02-01 X $15
@@ -1484,7 +1524,7 @@ $ hledger -f - holdings -e 2026-03-01 -b 2026-01-15 --chart -O csv
 "$","Value","total","none","assets:inv X","150"
 >= 0
 
-# ** 88. Lots transferred in count as invested on their acquisition date, not the transfer date,
+# ** 90. Lots transferred in count as invested on their acquisition date, not the transfer date,
 # so the receiving account's XIRR measures from acquisition, like its UGain and Age, and agrees with the totals.
 <
 commodity BTC  ; lots:
@@ -1508,7 +1548,7 @@ Holdings on 2026-11-01
                ||                   0.0164022 BTC  $60967.43                   $1000        $1148  100.0%   $148   14.8%         49.7% 
 >= 0
 
-# ** 89. When some holdings have no market price, the totals' value, gains and XIRR are those of the others,
+# ** 91. When some holdings have no market price, the totals' value, gains and XIRR are those of the others,
 # and a note says which are excluded. With a report interval, the periods whose totals exclude some are starred.
 # (BBB has no price until 2026-03-15.)
 <
@@ -1545,7 +1585,7 @@ Monthly holdings, 2026-01-31..2026-03-31
 
 * Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: BBB
 
-# ** 90. A period's gains exclude the holdings with no market price at its start or its end,
+# ** 92. A period's gains exclude the holdings with no market price at its start or its end,
 # so that they compare the same holdings (here, March's exclude BBB, unpriced at its start).
 $ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 --change
 Monthly holdings, 2026-01-31..2026-03-31, gains in each period
@@ -1558,13 +1598,13 @@ Monthly holdings, 2026-01-31..2026-03-31, gains in each period
 
 * Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: BBB
 
-# ** 91. The json output lists the commodities excluded from each period's totals,
+# ** 93. The json output lists the commodities excluded from each period's totals,
 $ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 -O json | tr -d ' \n' | grep -o '"unpriced":\[[^]]*\]'
 "unpriced":[]
 "unpriced":["BBB"]
 "unpriced":[]
 
-# ** 92. and so does the csv output.
+# ** 94. and so does the csv output.
 $ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 -O csv | cut -d, -f1,11
 "date","unpriced"
 "2026-01-31",""
