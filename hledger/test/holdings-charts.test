@@ -229,3 +229,23 @@ XYZ · Cost · 450 USD · Value 450 USD · -40.0%
 $ hledger -f- holdings -e 2025-01-01 -O svg | grep -o 'class="value vlabel"[^>]*text-anchor="end">[^<]*' | sed 's/.*>//'
 +66.7%
 -40.0%
+
+# ** 15. Over time, the gain percents are shown above the bars if they all fit (here, monthly),
+<
+commodity AAA ; lots:
+
+2026-01-01
+  assets:broker  10 AAA @ $10
+  assets:cash
+
+P 2026-01-31 AAA $12
+P 2026-02-28 AAA $15
+
+$ hledger -f- holdings -M -e 2026-03-01 -O svg | grep -o 'class="value vlabel"[^>]*>[^<]*' | sed 's/.*>//'
++20.0%
++50.0%
+
+# ** 16. or else not at all (here, daily), so that which are shown doesn't depend on their lengths.
+$ hledger -f- holdings -D -e 2026-03-01 -O svg | grep -c 'class="value vlabel"'
+0
+>= 1

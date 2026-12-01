@@ -348,8 +348,9 @@ timeSvg SvgOptions{svgWidth = width, svgPlotHeight = plotheight, svgPointLink, s
         stack lbl x (contraFirst [(d, q) | d <- stk, Just q <- [valueAt (dsValues d) j], q > 0]) 1
         stack lbl x (contraFirst [(d, q) | d <- stk, Just q <- [valueAt (dsValues d) j], q < 0]) (-1)
     -- the value labels, if any (see 'pnValueLabels'): above each x position's bars (or below, if they are all negative),
-    -- where they fit
-    forM_ (zip [0 ..] xlabels) $ \(j, _) -> forM_ (join $ vlabels `atMay` j) $ \t -> when (labelWidth t <= band - 2) $ do
+    -- if they all fit (all or none, so that which are shown doesn't depend on their lengths; tooltips have them too)
+    when (all ((<= band - 2) . labelWidth) $ catMaybes vlabels) $
+     forM_ (zip [0 ..] xlabels) $ \(j, _) -> forM_ (join $ vlabels `atMay` j) $ \t -> do
       let ends sign = [sum [toD q | d <- stk, Just q <- [valueAt (dsValues d) j], signum q == sign] | stk <- stacks]
           up = maximumDef 0 (ends 1)
           down = minimumDef 0 (ends (-1))
