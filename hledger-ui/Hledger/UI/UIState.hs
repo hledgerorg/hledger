@@ -79,6 +79,7 @@ uiState uopts j prevscrs scr = UIState {
   ,aScreen             = scr
   ,aPrevScreens        = prevscrs
   ,aWarnings           = []
+  ,aClickFocus         = Unfocused
   }
 
 -- | Derive the display journal (what screens show) from the uncollapsed journal:

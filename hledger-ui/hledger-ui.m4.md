@@ -93,6 +93,9 @@ mouse or touchpad:
 - Click on list items to go deeper
 - Click on the left margin (column 0) to go back.
 
+Clicking a background hledger-ui window just brings it forward, without also clicking what's under the pointer.
+This needs a terminal that reports focus changes, as most xterm-like terminals do (but not, currently, inside tmux or screen).
+
 # KEYS
 
 Keyboard gives more control.

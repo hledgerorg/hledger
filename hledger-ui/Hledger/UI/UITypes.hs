@@ -49,6 +49,7 @@ module Hledger.UI.UITypes where
 -- import GHC.IO (unsafePerformIO)
 import Data.Text (Text)
 import Data.Time.Calendar (Day)
+import Data.Time.Clock (UTCTime)
 import Brick.Widgets.List (List)
 import Brick.Widgets.Edit (Editor)
 import Lens.Micro.Platform (makeLenses)
@@ -93,7 +94,16 @@ data UIState = UIState {
   ,aMode         :: Mode      -- ^ the currently active mode on the current screen
   ,aWarnings     :: [String]  -- ^ warnings collected during the last journal (re)load, oldest first;
                               --   displayed until the next keypress (see warningOverlay)
+  ,aClickFocus   :: ClickFocus  -- ^ tracks the click that brings the terminal window forward, so it can be ignored
   } deriving (Show)
+
+-- | Where we are in recognising a window-activating click (see uiHandle in Main).
+-- This relies on the terminal's focus reporting; without it, we stay Unfocused.
+data ClickFocus =
+    Unfocused             -- ^ no recent focus gain, clicks are handled normally
+  | FocusGainedAt UTCTime -- ^ the terminal window just gained focus, at this time
+  | IgnoringClick         -- ^ ignoring the activating click, until its button release
+  deriving (Show,Eq)
 
 -- | Any screen can be in one of several modes, which modifies 
 -- its rendering and event handling.

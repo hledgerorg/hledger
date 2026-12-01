@@ -11,7 +11,11 @@ import Control.Exception (finally)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.IO qualified as T
+import Brick (BrickEvent(VtyEvent))
+import Data.List (mapAccumL)
+import Data.Time (NominalDiffTime, UTCTime(..), addUTCTime)
 import Data.Time.Calendar (fromGregorian)
+import Graphics.Vty (Button(BLeft), Event(..))
 import System.Directory (getTemporaryDirectory, removeFile)
 import System.IO (hClose, openTempFile)
 import Test.Tasty (TestTree, defaultMain, testGroup)
@@ -19,6 +23,8 @@ import Test.Tasty.HUnit (assertBool, assertFailure, testCase, (@?=))
 
 import Hledger (Journal, readJournalFile')
 import Hledger.UI.UIOptions (UIOpts)
+import Hledger.UI.UITypes (ClickFocus(Unfocused))
+import Hledger.UI.UIUtils (clickFocusStep)
 import UITestUtils
 
 main :: IO ()
@@ -177,6 +183,32 @@ tests = testGroup "hledger-ui"
         _ <- driveUI uopts j [key '?', ctrlKey 'c']
         _ <- driveUI uopts j [key '/', ctrlKey 'c']
         pure ()
+
+  , testCase "a click on an account enters its register" $
+      withFixture $ \uopts j -> do
+        (states, _) <- driveUI uopts j (leftClick 2 1)
+        screenPath (last states) @?= "MAR"
+
+  , testCase "a click that just brought the window forward is ignored" $
+      withFixture $ \uopts j -> do
+        (states, _) <- driveUI uopts j (EvGainedFocus : leftClick 2 1)
+        screenPath (last states) @?= "MA"
+
+  , testCase "clickFocusStep ignores only the click arriving just after a focus gain" $ do
+      -- the ignore flags for a series of events at the given times (seconds)
+      let ignored :: [(NominalDiffTime, Event)] -> [Bool]
+          ignored = snd . mapAccumL step Unfocused
+            where step cf (t, ev) = clickFocusStep (addUTCTime t t0) (VtyEvent ev :: BrickEvent () ()) cf
+          t0 = UTCTime (fromGregorian 2024 6 1) 0
+          press = EvMouseDown 2 1 BLeft []
+          release = EvMouseUp 2 1 (Just BLeft)
+      -- the activating click, including a repeated press, is ignored; the next one is not
+      ignored [(0, EvGainedFocus), (0.01, press), (0.02, press), (0.1, release), (1, press), (1.1, release)]
+        @?= [True, True, True, True, False, False]
+      -- a click well after the focus gain (eg after switching windows by keyboard) is handled
+      ignored [(0, EvGainedFocus), (1, press), (1.1, release)] @?= [True, False, False]
+      -- without a focus gain, clicks are handled
+      ignored [(0, press), (0.1, release)] @?= [False, False]
   ]
 
 -- | Run an action with a freshly loaded fixture journal and matching startup

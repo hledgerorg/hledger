@@ -39,6 +39,7 @@ module UITestUtils
   -- * Event helpers
 , key
 , ctrlKey
+, leftClick
 , keyEnter
 , keyRight
 , keyLeft
@@ -68,7 +69,7 @@ import System.Timeout (timeout)
 
 import Brick (App(..), customMain)
 import Brick.Widgets.List (listSelected, listSelectedElement)
-import Graphics.Vty (Vty(..), Event(..), Key(..), Modifier(..), Picture, DisplayRegion)
+import Graphics.Vty (Vty(..), Event(..), Key(..), Modifier(..), Button(..), Picture, DisplayRegion)
 import Graphics.Vty.Input (Input(..))
 import Graphics.Vty.Output.Mock (mockTerminal)
 import Graphics.Vty.PictureToSpans (displayOpsForPic)
@@ -158,6 +159,10 @@ key c = EvKey (KChar c) []
 -- | A control key, eg @ctrlKey 'c'@ for C-c.
 ctrlKey :: Char -> Event
 ctrlKey c = EvKey (KChar c) [MCtrl]
+
+-- | A left-button click (press and release) at the given column and row.
+leftClick :: Int -> Int -> [Event]
+leftClick x y = [EvMouseDown x y BLeft [], EvMouseUp x y (Just BLeft)]
 
 keyEnter, keyRight, keyLeft, keyDown, keyUp :: Event
 keyEnter = EvKey KEnter []

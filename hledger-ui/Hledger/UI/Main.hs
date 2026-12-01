@@ -30,13 +30,15 @@ import Control.Concurrent.Async (withAsync)
 import Control.Exception.Backtrace (setBacktraceMechanismState, BacktraceMechanism(..))
 #endif
 import Control.Monad (forM_, void, when)
+import Control.Monad.IO.Class (liftIO)
 import Data.Bifunctor (first)
 import Data.Function ((&))
 import Data.List (find)
 import Data.List.Extra (nubSort)
 import Data.Maybe (fromMaybe)
 import Data.Text qualified as T
-import Graphics.Vty (Event (EvKey), Key (KChar), Modifier (MCtrl), Mode (Mouse), Vty (outputIface), Output (setMode))
+import Data.Time.Clock (getCurrentTime)
+import Graphics.Vty (Event (EvKey), Key (KChar), Modifier (MCtrl), Mode (Focus, Mouse), Vty (outputIface), Output (setMode))
 import Graphics.Vty.CrossPlatform (mkVty)
 #ifndef mingw32_HOST_OS
 import Control.Exception (throwIO)
@@ -63,7 +65,7 @@ import Hledger.UI.Theme
 import Hledger.UI.UIOptions
 import Hledger.UI.UITypes
 import Hledger.UI.UIState (uiState, uiDisplayJournal)
-import Hledger.UI.UIUtils (dbguiEv, journalIsFromStdin, showScreenStack, showScreenSelection, uiInstallWarningCollector, uiTakeWarnings)
+import Hledger.UI.UIUtils (clickFocusStep, dbguiEv, journalIsFromStdin, showScreenStack, showScreenSelection, uiInstallWarningCollector, uiTakeWarnings)
 import Hledger.UI.MenuScreen
 import Hledger.UI.AccountsScreen
 import Hledger.UI.RegisterScreen
@@ -334,10 +336,11 @@ runBrickUi uopts0 j =
   mkvty <- if journalIsFromStdin j then ttyVtyMaker else return (mkVty mempty)
 
   let
-    -- helper: make a Vty terminal controller with mouse support enabled
+    -- helper: make a Vty terminal controller with mouse support and focus reporting enabled
     makevty = do
       v <- mkvty
       setMode (outputIface v) Mouse True
+      setMode (outputIface v) Focus True
       return v
 
   if not (uoWatch uopts0)
@@ -427,8 +430,15 @@ uiHandle ev = do
   case ev of
     VtyEvent (EvKey _ _) -> modify $ \u -> if null (aWarnings u) then u else u{aWarnings=[]}
     _ -> return ()
-  ui <- get
+  -- track focus, to recognise and ignore a click that just brings the window forward
+  now <- liftIO getCurrentTime
+  ui0 <- get
+  let (clickfocus, ignore) = clickFocusStep now ev (aClickFocus ui0)
+      ui = ui0{aClickFocus=clickfocus}
+  put ui
   case (ev, aScreen ui) of
+    -- no redraw, to keep the time between a focus event and its click short
+    _ | ignore -> continueWithoutRedraw
     -- C-c: quit, from any screen or mode (vty's raw mode delivers it as a key, not SIGINT)
     (VtyEvent (EvKey (KChar 'c') [MCtrl]), _) -> halt
     (_, MS sst) -> msHandle sst ev

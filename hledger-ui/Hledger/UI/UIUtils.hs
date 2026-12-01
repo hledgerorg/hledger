@@ -11,6 +11,7 @@ module Hledger.UI.UIUtils (
   ,borderKeysStr'
   ,borderPeriodStr
   ,borderQueryStr
+  ,clickFocusStep
   ,defaultLayout
   ,helpDialog
   ,helpHandle
@@ -61,9 +62,9 @@ import Data.Bifunctor (second)
 import Data.IORef (IORef, newIORef, atomicModifyIORef')
 import Data.List
 import Data.Text qualified as T
-import Data.Time (addDays)
+import Data.Time (NominalDiffTime, UTCTime, addDays, diffUTCTime)
 import Graphics.Vty
-  (Event(..),Key(..),Modifier(..),Vty(..),Color,Attr,currentAttr,refresh, displayBounds
+  (Event(..),Key(..),Modifier(..),Button(..),Vty(..),Color,Attr,currentAttr,refresh, displayBounds
   -- ,Output(displayBounds,mkDisplayContext),DisplayContext(..)
   ,Vty (inputIface), InternalEvent (InputEvent), Input (eventChannel)
   )
@@ -585,3 +586,37 @@ sendVtyEvents :: [Event] -> EventM n s ()
 sendVtyEvents evs = do
   input <- eventChannel . inputIface <$> getVtyHandle
   liftIO $ atomically $ mapM_ (writeTChan input . InputEvent) evs
+
+-- | Recognise the click that brings a background terminal window forward, so that it
+-- only activates the window, without also selecting or entering something.
+-- With focus reporting on, such a click arrives as a focus gain followed, a moment later,
+-- by a left button press; we ignore that press, any repeats of it, and its release.
+-- A click made more than 'activatingClickTime' after the window gained focus (eg after switching
+-- to it with the keyboard) is handled as usual. Focus events themselves are not passed on.
+-- Given the current time, an event and the current state, returns the new state and
+-- whether to ignore the event.
+clickFocusStep :: UTCTime -> BrickEvent n e -> ClickFocus -> (ClickFocus, Bool)
+clickFocusStep now ev cf = case ev of
+  VtyEvent EvGainedFocus -> (FocusGainedAt now, True)
+  VtyEvent EvLostFocus   -> (Unfocused, True)
+  _ | isLeftPress ev -> case cf of
+        FocusGainedAt t | diffUTCTime now t < activatingClickTime -> (IgnoringClick, True)
+        IgnoringClick -> (IgnoringClick, True)
+        _             -> (Unfocused, False)
+    | isRelease ev -> (Unfocused, cf == IgnoringClick)
+    | otherwise -> (cf, False)
+  where
+    isLeftPress = \case
+      MouseDown _ BLeft _ _                -> True
+      VtyEvent (EvMouseDown _ _ BLeft _)   -> True
+      _                                    -> False
+    isRelease = \case
+      MouseUp{}            -> True
+      VtyEvent EvMouseUp{} -> True
+      _                    -> False
+
+-- | How soon after the window gains focus a left button press is taken to be the
+-- activating click. Terminals send the two together, so this needs to be only long enough
+-- to absorb event handling delays, and shorter than a deliberate switch-then-click.
+activatingClickTime :: NominalDiffTime
+activatingClickTime = 0.2
