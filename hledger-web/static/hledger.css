@@ -240,10 +240,17 @@ details.report-controls {
 details.report-controls[open] {
   margin-bottom: 16px;
 }
+/* The heading is small and muted like the Chart and Data buttons
+   (.part-toggle), taking the link color on hover. */
 details.report-controls > summary {
   cursor: pointer;
   width: max-content;
   max-width: 100%;
+  font-size: 12px;
+  color: var(--muted);
+}
+details.report-controls > summary:hover {
+  color: var(--link, #337ab7);
 }
 /* Closed, the options in effect follow, muted (Widget.Common.optionsSummary);
    open, the rows show them. */
