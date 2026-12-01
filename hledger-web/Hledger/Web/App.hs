@@ -191,6 +191,8 @@ instance Yesod App where
     showSidebar <- shouldShowSidebar
     chartHidden <- (== Just "0") <$> uiCookie "showchart"
     tableHidden <- (== Just "0") <$> uiCookie "showtable"
+    -- and the charts' total or net lines, hidden until chosen (the N key)
+    netShown <- (== Just "1") <$> uiCookie "shownet"
     -- and the sidebar's balances, hidden or shown by their heading:
     -- hidden until chosen, since on a large journal they cost much of
     -- each page's time

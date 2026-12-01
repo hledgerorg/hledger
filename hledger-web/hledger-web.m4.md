@@ -213,6 +213,7 @@ which work when you are not typing in a field:
 - `o` - show or hide the report options
 - `c` - show or hide the report's chart (on pages with one)
 - `[` / `]` - chart the previous / next commodity (on pages whose chart has several, wrapping round)
+- `N` - show or hide the chart's net total line (on pages whose chart has one)
 - `d` - show or hide the report's data, its table (on pages with a chart)
 - `f` - full window: show only the report's heading and data, or everything (`s`, `o` and `/` leave it, showing what they ask for)
 - `z` - show or hide accounts with zero balances
@@ -364,6 +365,8 @@ eg when you hide or show the sidebar or resize the window.
 The `c` key hides or shows the chart, and `d` the table (the report's data).
 You can also click the Chart and Data buttons at their top right corners,
 whose carets show whether they are shown.
+The `N` key shows or hides the net total line (or marks), eg a statement's net, or holdings' value or net gain;
+this is hidden at first, leaving the bars it totals.
 The browser remembers this for each hledger-web server.
 
 ## From a report to its transactions

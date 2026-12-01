@@ -155,8 +155,9 @@ $if elem ViewPermission perms
 $# Focusable (but not by tab), so that hledger.js can focus it and the
 $# keyboard scrolls it (see focusPage). The c and d keys hide a report's
 $# chart and its table, remembered in the showchart and showtable cookies
-$# (hledger.js), so each page is born the way the last one was left.
-<div#main-content .col-xs-12.#{mainShowmd}.#{mainShowsm} :chartHidden:.chart-hidden :tableHidden:.table-hidden tabindex=-1>
+$# (hledger.js), so each page is born the way the last one was left;
+$# likewise the N key shows the charts' total or net lines (shownet).
+<div#main-content .col-xs-12.#{mainShowmd}.#{mainShowsm} :chartHidden:.chart-hidden :tableHidden:.table-hidden :netShown:.net-shown tabindex=-1>
   $# Shown by hledger.js while the page can't reach the server.
   $if browsemode
     <div #server-stopped .alert.alert-warning role=alert hidden>
@@ -262,6 +263,11 @@ $if elem ViewPermission perms
           <tr>
             <th><kbd>[</kbd> <kbd>]</kbd>
             <td>_{HMsg "select the chart's commodity"}
+          <tr>
+            <th><kbd>N</kbd>
+            $# TRANSLATORS: in the help, what the N key does: show or hide the chart's net total line, the total of its bars; N is for net.
+            <td>_{HMsg "toggle the chart's net total line"}
+
           <tr>
             <th><kbd>d</kbd>
             <td>_{HMsg "toggle the report's data"}

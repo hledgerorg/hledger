@@ -958,6 +958,15 @@ hledgerWebTest = do
       bodyNotContains "chart-hidden"
       bodyContains "table-hidden"
 
+    yit "hides the charts' total lines until the N key shows them" $ do
+      get BalanceR
+      statusIs 200
+      bodyNotContains "net-shown"
+      testSetCookie defaultSetCookie{setCookieName = uiCookieName "shownet", setCookieValue = "1"}
+      get BalanceR
+      statusIs 200
+      bodyContains "net-shown"
+
     yit "includes the add form on the report pages too, for the a key" $ do
       forM_ [BalanceR, BalancesheetR, IncomestatementR] $ \r -> do
         get r

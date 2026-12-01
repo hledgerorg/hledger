@@ -307,7 +307,8 @@ legendSvg ids width top listseries entries mtotal hascontra maveragelabel
                           swatch x y ! A.fill (toValue $ "url(#" <> hatchId ids <> ")")
           MarkBar    -> swatch x y ! A.class_ ("fill " <> toValue cls)
           MarkNone   -> mempty
-        S.text_ ! A.class_ "label" ! A.x (toValue $ num (x + 20)) ! A.y (toValue $ num (y + 5)) $ S.toMarkup lbl
+        -- the total's label is classed like its swatch and its line or marks, so that a page can hide them all (eg hledger-web's N key)
+        S.text_ ! A.class_ (if cls == "total" then "label total" else "label") ! A.x (toValue $ num (x + 20)) ! A.y (toValue $ num (y + 5)) $ S.toMarkup lbl
     swatch x y = S.rect ! A.x (toValue $ num x) ! A.y (toValue $ num (y - 6)) ! A.width "12" ! A.height "12" ! A.rx "3"
 
 -- | How x positions are placed along a time axis: evenly, with these labels (eg report periods),

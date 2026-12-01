@@ -223,6 +223,7 @@ var keymap = [
   { keys: ['c'], at: '#main-content .report-chart', run: function(chart) { return reportPartToggle(chart, 'chart-hidden', 'showchart'); } },
   { keys: ['d'], at: '#main-content .report-chart', run: function(chart) { return reportPartToggle(chart, 'table-hidden', 'showtable'); } },
   { keys: ['[', ']'], at: '#main-content .with-legend', run: commodityStep },
+  { keys: ['N'], at: '#main-content .report-chart .total', run: netToggle },
   { keys: ['/'], run: function() { fullWindowLeave(); focusSearch(); } },
   { keys: ['z'], at: '.zero-balances a:not(.current)', run: linkFollow },
   { keys: ['t'], at: rowLink('list', -1),            run: linkToggle },
@@ -728,6 +729,14 @@ function reportPartToggle(chart, cls, cookie) {
   if (!chart) { return false; }
   var hidden = document.getElementById('main-content').classList.toggle(cls);
   setCookie(cookie, hidden ? '0' : '1');
+}
+
+// The N key shows or hides the charts' total or net lines (or marks),
+// hidden by default, likewise (the net-shown class, the shownet cookie).
+function netToggle(total) {
+  if (!total) { return false; }
+  var shown = document.getElementById('main-content').classList.toggle('net-shown');
+  setCookie('shownet', shown ? '1' : '0');
 }
 
 // [ and ] choose the previous or next commodity in a chart's legend,

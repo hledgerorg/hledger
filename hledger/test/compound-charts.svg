@@ -276,7 +276,7 @@
 <rect x="290.2" y="58" width="12" height="12" rx="3" class="fill tx0" />
 <text class="label" x="310.2" y="69">expenses:rent</text>
 <line class="line total" x1="419.4" x2="431.4" y1="64" y2="64" />
-<text class="label" x="439.4" y="69">Net</text>
+<text class="label total" x="439.4" y="69">Net</text>
 <line class="axis" x1="54.1" x2="864" y1="352" y2="352" />
 <text class="tick" x="46.1" y="357" text-anchor="end">0</text>
 <line class="grid" x1="54.1" x2="864" y1="300" y2="300" />

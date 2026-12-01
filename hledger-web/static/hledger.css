@@ -662,6 +662,12 @@ dialog:focus {
 #main-content.table-hidden .report-chart ~ .report-table {
   display: none;
 }
+/* The charts' total or net line (or marks), with its legend entry, is
+   hidden until the N key shows it (hledger.js). The scale is fitted to
+   it either way (with bars, it lies within their extent anyway). */
+#main-content:not(.net-shown) .report-chart .total {
+  display: none;
+}
 
 /* So do the Chart and Data buttons (Widget.Chart.chartToggle, dataToggle),
    at the right margin, with a caret showing whether their part is shown.

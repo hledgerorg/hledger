@@ -1070,10 +1070,26 @@ test.describe('chart tooltip', () => {
     await expect(tip).toBeHidden();
   });
 
+  // A chart's total or net line is hidden until the N key shows it, which
+  // the next page remembers.
+  test('the N key shows or hides the total line', async ({ page }) => {
+    await page.goto('/incomestatement');
+    const net = page.locator('.report-chart polyline.line.total').first();
+    await expect(net).toBeHidden();
+    await page.keyboard.press('N');
+    await expect(net).toBeVisible();
+    await page.reload();
+    await expect(net).toBeVisible();
+    await page.keyboard.press('N');
+    await expect(net).toBeHidden();
+  });
+
   // A point's tooltip target on a line runs halfway to its neighbours, so a
-  // dot marks the point described, in the line's colour.
+  // dot marks the point described, in the line's colour (here the net line,
+  // shown by the N key).
   test('on a line, a dot marks the point described', async ({ page }) => {
     await page.goto('/incomestatement');
+    await page.keyboard.press('N');
     const target = page.locator('.report-chart g[data-tip]:has(> path.hit-line)').nth(1);
     const [, ...rest] = (await target.getAttribute('aria-label')).split(' · ');
     const p = await exposedPoint(target);

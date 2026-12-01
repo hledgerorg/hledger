@@ -2240,6 +2240,11 @@ msgstr ""
 msgid "select the chart's commodity"
 msgstr ""
 
+#. in the help, what the N key does: show or hide the chart's net total line, the total of its bars; N is for net.
+#: hledger-web/templates/default-layout.hamlet
+msgid "toggle the chart's net total line"
+msgstr ""
+
 #: hledger-web/templates/default-layout.hamlet
 msgid "toggle the report's data"
 msgstr ""

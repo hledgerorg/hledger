@@ -278,6 +278,10 @@ Count charts (`pnCounts`) instead cap text at one cell per unit when no SCALE is
   so its colours match the CLI's stacked panels. The choice is not remembered across pages.
   The c and d keys hide the chart and the table (the report's data), remembered in the showchart and showtable
   cookies, named with the server's port like the other UI cookies, which the server reads to render the next page the same way.
+  The charts' total or net (the `SeriesTotal` series: its line or marks, their tooltip targets, and its legend entry, all of class `total`)
+  is hidden by default, and shown by the N key, remembered in the shownet cookie likewise (the net-shown class).
+  It is hidden by css rather than left out, so that toggling it needs no redraw; the scale is still fitted to it
+  (with bars, it lies within their extent anyway). The CLI's charts, which have no such toggle, always draw it.
 
 ## Possible future work
 
