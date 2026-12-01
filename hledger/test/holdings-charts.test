@@ -84,8 +84,8 @@ assets:broker NEW   ██▋
 assets:broker XYZ   ████████████████████
 
 # ** 4. In SVG, the bars are coloured as an asset (cost), revenue (gain) and expense (loss),
-# and labelled with their unrealised gain percents (the axis shows their values).
-$ hledger -f- holdings -e 2025-01-01 -O svg broker | grep -o 'class="fill [a-z0-9]*"\|class="value"[^>]*>[^<]*' | sed 's/class="value"[^>]*>//' | LC_ALL=C sort -u
+# and labelled with their unrealised gain percents (the axis shows their values), in a smaller font.
+$ hledger -f- holdings -e 2025-01-01 -O svg broker | grep -o 'class="fill [a-z0-9]*"\|class="value vlabel"[^>]*>[^<]*' | sed 's/class="value vlabel"[^>]*>//' | LC_ALL=C sort -u
 +66.7%
 -40.0%
 class="fill other"
@@ -226,6 +226,6 @@ $ hledger -f- holdings -e 2025-01-01 -O svg | grep -o 'XYZ · Cost[^<]*'
 XYZ · Cost · 450 USD · Value 450 USD · -40.0%
 
 # ** 14. In SVG, the single-date chart is drawn as horizontal bars, which have room for every gain percent, at their right.
-$ hledger -f- holdings -e 2025-01-01 -O svg | grep -o 'class="value"[^>]*text-anchor="end">[^<]*' | sed 's/.*>//'
+$ hledger -f- holdings -e 2025-01-01 -O svg | grep -o 'class="value vlabel"[^>]*text-anchor="end">[^<]*' | sed 's/.*>//'
 +66.7%
 -40.0%

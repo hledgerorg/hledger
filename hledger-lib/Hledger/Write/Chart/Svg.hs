@@ -176,6 +176,14 @@ minMarkedPeriodWidth = 32
 plotIntervals :: Double -> Int
 plotIntervals h = max 2 $ min 5 $ floor (h / 50)
 
+-- | The size of value labels' font (see 'pnValueLabels'), relative to the usual 14px: 12px, so that more of them fit.
+valueLabelScale :: Double
+valueLabelScale = 12 / 14
+
+-- | Estimated rendered width of a value label (see 'textWidth').
+labelWidth :: Text -> Double
+labelWidth = (* valueLabelScale) . textWidth
+
 -- | Estimated rendered width of some text, in the 14px system sans font (fonts are not known),
 -- from the widths of kinds of character (measured with SF Pro; Segoe UI and others are similar or narrower).
 textWidth :: Text -> Double
@@ -339,13 +347,14 @@ timeSvg SvgOptions{svgWidth = width, svgPlotHeight = plotheight, svgPointLink, s
         let x = xcenter j - groupwidth / 2 + fromIntegral k * (barwidth + 2)
         stack lbl x (contraFirst [(d, q) | d <- stk, Just q <- [valueAt (dsValues d) j], q > 0]) 1
         stack lbl x (contraFirst [(d, q) | d <- stk, Just q <- [valueAt (dsValues d) j], q < 0]) (-1)
-    -- the value labels, if any (see 'pnValueLabels'): above each x position's bars (or below, if they are all negative), where they fit
-    forM_ (zip [0 ..] xlabels) $ \(j, _) -> forM_ (join $ vlabels `atMay` j) $ \t -> when (textWidth t <= band - 2) $ do
+    -- the value labels, if any (see 'pnValueLabels'): above each x position's bars (or below, if they are all negative),
+    -- where they fit
+    forM_ (zip [0 ..] xlabels) $ \(j, _) -> forM_ (join $ vlabels `atMay` j) $ \t -> when (labelWidth t <= band - 2) $ do
       let ends sign = [sum [toD q | d <- stk, Just q <- [valueAt (dsValues d) j], signum q == sign] | stk <- stacks]
           up = maximumDef 0 (ends 1)
           down = minimumDef 0 (ends (-1))
           vy = if up > 0 || down == 0 then yof up - 6 else yof down + 14
-      S.text_ ! A.class_ "value" ! A.x (toValue $ num (xcenter j)) ! A.y (toValue $ num vy) ! A.textAnchor "middle" $ S.toMarkup t
+      S.text_ ! A.class_ "value vlabel" ! A.x (toValue $ num (xcenter j)) ! A.y (toValue $ num vy) ! A.textAnchor "middle" $ S.toMarkup t
     -- with a fixed scale, lines are clipped at the plot's edges
     when (isJust mscale) $ S.defs $ S.clippath ! A.id_ (toValue clipid) $
       S.rect ! A.x (toValue $ num plotleft) ! A.y (toValue $ num plottop) ! A.width (toValue $ num (plotright - plotleft)) ! A.height (toValue $ num plotheight)
@@ -497,7 +506,7 @@ placeXLabels width = reverse . foldl' place []
 categoriesSvg :: Text -> Double -> Double -> Double -> Maybe Quantity -> Amount -> [DrawSeries] -> Maybe Series -> Maybe Series -> [Maybe Text] -> [ChartLabel] -> (Double, Svg)
 categoriesSvg ids width plotheight top mscale unit drawn mtotal mtotalmark vlabels labels
   | length rows <= maxColumns && null vlabels = columnsSvg ids width plotheight top mscale unit rows rowValue rowTip valueText mmark
-  | otherwise = barsSvg ids width top mscale unit rows rowValue rowTip valueText mmark
+  | otherwise = barsSvg ids width top mscale unit rows rowValue rowTip (not $ null vlabels) valueText mmark
   where
     rows = [ (l, j, [(categoryColoured j l d, q) | d <- drawn, Just q <- [valueAt (dsValues d) j]])
            | (j, l) <- zip [0 ..] labels, not $ all (isNothing . flip valueAt j . dsValues) drawn ]
@@ -600,8 +609,9 @@ columnsSvg ids width plotheight top mscale unit rows rowValue rowTip valueText m
 -- | Draw categories as horizontal bars (rows; stacked if several series), with their names on the left (indented as in the report)
 -- and an aligned value column on the right.
 -- The values are shown as the given function says, if at all. If a total's name is given, the values (the total's) are also marked across the bars.
-barsSvg :: Text -> Double -> Double -> Maybe Quantity -> Amount -> [(ChartLabel, Int, [(DrawSeries, Quantity)])] -> (Int -> Maybe Quantity) -> (Int -> [Text]) -> (Int -> Quantity -> Maybe Text) -> Maybe Text -> (Double, Svg)
-barsSvg ids width top mscale unit rows rowValue rowTip valueText mmark = (fromIntegral (length rows) * rowHeight + 32, do
+-- If the flag is true, the values' text is value labels (see 'pnValueLabels'), shown smaller.
+barsSvg :: Text -> Double -> Double -> Maybe Quantity -> Amount -> [(ChartLabel, Int, [(DrawSeries, Quantity)])] -> (Int -> Maybe Quantity) -> (Int -> [Text]) -> Bool -> (Int -> Quantity -> Maybe Text) -> Maybe Text -> (Double, Svg)
+barsSvg ids width top mscale unit rows rowValue rowTip labelled valueText mmark = (fromIntegral (length rows) * rowHeight + 32, do
     -- gridlines and x tick labels (labels thinned to avoid overlap, always including zero)
     forM_ ticks $ \t -> do
       S.line ! A.class_ (if t == 0 then "axis" else "grid")
@@ -613,7 +623,7 @@ barsSvg ids width top mscale unit rows rowValue rowTip valueText mmark = (fromIn
       S.text_ ! A.class_ "label" ! A.x (toValue $ num (pad + 12 * fromIntegral (lbIndent lbl))) ! A.y (toValue $ num (ymid + 5))
         $ S.toMarkup (lbShort lbl)
       forM_ (rowValue j) $ \q -> forM_ (valueText j q) $ \v ->
-        S.text_ ! A.class_ "value" ! A.x (toValue $ num (width - pad)) ! A.y (toValue $ num (ymid + 5)) ! A.textAnchor "end"
+        S.text_ ! A.class_ (if labelled then "value vlabel" else "value") ! A.x (toValue $ num (width - pad)) ! A.y (toValue $ num (ymid + 5)) ! A.textAnchor "end"
           $ S.toMarkup v
       stack lbl (rowTip j) ymid [(d, q) | (d, q) <- segs, q > 0] 1
       stack lbl (rowTip j) ymid [(d, q) | (d, q) <- segs, q < 0] (-1)
@@ -627,7 +637,7 @@ barsSvg ids width top mscale unit rows rowValue rowTip valueText mmark = (fromIn
     (lo, hi, ticks, tickdecimals) = panelScale 5 mscale (minimumDef 0 $ stackedsums (-1)) (maximumDef 0 $ stackedsums 1)
     ticklabel = tickLabel unit{acommodity = ""} tickdecimals []
     labelwidth = min (width * 0.4) $ maximumDef 0 [12 * fromIntegral (lbIndent l) + textWidth (lbShort l) | (l, _, _) <- rows]
-    valuewidth = maximumDef 0 [textWidth v | (_, j, _) <- rows, Just q <- [rowValue j], Just v <- [valueText j q]]
+    valuewidth = maximumDef 0 [(if labelled then labelWidth else textWidth) v | (_, j, _) <- rows, Just q <- [rowValue j], Just v <- [valueText j q]]
     -- leave room for half of a tick label at each end
     edge = maximumDef 0 (map (textWidth . ticklabel) ticks) / 2
     plotleft = pad + max labelwidth edge + 12
@@ -896,6 +906,7 @@ stylesheet shaded dark = T.unlines $
   , ".hledger-chart .title{font-size:17px;font-weight:600}"
   , ".hledger-chart .heading{font-size:15px;font-weight:600}"
   , ".hledger-chart .value,.hledger-chart .tick{font-variant-numeric:tabular-nums}"
+  , ".hledger-chart .vlabel{font-size:12px}"
   , ".hledger-chart .grid,.hledger-chart .axis{stroke-width:1}"
   , ".hledger-chart .line{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}"
   , ".hledger-chart .mark{stroke-width:2.5}"

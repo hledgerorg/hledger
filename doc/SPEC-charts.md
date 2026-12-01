@@ -42,7 +42,7 @@ report  -->  adapter (Hledger.Cli.Chart; smart defaults)  -->  Chart (Hledger.Wr
   and notes (shown below the chart, eg holdings' note of the holdings excluded for lack of a market price; hledger-web shows them below the table instead).
   A panel has a unit (an amount template, for display styles), series, group names, an optional fixed scale, a bar layout,
   a counts flag, summary values (eg total, average; each with its own display style), and optional value labels
-  (text shown at each x position, eg holdings' gain percents: in graphical charts instead of its value, in text charts in a column after it). A series has a label (with account type, and whether it's an account), a role (item, other, total, shortfall),
+  (text shown at each x position, eg holdings' gain percents: in graphical charts instead of its value, in a smaller font (12px); in text charts in a column after it). A series has a label (with account type, and whether it's an account), a role (item, other, total, shortfall),
   a mark (bar, line, marker, or none: a value shown only as text), values, a group (eg a compound report's section) and a usual sign (for contra amounts).
   Values stay exact (Quantity) until renderers convert them for drawing.
 - **Adapters** (hledger package, so hledger-web/ui can use them): multiBalanceReportAsChart, balanceReportAsChart,
