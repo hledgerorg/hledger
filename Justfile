@@ -545,26 +545,30 @@ installtest:
 # Each line is a name, some hledger arguments, and after # what the chart shows (no apostrophes, which would end the list).
 # LASTYEAR and LASTMONTH are replaced by those of the journal's last transaction, keeping long charts to a manageable size.
 CHARTS := '
-bal-single           bal expenses -2 --chart                                     # A single-period balance report shows a bar per account, in shades of its account type colour. Each commodity gets its own chart.
-bal-multi            bal -V -Q expenses --chart                                  # A multi-period balance report shows stacked bars per period, and a legend. Accounts get shades of their account type colour, chosen by name.
-bal-types            bal -V -Q not:cur:IRAUSD not:cur:VACHR assets liabilities --chart      # With more than one account type, each type has its own colour. (A blue, L amber, E violet, R green, X red)
-bal-balances         bal -V -Q not:cur:IRAUSD not:cur:VACHR assets liabilities --chart -H   # The same chart as above, but showing end balances instead of balance changes.
-is-grouped           is  -V -Q not:cur:IRAUSD not:cur:VACHR --chart              # An income statement shows revenues and expenses grouped side by side by default.
-is-diverging         is  -V -Q not:cur:IRAUSD not:cur:VACHR --chart=diverging    # Or as diverging bars. = is required between --chart and its value.
-bs-grouped           bs  -V -Q not:cur:IRAUSD not:cur:VACHR --chart              # A balance sheet shows diverging bars by default.
-bs-diverging         bs  -V -Q not:cur:IRAUSD not:cur:VACHR --chart=grouped      # Or grouped bars.
-bs-diverging1        bs  -V -Q not:cur:IRAUSD not:cur:VACHR -1 --chart=grouped,200000 -w80   # For less detail, limit the depth. You can also set a fixed scale, or (in terminal output) limit the display width.
-cf                   cf  -V -Q --chart                                           # A cash flow report shows the changes in cash-type accounts.
-areg                 areg assets cur:VACHR -p LASTYEAR --chart                   # An account register shows the balance after each transaction.
-reg-single           reg -V expenses cur:USD -p LASTMONTH --chart                # A posting register with no interval shows the running totals of each account.
-reg-multi            reg -V expenses cur:USD -Q --chart                          # A posting register with an interval shows the amounts posted per period, stacked.
-activity             activity -Q                                                 # An activity report shows transaction counts per period.
-activity-postings    activity -Q --postings -S                                   # Or posting counts by account (equivalent to bal --count --chart).
+bal-single           bal expenses -2 --chart                                               # A single-period balance report shows a bar per account, in shades of its account type colour. Each commodity gets its own chart.
+bal-multi            bal -V -Q expenses --chart                                            # A multi-period balance report shows stacked bars per period, and a legend. Accounts get shades of their account type colour, chosen by name.
+bal-types            bal -V -Q not:cur:IRAUSD not:cur:VACHR assets liabilities --chart     # With more than one account type, each type has its own colour. (A blue, L amber, E violet, R green, X red)
+bal-balances         bal -V -Q not:cur:IRAUSD not:cur:VACHR assets liabilities --chart -H  # The same chart as above, but showing end balances instead of balance changes; graphical charts draw these as lines.
+bal-grouped          bal -V -Q not:cur:IRAUSD not:cur:VACHR --chart=grouped                # With --chart=grouped, a balance report shows a bar per account type, side by side. = is required between --chart and its value.
+is                   is  -V -Q not:cur:IRAUSD not:cur:VACHR --chart                        # An income statement shows revenues and expenses as diverging bars by default.
+is-grouped           is  -V -Q not:cur:IRAUSD not:cur:VACHR --chart=grouped                # Or as grouped bars, side by side.
+is-net               is  -V -Q not:cur:IRAUSD not:cur:VACHR --chart=net                    # Add net to mark the net (or total) on the chart.
+bs                   bs  -V -Q not:cur:IRAUSD not:cur:VACHR --chart                        # A balance sheet shows assets and liabilities as diverging bars.
+bs-depth             bs  -V -Q not:cur:IRAUSD not:cur:VACHR -1 --chart=200000 -w80         # For less detail, limit the depth. You can also set a fixed scale, or (in terminal output) limit the display width.
+cf                   cf  -V -Q --chart                                                     # A cash flow report shows the changes in cash-type accounts.
+areg                 areg assets cur:VACHR -p LASTYEAR --chart                             # An account register shows the balance after each transaction.
+reg-single           reg -V expenses cur:USD -p LASTMONTH --chart                          # A posting register with no interval shows the running totals of each account.
+reg-multi            reg -V expenses cur:USD -Q --chart                                    # A posting register with an interval shows the amounts posted per period, stacked.
+activity             activity -Q                                                           # An activity report shows transaction counts per period.
+activity-postings    activity -Q --postings -S                                             # Or posting counts by account (equivalent to bal --count --chart).
+holdings             holdings --chart                                                      # A holdings report shows each holding as its cost plus unrealised gain (or minus unrealised loss), with the gain percent.
+holdings-periods     holdings -Q --chart                                                   # With a report interval, it shows the cost and gain of all holdings at each period end.
+holdings-gains       holdings -Q --change --chart                                          # And with --change, the realised and unrealised gains and losses in each period.
 '
 
 # The journal used by chartsdemo and chartsdemo-html. Override it by name, eg: just CHARTS_FILE=my.journal chartsdemo
 # (or in the environment).
-CHARTS_FILE := env('CHARTS_FILE', 'examples/bcexample.journal')
+CHARTS_FILE := env('CHARTS_FILE', 'examples/hbcexample.journal')
 
 # (The list is read on fd 3, so that hledger keeps the terminal as stdin, for its background colour query.)
 # Show the representative charts in the terminal, using the current build, adding any hledger ARGS to each command
