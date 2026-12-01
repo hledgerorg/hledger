@@ -167,14 +167,70 @@ msgstr "Nā kikoʻī o ka hōʻike"
 msgid "Total"
 msgstr "Huina"
 
+#. Key term
+#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Balancesheet.hs
+#: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
+msgid "Assets"
+msgstr "Nā Waiwai"
+
+#. Key term
+#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Balancesheet.hs
+#: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
+msgid "Liabilities"
+msgstr "Nā ʻAiʻē"
+
+#. Key term
+#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
+#. the label before the account type filter links, and the links' text and tooltips.
+#: hledger/Hledger/Cli/Chart.hs
+#: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
+#: hledger-web/Hledger/Web/Widget/Common.hs
+msgid "Equity"
+msgstr "Kumu Waiwai"
+
+#. Key term
+#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Incomestatement.hs
+msgid "Revenues"
+msgstr "Loaʻa"
+
+#. Key term
+#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Incomestatement.hs
+msgid "Expenses"
+msgstr "Hoʻolilo"
+
+#. in a balance chart grouped by account type, the group of accounts with no known type.
+#: hledger/Hledger/Cli/Chart.hs
+msgid "Other"
+msgstr ""
+
 #: hledger/Hledger/Cli/Chart.hs
 msgid "Balance"
 msgstr "Koena"
+
+#. the hint below the commodity filter row.
+#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Balance.hs
+#: hledger/Hledger/Cli/Commands/Balance/Internal.hs
+#: hledger-web/Hledger/Web/Handler/RegisterR.hs
+msgctxt "column heading"
+msgid "Total"
+msgstr "Huina"
 
 #. Key term
 #: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/CompoundBalanceCommand.hs
 msgid "Net:"
 msgstr "Maʻemaʻe:"
+
+#. after the accounts listed in the tooltip of a chart's "other accounts" series, how many more it combines.
+#: hledger/Hledger/Cli/Chart.hs
+#, python-brace-format
+msgid "…and {n} more"
+msgid_plural "…and {n} more"
+msgstr[0] ""
+msgstr[1] ""
 
 #: hledger/Hledger/Cli/Chart.hs
 #, python-brace-format
@@ -297,10 +353,9 @@ msgstr "Puka hōʻuluʻulu"
 msgid "Historical gain"
 msgstr "Puka mai ka hoʻomaka"
 
-#. the depth limit, in the list of options in effect.
 #. the label before a report's calculation links, and the links' text and tooltips.
 #: hledger/Hledger/Cli/Commands/Balance.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Posting counts"
 msgstr "Ka nui o nā laina"
 
@@ -318,10 +373,8 @@ msgstr "Ka nui o nā hana kālā"
 
 #. Key term
 #. the label before a report's accumulation mode links, and the links' text and tooltips.
-#. the depth limit, in the list of options in effect.
 #: hledger/Hledger/Cli/Commands/Balance.hs
 #: hledger-web/Hledger/Web/ReportPage.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Balance changes"
 msgstr "Nā loli koena"
 
@@ -344,14 +397,6 @@ msgstr "Ka hoʻokō ʻana i ka moho kālā {dates}{valuation}:"
 msgctxt "column heading"
 msgid "Commodity"
 msgstr "Ana"
-
-#. the hint below the commodity filter row.
-#: hledger/Hledger/Cli/Commands/Balance.hs
-#: hledger/Hledger/Cli/Commands/Balance/Internal.hs
-#: hledger-web/Hledger/Web/Handler/RegisterR.hs
-msgctxt "column heading"
-msgid "Total"
-msgstr "Huina"
 
 #: hledger/Hledger/Cli/Commands/Balance.hs
 #: hledger/Hledger/Cli/Commands/Balance/Internal.hs
@@ -417,20 +462,6 @@ msgstr "Pepa Kaulike o ka Wā"
 
 #. Key term
 #. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
-#: hledger/Hledger/Cli/Commands/Balancesheet.hs
-#: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
-msgid "Assets"
-msgstr "Nā Waiwai"
-
-#. Key term
-#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
-#: hledger/Hledger/Cli/Commands/Balancesheet.hs
-#: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
-msgid "Liabilities"
-msgstr "Nā ʻAiʻē"
-
-#. Key term
-#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
 msgid "Balance Sheet With Equity"
 msgstr "Pepa Kaulike me ke Kumu Waiwai"
@@ -484,14 +515,6 @@ msgstr "Pepa Kaulike o nā Makahiki ʻElua me ke Kumu Waiwai"
 #: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
 msgid "Periodic Balance Sheet With Equity"
 msgstr "Pepa Kaulike o ka Wā me ke Kumu Waiwai"
-
-#. Key term
-#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
-#. the label before the account type filter links, and the links' text and tooltips.
-#: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Equity"
-msgstr "Kumu Waiwai"
 
 #. Key term
 #. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
@@ -554,10 +577,15 @@ msgstr "Hōʻike Kahe Kālā o ka Wā"
 msgid "Cash flows"
 msgstr "Kahe kālā"
 
-#. Key term
+#. a note below a holdings chart with a report interval, about its starred periods; {commodities} is a list of commodity symbols, like "AAPL, VTI".
 #: hledger/Hledger/Cli/Commands/Holdings.hs
-msgid "Cost"
-msgstr "Kumukūʻai"
+#, python-brace-format
+msgid "Values and gains exclude holdings with no market price: {commodities}"
+msgstr ""
+
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Realised gain"
+msgstr ""
 
 #. Key term
 #: hledger/Hledger/Cli/Commands/Holdings.hs
@@ -565,8 +593,21 @@ msgid "Unrealised gain"
 msgstr "Puka i loaʻa ʻole"
 
 #: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Realised loss"
+msgstr ""
+
+#: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Unrealised loss"
 msgstr "Poho i loaʻa ʻole"
+
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Net gain"
+msgstr ""
+
+#. Key term
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Cost"
+msgstr "Kumukūʻai"
 
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "No market price"
@@ -580,6 +621,7 @@ msgstr "Kumukūʻai mākeke"
 # machine-translated, please review
 #. the holdings table's cost column heading, translated where it is displayed.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Avg cost"
 msgstr "Awelika kumukūʻai"
 
@@ -594,6 +636,200 @@ msgstr "Kumukūʻai kumu o ke ana/awelika"
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Unit cost"
 msgstr "Kumukūʻai kumu o ke ana"
+
+#. a note below the holdings table; {commodities} is a list of commodity symbols, like "AAPL, VTI".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#, python-brace-format
+msgid "Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: {commodities}"
+msgstr ""
+
+#. a note below the holdings table; {n} is the number of closed (fully disposed) positions.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#, python-brace-format
+msgid "RGain and XIRR totals include {n} closed position, not shown"
+msgid_plural "RGain and XIRR totals include {n} closed positions, not shown"
+msgstr[0] ""
+msgstr[1] ""
+
+#. the title of the holdings report with a report interval; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#, python-brace-format
+msgid "{holdings}, {dates}"
+msgstr ""
+
+#. the title of the holdings report with a report interval and --change; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#, python-brace-format
+msgid "{holdings}, {dates}, gains in each period"
+msgstr ""
+
+#. the title of the holdings report with a report interval and --cumulative; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30, {start} the report start date.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#, python-brace-format
+msgid "{holdings}, {dates}, gains since {start}"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Daily holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Weekly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Biweekly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Monthly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Bimonthly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Quarterly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Half-yearly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Yearly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Biennial holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Periodic holdings"
+msgstr ""
+
+#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
+#. the browser tab title of this page.
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/App.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Holdings"
+msgstr "Nā Waiwai Paʻa"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Units"
+msgstr "Nā ana"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Unit price"
+msgstr "Kumukūʻai o ke ana"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Total cost"
+msgstr "Huina kumukūʻai"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Total value"
+msgstr "Huina kumukūʻai mākeke"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "UGain"
+msgstr "Puka L.ʻO."
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "UGain%"
+msgstr "Puka L.ʻO.%"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "RGain"
+msgstr "Puka L."
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "XIRR"
+msgstr "XIRR"
+
+# machine-translated, please review
+#. the holdings report's title; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "(no holdings)"
+msgstr "(ʻaʻohe waiwai paʻa)"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Date"
+msgstr "Lā"
+
+#. the holdings report's title; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
+#. the holdings page's heading; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+#, python-brace-format
+msgid "Holdings on {date}"
+msgstr "Nā waiwai paʻa ma {date}"
+
+#. the holdings report's title; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
+#. the holdings page's heading; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+#, python-brace-format
+msgid "Holdings on {date}, gains in {period}"
+msgstr ""
+
+#. follows the holdings report's closed positions note, naming the flag that shows them.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "(see -E)"
+msgstr ""
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Age"
+msgstr "Lōʻihi"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Weight"
+msgstr "Kaumaha"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Account"
+msgstr "Moʻokālā"
+
+#. the heading of the holdings table's totals row.
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/App.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Total:"
+msgstr "Huina:"
 
 #. Key term
 #. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
@@ -650,18 +886,6 @@ msgstr "Hōʻike Loaʻa a me Hoʻolilo o nā Makahiki ʻElua"
 #: hledger/Hledger/Cli/Commands/Incomestatement.hs
 msgid "Periodic Income Statement"
 msgstr "Hōʻike Loaʻa a me Hoʻolilo o ka Wā"
-
-#. Key term
-#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
-#: hledger/Hledger/Cli/Commands/Incomestatement.hs
-msgid "Revenues"
-msgstr "Loaʻa"
-
-#. Key term
-#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
-#: hledger/Hledger/Cli/Commands/Incomestatement.hs
-msgid "Expenses"
-msgstr "Hoʻolilo"
 
 #: hledger/Hledger/Cli/Commands/Register.hs
 msgid "Register"
@@ -731,55 +955,46 @@ msgid "All accounts"
 msgstr "Nā moʻokālā a pau"
 
 #. ---- Entries for hledger-web. ----
-#. the go menu's items for the next and previous page, and their tooltips.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Next report"
-msgstr "Hōʻike aʻe"
+msgid "Total at cost:"
+msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Go to the next report"
-msgstr "Hele i ka hōʻike aʻe"
+msgid "The sum of every account, converted to cost. Not zero when something is unbalanced."
+msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Previous report"
-msgstr "Hōʻike ma mua"
+msgid "Total at value:"
+msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Go to the previous report"
-msgstr "Hele i ka hōʻike ma mua"
+msgid "The sum of every account at market value. Not zero when values have changed and no entry records the gain or loss, eg unrealized investment gains."
+msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Net, at cost:"
-msgstr "Maʻemaʻe, ma ke kumukūʻai:"
+msgid "The sum of every account. Not zero when something is unbalanced, eg conversions using @ without --infer-equity."
+msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
+#. above the sidebar's accounts, the date of their balances (eg "Balances on 2024-12-31"), and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
-msgid "The sum of every account, converted to cost: zero for balanced books; anything left comes from unbalanced virtual postings."
-msgstr "Ka huina o nā moʻokālā a pau, ma ke kumukūʻai: he ʻole no nā puke kaulike; ʻo ke koena, no nā laina maoli ʻole kaulike ʻole ia."
+#, python-brace-format
+msgid "Balances on {date}"
+msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
+#. above the sidebar's accounts, the date of their balances (eg "Balances on 2024-12-31"), and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Unbooked gains:"
-msgstr "Nā puka i kākau ʻole ʻia:"
+msgid "Each account's balance at the end of this day: the end of the search's dates, or else the journal's last date"
+msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
+#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
-msgid "The sum of every account at market value: appreciation not booked by any entry. If realized gains are booked, this is the unrealized gains."
-msgstr "Ka huina o nā moʻokālā a pau ma ke kumukūʻai mākeke: ka piʻi ʻana o ke kumukūʻai i kākau ʻole ʻia e kekahi komo. Inā kākau ʻia nā puka i loaʻa, ʻo kēia nā puka i loaʻa ʻole."
+msgid "Journal"
+msgstr "Puke moʻolelo"
 
-#. the go menu's items for the next and previous page, and their tooltips.
+#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Net flows:"
-msgstr "Kahe maʻemaʻe:"
-
-#. the go menu's items for the next and previous page, and their tooltips.
-#: hledger-web/Hledger/Web/App.hs
-msgid "The sum of every account: open positions in each commodity, and the cash that paid for them. Zero when nothing crosses commodities."
-msgstr "Ka huina o nā moʻokālā a pau: nā kūlana hāmama ma kēlā me kēia ana, a me ke kālā i uku ʻia no lākou. He ʻole inā ʻaʻohe mea e hele ma waena o nā ana."
+msgid "Show general journal entries, most recent first"
+msgstr "Hōʻike i nā komo o ka puke moʻolelo, ka mea hou loa ma mua"
 
 #. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
@@ -813,35 +1028,13 @@ msgstr "Hōʻike i nā loli o nā waiwai kālā"
 
 #. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Show the balances of all accounts, by period, like the balance command"
-msgstr "Hōʻike i nā koena o nā moʻokālā a pau, ma kēlā me kēia wā, e like me ke kauoha balance"
-
-#. ---- Entries for the hledger command line (some, like month names, also shown by hledger-ui and hledger-web). ----
-#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
-#. the browser tab title of this page.
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/App.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Holdings"
-msgstr "Nā Waiwai Paʻa"
-
-# machine-translated, please review
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-msgid "Holdings at period ends"
-msgstr "Nā waiwai paʻa ma ka pau ʻana o nā manawa"
-
-# machine-translated, please review
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#, python-brace-format
-msgid "Holdings at period ends, {dates}"
-msgstr "Nā waiwai paʻa ma ka pau ʻana o nā manawa, {dates}"
-
-#. ---- Entries for hledger-web. ----
-#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
-#: hledger-web/Hledger/Web/App.hs
 msgid "Show investment holdings, lots, and gains"
 msgstr "Hōʻike i nā waiwai paʻa hoʻopukapuka, nā pūʻulu, a me nā puka"
+
+#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
+#: hledger-web/Hledger/Web/App.hs
+msgid "Show the balances of all accounts, by period, like the balance command"
+msgstr "Hōʻike i nā koena o nā moʻokālā a pau, ma kēlā me kēia wā, e like me ke kauoha balance"
 
 #: hledger-web/Hledger/Web/Paging.hs
 #, python-brace-format
@@ -887,7 +1080,6 @@ msgstr "ʻAʻohe"
 
 #. the interval links above a report: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/ReportPage.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Yearly"
 msgstr "I ka makahiki"
 
@@ -898,7 +1090,6 @@ msgstr "Hōʻike i hoʻokahi kolamu no kēlā me kēia makahiki"
 
 #. the interval links above a report: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/ReportPage.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Quarterly"
 msgstr "I ka hapahā"
 
@@ -909,7 +1100,6 @@ msgstr "Hōʻike i hoʻokahi kolamu no kēlā me kēia hapahā"
 
 #. the interval links above a report: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/ReportPage.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Monthly"
 msgstr "I ka mahina"
 
@@ -920,7 +1110,6 @@ msgstr "Hōʻike i hoʻokahi kolamu no kēlā me kēia mahina"
 
 #. the interval links above a report: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/ReportPage.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Weekly"
 msgstr "I ka pule"
 
@@ -931,7 +1120,6 @@ msgstr "Hōʻike i hoʻokahi kolamu no kēlā me kēia pule"
 
 #. the interval links above a report: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/ReportPage.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Daily"
 msgstr "I ka lā"
 
@@ -945,23 +1133,8 @@ msgstr "Hōʻike i hoʻokahi kolamu no kēlā me kēia lā"
 msgid "Show how much each balance changed in each period"
 msgstr "Hōʻike i ka nui o ka loli ʻana o kēlā me kēia koena i kēlā me kēia wā"
 
-#. Key term
-#. the label before a report's accumulation mode links, and the links' text and tooltips.
-#. the depth limit, in the list of options in effect.
-#: hledger-web/Hledger/Web/ReportPage.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Ending balances"
-msgstr "Nā koena hope"
-
 #. the label before a report's accumulation mode links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Show each balance at the end of each period, including everything before it"
-msgstr "Hōʻike i kēlā me kēia koena ma ka hopena o kēlā me kēia wā, me nā mea a pau ma mua"
-
-#. the label before a report's accumulation mode links, and the links' text and tooltips.
-#. the depth limit, in the list of options in effect.
-#: hledger-web/Hledger/Web/ReportPage.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Cumulative totals"
 msgstr "Nā huina hōʻuluʻulu"
 
@@ -970,6 +1143,237 @@ msgstr "Nā huina hōʻuluʻulu"
 msgid "Show each balance's change since the start of the report (--cumulative)"
 msgstr "Hōʻike i ka loli o kēlā me kēia koena mai ka hoʻomaka ʻana o ka hōʻike (--cumulative)"
 
+#. Key term
+#. the label before a report's accumulation mode links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Ending balances"
+msgstr "Nā koena hope"
+
+#. the label before a report's accumulation mode links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show each balance at the end of each period, including everything before it"
+msgstr "Hōʻike i kēlā me kēia koena ma ka hopena o kēlā me kēia wā, me nā mea a pau ma mua"
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Calculate:"
+msgstr "Helu:"
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show sums of postings"
+msgstr "Hōʻike i nā huina o nā laina"
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "calculation"
+msgid "Sums"
+msgstr "Nā huina"
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Value change"
+msgstr "Loli kumukūʻai"
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show how period-end market values changed (--valuechange)"
+msgstr "Hōʻike i ka loli ʻana o nā kumukūʻai mākeke ma ka hopena o ka wā (--valuechange)"
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Unrealized gain"
+msgstr "Puka i loaʻa ʻole"
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show unrealized capital gains: market value minus cost (--gain)"
+msgstr "Hōʻike i nā puka kumu waiwai i loaʻa ʻole: ke kumukūʻai mākeke lawe ʻia ke kumukūʻai (--gain)"
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Count the postings instead of summing them (--count)"
+msgstr "Helu i nā laina ma kahi o ka hōʻuluʻulu ʻana iā lākou (--count)"
+
+#. the label before a report's list/tree links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+#: hledger-web/templates/default-layout.hamlet
+msgid "Accounts:"
+msgstr "Nā moʻokālā:"
+
+#. the label before a report's list/tree links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show accounts as a flat list (--flat)"
+msgstr "Hōʻike i nā moʻokālā ma ka papa inoa (--flat)"
+
+#. the label before a report's list/tree links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "accounts"
+msgid "List"
+msgstr "Papa inoa"
+
+#. the label before a report's list/tree links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show accounts as a tree (--tree)"
+msgstr "Hōʻike i nā moʻokālā ma ke kumulāʻau (--tree)"
+
+#. the label before a report's list/tree links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "accounts"
+msgid "Tree"
+msgstr "Kumulāʻau"
+
+#. the label before a report's sort links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+#: hledger-web/templates/default-layout.hamlet
+msgid "Sort:"
+msgstr "Hoʻonohonoho:"
+
+#. the label before a report's sort links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "By account"
+msgstr "Ma ka moʻokālā"
+
+#. the label before a report's sort links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Sort rows by account display order"
+msgstr "Hoʻonohonoho i nā lālani ma ka hoʻonohonoho hōʻike ʻana o nā moʻokālā"
+
+#. the label before a report's sort links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "By amount"
+msgstr "Ma ka nui"
+
+#. the label before a report's sort links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Sort rows by their amounts, largest first (-S)"
+msgstr "Hoʻonohonoho i nā lālani ma ko lākou nui, ka mea nui loa ma mua (-S)"
+
+#. the label before a report's chart layout links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Chart:"
+msgstr ""
+
+#. the label before a report's chart layout links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Diverging"
+msgstr ""
+
+#. the label before a report's chart layout links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Chart each period's amounts in one bar, above and below zero (--chart=diverging)"
+msgstr ""
+
+#. the label before a report's chart layout links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Grouped"
+msgstr ""
+
+#. the label before a report's chart layout links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Chart each period's account types in bars side by side (--chart=grouped)"
+msgstr ""
+
+#. the depth limit, in the list of options in effect; {depth} is a number, or "all" (translated separately) for no limit.
+#: hledger-web/Hledger/Web/ReportPage.hs
+#, python-brace-format
+msgid "Depth {depth}"
+msgstr "Hohonu {depth}"
+
+#. no depth limit, as {depth} in "Depth {depth}" in the list of options in effect.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "depth"
+msgid "all"
+msgstr ""
+
+#. the label before a report's amount conversion links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+#: hledger-web/Hledger/Web/Widget/Common.hs
+msgid "As recorded"
+msgstr "E like me ke kākau ʻia"
+
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "amounts"
+msgid "Cost"
+msgstr "Kumukūʻai"
+
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "amounts"
+msgid "Value"
+msgstr "Kumukūʻai mākeke"
+
+#. the label before a report's amounts/percentages links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+#: hledger-web/Hledger/Web/Widget/Common.hs
+msgid "Percentages"
+msgstr "Nā pakeneka"
+
+#. the grouped chart layout, in the list of options in effect.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Grouped chart"
+msgstr ""
+
+#. options in effect, listed on the closed options disclosure.
+#. the label before a report's extra-column toggles, and the toggles' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+#: hledger-web/Hledger/Web/Widget/Common.hs
+msgctxt "column"
+msgid "Total"
+msgstr "Huina"
+
+#. options in effect, listed on the closed options disclosure.
+#. the label before a report's extra-column toggles, and the toggles' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+#: hledger-web/Hledger/Web/Widget/Common.hs
+msgctxt "column"
+msgid "Average"
+msgstr "Awelika"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Inferred prices"
+msgstr "Nā kumukūʻai i kuhi ʻia"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Zero balances hidden"
+msgstr "Hūnā ʻia nā koena ʻole"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Zero balances shown"
+msgstr "Hōʻike ʻia nā koena ʻole"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Lots shown"
+msgstr "Hōʻike ʻia nā pūʻulu"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Costs shown"
+msgstr "Hōʻike ʻia nā kumukūʻai"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Closed positions shown"
+msgstr "Hōʻike ʻia nā kūlana pani ʻia"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Closed positions hidden"
+msgstr "Hūnā ʻia nā kūlana pani ʻia"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Secondary dates"
+msgstr "Nā lā lua"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Equity shown"
+msgstr "Hōʻike ʻia ke kumu waiwai"
+
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Could not calculate percentages:"
 msgstr "ʻAʻole hiki ke helu i nā pakeneka:"
@@ -977,10 +1381,6 @@ msgstr "ʻAʻole hiki ke helu i nā pakeneka:"
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Could not parse the reporting interval:"
 msgstr "ʻAʻole hiki ke heluhelu i ka wā hōʻike:"
-
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Unknown balance accumulation mode:"
-msgstr "ʻAʻole ʻike ʻia ke ʻano hōʻuluʻulu koena:"
 
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Unknown amount conversion:"
@@ -1027,7 +1427,6 @@ msgstr "koena - hledger-web"
 #. the name of a depth 0 report's one row, all accounts in one.
 #: hledger-web/Hledger/Web/Handler/BalanceR.hs
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
 msgctxt "accounts"
 msgid "All"
 msgstr "A pau"
@@ -1038,6 +1437,15 @@ msgstr "A pau"
 #: hledger-web/Hledger/Web/Handler/RegisterR.hs
 msgid "Shift-click selects several types."
 msgstr "Kaomi me Shift e koho i nā ʻano he nui."
+
+#. the hint below the commodity filter row.
+#: hledger-web/Hledger/Web/Handler/BalanceR.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+#: hledger-web/Hledger/Web/Handler/JournalR.hs
+#: hledger-web/Hledger/Web/Handler/RegisterR.hs
+#: hledger-web/Hledger/Web/Handler/StatementsR.hs
+msgid "Shift-click selects several commodities."
+msgstr "Kaomi me Shift e koho i nā ana he nui."
 
 #: hledger-web/Hledger/Web/Handler/EditR.hs
 #: hledger-web/Hledger/Web/Handler/UploadR.hs
@@ -1060,100 +1468,6 @@ msgstr "Hoʻoponopono i ka puke moʻolelo"
 msgid "holdings - hledger-web"
 msgstr "nā waiwai paʻa - hledger-web"
 
-#. ---- Entries for the hledger command line (some, like month names, also shown by hledger-ui and hledger-web). ----
-#. the holdings page's heading; {date} is the report date.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-#, python-brace-format
-msgid "Holdings on {date}"
-msgstr "Nā waiwai paʻa ma {date}"
-
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Date"
-msgstr "Lā"
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Age"
-msgstr "Lōʻihi"
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Units"
-msgstr "Nā ana"
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Unit price"
-msgstr "Kumukūʻai o ke ana"
-
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Total cost"
-msgstr "Huina kumukūʻai"
-
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Total value"
-msgstr "Huina kumukūʻai mākeke"
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Weight"
-msgstr "Kaumaha"
-
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "UGain"
-msgstr "Puka L.ʻO."
-
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "UGain%"
-msgstr "Puka L.ʻO.%"
-
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "RGain"
-msgstr "Puka L."
-
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "XIRR"
-msgstr "XIRR"
-
-# machine-translated, please review
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-msgid "(no holdings)"
-msgstr "(ʻaʻohe waiwai paʻa)"
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Account"
-msgstr "Moʻokālā"
-
-#. ---- Entries for hledger-web. ----
 #. the tooltip of an account heading or lot's register link.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Show this account's register"
@@ -1164,14 +1478,51 @@ msgstr "Hōʻike i ka papa helu o kēia moʻokālā"
 msgid "Show this holding's register"
 msgstr "Hōʻike i ka papa helu o kēia waiwai paʻa"
 
-#. ---- Entries for the hledger command line (some, like month names, also shown by hledger-ui and hledger-web). ----
-#. the heading of the holdings table's totals row.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
+#. the tooltip of a period's date in the holdings page's table with an interval.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Total:"
-msgstr "Huina:"
+msgid "Show the holdings on this date"
+msgstr ""
 
-#. ---- Entries for hledger-web. ----
+#. the link after the holdings page's closed positions note, in parentheses.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "show them"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Gains:"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "In each period"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Show the gains during each period"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Since report start"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Show the gains since the report's start date, up to each period's end"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Since acquisition"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Show the gains since each holding was acquired, up to each period's end"
+msgstr ""
+
 #: hledger-web/Hledger/Web/Handler/JournalR.hs
 msgid "General Journal"
 msgstr "Puke Moʻolelo"
@@ -1235,13 +1586,13 @@ msgstr "ʻaʻohe hōʻailona"
 
 #. the browser tab titles of the statement pages.
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
-msgid "balance sheet - hledger-web"
-msgstr "pepa kaulike - hledger-web"
+msgid "balance sheet with equity - hledger-web"
+msgstr "pepa kaulike me ke kumu waiwai - hledger-web"
 
 #. the browser tab titles of the statement pages.
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
-msgid "balance sheet with equity - hledger-web"
-msgstr "pepa kaulike me ke kumu waiwai - hledger-web"
+msgid "balance sheet - hledger-web"
+msgstr "pepa kaulike - hledger-web"
 
 #. the browser tab titles of the statement pages.
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
@@ -1252,15 +1603,6 @@ msgstr "hōʻike loaʻa a me hoʻolilo - hledger-web"
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
 msgid "cashflow statement - hledger-web"
 msgstr "hōʻike kahe kālā - hledger-web"
-
-#. the hint below the commodity filter row.
-#: hledger-web/Hledger/Web/Handler/BalanceR.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-#: hledger-web/Hledger/Web/Handler/JournalR.hs
-#: hledger-web/Hledger/Web/Handler/RegisterR.hs
-#: hledger-web/Hledger/Web/Handler/StatementsR.hs
-msgid "Shift-click selects several commodities."
-msgstr "Kaomi me Shift e koho i nā ana he nui."
 
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
 msgid "All the accounts this report shows have zero balances, which are hidden. Press z to show them."
@@ -1348,6 +1690,26 @@ msgstr "ʻAʻole i kūpono nā laina"
 msgid "Commodity"
 msgstr "Ana"
 
+#. a tooltip; c is the keyboard shortcut, which is not translated.
+#: hledger-web/Hledger/Web/Widget/Chart.hs
+msgid "Show or hide the chart (c)"
+msgstr ""
+
+#. a small disclosure button above a report page's chart, showing or hiding it.
+#: hledger-web/Hledger/Web/Widget/Chart.hs
+msgid "Chart"
+msgstr ""
+
+#. a tooltip; d is the keyboard shortcut, which is not translated.
+#: hledger-web/Hledger/Web/Widget/Chart.hs
+msgid "Show or hide the data (d)"
+msgstr ""
+
+#. a small disclosure button above a report page's data table, showing or hiding it.
+#: hledger-web/Hledger/Web/Widget/Chart.hs
+msgid "Data"
+msgstr ""
+
 #. the disclosure hiding each page's rows of report controls: its text, and its tooltip.
 #: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Show the options that reshape this view"
@@ -1358,11 +1720,17 @@ msgstr "Hōʻike i nā koho e hoʻololi i kēia hiʻohiʻona"
 msgid "Options"
 msgstr "Nā koho"
 
-#. the depth limit, in the list of options in effect.
+#. a journal or register page's heading when the search has dates, eg "General Journal in 2024".
 #: hledger-web/Hledger/Web/Widget/Common.hs
 #, python-brace-format
-msgid "Depth {depth}"
-msgstr "Hohonu {depth}"
+msgid "{title} in {dates}"
+msgstr "{title} {dates}"
+
+#. a journal or register page's heading when the search has dates, eg "General Journal in 2024".
+#: hledger-web/Hledger/Web/Widget/Common.hs
+#, python-brace-format
+msgid "{title} in {dates}, filtered"
+msgstr "{title} {dates}, kānana ʻia"
 
 #. the tooltip on the muted control rows of the journal and register pages.
 #: hledger-web/Hledger/Web/Widget/Common.hs
@@ -1401,13 +1769,13 @@ msgstr "Hohonu:"
 
 #. the tooltips of a report's depth links.
 #: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Show accounts at every depth"
-msgstr "Hōʻike i nā moʻokālā ma nā hohonu a pau"
+msgid "Show only the total (depth 0)"
+msgstr ""
 
 #. the tooltips of a report's depth links.
 #: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Show only the total"
-msgstr "Hōʻike i ka huina wale nō"
+msgid "Show accounts at every depth"
+msgstr "Hōʻike i nā moʻokālā ma nā hohonu a pau"
 
 #. the tooltips of a report's depth links.
 #: hledger-web/Hledger/Web/Widget/Common.hs
@@ -1420,24 +1788,6 @@ msgstr "Hōʻike i nā moʻokālā a hiki i ka hohonu {depth}"
 #: hledger-web/templates/default-layout.hamlet
 msgid "Amounts:"
 msgstr "Nā nui:"
-
-#. the depth limit, in the list of options in effect.
-#. the label before a report's amount conversion links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "As recorded"
-msgstr "E like me ke kākau ʻia"
-
-#. the depth limit, in the list of options in effect.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgctxt "amounts"
-msgid "Cost"
-msgstr "Kumukūʻai"
-
-#. the depth limit, in the list of options in effect.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgctxt "amounts"
-msgid "Value"
-msgstr "Kumukūʻai mākeke"
 
 #. the label before a report's amount conversion links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
@@ -1475,6 +1825,17 @@ msgstr "Nā koena ʻole:"
 
 #. the label before the links that show or hide zero balances, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
+msgid "Hide accounts whose balances are zero"
+msgstr "Hūnā i nā moʻokālā he ʻole ko lākou koena"
+
+#. the label before the links that show or hide zero balances, and the links' text and tooltips.
+#. the label before the balance sheet's links that hide or show equity, and the links' tooltips.
+#: hledger-web/Hledger/Web/Widget/Common.hs
+msgid "Hidden"
+msgstr "Hūnā ʻia"
+
+#. the label before the links that show or hide zero balances, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Show accounts whose balances are zero"
 msgstr "Hōʻike i nā moʻokālā he ʻole ko lākou koena"
 
@@ -1498,17 +1859,6 @@ msgstr "Hōʻike i nā waiwai, nā ʻaiʻē, a me ka waiwai maʻemaʻe, e like m
 #: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Show assets, liabilities, and equity, as the balancesheetequity command does"
 msgstr "Hōʻike i nā waiwai, nā ʻaiʻē, a me ke kumu waiwai, e like me ke kauoha balancesheetequity"
-
-#. the label before the links that show or hide zero balances, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Hide accounts whose balances are zero"
-msgstr "Hūnā i nā moʻokālā he ʻole ko lākou koena"
-
-#. the label before the links that show or hide zero balances, and the links' text and tooltips.
-#. the label before the balance sheet's links that hide or show equity, and the links' tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Hidden"
-msgstr "Hūnā ʻia"
 
 #. the label before a report's status filter links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
@@ -1599,36 +1949,6 @@ msgstr "Maoli ʻole"
 msgid "Show only virtual postings, the parenthesized ones (real:0)"
 msgstr "Hōʻike i nā laina maoli ʻole wale nō, nā laina i loko o nā kahaapo (real:0)"
 
-#. the label before a report's list/tree links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-#: hledger-web/templates/default-layout.hamlet
-msgid "Accounts:"
-msgstr "Nā moʻokālā:"
-
-#. the label before a report's list/tree links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Show accounts as a flat list (--flat)"
-msgstr "Hōʻike i nā moʻokālā ma ka papa inoa (--flat)"
-
-#. the depth limit, in the list of options in effect.
-#. the label before a report's list/tree links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgctxt "accounts"
-msgid "List"
-msgstr "Papa inoa"
-
-#. the label before a report's list/tree links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Show accounts as a tree (--tree)"
-msgstr "Hōʻike i nā moʻokālā ma ke kumulāʻau (--tree)"
-
-#. the depth limit, in the list of options in effect.
-#. the label before a report's list/tree links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgctxt "accounts"
-msgid "Tree"
-msgstr "Kumulāʻau"
-
 #. the label before a report's extra-column toggles, and the toggles' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
 #: hledger-web/templates/default-layout.hamlet
@@ -1640,51 +1960,10 @@ msgstr "Nā kolamu hou aʻe:"
 msgid "Add a column totaling each row (-T)"
 msgstr "Hoʻohui i kahi kolamu me ka huina o kēlā me kēia lālani (-T)"
 
-#. options in effect, listed on the closed options disclosure.
-#. the label before a report's extra-column toggles, and the toggles' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgctxt "column"
-msgid "Total"
-msgstr "Huina"
-
 #. the label before a report's extra-column toggles, and the toggles' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Add a column averaging each row (-A)"
 msgstr "Hoʻohui i kahi kolamu me ka awelika o kēlā me kēia lālani (-A)"
-
-#. options in effect, listed on the closed options disclosure.
-#. the label before a report's extra-column toggles, and the toggles' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgctxt "column"
-msgid "Average"
-msgstr "Awelika"
-
-#. the label before a report's sort links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-#: hledger-web/templates/default-layout.hamlet
-msgid "Sort:"
-msgstr "Hoʻonohonoho:"
-
-#. the label before a report's sort links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "By account"
-msgstr "Ma ka moʻokālā"
-
-#. the label before a report's sort links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Sort rows by account display order"
-msgstr "Hoʻonohonoho i nā lālani ma ka hoʻonohonoho hōʻike ʻana o nā moʻokālā"
-
-#. the depth limit, in the list of options in effect.
-#. the label before a report's sort links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "By amount"
-msgstr "Ma ka nui"
-
-#. the label before a report's sort links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Sort rows by their amounts, largest first (-S)"
-msgstr "Hoʻonohonoho i nā lālani ma ko lākou nui, ka mea nui loa ma mua (-S)"
 
 #. the label before a report's amounts/percentages links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
@@ -1702,116 +1981,10 @@ msgctxt "numbers"
 msgid "Amounts"
 msgstr "Nā nui"
 
-#. the depth limit, in the list of options in effect.
-#. the label before a report's amounts/percentages links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Percentages"
-msgstr "Nā pakeneka"
-
 #. the label before a report's amounts/percentages links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Show each amount as a percentage of its column's total (-%)"
 msgstr "Hōʻike i kēlā me kēia nui ma ke ʻano he pakeneka o ka huina o kona kolamu (-%)"
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Calculate:"
-msgstr "Helu:"
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Show sums of postings"
-msgstr "Hōʻike i nā huina o nā laina"
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgctxt "calculation"
-msgid "Sums"
-msgstr "Nā huina"
-
-#. the depth limit, in the list of options in effect.
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Value change"
-msgstr "Loli kumukūʻai"
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Show how period-end market values changed (--valuechange)"
-msgstr "Hōʻike i ka loli ʻana o nā kumukūʻai mākeke ma ka hopena o ka wā (--valuechange)"
-
-#. the depth limit, in the list of options in effect.
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Unrealized gain"
-msgstr "Puka i loaʻa ʻole"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Inferred prices"
-msgstr "Nā kumukūʻai i kuhi ʻia"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Zero balances hidden"
-msgstr "Hūnā ʻia nā koena ʻole"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Zero balances shown"
-msgstr "Hōʻike ʻia nā koena ʻole"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Lots shown"
-msgstr "Hōʻike ʻia nā pūʻulu"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Costs shown"
-msgstr "Hōʻike ʻia nā kumukūʻai"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Closed positions shown"
-msgstr "Hōʻike ʻia nā kūlana pani ʻia"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Closed positions hidden"
-msgstr "Hūnā ʻia nā kūlana pani ʻia"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Secondary dates"
-msgstr "Nā lā lua"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Equity shown"
-msgstr "Hōʻike ʻia ke kumu waiwai"
-
-#. a journal or register page's heading when the search has dates, eg "General Journal in 2024".
-#: hledger-web/Hledger/Web/Widget/Common.hs
-#, python-brace-format
-msgid "{title} in {dates}"
-msgstr "{title} {dates}"
-
-#. a journal or register page's heading when the search has dates, eg "General Journal in 2024".
-#: hledger-web/Hledger/Web/Widget/Common.hs
-#, python-brace-format
-msgid "{title} in {dates}, filtered"
-msgstr "{title} {dates}, kānana ʻia"
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Show unrealized capital gains: market value minus cost (--gain)"
-msgstr "Hōʻike i nā puka kumu waiwai i loaʻa ʻole: ke kumukūʻai mākeke lawe ʻia ke kumukūʻai (--gain)"
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Count the postings instead of summing them (--count)"
-msgstr "Helu i nā laina ma kahi o ka hōʻuluʻulu ʻana iā lākou (--count)"
 
 #. the label before the register's cost links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
@@ -2061,15 +2234,21 @@ msgstr "Hoʻohui i:"
 msgid "Save"
 msgstr "Mālama"
 
-#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
-#: hledger-web/Hledger/Web/App.hs
-msgid "Show general journal entries, most recent first"
-msgstr "Hōʻike i nā komo o ka puke moʻolelo, ka mea hou loa ma mua"
+#: hledger-web/templates/balance-report.hamlet
+msgid "Fold the accounts one level more"
+msgstr ""
 
-#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
-#: hledger-web/Hledger/Web/App.hs
-msgid "Journal"
-msgstr "Puke moʻolelo"
+#: hledger-web/templates/balance-report.hamlet
+msgid "Open the accounts one level more"
+msgstr ""
+
+#: hledger-web/templates/balance-report.hamlet
+msgid "Show or hide the balances"
+msgstr ""
+
+#: hledger-web/templates/balance-report.hamlet
+msgid "Balances"
+msgstr ""
 
 #: hledger-web/templates/balance-report.hamlet
 msgid "Show transactions affecting this account and subaccounts"
@@ -2084,12 +2263,16 @@ msgid "only"
 msgstr "wale nō"
 
 #: hledger-web/templates/balance-report.hamlet
-msgid "Show the transactions that make up this balance"
-msgstr "Hōʻike i nā hana kālā e hana ai i kēia koena"
+msgid "Show the transactions behind this balance"
+msgstr ""
 
 #: hledger-web/templates/balance-report.hamlet
-msgid "Show the transactions that make up this total"
-msgstr "Hōʻike i nā hana kālā e hana ai i kēia huina"
+msgid "Show the transactions behind this total"
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "Show or hide the sidebar (s)"
+msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "hledger-web is no longer running. It exits after fifteen minutes with no browser window showing it, or when stopped. To continue, start it again and reload this page."
@@ -2137,8 +2320,37 @@ msgid "Keyboard shortcuts"
 msgstr "Nā pōkole papa pihi"
 
 #: hledger-web/templates/default-layout.hamlet
+msgid "or"
+msgstr "a i ʻole"
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "view this help"
+msgstr "nānā i kēia kōkua"
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "go to any screen"
+msgstr "hele i kekahi pākū"
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "go to the next or previous screen"
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "add a transaction"
+msgstr "hoʻohui i kahi hana kālā"
+
+#: hledger-web/templates/default-layout.hamlet
 msgid "toggle sidebar"
 msgstr "hōʻike / hūnā i ka papa ʻaoʻao"
+
+#. in the help, what shift with a digit key does: fold or open the sidebar's account tree to that many levels.
+#: hledger-web/templates/default-layout.hamlet
+msgid "set the sidebar's account depth"
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "show or hide the sidebar's balances"
+msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "toggle report options"
@@ -2152,6 +2364,11 @@ msgstr "hōʻike / hūnā i ka pakuhi o ka hōʻike"
 msgid "select the chart's commodity"
 msgstr "koho i ke ana o ka pakuhi"
 
+#. in the help, what the N key does: show or hide the chart's net total line, the total of its bars; N is for net.
+#: hledger-web/templates/default-layout.hamlet
+msgid "toggle the chart's net total line"
+msgstr ""
+
 #: hledger-web/templates/default-layout.hamlet
 msgid "toggle the report's data"
 msgstr "hōʻike / hūnā i nā ʻikepili o ka hōʻike"
@@ -2163,6 +2380,11 @@ msgstr "hōʻike / hūnā i ka puka aniani piha"
 #: hledger-web/templates/default-layout.hamlet
 msgid "focus search form"
 msgstr "kau i ka palapala huli"
+
+#. in the help, what the Del key does: clear the search box, showing everything again.
+#: hledger-web/templates/default-layout.hamlet
+msgid "clear the search"
+msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "cancel"
@@ -2273,14 +2495,6 @@ msgid "Search queries"
 msgstr "Nā nīnau huli"
 
 #: hledger-web/templates/default-layout.hamlet
-msgid "More help:"
-msgstr "Kōkua hou aku:"
-
-#: hledger-web/templates/default-layout.hamlet
-msgid "hledger-web user manual"
-msgstr "Puke alakaʻi hoʻohana hledger-web"
-
-#: hledger-web/templates/default-layout.hamlet
 msgid "Search patterns with spaces should be enclosed in quotes."
 msgstr "Pono e hoʻopuni ʻia nā kumu huli me nā hakahaka i loko o nā kaha ʻōlelo."
 
@@ -2305,26 +2519,6 @@ msgid "match transaction codes"
 msgstr "kūlike me nā helu hana kālā"
 
 #: hledger-web/templates/default-layout.hamlet
-msgid "or"
-msgstr "a i ʻole"
-
-#: hledger-web/templates/default-layout.hamlet
-msgid "view this help"
-msgstr "nānā i kēia kōkua"
-
-#: hledger-web/templates/default-layout.hamlet
-msgid "go to any screen"
-msgstr "hele i kekahi pākū"
-
-#: hledger-web/templates/default-layout.hamlet
-msgid "add a transaction"
-msgstr "hoʻohui i kahi hana kālā"
-
-#: hledger-web/templates/default-layout.hamlet
-msgid "match any visible field (account, amount, comment, description, code), or a date if REGEX is also a period expression"
-msgstr "kūlike me kekahi kahua ʻike ʻia (moʻokālā, nui, manaʻo, wehewehe, helu), a i ʻole he lā inā he huaʻōlelo wā pū ʻo REGEX"
-
-#: hledger-web/templates/default-layout.hamlet
 msgid "match transaction descriptions"
 msgstr "kūlike me nā wehewehe hana kālā"
 
@@ -2337,8 +2531,12 @@ msgid "match note part of descriptions"
 msgstr "kūlike me ka ʻāpana manaʻo o nā wehewehe"
 
 #: hledger-web/templates/default-layout.hamlet
-msgid "match unsigned magnitudes, or with signed N, signed amounts. For single-commodity amounts only."
-msgstr "kūlike me nā nui me ka hōʻailona ʻole, a i ʻole me ka N me ka hōʻailona, nā nui me ka hōʻailona. No nā nui ma hoʻokahi ana wale nō."
+msgid "match unsigned magnitudes, or with signed N, signed amounts. N may have a commodity symbol."
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "match report rows (accounts, periods, transactions) by their change or balance, like amt:. N may have a commodity symbol."
+msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "match currencies/commodities. Must match the whole symbol/name. To match dollar sign, write"
@@ -2351,6 +2549,10 @@ msgstr "kūlike me nā lepili, a i ʻole ka lepili a me ka waiwai"
 #: hledger-web/templates/default-layout.hamlet
 msgid "match postings' realness/virtualness"
 msgstr "kūlike me ka maoli a i ʻole ka maoli ʻole o nā laina"
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "match any field (account, amount, comment, tag, description, code), or a date if REGEX is also a period expression"
+msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "prepend not: to negate a search term"
@@ -2371,6 +2573,14 @@ msgstr "kūlike me nā hana kālā inā kūlike nā laina a pau"
 #: hledger-web/templates/default-layout.hamlet
 msgid "another way to set depth limit (can be per account)"
 msgstr "kekahi ala ʻē aʻe e hoʻonoho ai i ka palena hohonu (hiki ke hana no kēlā me kēia moʻokālā)"
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "More help:"
+msgstr "Kōkua hou aku:"
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "hledger-web user manual"
+msgstr "Puke alakaʻi hoʻohana hledger-web"
 
 #: hledger-web/templates/edit-form.hamlet
 msgid "Edit file"
@@ -2498,3 +2708,60 @@ msgstr "Hōʻike i nā makahiki a pau"
 msgctxt "years row"
 msgid "All"
 msgstr "A pau"
+
+#~ msgid "Next report"
+#~ msgstr "Hōʻike aʻe"
+
+#~ msgid "Go to the next report"
+#~ msgstr "Hele i ka hōʻike aʻe"
+
+#~ msgid "Previous report"
+#~ msgstr "Hōʻike ma mua"
+
+#~ msgid "Go to the previous report"
+#~ msgstr "Hele i ka hōʻike ma mua"
+
+#~ msgid "Net, at cost:"
+#~ msgstr "Maʻemaʻe, ma ke kumukūʻai:"
+
+#~ msgid "The sum of every account, converted to cost: zero for balanced books; anything left comes from unbalanced virtual postings."
+#~ msgstr "Ka huina o nā moʻokālā a pau, ma ke kumukūʻai: he ʻole no nā puke kaulike; ʻo ke koena, no nā laina maoli ʻole kaulike ʻole ia."
+
+#~ msgid "Unbooked gains:"
+#~ msgstr "Nā puka i kākau ʻole ʻia:"
+
+#~ msgid "The sum of every account at market value: appreciation not booked by any entry. If realized gains are booked, this is the unrealized gains."
+#~ msgstr "Ka huina o nā moʻokālā a pau ma ke kumukūʻai mākeke: ka piʻi ʻana o ke kumukūʻai i kākau ʻole ʻia e kekahi komo. Inā kākau ʻia nā puka i loaʻa, ʻo kēia nā puka i loaʻa ʻole."
+
+#~ msgid "Net flows:"
+#~ msgstr "Kahe maʻemaʻe:"
+
+#~ msgid "The sum of every account: open positions in each commodity, and the cash that paid for them. Zero when nothing crosses commodities."
+#~ msgstr "Ka huina o nā moʻokālā a pau: nā kūlana hāmama ma kēlā me kēia ana, a me ke kālā i uku ʻia no lākou. He ʻole inā ʻaʻohe mea e hele ma waena o nā ana."
+
+# machine-translated, please review
+#~ msgid "Holdings at period ends"
+#~ msgstr "Nā waiwai paʻa ma ka pau ʻana o nā manawa"
+
+# machine-translated, please review
+#, python-brace-format
+#~ msgid "Holdings at period ends, {dates}"
+#~ msgstr "Nā waiwai paʻa ma ka pau ʻana o nā manawa, {dates}"
+
+#~ msgid "Unknown balance accumulation mode:"
+#~ msgstr "ʻAʻole ʻike ʻia ke ʻano hōʻuluʻulu koena:"
+
+#~ msgid "Show only the total"
+#~ msgstr "Hōʻike i ka huina wale nō"
+
+#~ msgid "Show the transactions that make up this balance"
+#~ msgstr "Hōʻike i nā hana kālā e hana ai i kēia koena"
+
+#~ msgid "Show the transactions that make up this total"
+#~ msgstr "Hōʻike i nā hana kālā e hana ai i kēia huina"
+
+#~ msgid "match any visible field (account, amount, comment, description, code), or a date if REGEX is also a period expression"
+#~ msgstr "kūlike me kekahi kahua ʻike ʻia (moʻokālā, nui, manaʻo, wehewehe, helu), a i ʻole he lā inā he huaʻōlelo wā pū ʻo REGEX"
+
+#~ msgid "match unsigned magnitudes, or with signed N, signed amounts. For single-commodity amounts only."
+#~ msgstr "kūlike me nā nui me ka hōʻailona ʻole, a i ʻole me ka N me ka hōʻailona, nā nui me ka hōʻailona. No nā nui ma hoʻokahi ana wale nō."

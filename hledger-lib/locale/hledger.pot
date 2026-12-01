@@ -168,8 +168,50 @@ msgstr ""
 msgid "Total"
 msgstr ""
 
+#. Key term
+#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Balancesheet.hs hledger/Hledger/Cli/Commands/Balancesheetequity.hs
+msgid "Assets"
+msgstr ""
+
+#. Key term
+#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Balancesheet.hs hledger/Hledger/Cli/Commands/Balancesheetequity.hs
+msgid "Liabilities"
+msgstr ""
+
+#. Key term
+#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
+#. the label before the account type filter links, and the links' text and tooltips.
+#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Balancesheetequity.hs hledger-web/Hledger/Web/Widget/Common.hs
+msgid "Equity"
+msgstr ""
+
+#. Key term
+#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Incomestatement.hs
+msgid "Revenues"
+msgstr ""
+
+#. Key term
+#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Incomestatement.hs
+msgid "Expenses"
+msgstr ""
+
+#. in a balance chart grouped by account type, the group of accounts with no known type.
+#: hledger/Hledger/Cli/Chart.hs
+msgid "Other"
+msgstr ""
+
 #: hledger/Hledger/Cli/Chart.hs
 msgid "Balance"
+msgstr ""
+
+#. the hint below the commodity filter row.
+#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Balance.hs hledger/Hledger/Cli/Commands/Balance/Internal.hs hledger-web/Hledger/Web/Handler/RegisterR.hs
+msgctxt "column heading"
+msgid "Total"
 msgstr ""
 
 #. Key term
@@ -343,12 +385,6 @@ msgctxt "column heading"
 msgid "Commodity"
 msgstr ""
 
-#. the hint below the commodity filter row.
-#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Balance.hs hledger/Hledger/Cli/Commands/Balance/Internal.hs hledger-web/Hledger/Web/Handler/RegisterR.hs
-msgctxt "column heading"
-msgid "Total"
-msgstr ""
-
 #: hledger/Hledger/Cli/Commands/Balance.hs hledger/Hledger/Cli/Commands/Balance/Internal.hs
 msgctxt "column heading"
 msgid "Average"
@@ -412,18 +448,6 @@ msgstr ""
 
 #. Key term
 #. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
-#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Balancesheet.hs hledger/Hledger/Cli/Commands/Balancesheetequity.hs
-msgid "Assets"
-msgstr ""
-
-#. Key term
-#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
-#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Balancesheet.hs hledger/Hledger/Cli/Commands/Balancesheetequity.hs
-msgid "Liabilities"
-msgstr ""
-
-#. Key term
-#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
 msgid "Balance Sheet With Equity"
 msgstr ""
@@ -476,13 +500,6 @@ msgstr ""
 #. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
 msgid "Periodic Balance Sheet With Equity"
-msgstr ""
-
-#. Key term
-#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
-#. the label before the account type filter links, and the links' text and tooltips.
-#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Balancesheetequity.hs hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Equity"
 msgstr ""
 
 #. Key term
@@ -558,11 +575,6 @@ msgstr ""
 
 #. Key term
 #: hledger/Hledger/Cli/Commands/Holdings.hs
-msgid "Cost"
-msgstr ""
-
-#. Key term
-#: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Unrealised gain"
 msgstr ""
 
@@ -576,6 +588,11 @@ msgstr ""
 
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Net gain"
+msgstr ""
+
+#. Key term
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Cost"
 msgstr ""
 
 #: hledger/Hledger/Cli/Commands/Holdings.hs
@@ -684,6 +701,101 @@ msgstr ""
 msgid "Periodic holdings"
 msgstr ""
 
+#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
+#. the browser tab title of this page.
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/App.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Holdings"
+msgstr ""
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Units"
+msgstr ""
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Unit price"
+msgstr ""
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Total cost"
+msgstr ""
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Total value"
+msgstr ""
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "UGain"
+msgstr ""
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "UGain%"
+msgstr ""
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "RGain"
+msgstr ""
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "XIRR"
+msgstr ""
+
+#. the holdings report's title; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "(no holdings)"
+msgstr ""
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Date"
+msgstr ""
+
+#. the holdings report's title; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
+#. the holdings page's heading; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
+#, python-brace-format
+msgid "Holdings on {date}"
+msgstr ""
+
+#. the holdings report's title; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
+#. the holdings page's heading; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
+#, python-brace-format
+msgid "Holdings on {date}, gains in {period}"
+msgstr ""
+
+#. follows the holdings report's closed positions note, naming the flag that shows them.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "(see -E)"
+msgstr ""
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Age"
+msgstr ""
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Weight"
+msgstr ""
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Account"
+msgstr ""
+
+#. the heading of the holdings table's totals row.
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/App.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Total:"
+msgstr ""
+
 #. Key term
 #. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Incomestatement.hs
@@ -738,23 +850,6 @@ msgstr ""
 #. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Incomestatement.hs
 msgid "Periodic Income Statement"
-msgstr ""
-
-#. Key term
-#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
-#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Incomestatement.hs
-msgid "Revenues"
-msgstr ""
-
-#. Key term
-#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
-#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Incomestatement.hs
-msgid "Expenses"
-msgstr ""
-
-#. in a balance chart grouped by account type, the group of accounts with no known type.
-#: hledger/Hledger/Cli/Chart.hs
-msgid "Other"
 msgstr ""
 
 #: hledger/Hledger/Cli/Commands/Register.hs
@@ -856,6 +951,16 @@ msgstr ""
 
 #. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
+msgid "Journal"
+msgstr ""
+
+#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
+#: hledger-web/Hledger/Web/App.hs
+msgid "Show general journal entries, most recent first"
+msgstr ""
+
+#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
+#: hledger-web/Hledger/Web/App.hs
 msgid "Balance sheet"
 msgstr ""
 
@@ -886,20 +991,12 @@ msgstr ""
 
 #. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Show the balances of all accounts, by period, like the balance command"
+msgid "Show investment holdings, lots, and gains"
 msgstr ""
 
-#. ---- Entries for the hledger command line (some, like month names, also shown by hledger-ui and hledger-web). ----
-#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
-#. the browser tab title of this page.
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/App.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Holdings"
-msgstr ""
-
-#. ---- Entries for hledger-web. ----
 #. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Show investment holdings, lots, and gains"
+msgid "Show the balances of all accounts, by period, like the balance command"
 msgstr ""
 
 #: hledger-web/Hledger/Web/Paging.hs
@@ -998,6 +1095,16 @@ msgstr ""
 msgid "Show how much each balance changed in each period"
 msgstr ""
 
+#. the label before a report's accumulation mode links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Cumulative totals"
+msgstr ""
+
+#. the label before a report's accumulation mode links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show each balance's change since the start of the report (--cumulative)"
+msgstr ""
+
 #. Key term
 #. the label before a report's accumulation mode links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
@@ -1009,14 +1116,218 @@ msgstr ""
 msgid "Show each balance at the end of each period, including everything before it"
 msgstr ""
 
-#. the label before a report's accumulation mode links, and the links' text and tooltips.
+#. the label before a report's calculation links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Cumulative totals"
+msgid "Calculate:"
 msgstr ""
 
-#. the label before a report's accumulation mode links, and the links' text and tooltips.
+#. the label before a report's calculation links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Show each balance's change since the start of the report (--cumulative)"
+msgid "Show sums of postings"
+msgstr ""
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "calculation"
+msgid "Sums"
+msgstr ""
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Value change"
+msgstr ""
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show how period-end market values changed (--valuechange)"
+msgstr ""
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Unrealized gain"
+msgstr ""
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show unrealized capital gains: market value minus cost (--gain)"
+msgstr ""
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Count the postings instead of summing them (--count)"
+msgstr ""
+
+#. the label before a report's list/tree links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs hledger-web/templates/default-layout.hamlet
+msgid "Accounts:"
+msgstr ""
+
+#. the label before a report's list/tree links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show accounts as a flat list (--flat)"
+msgstr ""
+
+#. the label before a report's list/tree links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "accounts"
+msgid "List"
+msgstr ""
+
+#. the label before a report's list/tree links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show accounts as a tree (--tree)"
+msgstr ""
+
+#. the label before a report's list/tree links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "accounts"
+msgid "Tree"
+msgstr ""
+
+#. the label before a report's sort links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs hledger-web/templates/default-layout.hamlet
+msgid "Sort:"
+msgstr ""
+
+#. the label before a report's sort links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "By account"
+msgstr ""
+
+#. the label before a report's sort links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Sort rows by account display order"
+msgstr ""
+
+#. the label before a report's sort links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "By amount"
+msgstr ""
+
+#. the label before a report's sort links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Sort rows by their amounts, largest first (-S)"
+msgstr ""
+
+#. the label before a report's chart layout links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Chart:"
+msgstr ""
+
+#. the label before a report's chart layout links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Diverging"
+msgstr ""
+
+#. the label before a report's chart layout links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Chart each period's amounts in one bar, above and below zero (--chart=diverging)"
+msgstr ""
+
+#. the label before a report's chart layout links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Grouped"
+msgstr ""
+
+#. the label before a report's chart layout links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Chart each period's account types in bars side by side (--chart=grouped)"
+msgstr ""
+
+#. the depth limit, in the list of options in effect; {depth} is a number, or "all" (translated separately) for no limit.
+#: hledger-web/Hledger/Web/ReportPage.hs
+#, python-brace-format
+msgid "Depth {depth}"
+msgstr ""
+
+#. no depth limit, as {depth} in "Depth {depth}" in the list of options in effect.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "depth"
+msgid "all"
+msgstr ""
+
+#. the label before a report's amount conversion links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs hledger-web/Hledger/Web/Widget/Common.hs
+msgid "As recorded"
+msgstr ""
+
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "amounts"
+msgid "Cost"
+msgstr ""
+
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "amounts"
+msgid "Value"
+msgstr ""
+
+#. the label before a report's amounts/percentages links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs hledger-web/Hledger/Web/Widget/Common.hs
+msgid "Percentages"
+msgstr ""
+
+#. the grouped chart layout, in the list of options in effect.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Grouped chart"
+msgstr ""
+
+#. options in effect, listed on the closed options disclosure.
+#. the label before a report's extra-column toggles, and the toggles' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs hledger-web/Hledger/Web/Widget/Common.hs
+msgctxt "column"
+msgid "Total"
+msgstr ""
+
+#. options in effect, listed on the closed options disclosure.
+#. the label before a report's extra-column toggles, and the toggles' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs hledger-web/Hledger/Web/Widget/Common.hs
+msgctxt "column"
+msgid "Average"
+msgstr ""
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Inferred prices"
+msgstr ""
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Zero balances hidden"
+msgstr ""
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Zero balances shown"
+msgstr ""
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Lots shown"
+msgstr ""
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Costs shown"
+msgstr ""
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Closed positions shown"
+msgstr ""
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Closed positions hidden"
+msgstr ""
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Secondary dates"
+msgstr ""
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Equity shown"
 msgstr ""
 
 #: hledger-web/Hledger/Web/ReportPage.hs
@@ -1077,6 +1388,11 @@ msgstr ""
 msgid "Shift-click selects several types."
 msgstr ""
 
+#. the hint below the commodity filter row.
+#: hledger-web/Hledger/Web/Handler/BalanceR.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs hledger-web/Hledger/Web/Handler/JournalR.hs hledger-web/Hledger/Web/Handler/RegisterR.hs hledger-web/Hledger/Web/Handler/StatementsR.hs
+msgid "Shift-click selects several commodities."
+msgstr ""
+
 #: hledger-web/Hledger/Web/Handler/EditR.hs hledger-web/Hledger/Web/Handler/UploadR.hs
 #, python-brace-format
 msgid "Failed to load journal: {error}"
@@ -1096,92 +1412,6 @@ msgstr ""
 msgid "holdings - hledger-web"
 msgstr ""
 
-#. ---- Entries for the hledger command line (some, like month names, also shown by hledger-ui and hledger-web). ----
-#. the holdings report's title; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
-#. the holdings page's heading; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
-#, python-brace-format
-msgid "Holdings on {date}"
-msgstr ""
-
-#. the holdings report's title; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
-#. the holdings page's heading; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
-#, python-brace-format
-msgid "Holdings on {date}, gains in {period}"
-msgstr ""
-
-#. follows the holdings report's closed positions note, naming the flag that shows them.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-msgid "(see -E)"
-msgstr ""
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Date"
-msgstr ""
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Age"
-msgstr ""
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Units"
-msgstr ""
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Unit price"
-msgstr ""
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Total cost"
-msgstr ""
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Total value"
-msgstr ""
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Weight"
-msgstr ""
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "UGain"
-msgstr ""
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "UGain%"
-msgstr ""
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "RGain"
-msgstr ""
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "XIRR"
-msgstr ""
-
-#. the holdings report's title; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-msgid "(no holdings)"
-msgstr ""
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Account"
-msgstr ""
-
-#. ---- Entries for hledger-web. ----
 #. the tooltip of an account heading or lot's register link.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Show this account's register"
@@ -1209,16 +1439,6 @@ msgstr ""
 
 #. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Since acquisition"
-msgstr ""
-
-#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Show the gains since each holding was acquired, up to each period's end"
-msgstr ""
-
-#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "In each period"
 msgstr ""
 
@@ -1237,13 +1457,16 @@ msgstr ""
 msgid "Show the gains since the report's start date, up to each period's end"
 msgstr ""
 
-#. ---- Entries for the hledger command line (some, like month names, also shown by hledger-ui and hledger-web). ----
-#. the heading of the holdings table's totals row.
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/App.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Total:"
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Since acquisition"
 msgstr ""
 
-#. ---- Entries for hledger-web. ----
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Show the gains since each holding was acquired, up to each period's end"
+msgstr ""
+
 #: hledger-web/Hledger/Web/Handler/JournalR.hs
 msgid "General Journal"
 msgstr ""
@@ -1306,12 +1529,12 @@ msgstr ""
 
 #. the browser tab titles of the statement pages.
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
-msgid "balance sheet - hledger-web"
+msgid "balance sheet with equity - hledger-web"
 msgstr ""
 
 #. the browser tab titles of the statement pages.
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
-msgid "balance sheet with equity - hledger-web"
+msgid "balance sheet - hledger-web"
 msgstr ""
 
 #. the browser tab titles of the statement pages.
@@ -1322,11 +1545,6 @@ msgstr ""
 #. the browser tab titles of the statement pages.
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
 msgid "cashflow statement - hledger-web"
-msgstr ""
-
-#. the hint below the commodity filter row.
-#: hledger-web/Hledger/Web/Handler/BalanceR.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs hledger-web/Hledger/Web/Handler/JournalR.hs hledger-web/Hledger/Web/Handler/RegisterR.hs hledger-web/Hledger/Web/Handler/StatementsR.hs
-msgid "Shift-click selects several commodities."
 msgstr ""
 
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
@@ -1443,16 +1661,16 @@ msgstr ""
 msgid "Options"
 msgstr ""
 
-#. the depth limit, in the list of options in effect; {depth} is a number, or "all" (translated separately) for no limit.
-#: hledger-web/Hledger/Web/ReportPage.hs
+#. a journal or register page's heading when the search has dates, eg "General Journal in 2024".
+#: hledger-web/Hledger/Web/Widget/Common.hs
 #, python-brace-format
-msgid "Depth {depth}"
+msgid "{title} in {dates}"
 msgstr ""
 
-#. no depth limit, as {depth} in "Depth {depth}" in the list of options in effect.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgctxt "depth"
-msgid "all"
+#. a journal or register page's heading when the search has dates, eg "General Journal in 2024".
+#: hledger-web/Hledger/Web/Widget/Common.hs
+#, python-brace-format
+msgid "{title} in {dates}, filtered"
 msgstr ""
 
 #. the tooltip on the muted control rows of the journal and register pages.
@@ -1512,21 +1730,6 @@ msgid "Amounts:"
 msgstr ""
 
 #. the label before a report's amount conversion links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs hledger-web/Hledger/Web/Widget/Common.hs
-msgid "As recorded"
-msgstr ""
-
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgctxt "amounts"
-msgid "Cost"
-msgstr ""
-
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgctxt "amounts"
-msgid "Value"
-msgstr ""
-
-#. the label before a report's amount conversion links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Show amounts in the commodities they were recorded in"
 msgstr ""
@@ -1561,6 +1764,17 @@ msgstr ""
 
 #. the label before the links that show or hide zero balances, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
+msgid "Hide accounts whose balances are zero"
+msgstr ""
+
+#. the label before the links that show or hide zero balances, and the links' text and tooltips.
+#. the label before the balance sheet's links that hide or show equity, and the links' tooltips.
+#: hledger-web/Hledger/Web/Widget/Common.hs
+msgid "Hidden"
+msgstr ""
+
+#. the label before the links that show or hide zero balances, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Show accounts whose balances are zero"
 msgstr ""
 
@@ -1583,17 +1797,6 @@ msgstr ""
 #. the label before the balance sheet's links that hide or show equity, and the links' tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Show assets, liabilities, and equity, as the balancesheetequity command does"
-msgstr ""
-
-#. the label before the links that show or hide zero balances, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Hide accounts whose balances are zero"
-msgstr ""
-
-#. the label before the links that show or hide zero balances, and the links' text and tooltips.
-#. the label before the balance sheet's links that hide or show equity, and the links' tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Hidden"
 msgstr ""
 
 #. the label before a report's status filter links, and the links' text and tooltips.
@@ -1683,33 +1886,6 @@ msgstr ""
 msgid "Show only virtual postings, the parenthesized ones (real:0)"
 msgstr ""
 
-#. the label before a report's list/tree links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs hledger-web/templates/default-layout.hamlet
-msgid "Accounts:"
-msgstr ""
-
-#. the label before a report's list/tree links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Show accounts as a flat list (--flat)"
-msgstr ""
-
-#. the label before a report's list/tree links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgctxt "accounts"
-msgid "List"
-msgstr ""
-
-#. the label before a report's list/tree links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Show accounts as a tree (--tree)"
-msgstr ""
-
-#. the label before a report's list/tree links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgctxt "accounts"
-msgid "Tree"
-msgstr ""
-
 #. the label before a report's extra-column toggles, and the toggles' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs hledger-web/templates/default-layout.hamlet
 msgid "Extra columns:"
@@ -1720,73 +1896,9 @@ msgstr ""
 msgid "Add a column totaling each row (-T)"
 msgstr ""
 
-#. options in effect, listed on the closed options disclosure.
-#. the label before a report's extra-column toggles, and the toggles' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs hledger-web/Hledger/Web/Widget/Common.hs
-msgctxt "column"
-msgid "Total"
-msgstr ""
-
 #. the label before a report's extra-column toggles, and the toggles' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Add a column averaging each row (-A)"
-msgstr ""
-
-#. options in effect, listed on the closed options disclosure.
-#. the label before a report's extra-column toggles, and the toggles' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs hledger-web/Hledger/Web/Widget/Common.hs
-msgctxt "column"
-msgid "Average"
-msgstr ""
-
-#. the label before a report's sort links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs hledger-web/templates/default-layout.hamlet
-msgid "Sort:"
-msgstr ""
-
-#. the label before a report's sort links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "By account"
-msgstr ""
-
-#. the label before a report's sort links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Sort rows by account display order"
-msgstr ""
-
-#. the label before a report's sort links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "By amount"
-msgstr ""
-
-#. the label before a report's sort links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Sort rows by their amounts, largest first (-S)"
-msgstr ""
-
-#. the label before a report's chart layout links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Chart:"
-msgstr ""
-
-#. the label before a report's chart layout links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Diverging"
-msgstr ""
-
-#. the label before a report's chart layout links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Chart each period's amounts in one bar, above and below zero (--chart=diverging)"
-msgstr ""
-
-#. the label before a report's chart layout links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Grouped"
-msgstr ""
-
-#. the label before a report's chart layout links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Chart each period's account types in bars side by side (--chart=grouped)"
 msgstr ""
 
 #. the label before a report's amounts/percentages links, and the links' text and tooltips.
@@ -1806,116 +1918,8 @@ msgid "Amounts"
 msgstr ""
 
 #. the label before a report's amounts/percentages links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Percentages"
-msgstr ""
-
-#. the grouped chart layout, in the list of options in effect.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Grouped chart"
-msgstr ""
-
-#. the label before a report's amounts/percentages links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Show each amount as a percentage of its column's total (-%)"
-msgstr ""
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Calculate:"
-msgstr ""
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Show sums of postings"
-msgstr ""
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgctxt "calculation"
-msgid "Sums"
-msgstr ""
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Value change"
-msgstr ""
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Show how period-end market values changed (--valuechange)"
-msgstr ""
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Unrealized gain"
-msgstr ""
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Inferred prices"
-msgstr ""
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Zero balances hidden"
-msgstr ""
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Zero balances shown"
-msgstr ""
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Lots shown"
-msgstr ""
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Costs shown"
-msgstr ""
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Closed positions shown"
-msgstr ""
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Closed positions hidden"
-msgstr ""
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Secondary dates"
-msgstr ""
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Equity shown"
-msgstr ""
-
-#. a journal or register page's heading when the search has dates, eg "General Journal in 2024".
-#: hledger-web/Hledger/Web/Widget/Common.hs
-#, python-brace-format
-msgid "{title} in {dates}"
-msgstr ""
-
-#. a journal or register page's heading when the search has dates, eg "General Journal in 2024".
-#: hledger-web/Hledger/Web/Widget/Common.hs
-#, python-brace-format
-msgid "{title} in {dates}, filtered"
-msgstr ""
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Show unrealized capital gains: market value minus cost (--gain)"
-msgstr ""
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Count the postings instead of summing them (--count)"
 msgstr ""
 
 #. the label before the register's cost links, and the links' text and tooltips.
@@ -2181,16 +2185,6 @@ msgstr ""
 msgid "Balances"
 msgstr ""
 
-#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
-#: hledger-web/Hledger/Web/App.hs
-msgid "Show general journal entries, most recent first"
-msgstr ""
-
-#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
-#: hledger-web/Hledger/Web/App.hs
-msgid "Journal"
-msgstr ""
-
 #: hledger-web/templates/balance-report.hamlet
 msgid "Show transactions affecting this account and subaccounts"
 msgstr ""
@@ -2258,6 +2252,26 @@ msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "Keyboard shortcuts"
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "or"
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "view this help"
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "go to any screen"
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "go to the next or previous screen"
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "add a transaction"
 msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
@@ -2416,14 +2430,6 @@ msgid "Search queries"
 msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
-msgid "More help:"
-msgstr ""
-
-#: hledger-web/templates/default-layout.hamlet
-msgid "hledger-web user manual"
-msgstr ""
-
-#: hledger-web/templates/default-layout.hamlet
 msgid "Search patterns with spaces should be enclosed in quotes."
 msgstr ""
 
@@ -2445,26 +2451,6 @@ msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "match transaction codes"
-msgstr ""
-
-#: hledger-web/templates/default-layout.hamlet
-msgid "or"
-msgstr ""
-
-#: hledger-web/templates/default-layout.hamlet
-msgid "view this help"
-msgstr ""
-
-#: hledger-web/templates/default-layout.hamlet
-msgid "go to any screen"
-msgstr ""
-
-#: hledger-web/templates/default-layout.hamlet
-msgid "go to the next or previous screen"
-msgstr ""
-
-#: hledger-web/templates/default-layout.hamlet
-msgid "add a transaction"
 msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
@@ -2521,6 +2507,14 @@ msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "another way to set depth limit (can be per account)"
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "More help:"
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "hledger-web user manual"
 msgstr ""
 
 #: hledger-web/templates/edit-form.hamlet

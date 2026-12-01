@@ -167,14 +167,69 @@ msgstr "レポートの詳細"
 msgid "Total"
 msgstr "合計"
 
+#. Key term
+#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Balancesheet.hs
+#: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
+msgid "Assets"
+msgstr "資産"
+
+#. Key term
+#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Balancesheet.hs
+#: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
+msgid "Liabilities"
+msgstr "負債"
+
+#. Key term
+#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
+#. the label before the account type filter links, and the links' text and tooltips.
+#: hledger/Hledger/Cli/Chart.hs
+#: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
+#: hledger-web/Hledger/Web/Widget/Common.hs
+msgid "Equity"
+msgstr "純資産"
+
+#. Key term
+#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Incomestatement.hs
+msgid "Revenues"
+msgstr "収益"
+
+#. Key term
+#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Incomestatement.hs
+msgid "Expenses"
+msgstr "費用"
+
+#. in a balance chart grouped by account type, the group of accounts with no known type.
+#: hledger/Hledger/Cli/Chart.hs
+msgid "Other"
+msgstr ""
+
 #: hledger/Hledger/Cli/Chart.hs
 msgid "Balance"
 msgstr "残高"
+
+#. the hint below the commodity filter row.
+#: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Balance.hs
+#: hledger/Hledger/Cli/Commands/Balance/Internal.hs
+#: hledger-web/Hledger/Web/Handler/RegisterR.hs
+msgctxt "column heading"
+msgid "Total"
+msgstr "合計"
 
 #. Key term
 #: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/CompoundBalanceCommand.hs
 msgid "Net:"
 msgstr "純額:"
+
+#. after the accounts listed in the tooltip of a chart's "other accounts" series, how many more it combines.
+#: hledger/Hledger/Cli/Chart.hs
+#, python-brace-format
+msgid "…and {n} more"
+msgid_plural "…and {n} more"
+msgstr[0] ""
 
 #: hledger/Hledger/Cli/Chart.hs
 #, python-brace-format
@@ -295,10 +350,9 @@ msgstr "含み損益の累計"
 msgid "Historical gain"
 msgstr "繰越込み含み損益"
 
-#. the depth limit, in the list of options in effect.
 #. the label before a report's calculation links, and the links' text and tooltips.
 #: hledger/Hledger/Cli/Commands/Balance.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Posting counts"
 msgstr "転記件数"
 
@@ -316,10 +370,8 @@ msgstr "取引件数"
 
 #. Key term
 #. the label before a report's accumulation mode links, and the links' text and tooltips.
-#. the depth limit, in the list of options in effect.
 #: hledger/Hledger/Cli/Commands/Balance.hs
 #: hledger-web/Hledger/Web/ReportPage.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Balance changes"
 msgstr "残高の増減"
 
@@ -342,14 +394,6 @@ msgstr "予算実績 {dates}{valuation}:"
 msgctxt "column heading"
 msgid "Commodity"
 msgstr "単位"
-
-#. the hint below the commodity filter row.
-#: hledger/Hledger/Cli/Commands/Balance.hs
-#: hledger/Hledger/Cli/Commands/Balance/Internal.hs
-#: hledger-web/Hledger/Web/Handler/RegisterR.hs
-msgctxt "column heading"
-msgid "Total"
-msgstr "合計"
 
 #: hledger/Hledger/Cli/Commands/Balance.hs
 #: hledger/Hledger/Cli/Commands/Balance/Internal.hs
@@ -415,20 +459,6 @@ msgstr "期間別貸借対照表"
 
 #. Key term
 #. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
-#: hledger/Hledger/Cli/Commands/Balancesheet.hs
-#: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
-msgid "Assets"
-msgstr "資産"
-
-#. Key term
-#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
-#: hledger/Hledger/Cli/Commands/Balancesheet.hs
-#: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
-msgid "Liabilities"
-msgstr "負債"
-
-#. Key term
-#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
 msgid "Balance Sheet With Equity"
 msgstr "純資産を含む貸借対照表"
@@ -482,14 +512,6 @@ msgstr "純資産を含む隔年貸借対照表"
 #: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
 msgid "Periodic Balance Sheet With Equity"
 msgstr "純資産を含む期間別貸借対照表"
-
-#. Key term
-#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
-#. the label before the account type filter links, and the links' text and tooltips.
-#: hledger/Hledger/Cli/Commands/Balancesheetequity.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Equity"
-msgstr "純資産"
 
 #. Key term
 #. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
@@ -552,10 +574,15 @@ msgstr "期間別キャッシュ・フロー計算書"
 msgid "Cash flows"
 msgstr "キャッシュ・フロー"
 
-#. Key term
+#. a note below a holdings chart with a report interval, about its starred periods; {commodities} is a list of commodity symbols, like "AAPL, VTI".
 #: hledger/Hledger/Cli/Commands/Holdings.hs
-msgid "Cost"
-msgstr "取得原価"
+#, python-brace-format
+msgid "Values and gains exclude holdings with no market price: {commodities}"
+msgstr ""
+
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Realised gain"
+msgstr ""
 
 #. Key term
 #: hledger/Hledger/Cli/Commands/Holdings.hs
@@ -563,8 +590,21 @@ msgid "Unrealised gain"
 msgstr "含み益"
 
 #: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Realised loss"
+msgstr ""
+
+#: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Unrealised loss"
 msgstr "含み損"
+
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Net gain"
+msgstr ""
+
+#. Key term
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Cost"
+msgstr "取得原価"
 
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "No market price"
@@ -578,6 +618,7 @@ msgstr "評価額"
 # machine-translated, please review
 #. the holdings table's cost column heading, translated where it is displayed.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Avg cost"
 msgstr "平均取得原価"
 
@@ -592,6 +633,199 @@ msgstr "取得単価/平均"
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Unit cost"
 msgstr "取得単価"
+
+#. a note below the holdings table; {commodities} is a list of commodity symbols, like "AAPL, VTI".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#, python-brace-format
+msgid "Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: {commodities}"
+msgstr ""
+
+#. a note below the holdings table; {n} is the number of closed (fully disposed) positions.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#, python-brace-format
+msgid "RGain and XIRR totals include {n} closed position, not shown"
+msgid_plural "RGain and XIRR totals include {n} closed positions, not shown"
+msgstr[0] ""
+
+#. the title of the holdings report with a report interval; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#, python-brace-format
+msgid "{holdings}, {dates}"
+msgstr ""
+
+#. the title of the holdings report with a report interval and --change; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#, python-brace-format
+msgid "{holdings}, {dates}, gains in each period"
+msgstr ""
+
+#. the title of the holdings report with a report interval and --cumulative; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30, {start} the report start date.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#, python-brace-format
+msgid "{holdings}, {dates}, gains since {start}"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Daily holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Weekly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Biweekly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Monthly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Bimonthly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Quarterly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Half-yearly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Yearly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Biennial holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Periodic holdings"
+msgstr ""
+
+#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
+#. the browser tab title of this page.
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/App.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Holdings"
+msgstr "保有資産"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Units"
+msgstr "数量"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Unit price"
+msgstr "単価"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Total cost"
+msgstr "取得原価合計"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Total value"
+msgstr "評価額合計"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "UGain"
+msgstr "含み損益"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "UGain%"
+msgstr "含み損益%"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "RGain"
+msgstr "実現損益"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "XIRR"
+msgstr "XIRR"
+
+# machine-translated, please review
+#. the holdings report's title; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "(no holdings)"
+msgstr "(保有資産なし)"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Date"
+msgstr "日付"
+
+#. the holdings report's title; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
+#. the holdings page's heading; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+#, python-brace-format
+msgid "Holdings on {date}"
+msgstr "{date} 時点の保有資産"
+
+#. the holdings report's title; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
+#. the holdings page's heading; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+#, python-brace-format
+msgid "Holdings on {date}, gains in {period}"
+msgstr ""
+
+#. follows the holdings report's closed positions note, naming the flag that shows them.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "(see -E)"
+msgstr ""
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Age"
+msgstr "保有期間"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Weight"
+msgstr "比率"
+
+#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Account"
+msgstr "勘定科目"
+
+#. the heading of the holdings table's totals row.
+#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/App.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Total:"
+msgstr "合計:"
 
 #. Key term
 #. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
@@ -648,18 +882,6 @@ msgstr "隔年損益計算書"
 #: hledger/Hledger/Cli/Commands/Incomestatement.hs
 msgid "Periodic Income Statement"
 msgstr "期間別損益計算書"
-
-#. Key term
-#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
-#: hledger/Hledger/Cli/Commands/Incomestatement.hs
-msgid "Revenues"
-msgstr "収益"
-
-#. Key term
-#. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
-#: hledger/Hledger/Cli/Commands/Incomestatement.hs
-msgid "Expenses"
-msgstr "費用"
 
 #: hledger/Hledger/Cli/Commands/Register.hs
 msgid "Register"
@@ -729,55 +951,46 @@ msgid "All accounts"
 msgstr "すべての勘定科目"
 
 #. ---- Entries for hledger-web. ----
-#. the go menu's items for the next and previous page, and their tooltips.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Next report"
-msgstr "次のレポート"
+msgid "Total at cost:"
+msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Go to the next report"
-msgstr "次のレポートへ移動"
+msgid "The sum of every account, converted to cost. Not zero when something is unbalanced."
+msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Previous report"
-msgstr "前のレポート"
+msgid "Total at value:"
+msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Go to the previous report"
-msgstr "前のレポートへ移動"
+msgid "The sum of every account at market value. Not zero when values have changed and no entry records the gain or loss, eg unrealized investment gains."
+msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Net, at cost:"
-msgstr "純額 (原価):"
+msgid "The sum of every account. Not zero when something is unbalanced, eg conversions using @ without --infer-equity."
+msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
+#. above the sidebar's accounts, the date of their balances (eg "Balances on 2024-12-31"), and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
-msgid "The sum of every account, converted to cost: zero for balanced books; anything left comes from unbalanced virtual postings."
-msgstr "全勘定科目の原価換算での合計。帳簿が釣り合っていればゼロになり、残りは釣り合っていない仮想転記によるものです。"
+#, python-brace-format
+msgid "Balances on {date}"
+msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
+#. above the sidebar's accounts, the date of their balances (eg "Balances on 2024-12-31"), and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Unbooked gains:"
-msgstr "未計上の損益:"
+msgid "Each account's balance at the end of this day: the end of the search's dates, or else the journal's last date"
+msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
+#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
-msgid "The sum of every account at market value: appreciation not booked by any entry. If realized gains are booked, this is the unrealized gains."
-msgstr "全勘定科目の時価での合計。どの仕訳にも計上されていない評価損益です。実現損益を計上している場合、これが含み損益になります。"
+msgid "Journal"
+msgstr "仕訳帳"
 
-#. the go menu's items for the next and previous page, and their tooltips.
+#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Net flows:"
-msgstr "純フロー:"
-
-#. the go menu's items for the next and previous page, and their tooltips.
-#: hledger-web/Hledger/Web/App.hs
-msgid "The sum of every account: open positions in each commodity, and the cash that paid for them. Zero when nothing crosses commodities."
-msgstr "全勘定科目の合計。各単位の未決済ポジションと、その支払いに使った現金です。単位をまたぐものがなければゼロになります。"
+msgid "Show general journal entries, most recent first"
+msgstr "仕訳帳の取引を新しい順に表示"
 
 #. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
@@ -811,35 +1024,13 @@ msgstr "流動資産の増減を表示"
 
 #. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
-msgid "Show the balances of all accounts, by period, like the balance command"
-msgstr "すべての勘定科目の残高を期間別に表示 (balance コマンドと同様)"
-
-#. ---- Entries for the hledger command line (some, like month names, also shown by hledger-ui and hledger-web). ----
-#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
-#. the browser tab title of this page.
-#: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/App.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Holdings"
-msgstr "保有資産"
-
-# machine-translated, please review
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-msgid "Holdings at period ends"
-msgstr "各期末時点の保有資産"
-
-# machine-translated, please review
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#, python-brace-format
-msgid "Holdings at period ends, {dates}"
-msgstr "各期末時点の保有資産, {dates}"
-
-#. ---- Entries for hledger-web. ----
-#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
-#: hledger-web/Hledger/Web/App.hs
 msgid "Show investment holdings, lots, and gains"
 msgstr "投資の保有資産、ロット、損益を表示"
+
+#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
+#: hledger-web/Hledger/Web/App.hs
+msgid "Show the balances of all accounts, by period, like the balance command"
+msgstr "すべての勘定科目の残高を期間別に表示 (balance コマンドと同様)"
 
 #: hledger-web/Hledger/Web/Paging.hs
 #, python-brace-format
@@ -885,7 +1076,6 @@ msgstr "なし"
 
 #. the interval links above a report: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/ReportPage.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Yearly"
 msgstr "年次"
 
@@ -896,7 +1086,6 @@ msgstr "年ごとに 1 列を表示"
 
 #. the interval links above a report: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/ReportPage.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Quarterly"
 msgstr "四半期"
 
@@ -907,7 +1096,6 @@ msgstr "四半期ごとに 1 列を表示"
 
 #. the interval links above a report: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/ReportPage.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Monthly"
 msgstr "月次"
 
@@ -918,7 +1106,6 @@ msgstr "月ごとに 1 列を表示"
 
 #. the interval links above a report: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/ReportPage.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Weekly"
 msgstr "週次"
 
@@ -929,7 +1116,6 @@ msgstr "週ごとに 1 列を表示"
 
 #. the interval links above a report: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/ReportPage.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Daily"
 msgstr "日次"
 
@@ -943,23 +1129,8 @@ msgstr "日ごとに 1 列を表示"
 msgid "Show how much each balance changed in each period"
 msgstr "各期間に各残高がどれだけ増減したかを表示"
 
-#. Key term
-#. the label before a report's accumulation mode links, and the links' text and tooltips.
-#. the depth limit, in the list of options in effect.
-#: hledger-web/Hledger/Web/ReportPage.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Ending balances"
-msgstr "期末残高"
-
 #. the label before a report's accumulation mode links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Show each balance at the end of each period, including everything before it"
-msgstr "各期末の残高を、それ以前のすべてを含めて表示"
-
-#. the label before a report's accumulation mode links, and the links' text and tooltips.
-#. the depth limit, in the list of options in effect.
-#: hledger-web/Hledger/Web/ReportPage.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Cumulative totals"
 msgstr "累計"
 
@@ -968,6 +1139,237 @@ msgstr "累計"
 msgid "Show each balance's change since the start of the report (--cumulative)"
 msgstr "レポート開始時点からの各残高の増減を表示 (--cumulative)"
 
+#. Key term
+#. the label before a report's accumulation mode links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Ending balances"
+msgstr "期末残高"
+
+#. the label before a report's accumulation mode links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show each balance at the end of each period, including everything before it"
+msgstr "各期末の残高を、それ以前のすべてを含めて表示"
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Calculate:"
+msgstr "計算:"
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show sums of postings"
+msgstr "転記の合計を表示"
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "calculation"
+msgid "Sums"
+msgstr "合計"
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Value change"
+msgstr "評価額の増減"
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show how period-end market values changed (--valuechange)"
+msgstr "各期末の時価の増減を表示 (--valuechange)"
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Unrealized gain"
+msgstr "含み損益"
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show unrealized capital gains: market value minus cost (--gain)"
+msgstr "未実現のキャピタルゲイン (時価 - 原価) を表示 (--gain)"
+
+#. the label before a report's calculation links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Count the postings instead of summing them (--count)"
+msgstr "転記を合計せずに件数を数える (--count)"
+
+#. the label before a report's list/tree links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+#: hledger-web/templates/default-layout.hamlet
+msgid "Accounts:"
+msgstr "勘定科目:"
+
+#. the label before a report's list/tree links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show accounts as a flat list (--flat)"
+msgstr "勘定科目をフラットなリストで表示 (--flat)"
+
+#. the label before a report's list/tree links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "accounts"
+msgid "List"
+msgstr "リスト"
+
+#. the label before a report's list/tree links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Show accounts as a tree (--tree)"
+msgstr "勘定科目をツリーで表示 (--tree)"
+
+#. the label before a report's list/tree links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "accounts"
+msgid "Tree"
+msgstr "ツリー"
+
+#. the label before a report's sort links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+#: hledger-web/templates/default-layout.hamlet
+msgid "Sort:"
+msgstr "並べ替え:"
+
+#. the label before a report's sort links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "By account"
+msgstr "勘定科目順"
+
+#. the label before a report's sort links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Sort rows by account display order"
+msgstr "行を勘定科目の表示順に並べ替え"
+
+#. the label before a report's sort links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "By amount"
+msgstr "金額順"
+
+#. the label before a report's sort links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Sort rows by their amounts, largest first (-S)"
+msgstr "行を金額の大きい順に並べ替え (-S)"
+
+#. the label before a report's chart layout links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Chart:"
+msgstr ""
+
+#. the label before a report's chart layout links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Diverging"
+msgstr ""
+
+#. the label before a report's chart layout links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Chart each period's amounts in one bar, above and below zero (--chart=diverging)"
+msgstr ""
+
+#. the label before a report's chart layout links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Grouped"
+msgstr ""
+
+#. the label before a report's chart layout links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Chart each period's account types in bars side by side (--chart=grouped)"
+msgstr ""
+
+#. the depth limit, in the list of options in effect; {depth} is a number, or "all" (translated separately) for no limit.
+#: hledger-web/Hledger/Web/ReportPage.hs
+#, python-brace-format
+msgid "Depth {depth}"
+msgstr "深さ {depth}"
+
+#. no depth limit, as {depth} in "Depth {depth}" in the list of options in effect.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "depth"
+msgid "all"
+msgstr ""
+
+#. the label before a report's amount conversion links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+#: hledger-web/Hledger/Web/Widget/Common.hs
+msgid "As recorded"
+msgstr "記録どおり"
+
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "amounts"
+msgid "Cost"
+msgstr "原価"
+
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgctxt "amounts"
+msgid "Value"
+msgstr "時価"
+
+#. the label before a report's amounts/percentages links, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+#: hledger-web/Hledger/Web/Widget/Common.hs
+msgid "Percentages"
+msgstr "割合"
+
+#. the grouped chart layout, in the list of options in effect.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Grouped chart"
+msgstr ""
+
+#. options in effect, listed on the closed options disclosure.
+#. the label before a report's extra-column toggles, and the toggles' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+#: hledger-web/Hledger/Web/Widget/Common.hs
+msgctxt "column"
+msgid "Total"
+msgstr "合計"
+
+#. options in effect, listed on the closed options disclosure.
+#. the label before a report's extra-column toggles, and the toggles' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
+#: hledger-web/Hledger/Web/Widget/Common.hs
+msgctxt "column"
+msgid "Average"
+msgstr "平均"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Inferred prices"
+msgstr "推定価格"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Zero balances hidden"
+msgstr "ゼロ残高を非表示"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Zero balances shown"
+msgstr "ゼロ残高を表示"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Lots shown"
+msgstr "ロットを表示"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Costs shown"
+msgstr "原価を表示"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Closed positions shown"
+msgstr "決済済みポジションを表示"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Closed positions hidden"
+msgstr "決済済みポジションを非表示"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Secondary dates"
+msgstr "第 2 日付"
+
+#. options in effect, listed on the closed options disclosure.
+#: hledger-web/Hledger/Web/ReportPage.hs
+msgid "Equity shown"
+msgstr "純資産を表示"
+
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Could not calculate percentages:"
 msgstr "割合を計算できませんでした:"
@@ -975,10 +1377,6 @@ msgstr "割合を計算できませんでした:"
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Could not parse the reporting interval:"
 msgstr "レポート間隔を解析できませんでした:"
-
-#: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Unknown balance accumulation mode:"
-msgstr "不明な残高の累積方法:"
 
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Unknown amount conversion:"
@@ -1025,7 +1423,6 @@ msgstr "残高 - hledger-web"
 #. the name of a depth 0 report's one row, all accounts in one.
 #: hledger-web/Hledger/Web/Handler/BalanceR.hs
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
-#: hledger-web/Hledger/Web/Widget/Common.hs
 msgctxt "accounts"
 msgid "All"
 msgstr "すべて"
@@ -1036,6 +1433,15 @@ msgstr "すべて"
 #: hledger-web/Hledger/Web/Handler/RegisterR.hs
 msgid "Shift-click selects several types."
 msgstr "Shift キーを押しながらクリックすると複数の種類を選択できます。"
+
+#. the hint below the commodity filter row.
+#: hledger-web/Hledger/Web/Handler/BalanceR.hs
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+#: hledger-web/Hledger/Web/Handler/JournalR.hs
+#: hledger-web/Hledger/Web/Handler/RegisterR.hs
+#: hledger-web/Hledger/Web/Handler/StatementsR.hs
+msgid "Shift-click selects several commodities."
+msgstr "Shift キーを押しながらクリックすると複数の単位を選択できます。"
 
 #: hledger-web/Hledger/Web/Handler/EditR.hs
 #: hledger-web/Hledger/Web/Handler/UploadR.hs
@@ -1058,100 +1464,6 @@ msgstr "ジャーナルを編集"
 msgid "holdings - hledger-web"
 msgstr "保有資産 - hledger-web"
 
-#. ---- Entries for the hledger command line (some, like month names, also shown by hledger-ui and hledger-web). ----
-#. the holdings page's heading; {date} is the report date.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-#, python-brace-format
-msgid "Holdings on {date}"
-msgstr "{date} 時点の保有資産"
-
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Date"
-msgstr "日付"
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Age"
-msgstr "保有期間"
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Units"
-msgstr "数量"
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Unit price"
-msgstr "単価"
-
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Total cost"
-msgstr "取得原価合計"
-
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Total value"
-msgstr "評価額合計"
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Weight"
-msgstr "比率"
-
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "UGain"
-msgstr "含み損益"
-
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "UGain%"
-msgstr "含み損益%"
-
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "RGain"
-msgstr "実現損益"
-
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "XIRR"
-msgstr "XIRR"
-
-# machine-translated, please review
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-msgid "(no holdings)"
-msgstr "(保有資産なし)"
-
-#. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Account"
-msgstr "勘定科目"
-
-#. ---- Entries for hledger-web. ----
 #. the tooltip of an account heading or lot's register link.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Show this account's register"
@@ -1162,14 +1474,51 @@ msgstr "この勘定科目の元帳を表示"
 msgid "Show this holding's register"
 msgstr "この保有資産の元帳を表示"
 
-#. ---- Entries for the hledger command line (some, like month names, also shown by hledger-ui and hledger-web). ----
-#. the heading of the holdings table's totals row.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
+#. the tooltip of a period's date in the holdings page's table with an interval.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-msgid "Total:"
-msgstr "合計:"
+msgid "Show the holdings on this date"
+msgstr ""
 
-#. ---- Entries for hledger-web. ----
+#. the link after the holdings page's closed positions note, in parentheses.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "show them"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Gains:"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "In each period"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Show the gains during each period"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Since report start"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Show the gains since the report's start date, up to each period's end"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Since acquisition"
+msgstr ""
+
+#. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "Show the gains since each holding was acquired, up to each period's end"
+msgstr ""
+
 #: hledger-web/Hledger/Web/Handler/JournalR.hs
 msgid "General Journal"
 msgstr "仕訳帳"
@@ -1233,13 +1582,13 @@ msgstr "記号なし"
 
 #. the browser tab titles of the statement pages.
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
-msgid "balance sheet - hledger-web"
-msgstr "貸借対照表 - hledger-web"
+msgid "balance sheet with equity - hledger-web"
+msgstr "純資産を含む貸借対照表 - hledger-web"
 
 #. the browser tab titles of the statement pages.
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
-msgid "balance sheet with equity - hledger-web"
-msgstr "純資産を含む貸借対照表 - hledger-web"
+msgid "balance sheet - hledger-web"
+msgstr "貸借対照表 - hledger-web"
 
 #. the browser tab titles of the statement pages.
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
@@ -1250,15 +1599,6 @@ msgstr "損益計算書 - hledger-web"
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
 msgid "cashflow statement - hledger-web"
 msgstr "キャッシュ・フロー計算書 - hledger-web"
-
-#. the hint below the commodity filter row.
-#: hledger-web/Hledger/Web/Handler/BalanceR.hs
-#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
-#: hledger-web/Hledger/Web/Handler/JournalR.hs
-#: hledger-web/Hledger/Web/Handler/RegisterR.hs
-#: hledger-web/Hledger/Web/Handler/StatementsR.hs
-msgid "Shift-click selects several commodities."
-msgstr "Shift キーを押しながらクリックすると複数の単位を選択できます。"
 
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
 msgid "All the accounts this report shows have zero balances, which are hidden. Press z to show them."
@@ -1346,6 +1686,26 @@ msgstr "転記の検証に失敗しました"
 msgid "Commodity"
 msgstr "単位"
 
+#. a tooltip; c is the keyboard shortcut, which is not translated.
+#: hledger-web/Hledger/Web/Widget/Chart.hs
+msgid "Show or hide the chart (c)"
+msgstr ""
+
+#. a small disclosure button above a report page's chart, showing or hiding it.
+#: hledger-web/Hledger/Web/Widget/Chart.hs
+msgid "Chart"
+msgstr ""
+
+#. a tooltip; d is the keyboard shortcut, which is not translated.
+#: hledger-web/Hledger/Web/Widget/Chart.hs
+msgid "Show or hide the data (d)"
+msgstr ""
+
+#. a small disclosure button above a report page's data table, showing or hiding it.
+#: hledger-web/Hledger/Web/Widget/Chart.hs
+msgid "Data"
+msgstr ""
+
 #. the disclosure hiding each page's rows of report controls: its text, and its tooltip.
 #: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Show the options that reshape this view"
@@ -1356,11 +1716,17 @@ msgstr "この表示を変更するオプションを表示"
 msgid "Options"
 msgstr "オプション"
 
-#. the depth limit, in the list of options in effect.
+#. a journal or register page's heading when the search has dates, eg "General Journal in 2024".
 #: hledger-web/Hledger/Web/Widget/Common.hs
 #, python-brace-format
-msgid "Depth {depth}"
-msgstr "深さ {depth}"
+msgid "{title} in {dates}"
+msgstr "{title} {dates}"
+
+#. a journal or register page's heading when the search has dates, eg "General Journal in 2024".
+#: hledger-web/Hledger/Web/Widget/Common.hs
+#, python-brace-format
+msgid "{title} in {dates}, filtered"
+msgstr "{title} {dates}、絞り込み済み"
 
 #. the tooltip on the muted control rows of the journal and register pages.
 #: hledger-web/Hledger/Web/Widget/Common.hs
@@ -1399,13 +1765,13 @@ msgstr "深さ:"
 
 #. the tooltips of a report's depth links.
 #: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Show accounts at every depth"
-msgstr "すべての深さの勘定科目を表示"
+msgid "Show only the total (depth 0)"
+msgstr ""
 
 #. the tooltips of a report's depth links.
 #: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Show only the total"
-msgstr "合計のみ表示"
+msgid "Show accounts at every depth"
+msgstr "すべての深さの勘定科目を表示"
 
 #. the tooltips of a report's depth links.
 #: hledger-web/Hledger/Web/Widget/Common.hs
@@ -1418,24 +1784,6 @@ msgstr "深さ {depth} までの勘定科目を表示"
 #: hledger-web/templates/default-layout.hamlet
 msgid "Amounts:"
 msgstr "金額:"
-
-#. the depth limit, in the list of options in effect.
-#. the label before a report's amount conversion links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "As recorded"
-msgstr "記録どおり"
-
-#. the depth limit, in the list of options in effect.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgctxt "amounts"
-msgid "Cost"
-msgstr "原価"
-
-#. the depth limit, in the list of options in effect.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgctxt "amounts"
-msgid "Value"
-msgstr "時価"
 
 #. the label before a report's amount conversion links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
@@ -1473,6 +1821,17 @@ msgstr "ゼロ残高:"
 
 #. the label before the links that show or hide zero balances, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
+msgid "Hide accounts whose balances are zero"
+msgstr "残高がゼロの勘定科目を非表示"
+
+#. the label before the links that show or hide zero balances, and the links' text and tooltips.
+#. the label before the balance sheet's links that hide or show equity, and the links' tooltips.
+#: hledger-web/Hledger/Web/Widget/Common.hs
+msgid "Hidden"
+msgstr "非表示"
+
+#. the label before the links that show or hide zero balances, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Show accounts whose balances are zero"
 msgstr "残高がゼロの勘定科目を表示"
 
@@ -1496,17 +1855,6 @@ msgstr "資産、負債、正味資産を表示 (balancesheet コマンドと同
 #: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Show assets, liabilities, and equity, as the balancesheetequity command does"
 msgstr "資産、負債、純資産を表示 (balancesheetequity コマンドと同様)"
-
-#. the label before the links that show or hide zero balances, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Hide accounts whose balances are zero"
-msgstr "残高がゼロの勘定科目を非表示"
-
-#. the label before the links that show or hide zero balances, and the links' text and tooltips.
-#. the label before the balance sheet's links that hide or show equity, and the links' tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Hidden"
-msgstr "非表示"
 
 #. the label before a report's status filter links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
@@ -1597,36 +1945,6 @@ msgstr "仮想転記"
 msgid "Show only virtual postings, the parenthesized ones (real:0)"
 msgstr "仮想転記 (括弧で囲まれたもの) のみ表示 (real:0)"
 
-#. the label before a report's list/tree links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-#: hledger-web/templates/default-layout.hamlet
-msgid "Accounts:"
-msgstr "勘定科目:"
-
-#. the label before a report's list/tree links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Show accounts as a flat list (--flat)"
-msgstr "勘定科目をフラットなリストで表示 (--flat)"
-
-#. the depth limit, in the list of options in effect.
-#. the label before a report's list/tree links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgctxt "accounts"
-msgid "List"
-msgstr "リスト"
-
-#. the label before a report's list/tree links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Show accounts as a tree (--tree)"
-msgstr "勘定科目をツリーで表示 (--tree)"
-
-#. the depth limit, in the list of options in effect.
-#. the label before a report's list/tree links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgctxt "accounts"
-msgid "Tree"
-msgstr "ツリー"
-
 #. the label before a report's extra-column toggles, and the toggles' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
 #: hledger-web/templates/default-layout.hamlet
@@ -1638,51 +1956,10 @@ msgstr "追加の列:"
 msgid "Add a column totaling each row (-T)"
 msgstr "各行の合計列を追加 (-T)"
 
-#. options in effect, listed on the closed options disclosure.
-#. the label before a report's extra-column toggles, and the toggles' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgctxt "column"
-msgid "Total"
-msgstr "合計"
-
 #. the label before a report's extra-column toggles, and the toggles' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Add a column averaging each row (-A)"
 msgstr "各行の平均列を追加 (-A)"
-
-#. options in effect, listed on the closed options disclosure.
-#. the label before a report's extra-column toggles, and the toggles' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgctxt "column"
-msgid "Average"
-msgstr "平均"
-
-#. the label before a report's sort links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-#: hledger-web/templates/default-layout.hamlet
-msgid "Sort:"
-msgstr "並べ替え:"
-
-#. the label before a report's sort links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "By account"
-msgstr "勘定科目順"
-
-#. the label before a report's sort links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Sort rows by account display order"
-msgstr "行を勘定科目の表示順に並べ替え"
-
-#. the depth limit, in the list of options in effect.
-#. the label before a report's sort links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "By amount"
-msgstr "金額順"
-
-#. the label before a report's sort links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Sort rows by their amounts, largest first (-S)"
-msgstr "行を金額の大きい順に並べ替え (-S)"
 
 #. the label before a report's amounts/percentages links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
@@ -1700,116 +1977,10 @@ msgctxt "numbers"
 msgid "Amounts"
 msgstr "金額"
 
-#. the depth limit, in the list of options in effect.
-#. the label before a report's amounts/percentages links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Percentages"
-msgstr "割合"
-
 #. the label before a report's amounts/percentages links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Show each amount as a percentage of its column's total (-%)"
 msgstr "各金額を列の合計に対する割合で表示 (-%)"
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Calculate:"
-msgstr "計算:"
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Show sums of postings"
-msgstr "転記の合計を表示"
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgctxt "calculation"
-msgid "Sums"
-msgstr "合計"
-
-#. the depth limit, in the list of options in effect.
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Value change"
-msgstr "評価額の増減"
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Show how period-end market values changed (--valuechange)"
-msgstr "各期末の時価の増減を表示 (--valuechange)"
-
-#. the depth limit, in the list of options in effect.
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Unrealized gain"
-msgstr "含み損益"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Inferred prices"
-msgstr "推定価格"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Zero balances hidden"
-msgstr "ゼロ残高を非表示"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Zero balances shown"
-msgstr "ゼロ残高を表示"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Lots shown"
-msgstr "ロットを表示"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Costs shown"
-msgstr "原価を表示"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Closed positions shown"
-msgstr "決済済みポジションを表示"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Closed positions hidden"
-msgstr "決済済みポジションを非表示"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Secondary dates"
-msgstr "第 2 日付"
-
-#. options in effect, listed on the closed options disclosure.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Equity shown"
-msgstr "純資産を表示"
-
-#. a journal or register page's heading when the search has dates, eg "General Journal in 2024".
-#: hledger-web/Hledger/Web/Widget/Common.hs
-#, python-brace-format
-msgid "{title} in {dates}"
-msgstr "{title} {dates}"
-
-#. a journal or register page's heading when the search has dates, eg "General Journal in 2024".
-#: hledger-web/Hledger/Web/Widget/Common.hs
-#, python-brace-format
-msgid "{title} in {dates}, filtered"
-msgstr "{title} {dates}、絞り込み済み"
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Show unrealized capital gains: market value minus cost (--gain)"
-msgstr "未実現のキャピタルゲイン (時価 - 原価) を表示 (--gain)"
-
-#. the label before a report's calculation links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
-msgid "Count the postings instead of summing them (--count)"
-msgstr "転記を合計せずに件数を数える (--count)"
 
 #. the label before the register's cost links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
@@ -2059,15 +2230,21 @@ msgstr "追加先:"
 msgid "Save"
 msgstr "保存"
 
-#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
-#: hledger-web/Hledger/Web/App.hs
-msgid "Show general journal entries, most recent first"
-msgstr "仕訳帳の取引を新しい順に表示"
+#: hledger-web/templates/balance-report.hamlet
+msgid "Fold the accounts one level more"
+msgstr ""
 
-#. the report links above each report page and in the sidebar: each link's text, and its tooltip.
-#: hledger-web/Hledger/Web/App.hs
-msgid "Journal"
-msgstr "仕訳帳"
+#: hledger-web/templates/balance-report.hamlet
+msgid "Open the accounts one level more"
+msgstr ""
+
+#: hledger-web/templates/balance-report.hamlet
+msgid "Show or hide the balances"
+msgstr ""
+
+#: hledger-web/templates/balance-report.hamlet
+msgid "Balances"
+msgstr ""
 
 #: hledger-web/templates/balance-report.hamlet
 msgid "Show transactions affecting this account and subaccounts"
@@ -2082,12 +2259,16 @@ msgid "only"
 msgstr "のみ"
 
 #: hledger-web/templates/balance-report.hamlet
-msgid "Show the transactions that make up this balance"
-msgstr "この残高を構成する取引を表示"
+msgid "Show the transactions behind this balance"
+msgstr ""
 
 #: hledger-web/templates/balance-report.hamlet
-msgid "Show the transactions that make up this total"
-msgstr "この合計を構成する取引を表示"
+msgid "Show the transactions behind this total"
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "Show or hide the sidebar (s)"
+msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "hledger-web is no longer running. It exits after fifteen minutes with no browser window showing it, or when stopped. To continue, start it again and reload this page."
@@ -2135,8 +2316,37 @@ msgid "Keyboard shortcuts"
 msgstr "キーボードショートカット"
 
 #: hledger-web/templates/default-layout.hamlet
+msgid "or"
+msgstr "または"
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "view this help"
+msgstr "このヘルプを表示"
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "go to any screen"
+msgstr "任意の画面へ移動"
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "go to the next or previous screen"
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "add a transaction"
+msgstr "取引を追加"
+
+#: hledger-web/templates/default-layout.hamlet
 msgid "toggle sidebar"
 msgstr "サイドバーの切り替え"
+
+#. in the help, what shift with a digit key does: fold or open the sidebar's account tree to that many levels.
+#: hledger-web/templates/default-layout.hamlet
+msgid "set the sidebar's account depth"
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "show or hide the sidebar's balances"
+msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "toggle report options"
@@ -2150,6 +2360,11 @@ msgstr "レポートのグラフの切り替え"
 msgid "select the chart's commodity"
 msgstr "グラフの単位を選択"
 
+#. in the help, what the N key does: show or hide the chart's net total line, the total of its bars; N is for net.
+#: hledger-web/templates/default-layout.hamlet
+msgid "toggle the chart's net total line"
+msgstr ""
+
 #: hledger-web/templates/default-layout.hamlet
 msgid "toggle the report's data"
 msgstr "レポートのデータの切り替え"
@@ -2161,6 +2376,11 @@ msgstr "全画面表示の切り替え"
 #: hledger-web/templates/default-layout.hamlet
 msgid "focus search form"
 msgstr "検索フォームにフォーカス"
+
+#. in the help, what the Del key does: clear the search box, showing everything again.
+#: hledger-web/templates/default-layout.hamlet
+msgid "clear the search"
+msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "cancel"
@@ -2271,14 +2491,6 @@ msgid "Search queries"
 msgstr "検索クエリ"
 
 #: hledger-web/templates/default-layout.hamlet
-msgid "More help:"
-msgstr "その他のヘルプ:"
-
-#: hledger-web/templates/default-layout.hamlet
-msgid "hledger-web user manual"
-msgstr "hledger-web ユーザーマニュアル"
-
-#: hledger-web/templates/default-layout.hamlet
 msgid "Search patterns with spaces should be enclosed in quotes."
 msgstr "スペースを含む検索パターンは引用符で囲んでください。"
 
@@ -2303,26 +2515,6 @@ msgid "match transaction codes"
 msgstr "取引コードに一致"
 
 #: hledger-web/templates/default-layout.hamlet
-msgid "or"
-msgstr "または"
-
-#: hledger-web/templates/default-layout.hamlet
-msgid "view this help"
-msgstr "このヘルプを表示"
-
-#: hledger-web/templates/default-layout.hamlet
-msgid "go to any screen"
-msgstr "任意の画面へ移動"
-
-#: hledger-web/templates/default-layout.hamlet
-msgid "add a transaction"
-msgstr "取引を追加"
-
-#: hledger-web/templates/default-layout.hamlet
-msgid "match any visible field (account, amount, comment, description, code), or a date if REGEX is also a period expression"
-msgstr "表示される任意のフィールド (勘定科目、金額、コメント、摘要、コード) に一致。REGEX が期間式でもある場合は日付に一致"
-
-#: hledger-web/templates/default-layout.hamlet
 msgid "match transaction descriptions"
 msgstr "取引の摘要に一致"
 
@@ -2335,8 +2527,12 @@ msgid "match note part of descriptions"
 msgstr "摘要のメモ部分に一致"
 
 #: hledger-web/templates/default-layout.hamlet
-msgid "match unsigned magnitudes, or with signed N, signed amounts. For single-commodity amounts only."
-msgstr "符号なしの大きさに一致。N に符号を付けると符号付きの金額に一致。単一単位の金額のみ。"
+msgid "match unsigned magnitudes, or with signed N, signed amounts. N may have a commodity symbol."
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "match report rows (accounts, periods, transactions) by their change or balance, like amt:. N may have a commodity symbol."
+msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "match currencies/commodities. Must match the whole symbol/name. To match dollar sign, write"
@@ -2349,6 +2545,10 @@ msgstr "タグ、またはタグと値に一致"
 #: hledger-web/templates/default-layout.hamlet
 msgid "match postings' realness/virtualness"
 msgstr "転記が実か仮想かに一致"
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "match any field (account, amount, comment, tag, description, code), or a date if REGEX is also a period expression"
+msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "prepend not: to negate a search term"
@@ -2369,6 +2569,14 @@ msgstr "すべての転記が一致する取引に一致"
 #: hledger-web/templates/default-layout.hamlet
 msgid "another way to set depth limit (can be per account)"
 msgstr "深さの上限を設定する別の方法 (勘定科目ごとに指定可)"
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "More help:"
+msgstr "その他のヘルプ:"
+
+#: hledger-web/templates/default-layout.hamlet
+msgid "hledger-web user manual"
+msgstr "hledger-web ユーザーマニュアル"
 
 #: hledger-web/templates/edit-form.hamlet
 msgid "Edit file"
@@ -2496,3 +2704,60 @@ msgstr "すべての年を表示"
 msgctxt "years row"
 msgid "All"
 msgstr "すべて"
+
+#~ msgid "Next report"
+#~ msgstr "次のレポート"
+
+#~ msgid "Go to the next report"
+#~ msgstr "次のレポートへ移動"
+
+#~ msgid "Previous report"
+#~ msgstr "前のレポート"
+
+#~ msgid "Go to the previous report"
+#~ msgstr "前のレポートへ移動"
+
+#~ msgid "Net, at cost:"
+#~ msgstr "純額 (原価):"
+
+#~ msgid "The sum of every account, converted to cost: zero for balanced books; anything left comes from unbalanced virtual postings."
+#~ msgstr "全勘定科目の原価換算での合計。帳簿が釣り合っていればゼロになり、残りは釣り合っていない仮想転記によるものです。"
+
+#~ msgid "Unbooked gains:"
+#~ msgstr "未計上の損益:"
+
+#~ msgid "The sum of every account at market value: appreciation not booked by any entry. If realized gains are booked, this is the unrealized gains."
+#~ msgstr "全勘定科目の時価での合計。どの仕訳にも計上されていない評価損益です。実現損益を計上している場合、これが含み損益になります。"
+
+#~ msgid "Net flows:"
+#~ msgstr "純フロー:"
+
+#~ msgid "The sum of every account: open positions in each commodity, and the cash that paid for them. Zero when nothing crosses commodities."
+#~ msgstr "全勘定科目の合計。各単位の未決済ポジションと、その支払いに使った現金です。単位をまたぐものがなければゼロになります。"
+
+# machine-translated, please review
+#~ msgid "Holdings at period ends"
+#~ msgstr "各期末時点の保有資産"
+
+# machine-translated, please review
+#, python-brace-format
+#~ msgid "Holdings at period ends, {dates}"
+#~ msgstr "各期末時点の保有資産, {dates}"
+
+#~ msgid "Unknown balance accumulation mode:"
+#~ msgstr "不明な残高の累積方法:"
+
+#~ msgid "Show only the total"
+#~ msgstr "合計のみ表示"
+
+#~ msgid "Show the transactions that make up this balance"
+#~ msgstr "この残高を構成する取引を表示"
+
+#~ msgid "Show the transactions that make up this total"
+#~ msgstr "この合計を構成する取引を表示"
+
+#~ msgid "match any visible field (account, amount, comment, description, code), or a date if REGEX is also a period expression"
+#~ msgstr "表示される任意のフィールド (勘定科目、金額、コメント、摘要、コード) に一致。REGEX が期間式でもある場合は日付に一致"
+
+#~ msgid "match unsigned magnitudes, or with signed N, signed amounts. For single-commodity amounts only."
+#~ msgstr "符号なしの大きさに一致。N に符号を付けると符号付きの金額に一致。単一単位の金額のみ。"
