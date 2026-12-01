@@ -44,6 +44,12 @@ import System.Process
 import Text.Printf
 
 strToVer = splitOn "."
+
+-- | Is this a preview release version, like 1.99.6 or 1.52.99.1 ?
+isPreview v = case strToVer v of
+  [_, "99", _]    -> True
+  [_, _, "99", _] -> True
+  _               -> False
 verToStr = intercalate "."
 
 main = do
@@ -63,7 +69,9 @@ main = do
   printf $ "project CHANGES.md's top heading: " <> projectChangesHeading
   printf $ "inferred latest release version and date: " <> intercalate ", " [ver, date] <> "\n"
   printf $ "a tag for this release " <> (if verexists then "exists" else "does not yet exist") <> "\n"
+  -- the previous release: for a non-preview release, the previous non-preview release (eg 2.0's is 1.52.4, not 1.99.6)
   let prevvers =
+        filter (\v -> isPreview ver || not (isPreview v)) $
         map verToStr $ dropWhile (>=strToVer ver) $ map strToVer $ reltags
   printf $ "releases before this one: " <> unwords (take 5 prevvers) <> " ...\n"
   when (null prevvers) $
@@ -90,14 +98,18 @@ main = do
   let relnotesfile = "doc/relnotes.md"
   (preamble, rnlatestver, rnlatesthighlights, rnlatestbody, rest) <-
     relnotesSections <$> readFile' relnotesfile
+  let rnlatestbodywithhighlights = case lines rnlatestbody of
+        h:ls | not (null rnlatesthighlights) -> unlines $ h : "" : lines rnlatesthighlights <> ls
+        _ -> rnlatestbody
   -- putStrLn $
   writeFile relnotesfile $
     unlines [
       preamble,
       newrelnotesheading,
-      if null rnlatesthighlights then "" else rnlatesthighlights <> "\n",
+      -- keep this release's highlights paragraph; a previous release's stays with it
+      if null rnlatesthighlights || rnlatestver /= ver then "" else rnlatesthighlights <> "\n",
       newrelnotesbody,
-      if rnlatestver == ver then "" else rnlatestbody,
+      if rnlatestver == ver then "" else rnlatestbodywithhighlights,
       rest
       ] <> "\n"
 
