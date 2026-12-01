@@ -1087,10 +1087,10 @@ Holdings at period ends, 2026-01-31..2026-03-31
 
 # ** 60. CSV output has a record per period end.
 $ hledger -f- holdings -M -e 2026-04-01 -O csv
-"date","units","avgcost","unitprice","totalcost","totalvalue","ugain","ugainpct","rgain","xirr"
-"2026-01-31","10","$10","$12","$100","$120","$20","20.0","","820.5"
-"2026-02-28","6","$10","$15","$60","$90","$30","50.0","$20","1566.4"
-"2026-03-31","6","$10","$9","$60","$54","$-6","-10.0","$20","108.0"
+"date","units","avgcost","unitprice","totalcost","totalvalue","ugain","ugainpct","rgain","xirr","unpriced"
+"2026-01-31","10","$10","$12","$100","$120","$20","20.0","","820.5",""
+"2026-02-28","6","$10","$15","$60","$90","$30","50.0","$20","1566.4",""
+"2026-03-31","6","$10","$9","$60","$54","$-6","-10.0","$20","108.0",""
 
 # ** 61. A holding which has lost all of its value has an XIRR of -100%.
 <
@@ -1558,8 +1558,15 @@ Holdings at period ends, 2026-01-31..2026-03-31, gains in each period
 
 * Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: BBB
 
-# ** 91. The json output lists each period's left-out commodities.
+# ** 91. The json output lists the commodities excluded from each period's totals,
 $ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 -O json | tr -d ' \n' | grep -o '"unpriced":\[[^]]*\]'
 "unpriced":[]
 "unpriced":["BBB"]
 "unpriced":[]
+
+# ** 92. and so does the csv output.
+$ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 -O csv | cut -d, -f1,11
+"date","unpriced"
+"2026-01-31",""
+"2026-02-28","BBB"
+"2026-03-31",""

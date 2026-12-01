@@ -207,7 +207,8 @@ The gain columns' period is selected as in other periodic reports ([accumulation
 With no end date, the periods continue up to today, even after your last transaction (since values change with market prices),
 and the current period's row shows today's holdings, like the report without an interval.
 List/tree mode and `--lots` make no difference to these totals, and are ignored.
-With `-O csv`, `tsv` or `json`, there is one record per period end.
+With `-O csv`, `tsv` or `json`, there is one record per period end,
+whose `unpriced` field lists the commodities excluded from its totals for having no market price.
 
 ```cli
 $ hledger holdings -M -e 2026-04-01

@@ -168,6 +168,7 @@ periodTotalsCsv d (_, tot) =
   ,maybe "" (T.pack . show . roundTo 1) (htUgainPct tot)
   ,showamts (htRgain tot)
   ,maybe "" (T.pack . printf "%.1f") (htXirr tot)
+  ,T.intercalate ", " (htUnpriced tot)
   ]
   where
     showamt a = showamts [a]
@@ -1583,7 +1584,7 @@ holdings opts@CliOpts{rawopts_=rawopts, reportspec_=rspec@ReportSpec{_rsReportOp
     pdate d (_, tot) = showDate d <> if null (totalsLeftOut tot) then "" else "*"
     pnote = holdingsUnpricedNote (translations_ ropts) $ nubSort $ concatMap (totalsLeftOut . snd . snd) ptotals
     pcsvoutput :: CSV
-    pcsvoutput = ["date","units","avgcost","unitprice","totalcost","totalvalue","ugain","ugainpct","rgain","xirr"] : map (uncurry periodTotalsCsv) ptotals
+    pcsvoutput = ["date","units","avgcost","unitprice","totalcost","totalvalue","ugain","ugainpct","rgain","xirr","unpriced"] : map (uncurry periodTotalsCsv) ptotals
     -- spreadsheet-shaped tables for the html and fods output, like the text table
     pspreadsheetWith :: forall content. (T.Text -> content) -> (Bool -> [T.Text] -> content) -> [[Ods.Cell Ods.NumLines content]]
     pspreadsheetWith plain parts =
