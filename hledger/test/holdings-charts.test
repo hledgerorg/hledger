@@ -158,9 +158,9 @@ $ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 --change --chart -O csv
 "$","Unrealised loss","provisional","bar","2026-01-31",""
 "$","Unrealised loss","provisional","bar","2026-02-28",""
 "$","Unrealised loss","provisional","bar","2026-03-31","-36"
-"$","Net gain","total","marker","2026-01-31","20"
-"$","Net gain","total","marker","2026-02-28","30"
-"$","Net gain","total","marker","2026-03-31","-36"
+"$","Net gain","total","line","2026-01-31","20"
+"$","Net gain","total","line","2026-02-28","30"
+"$","Net gain","total","line","2026-03-31","-36"
 
 # ** 10. As in the table, the periods whose values and gains exclude holdings with no market price
 # are starred, and a note says which. (BBB has no price until 2026-03-15.)

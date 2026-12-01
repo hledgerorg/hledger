@@ -226,7 +226,7 @@ With `--chart`, holdings are shown as a chart: a bar for each holding (or lot, w
 A holding's bar shows its cost basis, and its unrealised gain stacked on top, reaching its market value (which is shown);
 or if it has lost value, the part of its cost basis it is still worth, and the part lost (hatched), reaching its cost basis.
 Where a bar doesn't end at the market value, as when a holding has lost value, the value is also marked across it (`┃`);
-graphical charts then mark the values across all the bars.
+graphical charts then mark the values across all the bars (or with a report interval, join them with a line, like other reports' totals).
 In graphical charts these are coloured like assets (blue), revenues (green) and expenses (red).
 Each bar's unrealised gain percent is shown after its value, in green if positive or red if negative (in graphical charts, above the bar, since the axis shows the values).
 A holding without a market price is shown as its cost basis, in grey.
@@ -235,7 +235,7 @@ With a report interval, there is a bar for each period end instead, showing all 
 their total cost basis, and their net unrealised gain or loss.
 With `--change` or `--cumulative`, the bars show the gains the table shows instead:
 realised gains, and unrealised gains (hatched, since they are not yet final), with losses below zero,
-and the net gain.
+and the net gain (in graphical charts, a line joining the periods, like other reports' totals).
 As in the table, the periods whose values and gains exclude holdings with no market price are starred, with a note below the chart.
 With [SVG output](#svg-output) (eg `-o holdings.svg`, or `--view`) it is a graphical chart,
 and with HTML output it is shown above the report's table. See [Charts](#charts) for more.

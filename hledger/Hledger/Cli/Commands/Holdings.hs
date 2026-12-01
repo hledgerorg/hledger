@@ -335,7 +335,7 @@ data HoldingsReport = HoldingsReport {
 -- since account headings are not drawn.
 holdingsReportAsChart :: ReportOpts -> T.Text -> HoldingsReport -> Chart
 holdingsReportAsChart ropts title rpt =
-  holdingsBarsChart ropts (hrStyles rpt) title (XCategories $ map label positions) [holdingBarParts h | (_, _, h) <- positions]
+  holdingsBarsChart ropts MarkMarker (hrStyles rpt) title (XCategories $ map label positions) [holdingBarParts h | (_, _, h) <- positions]
   where
     -- each holding's account, whether it is a lot, and the holding
     positions = [(a, islot, h) | HoldingsPosition{hlAccount = a, hlIsLot = islot, hlHolding = h} <- hrLines rpt]
@@ -358,7 +358,7 @@ holdingsReportsAsChart :: ReportOpts -> BalanceAccumulation -> T.Text -> [(DateS
 holdingsReportsAsChart ropts accum title rpts = chart{chNotes = maybeToList note}
   where
     chart = case accum of
-      Historical -> holdingsBarsChart ropts (maybe M.empty (hrStyles . snd) $ headMay rpts) title xaxis
+      Historical -> holdingsBarsChart ropts MarkLine (maybe M.empty (hrStyles . snd) $ headMay rpts) title xaxis
                       [ mconcat $ map (holdingBarParts . snd) $ hrRows r | (_, r) <- rpts ]
       _          -> holdingsGainsChart ropts title xaxis
                       [ (fromMaybe [] $ htUgain tot, htRgain tot) | (_, r) <- rpts, let tot = hrTotals r ]
@@ -373,7 +373,8 @@ holdingsReportsAsChart ropts accum title rpts = chart{chNotes = maybeToList note
 
 -- | A chart of holdings' gains at some x positions (eg period ends), from their unrealised and realised gains there:
 -- a bar for each, in each commodity's panel, diverging from zero: gains (revenue colour) above, losses (expense colour) below,
--- the realised ones solid, the unrealised ones hatched, since they are not yet final. The net gain is marked on each bar.
+-- the realised ones solid, the unrealised ones hatched, since they are not yet final. The net gain is their total,
+-- drawn as a line over time, like other reports' totals.
 holdingsGainsChart :: ReportOpts -> T.Text -> XAxis -> [([Amount], [Amount])] -> Chart
 holdingsGainsChart ReportOpts{translations_} title xaxis gains =
   Chart{chTitle = title, chXAxis = xaxis, chPanels = map panel $ commoditiesByUse amts, chNotes = []}
@@ -400,7 +401,7 @@ holdingsGainsChart ReportOpts{translations_} title xaxis gains =
           , (tr "Unrealised gain", Just Revenue, SeriesProvisional, MarkBar,    \u _ -> u >>= positive)
           , (tr "Realised loss",   Just Expense, SeriesItem,        MarkBar,    \_ r -> r >>= negative)
           , (tr "Unrealised loss", Just Expense, SeriesProvisional, MarkBar,    \u _ -> u >>= negative)
-          , (tr "Net gain",        Nothing,      SeriesTotal,       MarkMarker, \u r -> if isJust u || isJust r then Just (fromMaybe 0 u + fromMaybe 0 r) else Nothing)
+          , (tr "Net gain",        Nothing,      SeriesTotal,       MarkLine,   \u r -> if isJust u || isJust r then Just (fromMaybe 0 u + fromMaybe 0 r) else Nothing)
           ]
         positive q = if q > 0 then Just q else Nothing
         negative q = if q < 0 then Just q else Nothing
@@ -431,10 +432,11 @@ holdingBarParts h
 -- Holdings with a market price are drawn as their cost basis and their unrealised gain, stacked, reaching their value;
 -- or with an unrealised loss, as the part of their cost basis they are worth, and the part lost (hatched), reaching their cost basis.
 -- Holdings without a market price are drawn as their cost basis, beyond those, in a muted colour.
--- The market values are the chart's total (marked when not the bar's end); graphical charts show the unrealised gain percents
+-- The market values are the chart's total, drawn with the given mark: a marker for separate holdings (marked when not the bar's end),
+-- or a line over time, like other reports' totals. Graphical charts show the unrealised gain percents
 -- instead (with these styles, for the % commodity), where there is a market price, since the axis shows the values.
-holdingsBarsChart :: ReportOpts -> M.Map CommoditySymbol AmountStyle -> T.Text -> XAxis -> [([Amount], [Amount], [Amount])] -> Chart
-holdingsBarsChart ReportOpts{translations_} styles title xaxis parts =
+holdingsBarsChart :: ReportOpts -> Mark -> M.Map CommoditySymbol AmountStyle -> T.Text -> XAxis -> [([Amount], [Amount], [Amount])] -> Chart
+holdingsBarsChart ReportOpts{translations_} totalmark styles title xaxis parts =
   Chart{chTitle = title, chXAxis = xaxis, chPanels = map panel $ commoditiesByUse amts, chNotes = []}
   where
     amts = concat [vs ++ ks ++ us | (vs, ks, us) <- parts]
@@ -461,7 +463,7 @@ holdingsBarsChart ReportOpts{translations_} styles title xaxis parts =
           , (tr "Unrealised gain", Just Revenue, SeriesItem, MarkBar)
           , (tr "Unrealised loss", Just Expense, SeriesShortfall, MarkBar)
           , (tr "No market price", Nothing, SeriesOther, MarkBar)
-          , (tr "Value", Nothing, SeriesTotal, MarkMarker)
+          , (tr "Value", Nothing, SeriesTotal, totalmark)
           ]
         -- A bar's values for those series, in this commodity: the value and cost basis, the smaller of them
         -- stacked with the difference, a gain or loss; then the cost basis without a market price.
