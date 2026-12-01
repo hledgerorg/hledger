@@ -136,7 +136,7 @@ Related:
 
 - [Thoughts on hledger 2 #2547](https://github.com/hledgerorg/hledger/issues/2547)
 - <https://hledger.org/AI.html>
-- <https://hledger.org/relnotes.html#2026-03-28-hledger-1991>
+- <https://hledger.org/relnotes199.html#2026-03-28-hledger-1991>
 
 ## Funding
 
