@@ -20,9 +20,7 @@ General changes in the hledger project.
 For package-specific changes, see the hledger package changelogs.
 
 
-# 6688d535
-
-# 2.0 (since 1.52.4)
+# 2.0 (since 1.52.4) 2026-12-01
 
 All general project changes since hledger 1.52.4 (superseding the 1.99.x preview release changelogs).
 For package-specific changes, see the hledger package changelogs.
@@ -104,7 +102,7 @@ For package-specific changes, see the hledger package changelogs.
 [#2707]: https://github.com/hledgerorg/hledger/issues/2707
 
 
-# 2.0 (since 1.99.6)
+# 2.0 (since 1.99.6) 2026-12-01
 
 ## Docs
 

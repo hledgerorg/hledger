@@ -16,9 +16,7 @@ API/developer-ish changes in hledger-lib.
 For user-visible changes, see the hledger package changelog.
 
 
-# 6688d535
-
-# 2.0 (since 1.52.4)
+# 2.0 (since 1.52.4) 2026-12-01
 
 All API changes since hledger-lib 1.52.4 (superseding the 1.99.x preview release changelogs).
 For user-visible changes, see the hledger, hledger-ui and hledger-web changelogs.
@@ -138,7 +136,7 @@ For user-visible changes, see the hledger, hledger-ui and hledger-web changelogs
 [#2800]: https://github.com/hledgerorg/hledger/issues/2800
 
 
-# 2.0 (since 1.99.6)
+# 2.0 (since 1.99.6) 2026-12-01
 
 ## Breaking changes
 

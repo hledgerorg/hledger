@@ -16,9 +16,7 @@ User-visible changes in hledger-web.
 See also the hledger changelog.
 
 
-# 6688d535
-
-# 2.0 (since 1.52.4)
+# 2.0 (since 1.52.4) 2026-12-01
 
 All changes since hledger-web 1.52.4 (superseding the 1.99.x preview release changelogs).
 See also the hledger changelog, for changes affecting all the hledger tools
@@ -285,7 +283,7 @@ The most notable changes since hledger-web 1.52; each is described below.
 [#2869]: https://github.com/hledgerorg/hledger/issues/2869
 
 
-# 2.0 (since 1.99.6)
+# 2.0 (since 1.99.6) 2026-12-01
 
 ## Fixes
 

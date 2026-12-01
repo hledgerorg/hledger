@@ -9,9 +9,7 @@
 
 User-visible changes in the hledger command line tool and library.
 
-# 6688d535
-
-# 2.0 (since 1.52.4)
+# 2.0 (since 1.52.4) 2026-12-01
 
 All changes since hledger 1.52.4 (superseding the 1.99.x preview release changelogs).
 hledger 2 is the first hledger release developed with AI assistance;
@@ -919,7 +917,7 @@ New errors you might see:
 [#2869]: https://github.com/hledgerorg/hledger/issues/2869
 
 
-# 2.0 (since 1.99.6)
+# 2.0 (since 1.99.6) 2026-12-01
 
 ## Breaking changes
 
