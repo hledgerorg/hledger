@@ -135,8 +135,9 @@ data Panel = Panel
   , pnSummary   :: [Summary]  -- ^ values summarising the whole chart, shown below it (eg with -T and -A, the total and the average per period)
   , pnValueLabels :: [Maybe Text]  -- ^ text to show at each x position (or none there), eg a holding's gain percent:
                                    --   in graphical charts instead of its value (which the axis shows), in a smaller font
-                                   --   (over time, only if they all fit); in text charts after it
-                                   --   (in the negative style if it begins with -, in the revenue colour if with +).
+                                   --   (over time, only if they all fit); in text charts after it.
+                                   --   Text beginning with + is shown in the revenue colour; with -, in the expense colour
+                                   --   in graphical charts, the negative style in text charts.
                                    --   If empty, the values are shown as usual
   } deriving (Show, Eq, Generic, ToJSON)
 

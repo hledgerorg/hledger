@@ -48,7 +48,7 @@ import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Lazy qualified as TL
 import Safe (atMay, headMay, lastMay, maximumDef, minimumDef)
-import Text.Blaze ((!?), customAttribute, toValue)
+import Text.Blaze (AttributeValue, (!?), customAttribute, toValue)
 import Text.Blaze.Svg.Renderer.Text (renderSvg)
 import Text.Blaze.Svg11 ((!), Svg)
 import Text.Blaze.Svg11 qualified as S
@@ -175,6 +175,14 @@ minMarkedPeriodWidth = 32
 -- | How many intervals a plot this high (in pixels) divides its y axis into, roughly: about one per 50px, from 2 to 5.
 plotIntervals :: Double -> Int
 plotIntervals h = max 2 $ min 5 $ floor (h / 50)
+
+-- | A value label's classes (see 'pnValueLabels'): a gain (beginning with +) in the revenue colour,
+-- a loss (beginning with -) in the expense colour, as text charts show them.
+vlabelClass :: Text -> AttributeValue
+vlabelClass t
+  | "+" `T.isPrefixOf` t = "value vlabel gain"
+  | "-" `T.isPrefixOf` t = "value vlabel loss"
+  | otherwise            = "value vlabel"
 
 -- | The size of value labels' font (see 'pnValueLabels'), relative to the usual 14px: 12px, so that more of them fit.
 valueLabelScale :: Double
@@ -355,7 +363,7 @@ timeSvg SvgOptions{svgWidth = width, svgPlotHeight = plotheight, svgPointLink, s
           up = maximumDef 0 (ends 1)
           down = minimumDef 0 (ends (-1))
           vy = if up > 0 || down == 0 then yof up - 6 else yof down + 14
-      S.text_ ! A.class_ "value vlabel" ! A.x (toValue $ num (xcenter j)) ! A.y (toValue $ num vy) ! A.textAnchor "middle" $ S.toMarkup t
+      S.text_ ! A.class_ (vlabelClass t) ! A.x (toValue $ num (xcenter j)) ! A.y (toValue $ num vy) ! A.textAnchor "middle" $ S.toMarkup t
     -- with a fixed scale, lines are clipped at the plot's edges
     when (isJust mscale) $ S.defs $ S.clippath ! A.id_ (toValue clipid) $
       S.rect ! A.x (toValue $ num plotleft) ! A.y (toValue $ num plottop) ! A.width (toValue $ num (plotright - plotleft)) ! A.height (toValue $ num plotheight)
@@ -624,7 +632,7 @@ barsSvg ids width top mscale unit rows rowValue rowTip labelled valueText mmark 
       S.text_ ! A.class_ "label" ! A.x (toValue $ num (pad + 12 * fromIntegral (lbIndent lbl))) ! A.y (toValue $ num (ymid + 5))
         $ S.toMarkup (lbShort lbl)
       forM_ (rowValue j) $ \q -> forM_ (valueText j q) $ \v ->
-        S.text_ ! A.class_ (if labelled then "value vlabel" else "value") ! A.x (toValue $ num (width - pad)) ! A.y (toValue $ num (ymid + 5)) ! A.textAnchor "end"
+        S.text_ ! A.class_ (if labelled then vlabelClass v else "value") ! A.x (toValue $ num (width - pad)) ! A.y (toValue $ num (ymid + 5)) ! A.textAnchor "end"
           $ S.toMarkup v
       stack lbl (rowTip j) ymid [(d, q) | (d, q) <- segs, q > 0] 1
       stack lbl (rowTip j) ymid [(d, q) | (d, q) <- segs, q < 0] (-1)
@@ -925,6 +933,9 @@ stylesheet shaded dark = T.unlines $
       | (sel, prop, role) <- rules, Just colour <- [lookup role cs] ]
       ++ concat [ [ ".hledger-chart .fill." <> cls <> "{fill:" <> hex <> "}", ".hledger-chart .line." <> cls <> "{stroke:" <> hex <> "}" ]
                 | c <- seriescolours, let cls = colourClass c, let hex = colourHex isdark c ]
+      -- value labels' gains and losses (see 'vlabelClass')
+      ++ [ ".hledger-chart .vlabel." <> cls <> "{fill:" <> colourHex isdark (TypeColour at 0) <> "}"
+         | (cls, at) <- [("gain", Revenue), ("loss", Expense)] ]
     seriescolours =
       [TypeColour at k | at <- [Asset, Liability, Equity, Revenue, Expense], k <- [0 .. maxTints - 1]]
       ++ map IndexColour [0 .. 7] ++ [OtherColour t | t <- Nothing : map Just [Asset, Liability, Equity, Revenue, Expense]] ++ [LoneColour, NeutralColour]

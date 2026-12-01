@@ -137,6 +137,8 @@
 .hledger-chart .line.lone{stroke:#1597b0}
 .hledger-chart .fill.neutral{fill:#52514e}
 .hledger-chart .line.neutral{stroke:#52514e}
+.hledger-chart .vlabel.gain{fill:#008300}
+.hledger-chart .vlabel.loss{fill:#e34948}
 @media (prefers-color-scheme:dark){
 .hledger-chart .bg{fill:#1a1a19}
 .hledger-chart .title{fill:#ffffff}
@@ -264,6 +266,8 @@
 .hledger-chart .line.lone{stroke:#22a6be}
 .hledger-chart .fill.neutral{fill:#c3c2b7}
 .hledger-chart .line.neutral{stroke:#c3c2b7}
+.hledger-chart .vlabel.gain{fill:#008300}
+.hledger-chart .vlabel.loss{fill:#e66767}
 }
 </style>
 <rect class="bg" width="100%" height="100%" />

@@ -85,7 +85,7 @@ assets:broker XYZ   ████████████████████
 
 # ** 4. In SVG, the bars are coloured as an asset (cost), revenue (gain) and expense (loss),
 # and labelled with their unrealised gain percents (the axis shows their values), in a smaller font.
-$ hledger -f- holdings -e 2025-01-01 -O svg broker | grep -o 'class="fill [a-z0-9]*"\|class="value vlabel"[^>]*>[^<]*' | sed 's/class="value vlabel"[^>]*>//' | LC_ALL=C sort -u
+$ hledger -f- holdings -e 2025-01-01 -O svg broker | grep -o 'class="fill [a-z0-9]*"\|class="value vlabel[^"]*"[^>]*>[^<]*' | sed 's/class="value vlabel[^"]*"[^>]*>//' | LC_ALL=C sort -u
 +66.7%
 -40.0%
 class="fill other"
@@ -225,10 +225,11 @@ $ hledger -f- holdings -e 2025-01-01 -O svg | grep -c 'class="mark'
 $ hledger -f- holdings -e 2025-01-01 -O svg | grep -o 'XYZ · Cost[^<]*'
 XYZ · Cost · 450 USD · Value 450 USD · -40.0%
 
-# ** 14. In SVG, the single-date chart is drawn as horizontal bars, which have room for every gain percent, at their right.
-$ hledger -f- holdings -e 2025-01-01 -O svg | grep -o 'class="value vlabel"[^>]*text-anchor="end">[^<]*' | sed 's/.*>//'
-+66.7%
--40.0%
+# ** 14. In SVG, the single-date chart is drawn as horizontal bars, which have room for every gain percent, at their right,
+# a gain in the revenue colour and a loss in the expense colour.
+$ hledger -f- holdings -e 2025-01-01 -O svg | grep -o 'class="value vlabel[^"]*"[^>]*text-anchor="end">[^<]*' | sed 's/class="value vlabel \([a-z]*\)".*>/\1 /'
+gain +66.7%
+loss -40.0%
 
 # ** 15. Over time, the gain percents are shown above the bars if they all fit (here, monthly),
 <
@@ -241,11 +242,11 @@ commodity AAA ; lots:
 P 2026-01-31 AAA $12
 P 2026-02-28 AAA $15
 
-$ hledger -f- holdings -M -e 2026-03-01 -O svg | grep -o 'class="value vlabel"[^>]*>[^<]*' | sed 's/.*>//'
+$ hledger -f- holdings -M -e 2026-03-01 -O svg | grep -o 'class="value vlabel[^"]*"[^>]*>[^<]*' | sed 's/.*>//'
 +20.0%
 +50.0%
 
 # ** 16. or else not at all (here, daily), so that which are shown doesn't depend on their lengths.
-$ hledger -f- holdings -D -e 2026-03-01 -O svg | grep -c 'class="value vlabel"'
+$ hledger -f- holdings -D -e 2026-03-01 -O svg | grep -c 'class="value vlabel'
 0
 >= 1
