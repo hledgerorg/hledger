@@ -10,6 +10,7 @@ import Yesod qualified
 
 import Hledger
 import Hledger.Cli.Chart (balanceReportAsChart, multiBalanceReportAsChart)
+import Hledger.Write.Chart (BarLayout(..), setChartLayout)
 import Hledger.Cli.CliOptions
 import Hledger.Cli.Commands.Balance qualified as Balance
 import Data.Text qualified as T
@@ -53,7 +54,7 @@ getBalanceR = do
       Left err -> Yesod.toWidget $ do
         H.h2 $ H.toHtml $ withFilter $ reportTitle roptsOrig $ tr trs "All accounts"
         paramError trs err
-      Right ReportParams{rpRopts, rpRspec, rpInterval, rpAccum, rpValue} -> do
+      Right ReportParams{rpRopts, rpRspec, rpInterval, rpAccum, rpValue, rpChartLayout} -> do
         let -- The page shows balance changes unless another mode was asked for.
             accum = fromMaybe PerPeriod rpAccum
             ropts = rpRopts{balanceaccum_ = accum}
@@ -78,8 +79,10 @@ getBalanceR = do
             clipped report rpt = maybe rpt (\rs -> styleAmounts styles $ report rs j) $ chartReportSpec q rspecR
             brClipped = clipped balanceReport br
             mbrClipped = clipped multiBalanceReport mbr
-            chart = case rpInterval of
-              NoInterval -> balanceReportAsChart (journalAccountType j) roptsR "" brClipped
+            -- With no interval, a bar per account; but grouped, the whole period as one, with a bar per account type,
+            -- as balance --chart=grouped draws it.
+            chart = setChartLayout (Just rpChartLayout) $ case (rpInterval, rpChartLayout) of
+              (NoInterval, Diverging) -> balanceReportAsChart (journalAccountType j) roptsR "" brClipped
               _ -> multiBalanceReportAsChart (journalAccountType j) roptsR "" mbrClipped
             colspans = prDates mbr
             -- What links staying on this page keep: the period as given, and each
@@ -95,6 +98,7 @@ getBalanceR = do
             sortParams  = paramSettings sortParam False (sort_amount_ ropts)
             pctParams   = [("pct", "1") | percent_ ropts]
             calcParams  = paramSettings calcParam CalcChange (balancecalc_ ropts)
+            chartParams = paramSettings chartParam Diverging rpChartLayout
             inferParams = [("infer", "1") | infer_prices_ ropts, not (infer_prices_ roptsOrig)]
             date2Params = [("date2", "1") | date2_ ropts, not (date2_ roptsOrig)]
             emptyParams = [("empty", if hideEmpty then "0" else "1") | hideEmpty /= empty_ roptsOrig]
@@ -103,7 +107,7 @@ getBalanceR = do
               dbg1 "balance pageParams" $
               intervalParams ++ accumParams ++ valParams ++ listParams ++
               totalParams ++ avgParams ++ sortParams ++ pctParams ++ calcParams ++
-              inferParams ++ date2Params ++ emptyParams ++ lotsParams ++ depthParams q
+              inferParams ++ date2Params ++ emptyParams ++ lotsParams ++ chartParams ++ depthParams q
             qParams = [("q", qparam) | not (T.null qparam)]
             -- The figures' registers convert amounts as the report does. One
             -- showing them as recorded must say so when the register's
@@ -180,7 +184,8 @@ getBalanceR = do
               | rpInterval /= NoInterval ] ++
               [ paramLinks sortParam trs BalanceR (qParams ++ pageParams) False (sort_amount_ ropts)
               , percentLinks trs BalanceR (qParams ++ removeAttributes ["pct"] pageParams) (percent_ ropts)
-              , paramLinks calcParam trs BalanceR (qParams ++ pageParams) CalcChange (balancecalc_ ropts) ]
+              , paramLinks calcParam trs BalanceR (qParams ++ pageParams) CalcChange (balancecalc_ ropts)
+              , paramLinks chartParam trs BalanceR (qParams ++ pageParams) Diverging rpChartLayout ]
         Yesod.toWidget controlRows
         Yesod.toWidget $ H.h2 $ H.toHtml $ withFilter title
         for_ pctErr $ Yesod.toWidget . pctError trs

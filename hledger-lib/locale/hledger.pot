@@ -1764,29 +1764,29 @@ msgstr ""
 msgid "Sort rows by their amounts, largest first (-S)"
 msgstr ""
 
-#. the label before a statement's chart layout links, and the links' text and tooltips.
+#. the label before a report's chart layout links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Chart:"
 msgstr ""
 
-#. the label before a statement's chart layout links, and the links' text and tooltips.
+#. the label before a report's chart layout links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Diverging"
 msgstr ""
 
-#. the label before a statement's chart layout links, and the links' text and tooltips.
+#. the label before a report's chart layout links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Chart each period's sections in one bar, above and below zero (--chart=diverging)"
+msgid "Chart each period's amounts in one bar, above and below zero (--chart=diverging)"
 msgstr ""
 
-#. the label before a statement's chart layout links, and the links' text and tooltips.
+#. the label before a report's chart layout links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Grouped"
 msgstr ""
 
-#. the label before a statement's chart layout links, and the links' text and tooltips.
+#. the label before a report's chart layout links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
-msgid "Chart each period's sections side by side (--chart=grouped)"
+msgid "Chart each period's account types in bars side by side (--chart=grouped)"
 msgstr ""
 
 #. the label before a report's amounts/percentages links, and the links' text and tooltips.

@@ -458,8 +458,9 @@ sortParam = Param
       True  -> (tr trs "By amount", tr trs "Sort rows by their amounts, largest first (-S)")
   }
 
--- | The chart parameter: how a statement's chart lays out its sections,
--- all in one bar above and below zero (the default), or side by side.
+-- | The chart parameter: how a report's chart lays out each period's amounts:
+-- all in one bar above and below zero (the default), or a bar per account type
+-- (a statement's sections), side by side.
 chartParam :: Param BarLayout
 chartParam = Param
   { paramName  = "chart"
@@ -467,11 +468,11 @@ chartParam = Param
   , paramWord  = \case
       Diverging -> "diverging"
       Grouped   -> "grouped"
-  -- TRANSLATORS: the label before a statement's chart layout links, and the links' text and tooltips.
+  -- TRANSLATORS: the label before a report's chart layout links, and the links' text and tooltips.
   , paramRowLabel = \trs -> tr trs "Chart:"
   , paramLabel = \trs -> \case
-      Diverging -> (tr trs "Diverging", tr trs "Chart each period's sections in one bar, above and below zero (--chart=diverging)")
-      Grouped   -> (tr trs "Grouped", tr trs "Chart each period's sections side by side (--chart=grouped)")
+      Diverging -> (tr trs "Diverging", tr trs "Chart each period's amounts in one bar, above and below zero (--chart=diverging)")
+      Grouped   -> (tr trs "Grouped", tr trs "Chart each period's account types in bars side by side (--chart=grouped)")
   }
 
 -- | Of the parameters the page links keep, those the sidebar's register

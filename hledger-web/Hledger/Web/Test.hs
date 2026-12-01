@@ -984,6 +984,28 @@ hledgerWebTest = do
       statusIs 200
       bodyContains ">Total</text>"
 
+    yit "charts a bar per account type with chart=grouped, as balance --chart=grouped does, which the links keep" $ do
+      get BalanceR
+      statusIs 200
+      bodyContains "<p class=\"report-links chart\"><span class=\"row-label\">Chart:</span>"
+      request $ do
+        setMethod "GET"
+        setUrl BalanceR
+        addGetParam "chart" "grouped"
+      statusIs 200
+      bodyContains "Grouped chart</span>"
+      bodyContains "chart=grouped\""
+      -- with no interval too: the whole period as one, its accounts stacked by type, not a bar per account
+      request $ do
+        setMethod "GET"
+        setUrl BalanceR
+        addGetParam "interval" "none"
+        addGetParam "depth" "all"
+        addGetParam "chart" "grouped"
+      statusIs 200
+      bodyContains "<title>assets:bank:checking · 90"
+      bodyNotContains "assets:bank:checking · Balance · 90"
+
     yit "hides the chart or the table as the c and d keys left them" $ do
       get BalanceR
       statusIs 200
@@ -1902,7 +1924,7 @@ hledgerWebTest = do
       get IncomestatementR
       statusIs 200
       bodyContains "<p class=\"report-links chart\"><span class=\"row-label\">Chart:</span>"
-      bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/incomestatement?depth=1\" title=\"Chart each period&#39;s sections in one bar")
+      bodyContains ("class=\"current\" href=\"" ++ defbaseurl defhost defport ++ "/incomestatement?depth=1\" title=\"Chart each period&#39;s amounts in one bar")
       request $ do
         setMethod "GET"
         setUrl IncomestatementR

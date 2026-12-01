@@ -369,8 +369,9 @@ eg a bar per account, or with an interval, each account over time,
 and for the statements, each section and the net total.
 In tree mode it shows the accounts down to the depth limit.
 With several commodities, use the legend, or the `[` and `]` keys, to choose the one charted.
-The statements' charts stack each period's sections in one bar, above and below zero;
-the Chart row in Options (or `--chart=grouped` at startup) shows them side by side instead.
+The Balance page's and statements' charts stack each period's accounts (or sections) in one bar, above and below zero;
+the Chart row in Options (or `--chart=grouped` at startup) shows a bar per account type (or section), side by side, instead
+(on the Balance page with no interval, for the whole period, as `balance --chart=grouped` does).
 `--chart` at startup takes the same value as the commands' `--chart`;
 its SCALE amounts fix the scales of the report and register charts, so that they can be compared.
 Hover over a bar or a line (or on a touch screen, tap it) to see its period (or date, or account), its series and its amount.
@@ -462,7 +463,7 @@ These are the parameters, most corresponding to hledger options:
 - `equity` - `1` or `0`, on the balance sheet (the old `/balancesheetequity` address leads to `equity=1`)
 - `lots` - `1` to show lots (like `--lots`)
 - `closed` - `1`, on the holdings page, to show closed positions, `0` to hide them
-- `chart` - `grouped`, on the statement pages, to chart each period's sections side by side (like `--chart=grouped`)
+- `chart` - `grouped`, on the Balance and statement pages, to chart each period's account types (or sections) side by side (like `--chart=grouped`)
 
 # RELOADING
 
