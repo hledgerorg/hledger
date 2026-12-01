@@ -116,6 +116,7 @@ data ChartLabel = ChartLabel
   , lbType   :: Maybe AccountType   -- ^ the account type, if this names an account (or accounts) of a known type;
                                     --   charts colour accounts by their main type (see 'seriesColours')
   , lbAccount :: Bool               -- ^ does this name an account (or accounts) ? Otherwise it's something else, eg a total.
+  , lbTipLines :: [Text]            -- ^ more lines for tooltips, eg the accounts that an "other" series combines
   } deriving (Show, Eq, Generic, ToJSON)
 
 -- | One chart area with its own y axis, holding series of values in a single unit.
@@ -451,7 +452,7 @@ tests_Hledger_Write_Chart = testGroup "Write.Chart" [
      scaleSpans 100 150 50 @?= (75, 25)
      scaleSpans 100 0 0 @?= (100, 0)
   ,testCase "totalIsBarEnd" $ do
-     let ser vs = Series (ChartLabel "s" "s" 0 Nothing True) SeriesItem MarkBar vs 0 0
+     let ser vs = Series (ChartLabel "s" "s" 0 Nothing True []) SeriesItem MarkBar vs 0 0
      totalIsBarEnd [ser [Just 1, Just 2], ser [Just 3, Nothing]] (ser [Just 4, Just 2]) @?= True     -- the positive sums
      totalIsBarEnd [ser [Just (-1)], ser [Just (-3)]] (ser [Just (-4)]) @?= True                     -- the negative sum
      totalIsBarEnd [ser [Just 5], ser [Just (-3)]] (ser [Just 2]) @?= False                          -- values of both signs
@@ -459,7 +460,7 @@ tests_Hledger_Write_Chart = testGroup "Write.Chart" [
      totalsAreBarEnds [ser [Just 450, Just 450], ser [Just 300, Just 50]] (ser [Just 750, Just 450]) @?= [True, False]
      totalsAreBarEnds [ser [Just 1, Just 1]] (ser [Nothing, Just 2]) @?= [True, False]               -- no total, a total beyond the bar
   ,testCase "seriesColours" $ do
-     let ser n t = Series (ChartLabel n n 0 t True) SeriesItem MarkBar [Just 1] 0 0
+     let ser n t = Series (ChartLabel n n 0 t True []) SeriesItem MarkBar [Just 1] 0 0
          tints cs = [k | TypeColour _ k <- cs]
      -- in a chart coloured by type, accounts get their types' hues, in different tints; untyped series get categorical colours
      let cs = seriesColours ByType [ser "e1" (Just Expense), ser "a" (Just Cash), ser "u1" Nothing, ser "e2" (Just Expense), ser "u2" Nothing]
@@ -482,11 +483,11 @@ tests_Hledger_Write_Chart = testGroup "Write.Chart" [
      -- and keep them when fewer are shown, down to one
      seriesColours ByName (take 1 [ser (T.pack $ show i) (Just Revenue) | i <- [1 .. categoricalColours]]) @?= take 1 rs
      -- typed series which are not accounts (eg a holding's cost, gain and loss) get their types' first tints, whatever their names
-     let nonacct n t = (ser n (Just t)){seLabel = ChartLabel n n 0 (Just t) False}
+     let nonacct n t = (ser n (Just t)){seLabel = ChartLabel n n 0 (Just t) False []}
      seriesColours ByType [nonacct n t | (n, t) <- [("Kosten", Asset), ("Gewinn", Revenue), ("Verlust", Expense)]]
        @?= [TypeColour Asset 0, TypeColour Revenue 0, TypeColour Expense 0]
      -- a lone series which is not an account gets the lone colour; others and totals get theirs
-     seriesColours ByName [(ser "u" Nothing){seLabel = ChartLabel "u" "u" 0 Nothing False}] @?= [LoneColour]
+     seriesColours ByName [(ser "u" Nothing){seLabel = ChartLabel "u" "u" 0 Nothing False []}] @?= [LoneColour]
      seriesColours ByName [(ser "o" Nothing){seRole = SeriesOther}, (ser "t" Nothing){seRole = SeriesTotal}]
        @?= [OtherColour Nothing, TotalColour]
      -- in a chart of single accounts, a lone account has its type's hue, or if unknown the lone colour
@@ -504,7 +505,7 @@ tests_Hledger_Write_Chart = testGroup "Write.Chart" [
      let many = stableSlots 4 [(T.pack $ show i, i) | i <- [1 .. 8 :: Int]]
      [length $ filter (== k) many | k <- [0 .. 3]] @?= [2, 2, 2, 2]
   ,testCase "categoryTints" $ do
-     let lbl n t = ChartLabel n n 0 t True
+     let lbl n t = ChartLabel n n 0 t True []
          ts = categoryTints [lbl "e1" (Just Expense), lbl "a" (Just Asset), lbl "e2" (Just Expense), lbl "e3" (Just Expense)] [Just 3, Just 2, Just 1, Nothing]
      length ts @?= 4
      length (nub [t | (i, t) <- zip [0 :: Int ..] ts, i /= 1]) @?= 3  -- the categories of a type get different tints

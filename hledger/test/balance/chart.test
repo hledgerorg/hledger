@@ -470,3 +470,80 @@ $ hledger -f - bal -M -O svg --chart=net,auto,10 | grep -c 'polyline class="line
 $ hledger -f - bal --chart=grouped,net,diverging
 >2 /--chart's KIND should be given once, but these were given: grouped, diverging/
 >= 1
+
+# ** 43. An "other" series's tooltips list the accounts it combines, largest first, up to ten, and how many more.
+<
+2025-01-01
+    e01   1
+    a
+2025-01-02
+    e02   2
+    a
+2025-01-03
+    e03   3
+    a
+2025-01-04
+    e04   4
+    a
+2025-01-05
+    e05   5
+    a
+2025-01-06
+    e06   6
+    a
+2025-01-07
+    e07   7
+    a
+2025-01-08
+    e08   8
+    a
+2025-01-09
+    e09   9
+    a
+2025-01-10
+    e10   10
+    a
+2025-01-11
+    e11   11
+    a
+2025-01-12
+    e12   12
+    a
+2025-01-13
+    e13   13
+    a
+2025-01-14
+    e14   14
+    a
+2025-01-15
+    e15   15
+    a
+2025-01-16
+    e16   16
+    a
+2025-01-17
+    e17   17
+    a
+2025-01-18
+    e18   18
+    a
+2025-01-19
+    e19   19
+    a
+2025-01-20
+    e20   20
+    a
+
+$ hledger -f - bal -M e -O svg | sed -n '/<title>Jan · other/,/<\/title>/p' | sed 's/<[^>]*>//g'
+Jan · other (13 accounts) · 91
+e13
+e12
+e11
+e10
+e09
+e08
+e07
+e06
+e05
+e04
+…and 3 more

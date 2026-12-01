@@ -66,6 +66,8 @@ report  -->  adapter (Hledger.Cli.Chart; smart defaults)  -->  Chart (Hledger.Wr
 - **At most 8 series** (5 per compound section): the largest by absolute total, the rest combined into "other (N accounts)",
   per account type (each type keeps its largest account; several "other" series are named by their accounts' common parent),
   so eg a small liability isn't hidden among assets (`chooseSeries`).
+  An "other" series' tooltips list the accounts it combines, largest first, up to ten, then how many more
+  (`lbTipLines`, set by `otherLabel`; also in the JSON chart data). hledger-web shows them as lines below the value.
 - **No double counting**: in tree mode, each account's own amounts are charted.
 - **Respects report options** (query, depth, period, interval, valuation, `--invert`, sorting, `-N`, `--title`, `--percent`);
   table-only options are ignored.

@@ -7,7 +7,8 @@ and totals as ink-coloured line marks across each period's bars, or as an ink-co
 Charts of categories (eg the accounts of a single-period report) are drawn as horizontal bars,
 with labels on the left and an aligned value column on the right.
 There is one panel per commodity, one above the other, and a legend listing the series (see 'legendListsSeries'), and any average line.
-Each mark has a tooltip (an SVG title) giving its x label, series and value.
+Each mark has a tooltip (an SVG title) giving its x label, series and value,
+and for an "other" series, the accounts it combines, one per line.
 
 The SVG includes its own styles, with a colour-blind-safe palette and a dark-mode variant
 (used when the viewer prefers a dark colour scheme). Text widths are estimated, since fonts are not known.
@@ -494,7 +495,7 @@ timeSvg SvgOptions{svgWidth = width, svgPlotHeight = plotheight, svgPointLink, s
       | length ps <= 400 = ps
       | otherwise = M.elems $ M.fromList [(floor (x / 4) :: Integer, p) | p@(_, x, _, _) <- ps]
     tooltip :: Text -> Series -> Quantity -> Text
-    tooltip lbl s q = T.intercalate " · " (filter (not . T.null) [lbl, lbFull (seLabel s), showValue unit q])
+    tooltip lbl s q = T.intercalate " · " (filter (not . T.null) [lbl, lbFull (seLabel s), showValue unit q]) <> tipLines s
 
 -- | Place x axis labels: centred at their x positions, but kept within the chart,
 -- leaving out any that would overlap the previous one (eg after being moved inward from the chart's edge).
@@ -570,7 +571,7 @@ columnsSvg ids width plotheight top mscale unit rows rowValue rowTip valueText m
              ! A.transform (toValue $ "rotate(-45 " <> num (x + 4) <> " " <> num ly <> ")") $ S.toMarkup name
       else S.text_ ! A.class_ "label" ! A.x (toValue $ num x) ! A.y (toValue $ num ly) ! A.textAnchor "middle" $ S.toMarkup name
       -- the bar
-      let tip d q = T.intercalate " · " $ nub $ [lbFull lbl, lbFull (seLabel $ dsSeries d), showValue unit q] ++ rowTip j
+      let tip d q = T.intercalate " · " (nub $ [lbFull lbl, lbFull (seLabel $ dsSeries d), showValue unit q] ++ rowTip j) <> tipLines (dsSeries d)
           bx = x - barwidth / 2
       vstack ids (lo, hi) yof bx barwidth [(d, q, tip d q) | (d, q) <- segs, q > 0] 1
       vstack ids (lo, hi) yof bx barwidth [(d, q, tip d q) | (d, q) <- segs, q < 0] (-1)
@@ -669,7 +670,7 @@ barsSvg ids width top mscale unit rows rowValue rowTip labelled valueText mmark 
               xbase = xof c0 + sign * gap   -- the end nearer the axis, after the gap (the sums are negative for negative segments)
               len = (xof c1 - xbase) * sign
           let path = toValue $ barPath False xbase (ymid - thickness / 2) thickness (sign * len) False
-          when (len > 0.5) $ withTooltip (T.intercalate " · " $ nub $ [lbFull lbl, lbFull (seLabel $ dsSeries d), showValue unit q] ++ extratip) $ do
+          when (len > 0.5) $ withTooltip (T.intercalate " · " (nub $ [lbFull lbl, lbFull (seLabel $ dsSeries d), showValue unit q] ++ extratip) <> tipLines (dsSeries d)) $ do
             S.path ! A.class_ ("fill " <> toValue (dsClass d)) ! A.d path
             when (isHatched (dsSeries d) q) $ S.path ! A.fill (toValue $ "url(#" <> hatchId ids <> ")") ! A.d path
       -- a bar clipped by a fixed scale has a small triangle beyond its end
@@ -770,6 +771,10 @@ dateTicks d0 d1 = fromMaybe [] $ find ((<= 8) . length) candidates
     monthticks k = [ (d, T.pack $ printf "%04d-%02d" y m)
                    | y <- [y0 .. y1], m <- [1 .. 12], (m - 1) `mod` k == 0, let d = fromGregorian y m 1, inrange d ]
     yearticks k = [ (d, T.pack $ show y) | y <- [y0 .. y1], y `mod` k == 0, let d = fromGregorian y 1 1, inrange d ]
+
+-- | A series' more lines for its tooltips (eg the accounts an "other" series combines), each after a newline.
+tipLines :: Series -> Text
+tipLines s = T.concat ["\n" <> l | l <- lbTipLines $ seLabel s]
 
 -- | Give some markup a tooltip, by grouping it with an SVG title.
 withTooltip :: Text -> Svg -> Svg
@@ -1039,10 +1044,10 @@ tests_Hledger_Write_Chart_Svg = testGroup "Write.Chart.Svg" [
     lineChart n = lineChartOf [fromIntegral k | k <- [1 .. n]]
     -- a chart of one line, with these values on successive days from 2024-01-01
     lineChartOf qs = Chart "" (XDates $ take (length qs) $ iterate (addDays 1) (fromGregorian 2024 1 1))
-      [Panel nullamt [Series (ChartLabel "a" "a" 0 Nothing True) SeriesItem MarkLine (map Just qs) 0 0] [] Nothing Diverging False [] []] []
+      [Panel nullamt [Series (ChartLabel "a" "a" 0 Nothing True []) SeriesItem MarkLine (map Just qs) 0 0] [] Nothing Diverging False [] []] []
     -- a chart of n periods, each with a positive and a negative bar, and their net total, drawn with the given mark
     netChart mk n = Chart "" (XPeriods $ replicate n (nulldatespan, "p"))
-      [Panel nullamt [ Series (ChartLabel "a" "a" 0 Nothing True) SeriesItem MarkBar (replicate n (Just 3)) 0 0
-                     , Series (ChartLabel "b" "b" 0 Nothing True) SeriesItem MarkBar (replicate n (Just (-1))) 0 0
-                     , Series (ChartLabel "net" "net" 0 Nothing True) SeriesTotal mk (replicate n (Just 2)) 0 0
+      [Panel nullamt [ Series (ChartLabel "a" "a" 0 Nothing True []) SeriesItem MarkBar (replicate n (Just 3)) 0 0
+                     , Series (ChartLabel "b" "b" 0 Nothing True []) SeriesItem MarkBar (replicate n (Just (-1))) 0 0
+                     , Series (ChartLabel "net" "net" 0 Nothing True []) SeriesTotal mk (replicate n (Just 2)) 0 0
                      ] [] Nothing Diverging False [] []] []

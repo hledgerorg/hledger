@@ -344,7 +344,7 @@ holdingsReportAsChart ropts title rpt =
     -- each holding's account, whether it is a lot, and the holding
     positions = [(a, islot, h) | HoldingsPosition{hlAccount = a, hlIsLot = islot, hlHolding = h} <- hrLines rpt]
     -- eg "assets:broker AAPL", or for a lot, "assets:broker AAPL {2024-01-10, $150}"
-    label (acct, islot, h) = ChartLabel (name acct) (name $ accountNameDrop (drop_ ropts) acct) 0 Nothing True
+    label (acct, islot, h) = ChartLabel (name acct) (name $ accountNameDrop (drop_ ropts) acct) 0 Nothing True []
       where
         name a
           | islot     = T.unwords [parentAccountName a, hCommodity h, accountLeafName a]
@@ -387,7 +387,7 @@ holdingsGainsChart ReportOpts{translations_} title xaxis gains =
     tr = I18n.tr translations_
     panel c = Panel
       { pnUnit = unitAmount c amts
-      , pnSeries = [ Series (ChartLabel name name 0 typ False) role mark vals 0 0
+      , pnSeries = [ Series (ChartLabel name name 0 typ False []) role mark vals 0 0
                    | (name, typ, role, mark, valueof) <- specs
                    , let vals = [valueof (quantityOf us) (quantityOf rs) | (us, rs) <- gains]
                    , any isJust vals ]
@@ -447,7 +447,7 @@ holdingsBarsChart ReportOpts{translations_} totalmark styles title xaxis parts =
     tr = I18n.tr translations_
     panel c = Panel
       { pnUnit = unitAmount c amts
-      , pnSeries = [ Series (ChartLabel name name 0 typ False) role mark vals 0 0
+      , pnSeries = [ Series (ChartLabel name name 0 typ False []) role mark vals 0 0
                    | ((name, typ, role, mark), vals) <- zip specs $ transpose [barValues vs ks us | (vs, ks, us) <- parts]
                    , any isJust vals || role == SeriesTotal ]  -- the values, even if none, so that a cost is not shown as one
       , pnGroupNames = []

@@ -274,7 +274,7 @@ balanceReportAsChart :: (AccountName -> Maybe AccountType) -> ReportOpts -> Text
 balanceReportAsChart accttype ReportOpts{balancecalc_, translations_} title (items, _total) =
   Chart
     { chTitle  = title
-    , chXAxis  = XCategories [ChartLabel full short indent (accttype full) True | (full, short, indent, _) <- items]
+    , chXAxis  = XCategories [ChartLabel full short indent (accttype full) True [] | (full, short, indent, _) <- items]
     , chPanels = map panel $ commoditiesByUse cells
     , chNotes  = []
     }
@@ -329,7 +329,7 @@ compoundBalanceReportAsChart accttype sectiontypes ropts@ReportOpts{balancecalc_
                | ((t, r, increasestotal), sectype) <- zip subreports (sectiontypes ++ repeat Nothing) ]
     -- an account's label, with its section's type if it has none, or its section's title if it's "..."
     sectionAccountLabel (t, sectype) r
-      | lbFull l == "..." = ChartLabel t t 0 sectype True
+      | lbFull l == "..." = ChartLabel t t 0 sectype True []
       | otherwise         = l{lbType = lbType l <|> sectype}
       where l = accountLabel accttype $ prrName r
     -- a section's usual sign, for showing contra amounts; cash (cf's section) has none, since it flows both ways as usual
@@ -380,7 +380,7 @@ accountTransactionsReportAsChart accttype title acct txndate items =
     allamts = concatMap amountsRaw bals
     panel c = Panel
       { pnUnit      = unitAmount c allamts
-      , pnSeries    = [Series (ChartLabel acct acct 0 (accttype acct) True) SeriesItem MarkLine (map (Just . quantityIn c) bals) 0 0]
+      , pnSeries    = [Series (ChartLabel acct acct 0 (accttype acct) True []) SeriesItem MarkLine (map (Just . quantityIn c) bals) 0 0]
       , pnGroupNames = []
       , pnScale = Nothing
       , pnLayout = Diverging
@@ -410,7 +410,7 @@ postingsReportAsChart accttype startbals ropts@ReportOpts{average_, translations
           -- otherwise just the running total (labelled with the account, if there's one, so that it has the account's colour)
           linespanel c
             | average_ = Panel (unitAmount c totalamts) [totalseries c SeriesItem] [] Nothing Diverging False [] []
-            | [a] <- runningTotalAccounts c = Panel (unitAmount c totalamts) [(totalseries c SeriesItem){seLabel = ChartLabel a a 0 (accttype a) True}] [] Nothing Diverging False [] []
+            | [a] <- runningTotalAccounts c = Panel (unitAmount c totalamts) [(totalseries c SeriesItem){seLabel = ChartLabel a a 0 (accttype a) True []}] [] Nothing Diverging False [] []
             | length (runningTotalAccounts c) < 2 = Panel (unitAmount c totalamts) [totalseries c SeriesItem] [] Nothing Diverging False [] []
             | otherwise = Panel (unitAmount c totalamts) (accountRunningTotals c ++ [totalseries c SeriesTotal]) [] Nothing Diverging False [] []
       in Chart
@@ -433,16 +433,15 @@ postingsReportAsChart accttype startbals ropts@ReportOpts{average_, translations
     -- (Only these are computed, since there can be many accounts and postings.)
     -- Each account starts from its balance before the report period, if any.
     accountRunningTotals c =
-      [ Series (ChartLabel a a 0 (accttype a) True) SeriesItem MarkLine (runningTotal (== a)) 0 0 | a <- kept ]
-      ++ [ Series (otherLabel translations_ (length othergroups) grp){lbType = accttype =<< headMay grp} SeriesOther MarkLine
-             (runningTotal (`S.member` S.fromList grp)) 0 0
+      [ Series (ChartLabel a a 0 (accttype a) True []) SeriesItem MarkLine (runningTotal (== a)) 0 0 | a <- kept ]
+      ++ [ Series (otherLabel translations_ (length othergroups) grp){lbType = accttype . fst =<< headMay grp} SeriesOther MarkLine
+             (runningTotal (`S.member` S.fromList (map fst grp))) 0 0
          | grp <- othergroups ]
       where
         sizes = M.toList $ accountSizes c
         (keptis, othergroupis) = chooseSeries maxSeries [(mainAccountType <$> accttype a, q) | (a, q) <- sizes]
-        acctAt = fmap fst . atMay sizes
-        kept = mapMaybe acctAt keptis
-        othergroups = map (mapMaybe acctAt) othergroupis
+        kept = map fst $ mapMaybe (atMay sizes) keptis
+        othergroups = map (mapMaybe (atMay sizes)) othergroupis
         runningTotal match =
           map Just $ drop 1 $ scanl (+) (sum [startIn c a | a <- M.keys startbals, match a])
             [if match (paccount p) then quantityIn c (pamount p) else 0 | p <- postings]
@@ -469,7 +468,7 @@ postingsReportAsChart accttype startbals ropts@ReportOpts{average_, translations
       | otherwise = Just Panel{pnUnit = unitAmount c allamts, pnSeries = series ++ total, pnGroupNames = [], pnScale = Nothing, pnLayout = Diverging, pnCounts = False, pnSummary = [], pnValueLabels = []}
       where
         series = limitSeries maxSeries translations_ MarkBar
-          [ (ChartLabel a a 0 (accttype a) True, qs) | (a, amts) <- rows, let qs = map (quantityIn c) amts, any (/= 0) qs ]
+          [ (ChartLabel a a 0 (accttype a) True [], qs) | (a, amts) <- rows, let qs = map (quantityIn c) amts, any (/= 0) qs ]
         totalqs = map sum $ transpose [map (quantityIn c) amts | (_, amts) <- rows]
         total =
           [ Series (plainLabel $ I18n.tr translations_ "Total") SeriesTotal MarkLine (map Just totalqs) 0 0
@@ -482,7 +481,7 @@ postingsReportAsChart accttype startbals ropts@ReportOpts{average_, translations
 limitSeries :: Int -> I18n.Translations -> Mark -> [(ChartLabel, [Quantity])] -> [Series]
 limitSeries maxn t mark items =
   [ Series l SeriesItem mark (map Just qs) 0 0 | i <- kept, Just (l, qs) <- [items `atMay` i] ]
-  ++ [ Series (otherLabel t (length othergroups) [lbFull l | (l, _) <- grp]){lbType = lbType . fst =<< headMay grp} SeriesOther mark
+  ++ [ Series (otherLabel t (length othergroups) [(lbFull l, sum $ map abs qs) | (l, qs) <- grp]){lbType = lbType . fst =<< headMay grp} SeriesOther mark
          (map (Just . sum) $ transpose $ map snd grp) 0 0
      | grp <- map (mapMaybe (items `atMay`)) othergroups ]
   where
@@ -510,13 +509,22 @@ chooseSeries n items
     leftovers ks = [[i | i <- positions, typeAt i == ty, i `S.notMember` ks] | ty <- types]
     (singles, multiples) = partition ((== 1) . length) $ filter (not . null) $ leftovers keptset
 
--- | The label for an "other" series combining these accounts. When there are several "other" series,
--- it names the accounts' common parent, if they have one, to tell them apart.
-otherLabel :: I18n.Translations -> Int -> [AccountName] -> ChartLabel
-otherLabel t nothers accts
-  | nothers > 1, not (T.null parent) = plainLabel $ T.replace "{parent}" parent $ I18n.trn t n "other {parent} ({n} account)" "other {parent} ({n} accounts)"
-  | otherwise = plainLabel $ I18n.trn t n "other ({n} account)" "other ({n} accounts)"
+-- | The label for an "other" series combining these accounts (given with their sizes), whose tooltips list them,
+-- largest first, up to ten. When there are several "other" series, it names the accounts' common parent,
+-- if they have one, to tell them apart.
+otherLabel :: I18n.Translations -> Int -> [(AccountName, Quantity)] -> ChartLabel
+otherLabel t nothers sized = label{lbTipLines = take maxlisted members ++ more}
   where
+    maxlisted = 10
+    members = map fst $ sortOn (Down . snd) sized
+    nmore = length members - maxlisted
+    -- TRANSLATORS: after the accounts listed in the tooltip of a chart's "other accounts" series, how many more it combines.
+    more = [I18n.trn t nmore "…and {n} more" "…and {n} more" | nmore > 0]
+
+    label
+      | nothers > 1, not (T.null parent) = plainLabel $ T.replace "{parent}" parent $ I18n.trn t n "other {parent} ({n} account)" "other {parent} ({n} accounts)"
+      | otherwise = plainLabel $ I18n.trn t n "other ({n} account)" "other ({n} accounts)"
+    accts = map fst sized
     n = length accts
     parent = case map (T.splitOn ":") accts of
       []     -> ""
@@ -576,8 +584,8 @@ quantityIn c ma = sum [aquantity a | a <- amountsRaw ma, acommodity a == c]
 -- A "..." row (all accounts, eg with depth 0) is labelled as not an account, like a total, so that alone it is drawn neutral.
 accountLabel :: (AccountName -> Maybe AccountType) -> DisplayName -> ChartLabel
 accountLabel accttype DisplayName{displayFull, displayName, displayIndent} =
-  ChartLabel displayFull displayName displayIndent (accttype displayFull) (displayFull /= "...")
+  ChartLabel displayFull displayName displayIndent (accttype displayFull) (displayFull /= "...") []
 
 -- | A label for something other than an account, eg a total.
 plainLabel :: Text -> ChartLabel
-plainLabel t = ChartLabel t t 0 Nothing False
+plainLabel t = ChartLabel t t 0 Nothing False []

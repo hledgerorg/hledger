@@ -177,6 +177,14 @@ msgstr ""
 msgid "Net:"
 msgstr ""
 
+#. after the accounts listed in the tooltip of a chart's "other accounts" series, how many more it combines.
+#: hledger/Hledger/Cli/Chart.hs
+#, python-brace-format
+msgid "…and {n} more"
+msgid_plural "…and {n} more"
+msgstr[0] ""
+msgstr[1] ""
+
 #: hledger/Hledger/Cli/Chart.hs
 #, python-brace-format
 msgid "other {parent} ({n} account)"

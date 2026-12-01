@@ -461,6 +461,12 @@ tr:target > td {
 .chart-tooltip-head {
   font-weight: 600;
 }
+/* More lines, eg the accounts an "other" series combines, below the
+   swatch's line and indented to its text. */
+.chart-tooltip-more {
+  padding-left: 16px;
+  color: var(--muted);
+}
 /* The mark's colour, which hledger.js sets as the swatch's color: a square
    for a bar, a short line for a line, dashed for the average. */
 .chart-tooltip-swatch {

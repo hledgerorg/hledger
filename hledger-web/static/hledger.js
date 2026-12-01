@@ -1006,9 +1006,11 @@ function chartTitlesToLabels(root) {
 }
 
 // Put a mark's tooltip in the box: its first part in bold, then a swatch and
-// the rest. Set as text, so that journal content cannot be parsed as markup.
+// the rest, then any more lines (eg the accounts an "other" series combines).
+// Set as text, so that journal content cannot be parsed as markup.
 function chartTooltipFill(tip, g) {
-  var text = g.getAttribute('data-tip');
+  var lines = g.getAttribute('data-tip').split('\n');
+  var text = lines[0];
   var i = text.indexOf(' · ');
   var head = document.createElement('div');
   head.className = 'chart-tooltip-head';
@@ -1022,6 +1024,12 @@ function chartTooltipFill(tip, g) {
     rest.appendChild(document.createTextNode(text.slice(i + 3)));
     tip.appendChild(rest);
   }
+  lines.slice(1).forEach(function(l) {
+    var more = document.createElement('div');
+    more.className = 'chart-tooltip-more';
+    more.textContent = l;
+    tip.appendChild(more);
+  });
 }
 
 // The visible line that a line's tooltip target (an invisible .hit or
