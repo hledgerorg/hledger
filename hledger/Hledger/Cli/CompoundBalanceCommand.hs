@@ -13,6 +13,7 @@ module Hledger.Cli.CompoundBalanceCommand (
  ,compoundBalanceCommandMode
  ,compoundBalanceCommand
  ,compoundBalanceReportTitle
+ ,titleInterval
  ,applySubreportTitles
  ,compoundBalanceSectionTypes
  ,CompoundBalanceReportParts(..)

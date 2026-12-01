@@ -533,7 +533,7 @@ hledgerWebTest = do
         setMethod "GET"
         setUrl (HoldingsR, [("q", "date:2026-01-01..2026-03-01"), ("hinterval", "monthly")])
       statusIs 200
-      bodyContains "Holdings at period ends, 2026-01-31..2026-02-28"
+      bodyContains "Monthly holdings, 2026-01-31..2026-02-28"
       bodyContains ">Avg cost<"
       bodyContains "$36.00"   -- total value: 3 AAA at the $12 market price
       bodyContains "Gains:"
@@ -547,7 +547,7 @@ hledgerWebTest = do
         setMethod "GET"
         setUrl (HoldingsR, [("q", "date:2026-01-01..2026-03-01"), ("hinterval", "monthly"), ("accum", "change")])
       statusIs 200
-      bodyContains "Holdings at period ends, 2026-01-31..2026-02-28, gains in each period"
+      bodyContains "Monthly holdings, 2026-01-31..2026-02-28, gains in each period"
       -- each date links to the holdings on that date, with gains in that period
       bodyContains "/holdings?q=date%3A2026-02&amp;depth=all\" title=\"Show the holdings on this date\">2026-02-28</a>"
       -- and the closed options summary says so in the gains row's words
@@ -562,7 +562,7 @@ hledgerWebTest = do
         setMethod "GET"
         setUrl (HoldingsR, [("interval", "monthly")])
       statusIs 200
-      bodyNotContains "Holdings at period ends"
+      bodyNotContains "Monthly holdings"
       -- its interval links set its own interval, keeping the other pages'
       bodyContains "/holdings?interval=monthly&amp;depth=all&amp;hinterval=yearly\""
       -- an interval typed in its search becomes its own
@@ -588,7 +588,7 @@ hledgerWebTest = do
     yit "starts without an interval, the startup one being the other report pages'" $ do
       get HoldingsR
       statusIs 200
-      bodyNotContains "Holdings at period ends"
+      bodyNotContains "Monthly holdings"
 
     yit "shows one row per lot with lots=1" $ do
       request $ do

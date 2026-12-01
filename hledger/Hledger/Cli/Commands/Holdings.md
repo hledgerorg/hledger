@@ -212,7 +212,7 @@ whose `unpriced` field lists the commodities excluded from its totals for having
 
 ```cli
 $ hledger holdings -M -e 2026-04-01
-Holdings at period ends, 2026-01-31..2026-03-31
+Monthly holdings, 2026-01-31..2026-03-31
 
             ||  Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain     XIRR 
 ============++======================================================================================

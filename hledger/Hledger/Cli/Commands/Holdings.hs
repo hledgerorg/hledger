@@ -15,6 +15,7 @@ UIs; the holdings command renders it in the usual output formats.
 
 -}
 
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE MultiWayIf #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
@@ -60,6 +61,7 @@ import Text.Printf (printf)
 import Hledger
 import Hledger.Cli.Chart (chartFlag, chartRequested, chartWidthFlag, unitAmount, writeChart)
 import Hledger.Cli.CliOptions
+import Hledger.Cli.CompoundBalanceCommand (titleInterval)
 import Hledger.Cli.Commands.Balance.Internal (addTotalBorders)
 import Hledger.Cli.Commands.Print (roundFromRawOpts)
 import Hledger.Cli.Utils (unsupportedOutputFormatError, warnIfLargeMultiPeriodReport, writeOutputLazyText)
@@ -1473,23 +1475,39 @@ holdingsPeriodReports hropts accum rspec j =
         clip spn = spn
 
 -- | The default title of some holdings reports at period ends (see 'holdingsPeriodReports'),
--- saying which dates they cover and what their gain columns cover.
-holdingsPeriodsTitle :: I18n.Translations -> BalanceAccumulation -> [(DateSpan, HoldingsReport)] -> T.Text
-holdingsPeriodsTitle trs accum rpts = case (map (hrDate . snd) rpts, accum) of
-  -- TRANSLATORS: the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-  ([], _) -> tr "Holdings at period ends"
-  (ds, Historical) -> trf "Holdings at period ends, {dates}" [("dates", showdates ds)]
-  -- TRANSLATORS: the title of the holdings report with a report interval and --change; {dates} is a date range like 2026-01-31..2026-06-30.
-  (ds, PerPeriod)  -> trf "Holdings at period ends, {dates}, gains in each period" [("dates", showdates ds)]
-  -- TRANSLATORS: the title of the holdings report with a report interval and --cumulative; {dates} is a date range like 2026-01-31..2026-06-30, {start} the report start date.
-  (ds, Cumulative) -> trf "Holdings at period ends, {dates}, gains since {start}" [("dates", showdates ds), ("start", maybe "" (showDate . fromEFDay) mfirststart)]
+-- saying their interval, which dates they cover and what their gain columns cover.
+holdingsPeriodsTitle :: I18n.Translations -> Interval -> BalanceAccumulation -> [(DateSpan, HoldingsReport)] -> T.Text
+holdingsPeriodsTitle trs ivl accum rpts = case (map (hrDate . snd) rpts, accum) of
+  ([], _) -> ivltitle
+  -- TRANSLATORS: the title of the holdings report with a report interval; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30.
+  (ds, Historical) -> trf "{holdings}, {dates}" [("holdings", ivltitle), ("dates", showdates ds)]
+  -- TRANSLATORS: the title of the holdings report with a report interval and --change; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30.
+  (ds, PerPeriod)  -> trf "{holdings}, {dates}, gains in each period" [("holdings", ivltitle), ("dates", showdates ds)]
+  -- TRANSLATORS: the title of the holdings report with a report interval and --cumulative; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30, {start} the report start date.
+  (ds, Cumulative) -> trf "{holdings}, {dates}, gains since {start}" [("holdings", ivltitle), ("dates", showdates ds), ("start", maybe "" (showDate . fromEFDay) mfirststart)]
   where
-    tr = I18n.tr trs
     trf = I18n.trf trs
+    ivltitle = I18n.tr trs $ holdingsIntervalTitle $ titleInterval ivl
     showdates ds = showDate (minimum ds) <> ".." <> showDate (maximum ds)
     mfirststart = case rpts of
       (DateSpan mb _, _) : _ -> mb
       []                     -> Nothing
+
+-- | The start of the holdings report's title with a report interval.
+holdingsIntervalTitle :: Interval -> T.Text
+holdingsIntervalTitle = \case
+  -- TRANSLATORS: the start of the holdings report's title, with its reporting interval. Each is a
+  -- whole phrase, so put the words in the order and form your language needs.
+  Days 1   -> I18n.i18n "Daily holdings"
+  Weeks 1  -> I18n.i18n "Weekly holdings"
+  Weeks 2  -> I18n.i18n "Biweekly holdings"
+  Months 1 -> I18n.i18n "Monthly holdings"
+  Months 2 -> I18n.i18n "Bimonthly holdings"
+  Months 3 -> I18n.i18n "Quarterly holdings"
+  Months 6 -> I18n.i18n "Half-yearly holdings"
+  Years 1  -> I18n.i18n "Yearly holdings"
+  Years 2  -> I18n.i18n "Biennial holdings"
+  _        -> I18n.i18n "Periodic holdings"
 
 -- | Show the holdings report: the assets held in lot-tracked accounts
 -- as of the report end date, one row per account (or per lot, with --lots).
@@ -1553,7 +1571,7 @@ holdings opts@CliOpts{rawopts_=rawopts, reportspec_=rspec@ReportSpec{_rsReportOp
     periodrpts = holdingsPeriodReports
       HoldingsReportOpts{hroLots = False, hroRounding = rounding, hroPriceOracle = Just priceoracle} paccum rspec j
     ptotals = [(hrDate r, (hrStyles r, hrTotals r)) | (_, r) <- periodrpts]
-    ptitle = effectiveTitle ropts $ holdingsPeriodsTitle (translations_ ropts) paccum periodrpts
+    ptitle = effectiveTitle ropts $ holdingsPeriodsTitle (translations_ ropts) (interval_ ropts) paccum periodrpts
     -- The Units, Avg cost and Unit price columns are shown only when some period has a single commodity
     -- (they are blank otherwise); Weight is always 100%, and Date and Age don't apply.
     showunits = any (isJust . htUnits . snd . snd) ptotals

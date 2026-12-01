@@ -600,6 +600,74 @@ msgstr ""
 msgid "Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: {commodities}"
 msgstr ""
 
+#. the title of the holdings report with a report interval; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#, python-brace-format
+msgid "{holdings}, {dates}"
+msgstr ""
+
+#. the title of the holdings report with a report interval and --change; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#, python-brace-format
+msgid "{holdings}, {dates}, gains in each period"
+msgstr ""
+
+#. the title of the holdings report with a report interval and --cumulative; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30, {start} the report start date.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#, python-brace-format
+msgid "{holdings}, {dates}, gains since {start}"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Daily holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Weekly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Biweekly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Monthly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Bimonthly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Quarterly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Half-yearly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Yearly holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Biennial holdings"
+msgstr ""
+
+#. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "Periodic holdings"
+msgstr ""
+
 #. Key term
 #. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Incomestatement.hs
@@ -835,29 +903,6 @@ msgstr ""
 #. the browser tab title of this page.
 #: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/App.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Holdings"
-msgstr ""
-
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-msgid "Holdings at period ends"
-msgstr ""
-
-#. the title of the holdings report with a report interval; {dates} is a date range like 2026-01-31..2026-06-30.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#, python-brace-format
-msgid "Holdings at period ends, {dates}"
-msgstr ""
-
-#. the title of the holdings report with a report interval and --change; {dates} is a date range like 2026-01-31..2026-06-30.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#, python-brace-format
-msgid "Holdings at period ends, {dates}, gains in each period"
-msgstr ""
-
-#. the title of the holdings report with a report interval and --cumulative; {dates} is a date range like 2026-01-31..2026-06-30, {start} the report start date.
-#: hledger/Hledger/Cli/Commands/Holdings.hs
-#, python-brace-format
-msgid "Holdings at period ends, {dates}, gains since {start}"
 msgstr ""
 
 #. ---- Entries for hledger-web. ----

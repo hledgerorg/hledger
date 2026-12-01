@@ -1067,7 +1067,7 @@ P 2026-02-28 AAA $15
 P 2026-03-31 AAA $9
 
 $ hledger -f- holdings -M -e 2026-04-01
-Holdings at period ends, 2026-01-31..2026-03-31
+Monthly holdings, 2026-01-31..2026-03-31
 
             ||  Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain     XIRR 
 ============++======================================================================================
@@ -1077,7 +1077,7 @@ Holdings at period ends, 2026-01-31..2026-03-31
 
 # ** 59. List/tree mode and --lots make no difference to those totals, and are ignored.
 $ hledger -f- holdings -M -e 2026-04-01 --tree --lots
-Holdings at period ends, 2026-01-31..2026-03-31
+Monthly holdings, 2026-01-31..2026-03-31
 
             ||  Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain     XIRR 
 ============++======================================================================================
@@ -1399,7 +1399,7 @@ Holdings on 2026-02-28, gains in 2026-02
 
 # ** 80. A report interval shows totals at each period end, with gains since acquisition as before.
 $ hledger -f - holdings -b 2026-01-01 -e 2026-03-01 -M
-Holdings at period ends, 2026-01-31..2026-02-28
+Monthly holdings, 2026-01-31..2026-02-28
 
             || Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain     XIRR 
 ============++=====================================================================================
@@ -1420,7 +1420,7 @@ Holdings on 2026-03-06, gains in 2026-02-23..2026-03-06
 
 # ** 82. With a report interval and no end date, the periods continue up to today, after the last transaction, and the current one ends today.
 $ hledger -f - holdings --today 2026-05-20 -Q
-Holdings at period ends, 2026-03-31..2026-05-20
+Quarterly holdings, 2026-03-31..2026-05-20
 
             || Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain    XIRR 
 ============++====================================================================================
@@ -1430,7 +1430,7 @@ Holdings at period ends, 2026-03-31..2026-05-20
 
 # ** 83. With a report interval, --change shows each period's gains (which add up: $20 + $75 = the $95 of test 80).
 $ hledger -f - holdings -M -e 2026-03-01 --change
-Holdings at period ends, 2026-01-31..2026-02-28, gains in each period
+Monthly holdings, 2026-01-31..2026-02-28, gains in each period
 
             || Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain     XIRR 
 ============++=====================================================================================
@@ -1440,7 +1440,7 @@ Holdings at period ends, 2026-01-31..2026-02-28, gains in each period
 
 # ** 84. --cumulative shows the gains since the report start date, at each period end.
 $ hledger -f - holdings -M -b 2026-02-01 -e 2026-04-01 --cumulative
-Holdings at period ends, 2026-02-28..2026-03-31, gains since 2026-02-01
+Monthly holdings, 2026-02-28..2026-03-31, gains since 2026-02-01
 
             || Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain     XIRR 
 ============++=====================================================================================
@@ -1461,7 +1461,7 @@ Holdings on 2026-02-28
 
 # ** 86. The Units, Avg cost and Unit price columns are omitted when no period has a single commodity.
 $ hledger -f - holdings -M -e 2026-02-01
-Holdings at period ends, 2026-01-31..2026-01-31
+Monthly holdings, 2026-01-31..2026-01-31
 
             || Total cost  Total value  UGain  UGain%  RGain    XIRR 
 ============++=======================================================
@@ -1535,7 +1535,7 @@ P 2026-03-15 BBB $5
 P 2026-03-31 AAA $9
 
 $ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01
-Holdings at period ends, 2026-01-31..2026-03-31
+Monthly holdings, 2026-01-31..2026-03-31
 
              ||  Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain     XIRR 
 =============++======================================================================================
@@ -1548,7 +1548,7 @@ Holdings at period ends, 2026-01-31..2026-03-31
 # ** 90. A period's gains exclude the holdings with no market price at its start or its end,
 # so that they compare the same holdings (here, March's exclude BBB, unpriced at its start).
 $ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 --change
-Holdings at period ends, 2026-01-31..2026-03-31, gains in each period
+Monthly holdings, 2026-01-31..2026-03-31, gains in each period
 
              ||  Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain     XIRR 
 =============++======================================================================================

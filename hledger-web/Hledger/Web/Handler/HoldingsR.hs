@@ -101,7 +101,7 @@ getHoldingsR = do
                     HoldingsReportOpts{hroLots = lotsShown, hroRounding = HardRounding, hroPriceOracle = Nothing}
                     rspec jfull
             title = reportTitle ropts $
-              if periodic then holdingsPeriodsTitle trs gains prpts else
+              if periodic then holdingsPeriodsTitle trs ivl gains prpts else
               -- TRANSLATORS: the holdings page's heading; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
               case hrGainsPeriod rpt of
                 Nothing  -> trf trs "Holdings on {date}" [("date", showDate (hrDate rpt))]
