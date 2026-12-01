@@ -148,6 +148,8 @@ General output flags (affecting some commands):
                             (same as -B)
                             'transacted': transacted cost/sale amount (@/@@)
                             only
+                            COMM may be written in double quotes; '""' or an
+                            empty COMM means the no-symbol commodity.
      --lots                 show lot subaccounts and other lot details
   -c --commodity-style=S    Override a commodity's display style.
                             Eg: -c '$1000.' or -c '1.000,00 EUR'
@@ -266,6 +268,8 @@ General output flags (affecting some commands):
                             (same as -B)
                             'transacted': transacted cost/sale amount (@/@@)
                             only
+                            COMM may be written in double quotes; '""' or an
+                            empty COMM means the no-symbol commodity.
      --lots                 show lot subaccounts and other lot details
   -c --commodity-style=S    Override a commodity's display style.
                             Eg: -c '$1000.' or -c '1.000,00 EUR'
@@ -382,6 +386,8 @@ General output flags (affecting some commands):
                             (same as -B)
                             'transacted': transacted cost/sale amount (@/@@)
                             only
+                            COMM may be written in double quotes; '""' or an
+                            empty COMM means the no-symbol commodity.
      --lots                 show lot subaccounts and other lot details
   -c --commodity-style=S    Override a commodity's display style.
                             Eg: -c '$1000.' or -c '1.000,00 EUR'
