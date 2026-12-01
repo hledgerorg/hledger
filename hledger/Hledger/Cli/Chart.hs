@@ -269,8 +269,10 @@ multiBalanceReportAsChart accttype ropts@ReportOpts{balanceaccum_, balancecalc_,
 -- There is one panel per commodity, most-used commodity first;
 -- accounts with no amount in a panel's commodity have no value (a gap) there.
 -- Unlike stacked charts, all rows are shown, with the report's indentation in tree mode.
+-- The total, which belongs to no row (so is not drawn, even with --chart=net), is shown below the chart, as in the table;
+-- not with -N or --percent.
 balanceReportAsChart :: (AccountName -> Maybe AccountType) -> ReportOpts -> Text -> BalanceReport -> Chart
-balanceReportAsChart accttype ReportOpts{balancecalc_, translations_} title (items, _total) =
+balanceReportAsChart accttype ReportOpts{balancecalc_, no_total_, percent_, translations_} title (items, total) =
   Chart
     { chTitle  = title
     , chXAxis  = XCategories [ChartLabel full short indent (accttype full) True [] | (full, short, indent, _) <- items]
@@ -281,7 +283,7 @@ balanceReportAsChart accttype ReportOpts{balancecalc_, translations_} title (ite
     cells = [ma | (_, _, _, ma) <- items]
     allamts = concatMap amountsRaw cells
     panel c = Panel
-      { pnUnit      = unitAmount c allamts
+      { pnUnit      = unit
       , pnSeries    = [Series (plainLabel $ I18n.tr translations_ "Balance") SeriesItem MarkBar
                         [ if any ((== c) . acommodity) (amountsRaw ma) then Just (quantityIn c ma) else Nothing
                         | (_, _, _, ma) <- items ] 0 0]
@@ -289,9 +291,10 @@ balanceReportAsChart accttype ReportOpts{balancecalc_, translations_} title (ite
       , pnScale = Nothing
       , pnLayout = Diverging
       , pnCounts = balanceCalcIsCount balancecalc_
-      , pnSummary = []
+      , pnSummary = [Summary SummaryTotal (I18n.trc translations_ "column heading" "Total") (summaryAmount unit total) | not no_total_, not percent_]
       , pnValueLabels = []
       }
+      where unit = unitAmount c allamts
 
 -- | Chart a compound balance report (balancesheet, incomestatement, cashflow..): its sections' accounts, and the net total.
 --
@@ -564,14 +567,17 @@ rowSummaries :: ReportOpts -> Amount -> PeriodicReportRow a MixedAmount -> [Summ
 rowSummaries ReportOpts{balanceaccum_, row_total_, average_, percent_, translations_} unit totals
   | percent_ = []
   | otherwise =
-      [Summary SummaryTotal (heading "Total") (amountIn $ prrTotal totals) | row_total_, balanceaccum_ == PerPeriod]
-      ++ [Summary SummaryAverage (heading "Average") (amountIn $ prrAverage totals) | average_]
+      [Summary SummaryTotal (heading "Total") (summaryAmount unit $ prrTotal totals) | row_total_, balanceaccum_ == PerPeriod]
+      ++ [Summary SummaryAverage (heading "Average") (summaryAmount unit $ prrAverage totals) | average_]
   where
     heading = I18n.trc translations_ "column heading"
-    c = acommodity unit
-    amountIn ma = case [a | a <- amountsRaw ma, acommodity a == c] of
-      a:_ -> unit{aquantity = quantityIn c ma, astyle = astyle a}
-      []  -> unit
+
+-- | A mixed amount's quantity in the given unit's commodity, as that unit, with the amount's own display style if it has one.
+summaryAmount :: Amount -> MixedAmount -> Amount
+summaryAmount unit ma = case [a | a <- amountsRaw ma, acommodity a == c] of
+  a:_ -> unit{aquantity = quantityIn c ma, astyle = astyle a}
+  []  -> unit
+  where c = acommodity unit
 
 -- | The total quantity of this commodity in a mixed amount, ignoring costs.
 quantityIn :: CommoditySymbol -> MixedAmount -> Quantity

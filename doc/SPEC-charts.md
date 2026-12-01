@@ -102,7 +102,7 @@ Per report:
 | Report | Chart |
 |--------|-------|
 | `bal` multi-period | stacked bars per period with a total line; with `-H`/`--cumulative`, lines (SVG) |
-| `bal` single period | a bar per account, coloured by type |
+| `bal` single period | a bar per account, coloured by type; the total as a summary below the chart (not with `-N` or `--percent`), since it belongs to no bar, so `net` doesn't draw it (a final Total row or category, marked with `net`, was considered, but would set the scale and shrink the accounts' bars) |
 | `is`, `cf` (changes) | diverging layout by default, net as a line |
 | `bs`, `bse` (end balances) | diverging layout by default, net as a line |
 | `aregister` | the balance after each transaction, a stepped line on a time scale |

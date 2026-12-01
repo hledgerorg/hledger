@@ -110,29 +110,37 @@ $ hledger -f - bal -M --chart -O csv
 "EUR","Total","total","line","Jan","0"
 "EUR","Total","total","line","Feb","0"
 
-# ** 7. A single-period report charts one bar per account.
+# ** 7. A single-period report charts one bar per account, and its total (in each commodity's panel) as a summary.
 # An account with no amount in a panel's commodity has no value there.
 $ hledger -f - bal x a --chart -O csv
 "commodity","series","role","mark","x","value"
 "","Balance","item","bar","a","1"
 "","Balance","item","bar","x",""
+"","Total","rowtotal","","","1"
 "EUR","Balance","item","bar","a",""
 "EUR","Balance","item","bar","x","8"
+"EUR","Total","rowtotal","","","8"
 
 # ** 8. TSV works too.
 $ hledger -f - bal x a --chart -O tsv
 commodity	series	role	mark	x	value
 	Balance	item	bar	a	1
 	Balance	item	bar	x	
+	Total	rowtotal			1
 EUR	Balance	item	bar	a	
 EUR	Balance	item	bar	x	8
+EUR	Total	rowtotal			8
 
 # ** 9. A text chart has a panel per commodity, with a heading for those with a commodity symbol.
 $ hledger -f - bal x a --chart -w 30
 a  1  ████████████████████████
 
+Total 1
+
 EUR
 x  8 EUR  ████████████████████
+
+Total 8 EUR
 
 <
 2024-01-01
@@ -184,6 +192,8 @@ expenses      115            │██████████
   food         15            │█▎
     dining      5            │▍
   rent        100            │████████▊
+
+Total 0
 
 # ** 14. With -N there is no total, and several series, so no value column.
 $ hledger -f - bal -M expenses -N --chart -w 50
@@ -272,8 +282,12 @@ Feb   20  ▓▓▓
 $ hledger -f - bal cash euro --chart='100, 10 EUR' -w 30
 assets:c..  -130  ◂██████████│
 
+Total -130
+
 EUR
 assets:e..  30 EUR  █████████▸
+
+Total 30 EUR
 
 # ** 24. In SVG charts, SCALE fixes the axis, and clipped bars are marked with a triangle.
 $ hledger -f - bal -M expenses --chart=50 -O svg | grep -c '<polygon class="clip"'
@@ -441,6 +455,8 @@ Average 20
 $ hledger -f - bal a --chart='10.000 EUR' -w 30
 a  5.000,00 EUR  ██████▌
 
+Total 5.000,00 EUR
+
 # ** 38. In SVG, with net, the total is drawn even when it is just the top of each stack, ie when no period has values of both signs
 # (eg time logged): here, until March, as well as with March. (The line, and its legend entry.)
 <
@@ -551,3 +567,13 @@ e06
 e05
 e04
 …and 3 more
+
+# ** 44. A single-period report's total, shown below the chart, is omitted with -N.
+<
+2024-01-01
+    expenses:food   10
+    assets:cash
+
+$ hledger -f - bal --chart -w 40 -N
+assets:cash    -10  ██████████│
+expenses:food   10            │█████████

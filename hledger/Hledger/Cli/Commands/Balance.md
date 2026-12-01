@@ -1035,7 +1035,8 @@ Mar  603.32 USD  █████████████████████
 - A multi-period report of balance changes is charted as stacked bars per period, showing the net total as the value
   (and with `net`, see below, as a line mark, `┃` in text).
 - A multi-period report of end balances (`--cumulative`, `-H`) is charted the same way in text (and as lines in graphical charts).
-- A single-period report is charted as one bar per account.
+- A single-period report is charted as one bar per account, with the total below the chart
+  (as a number only, since it belongs to no account's bar, even with `net`).
 
 Negative amounts grow left from an axis, positive amounts right.
 Each account has its own colour (when colour is enabled) and fill character; fill characters repeat after four accounts.
@@ -1063,8 +1064,9 @@ At most 8 accounts are shown per panel; the smallest are combined into "other" s
 one for each account type (so eg assets and liabilities are never combined), and each type keeps at least its largest account.
 "other" series are grey, or when coloured by type, a greyed version of their type's colour.
 The total is omitted with `-N` or `--percent`.
-Charts draw it (as a line or marks) only with `net`, eg `--chart=net` (or `--chart=grouped,net`); it is often needed only occasionally.
-Without it, text charts still show it as a number.
+Charts draw it (as a line or marks) only with `net`, eg `--chart=net` (or `--chart=grouped,net`).
+`net` draws the total where a bar combines several amounts; a chart of one account, or with one bar per account, does not draw it.
+(Text charts show it as a number either way.)
 
 In a chart of balance changes per period, `-T`/`--row-total` and `-A`/`--average` show the net total's total and average per period
 on a line below the chart, eg `Total 11, Average 0.9`; and in graphical charts, the average is also drawn as a dashed line across the chart, with an entry in the legend.

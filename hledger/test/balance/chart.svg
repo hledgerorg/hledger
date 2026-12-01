@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="hledger-chart" width="880" height="338" viewBox="0 0 880 338" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" class="hledger-chart" width="880" height="364" viewBox="0 0 880 364" role="img">
 <style>.hledger-chart{max-width:100%;height:auto;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px}
 .hledger-chart .title{font-size:17px;font-weight:600}
 .hledger-chart .heading{font-size:15px;font-weight:600}
@@ -322,4 +322,5 @@
 </g>
 </g>
 <text class="value" x="729" y="30" text-anchor="middle">100</text>
+<text class="label" x="16" y="338">Total 115</text>
 </svg>
