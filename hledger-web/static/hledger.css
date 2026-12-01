@@ -674,7 +674,7 @@ dialog:focus {
    Then, taking no room of their own, Chart sits over the chart's top right
    corner, and Data just above the table's, outside the table, so that it
    stays at the page's right edge when the table scrolls sideways. While
-   their part is hidden, they stand on a line of their own. */
+   the chart is hidden, both stand on a line of their own. */
 .part-toggle-row {
   position: relative;
   height: 0;
@@ -711,26 +711,22 @@ dialog:focus {
 .chart-toggle-row + .report-chart:not(.with-legend) {
   padding-top: 18px;
 }
+#main-content.chart-hidden .part-toggle-row {
+  height: auto;
+}
+#main-content.chart-hidden .part-toggle {
+  position: static;
+  vertical-align: top;  /* where Chart is when the chart shows */
+}
+/* A hidden part's button keeps a margin below it. (Data, hidden under a
+   chart, stays where it was, just below the chart.) */
 #main-content.chart-hidden .chart-toggle-row,
 #main-content.table-hidden .table-toggle-row {
-  height: auto;
   margin-bottom: 1em;
-}
-#main-content.chart-hidden .chart-toggle-row .part-toggle,
-#main-content.table-hidden .table-toggle-row .part-toggle {
-  position: static;
 }
 #main-content.chart-hidden .chart-toggle-row .part-toggle::before,
 #main-content.table-hidden .table-toggle-row .part-toggle::before {
   content: "▸";
-}
-/* With no chart above it, Data stands on a line of its own too, below
-   Chart's, rather than rising into the space under it. */
-#main-content.chart-hidden .table-toggle-row {
-  height: auto;
-}
-#main-content.chart-hidden .table-toggle-row .part-toggle {
-  position: static;
 }
 
 /* On the register, dragging across a plot (hledger.js) shades the dates
