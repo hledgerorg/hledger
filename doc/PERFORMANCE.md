@@ -473,6 +473,13 @@ so `stack bench hledger` does nothing; to use it, enable it there.
   being compared in one session.
 - Check conclusions from the synthetic journals on a real journal too: real ones have more comments,
   tags and multi-line transactions, few commodities, and many files.
+- Also use realistic names and commodities. Real account names are often 40 characters or more,
+  and journals with dozens of commodities are not unusual (rarely hundreds), whereas
+  tools/generatejournal's account names are very short (`1:2:3`). Costs that grow with name length
+  or with commodities per balance look much smaller than they are: an account-matching rule that cost
+  about 5% of read time with the synthetic names cost about 22% with 50-character names.
+  So make a variant with realistic account names (eg map name parts to words), and where commodities
+  matter, one with many commodities in one account.
 - To measure one kind of journal line, split the journal by line kind; eg a copy without price
   directives (`grep -v '^P '`) and one with only them showed the price directives costing a quarter
   of the parse time.

@@ -149,7 +149,7 @@ For how to run the tests, see [Developer workflows](DEVWORKFLOWS.md).
     | hledger-lib | unittest   | hledger-lib's unit tests |
     | hledger-lib | doctest    | doctests |
     | hledger     | unittest   | builtin test command (hledger\'s + hledger-lib\'s unit tests) |
-    | hledger-ui  |            | |
+    | hledger-ui  | unittest   | hledger-ui's tests, driving its event loop headlessly |
     | hledger-web | apptest    | hledger-web's server tests |
 
 ## hledger-web's tests
@@ -169,6 +169,33 @@ and browser tests, which check what a real browser does with it.
 So a change to what the server sends (a header, a page's HTML) is covered by the server tests,
 and a change to `hledger.js` or to how pages behave in a browser needs the browser tests.
 
+## hledger-ui's tests
+
+hledger-ui's test suite,
+[hledger-ui/test/UITest.hs](https://github.com/hledgerorg/hledger/blob/main/hledger-ui/test/UITest.hs),
+drives the real brick/vty event loop headlessly, sending events and checking the resulting screens and state
+(eg drill-down, backtracking that keeps each screen's selection, reload).
+[UITestUtils.hs](https://github.com/hledgerorg/hledger/blob/main/hledger-ui/test/UITestUtils.hs)
+explains how the harness works, and its limits.
+Run it with `stack test hledger-ui` (`just functest` doesn't); CI runs it when building hledger-ui.
+[hledger-ui/test/uitest.md](https://github.com/hledgerorg/hledger/blob/main/hledger-ui/test/uitest.md)
+has further tests to run by hand.
+
+To check behaviour the suite doesn't cover, in a real terminal
+(redraws, the error screen, the warning overlay, `--watch` reloads),
+run hledger-ui inside a detached tmux session, send it keys, and read the screen:
+
+```
+tmux new-session -d -s uitest -x 90 -y 20 "stack exec -- hledger-ui -f FILE --watch; echo EXITED-\$?; sleep 60"
+sleep 4; tmux capture-pane -t uitest -p        # the screen as text; add -e for colours
+tmux send-keys -t uitest j                      # keys, eg Down, Right, Enter
+tmux kill-session -t uitest
+```
+
+The `echo EXITED` shows whether it exited or crashed. To test `--watch`, change the journal
+or CSV file between captures, and allow 3 or 4 seconds for the reload and redraw.
+Use `kill-session`, not `kill-server`, which would end your other tmux sessions.
+
 ## Coverage
 
 This means how thoroughly the code is tested - both in breadth (are all
@@ -181,7 +208,7 @@ Our current test coverage can be summarised like so:
 |-------------|------|-----|------------|
 | hledger-lib | X    | X   | X          |
 | hledger     | X    |     | X          |
-| hledger-ui  |      |     |            |
+| hledger-ui  |      |     | X (headless UI tests) |
 | hledger-web | X    |     | X (server and browser tests) |
 
 There are ways to generate detailed coverage reports for haskell unit

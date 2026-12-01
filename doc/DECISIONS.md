@@ -151,6 +151,20 @@ Transacted cost stays, because balance assignments and balance inference rely on
 same-commodity, different-cost amounts separate.
 (Background: doc/NOTE-amount-keys.md in git history, removed 2026-09.)
 
+### Error positions show file and line only
+
+2026-09. Error messages from checks and lot processing give their position
+as FILE:LINE, without a column range, even though the excerpt helpers in
+Hledger.Data.Errors compute one. Those columns are positions in the
+re-rendered excerpt line (eg a posting re-indented to four spaces), not in
+the source file, and hledger doesn't keep per-posting source columns, so
+reporting them would make editor integrations like flycheck-hledger
+highlight the wrong text. Two ways to get true columns were considered:
+storing each posting's account position at parse time (changes the Posting
+type and JSON output), or searching the source line kept in the journal at
+error time (needs the journal in the error helpers, and text search can
+mis-match). Parse errors already report true columns.
+
 ### hledger-web is read only by default on a public address
 
 When listening on a non-local address, hledger-web now defaults to read-only;
