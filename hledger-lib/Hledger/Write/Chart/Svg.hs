@@ -32,7 +32,7 @@ module Hledger.Write.Chart.Svg (
   tests_Hledger_Write_Chart_Svg,
 ) where
 
-import Control.Monad (forM_, join, unless, when)
+import Control.Monad (forM_, join, mfilter, unless, when)
 import Data.Char (isDigit, isUpper)
 import Data.Function (on)
 import Data.List (find, groupBy, nub, sortOn)
@@ -222,7 +222,7 @@ panelSvg opts xaxis colouring showheading top Panel{pnUnit, pnSeries, pnGroupNam
       XPeriods _ -> find ((== SummaryAverage) . suKind) pnSummary
       _          -> Nothing
     -- The series drawn as marks: items and "other" (bars or lines), and the total (dots or a line). Other markers are not drawn yet.
-    items = [s | s <- pnSeries, seRole s /= SeriesTotal, seMark s /= MarkMarker]
+    items = [s | s <- pnSeries, seRole s /= SeriesTotal, seMark s `notElem` [MarkMarker, MarkNone]]
     mtotal = find ((== SeriesTotal) . seRole) pnSeries
     -- The total, if it's to be marked: not when it is always just the end of the bar, ie with bars in one stack
     -- (not side by side) whose total is their positive or negative sum at every x position (eg counts, or time logged).
@@ -230,7 +230,9 @@ panelSvg opts xaxis colouring showheading top Panel{pnUnit, pnSeries, pnGroupNam
     -- the marks, wider than the bars, would run together and hide them.
     -- A total line over the bars of just one period (eg a single-period balance sheet's net) would be a single point,
     -- so it is marked across them instead.
+    -- A total that isn't to be drawn (MarkNone) is shown only as the value, in tooltips.
     mtotalmark = case mtotal of
+      Just t | seMark t == MarkNone -> Nothing
       Just t | onestack && all ((== MarkBar) . seMark) items && totalIsBarEnd items t -> Nothing
       Just t | crowded && seMark t /= MarkLine && hasbars -> Nothing
       Just t | xcount == Just 1 && seMark t == MarkLine && hasbars -> Just t{seMark = MarkMarker}
@@ -296,6 +298,7 @@ legendSvg ids width top listseries entries mtotal hascontra maveragelabel
                           swatch x y ! A.class_ ("fill " <> toValue cls)
                           swatch x y ! A.fill (toValue $ "url(#" <> hatchId ids <> ")")
           MarkBar    -> swatch x y ! A.class_ ("fill " <> toValue cls)
+          MarkNone   -> mempty
         S.text_ ! A.class_ "label" ! A.x (toValue $ num (x + 20)) ! A.y (toValue $ num (y + 5)) $ S.toMarkup lbl
     swatch x y = S.rect ! A.x (toValue $ num x) ! A.y (toValue $ num (y - 6)) ! A.width "12" ! A.height "12" ! A.rx "3"
 
@@ -492,8 +495,8 @@ placeXLabels width = reverse . foldl' place []
 -- With a single series, each category's bar has its own account type's colour, if known.
 categoriesSvg :: Text -> Double -> Double -> Double -> Maybe Quantity -> Amount -> [DrawSeries] -> Maybe Series -> Maybe Series -> [Maybe Text] -> [ChartLabel] -> (Double, Svg)
 categoriesSvg ids width plotheight top mscale unit drawn mtotal mtotalmark vlabels labels
-  | length rows <= maxColumns = columnsSvg ids width plotheight top mscale unit rows rowValue valueText mmark
-  | otherwise                 = barsSvg ids width top mscale unit rows rowValue valueText mmark
+  | length rows <= maxColumns = columnsSvg ids width plotheight top mscale unit rows rowValue rowTip valueText mmark
+  | otherwise                 = barsSvg ids width top mscale unit rows rowValue rowTip valueText mmark
   where
     rows = [ (l, j, [(categoryColoured j l d, q) | d <- drawn, Just q <- [valueAt (dsValues d) j]])
            | (j, l) <- zip [0 ..] labels, not $ all (isNothing . flip valueAt j . dsValues) drawn ]
@@ -507,6 +510,12 @@ categoriesSvg ids width plotheight top mscale unit drawn mtotal mtotalmark vlabe
     mtotalvals = seriesValues <$> mtotal
     -- the name of the total, if it is to be marked across the bars, at the value
     mmark = lbFull . seLabel <$> mtotalmark
+    -- A total that isn't drawn (MarkNone): its value, and the label shown instead if any, in the tooltips of each category's bar,
+    -- eg "Value 2,500.00 USD · +66.7%".
+    rowTip j = case (mtotal, rowValue j) of
+      (Just t, Just q) | seMark t == MarkNone ->
+        (lbFull (seLabel t) <> " " <> showValue unit q) : maybe [] pure (mfilter (/= showValue unit q) $ valueText j q)
+      _ -> []
     -- the text to show for each category's value: the value, or the label given instead (see 'pnValueLabels'), if any
     valueText j q
       | null vlabels = Just $ showValue unit q
@@ -524,8 +533,8 @@ maxColumns = 30
 -- | Draw categories as vertical bars (stacked if several series), with their names below (angled if they don't fit),
 -- and their values above the bars (when they fit), in a plot this high.
 -- The values are shown as the given function says, if at all. If a total's name is given, the values (the total's) are also marked across the bars.
-columnsSvg :: Text -> Double -> Double -> Double -> Maybe Quantity -> Amount -> [(ChartLabel, Int, [(DrawSeries, Quantity)])] -> (Int -> Maybe Quantity) -> (Int -> Quantity -> Maybe Text) -> Maybe Text -> (Double, Svg)
-columnsSvg ids width plotheight top mscale unit rows rowValue valueText mmark = (plotheight + 22 + negroom + labelheight, do
+columnsSvg :: Text -> Double -> Double -> Double -> Maybe Quantity -> Amount -> [(ChartLabel, Int, [(DrawSeries, Quantity)])] -> (Int -> Maybe Quantity) -> (Int -> [Text]) -> (Int -> Quantity -> Maybe Text) -> Maybe Text -> (Double, Svg)
+columnsSvg ids width plotheight top mscale unit rows rowValue rowTip valueText mmark = (plotheight + 22 + negroom + labelheight, do
     -- gridlines and y tick labels
     forM_ ticks $ \t -> do
       S.line ! A.class_ (if t == 0 then "axis" else "grid")
@@ -541,7 +550,7 @@ columnsSvg ids width plotheight top mscale unit rows rowValue valueText mmark = 
              ! A.transform (toValue $ "rotate(-45 " <> num (x + 4) <> " " <> num ly <> ")") $ S.toMarkup name
       else S.text_ ! A.class_ "label" ! A.x (toValue $ num x) ! A.y (toValue $ num ly) ! A.textAnchor "middle" $ S.toMarkup name
       -- the bar
-      let tip d q = T.intercalate " · " $ nub [lbFull lbl, lbFull (seLabel $ dsSeries d), showValue unit q]
+      let tip d q = T.intercalate " · " $ nub $ [lbFull lbl, lbFull (seLabel $ dsSeries d), showValue unit q] ++ rowTip j
           bx = x - barwidth / 2
       vstack ids (lo, hi) yof bx barwidth [(d, q, tip d q) | (d, q) <- segs, q > 0] 1
       vstack ids (lo, hi) yof bx barwidth [(d, q, tip d q) | (d, q) <- segs, q < 0] (-1)
@@ -589,8 +598,8 @@ columnsSvg ids width plotheight top mscale unit rows rowValue valueText mmark = 
 -- | Draw categories as horizontal bars (rows; stacked if several series), with their names on the left (indented as in the report)
 -- and an aligned value column on the right.
 -- The values are shown as the given function says, if at all. If a total's name is given, the values (the total's) are also marked across the bars.
-barsSvg :: Text -> Double -> Double -> Maybe Quantity -> Amount -> [(ChartLabel, Int, [(DrawSeries, Quantity)])] -> (Int -> Maybe Quantity) -> (Int -> Quantity -> Maybe Text) -> Maybe Text -> (Double, Svg)
-barsSvg ids width top mscale unit rows rowValue valueText mmark = (fromIntegral (length rows) * rowHeight + 32, do
+barsSvg :: Text -> Double -> Double -> Maybe Quantity -> Amount -> [(ChartLabel, Int, [(DrawSeries, Quantity)])] -> (Int -> Maybe Quantity) -> (Int -> [Text]) -> (Int -> Quantity -> Maybe Text) -> Maybe Text -> (Double, Svg)
+barsSvg ids width top mscale unit rows rowValue rowTip valueText mmark = (fromIntegral (length rows) * rowHeight + 32, do
     -- gridlines and x tick labels (labels thinned to avoid overlap, always including zero)
     forM_ ticks $ \t -> do
       S.line ! A.class_ (if t == 0 then "axis" else "grid")
@@ -604,8 +613,8 @@ barsSvg ids width top mscale unit rows rowValue valueText mmark = (fromIntegral 
       forM_ (rowValue j) $ \q -> forM_ (valueText j q) $ \v ->
         S.text_ ! A.class_ "value" ! A.x (toValue $ num (width - pad)) ! A.y (toValue $ num (ymid + 5)) ! A.textAnchor "end"
           $ S.toMarkup v
-      stack lbl ymid [(d, q) | (d, q) <- segs, q > 0] 1
-      stack lbl ymid [(d, q) | (d, q) <- segs, q < 0] (-1)
+      stack lbl (rowTip j) ymid [(d, q) | (d, q) <- segs, q > 0] 1
+      stack lbl (rowTip j) ymid [(d, q) | (d, q) <- segs, q < 0] (-1)
       -- the total, if marked: a thin line across the bar
       forM_ mmark $ \tname -> forM_ (rowValue j) $ \q -> withTooltip (T.intercalate " · " $ nub $ [lbFull lbl, tname, showValue unit q] ++ maybe [] pure (valueText j q)) $ do
         let x = toValue $ num (xof $ toD q)
@@ -627,8 +636,8 @@ barsSvg ids width top mscale unit rows rowValue valueText mmark = (fromIntegral 
     tickstep = case ticks of t1:t2:_ -> t2 - t1; _ -> 1
     labelevery = max 1 $ ceiling ((maximumDef 0 (map (textWidth . ticklabel) ticks) + 12) / max 1 (xof tickstep - xof 0)) :: Integer
     thickness = 16
-    stack :: ChartLabel -> Double -> [(DrawSeries, Quantity)] -> Double -> Svg
-    stack lbl ymid segs sign = do
+    stack :: ChartLabel -> [Text] -> Double -> [(DrawSeries, Quantity)] -> Double -> Svg
+    stack lbl extratip ymid segs sign = do
       let cums = scanl1 (+) (map (toD . snd) segs)
           starts = 0 : cums
           clipped = any (\c -> c > hi || c < lo) (lastMay cums)
@@ -639,7 +648,7 @@ barsSvg ids width top mscale unit rows rowValue valueText mmark = (fromIntegral 
               xbase = xof c0 + sign * gap   -- the end nearer the axis, after the gap (the sums are negative for negative segments)
               len = (xof c1 - xbase) * sign
           let path = toValue $ barPath False xbase (ymid - thickness / 2) thickness (sign * len) False
-          when (len > 0.5) $ withTooltip (T.intercalate " · " [lbFull lbl, lbFull (seLabel $ dsSeries d), showValue unit q]) $ do
+          when (len > 0.5) $ withTooltip (T.intercalate " · " $ nub $ [lbFull lbl, lbFull (seLabel $ dsSeries d), showValue unit q] ++ extratip) $ do
             S.path ! A.class_ ("fill " <> toValue (dsClass d)) ! A.d path
             when (isHatched (dsSeries d) q) $ S.path ! A.fill (toValue $ "url(#" <> hatchId ids <> ")") ! A.d path
       -- a bar clipped by a fixed scale has a small triangle beyond its end

@@ -144,7 +144,7 @@ panelLines TextChartOpts{tcWidth, tcUnicode} xaxis colouring showheading Panel{p
     -- the summary values, eg "Total 11, Average 0.9"
     summaryline = T.intercalate ", " [suLabel su <> " " <> T.pack (showAmountWith oneLineNoCostFmt $ suValue su) | su <- pnSummary]
     -- The series drawn as bars: all but totals (shown as the value) and markers (not drawn in text).
-    drawn = [s | s <- pnSeries, seRole s /= SeriesTotal, seMark s /= MarkMarker]
+    drawn = [s | s <- pnSeries, seRole s /= SeriesTotal, seMark s `notElem` [MarkMarker, MarkNone]]
     mtotal = find ((== SeriesTotal) . seRole) pnSeries
     single = length drawn == 1
     -- each series' style, fill character (chosen by its name, like its colour, so that it stays the same in other charts) and values
@@ -175,8 +175,9 @@ panelLines TextChartOpts{tcWidth, tcUnicode} xaxis colouring showheading Panel{p
     diverging = not grouped && isJust mtotal && any ((/= 0) . seSign) drawn
     -- The total is marked in those; otherwise, at each x position where it isn't just the end of the bars
     -- (eg with values of both signs, or a holding's value within its bar), and elsewhere it is shown only as the value.
-    -- It is in the legend if marked anywhere.
+    -- It is in the legend if marked anywhere. A total that isn't to be drawn (MarkNone) is shown only as the value.
     marks = case mtotal of
+      Just t | seMark t == MarkNone -> repeat False
       Just t | not diverging, not grouped -> map not (totalsAreBarEnds drawn t) ++ repeat False
       Just _ -> repeat True
       Nothing -> repeat False

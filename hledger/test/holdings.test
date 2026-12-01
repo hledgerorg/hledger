@@ -1481,7 +1481,7 @@ $ hledger -f - holdings -e 2026-03-01 -b 2026-01-15 --chart -O csv
 "commodity","series","role","mark","x","value"
 "$","Cost","item","bar","assets:inv X","100"
 "$","Unrealised gain","item","bar","assets:inv X","50"
-"$","Value","total","marker","assets:inv X","150"
+"$","Value","total","none","assets:inv X","150"
 >= 0
 
 # ** 88. Lots transferred in count as invested on their acquisition date, not the transfer date,

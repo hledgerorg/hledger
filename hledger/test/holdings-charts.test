@@ -38,20 +38,19 @@ P 2024-12-31 XYZ 30 USD
 P 2024-12-31 SAP 120 EUR
 
 # ** 1. A holding is charted as its cost and its unrealised gain, reaching its value (shown);
-# or with an unrealised loss, as the part of its cost it is worth and the part lost, reaching its cost.
+# or with an unrealised loss, as the part of its cost it is worth (reaching its value) and the part lost, hatched.
 # A holding without a market price is charted as its cost, in a muted colour, with no value.
-# Since a value is not always the end of its bar, the values are also marked.
+# The values are not marked, since the bars' solid parts reach them.
 # There is a panel per commodity.
 $ hledger -f- holdings -e 2025-01-01 --chart -w 70
 Holdings on 2024-12-31
 
 USD
 █ Cost  ▒ Unrealised gain  ╱ Unrealised loss  ▓ No market price
-┃ Value
 
 assets:broker AAPL  2,500.00 USD  +66.7%  █████████████████▒▒▒▒▒▒▒▒▒▒▒
 assets:broker NEW                         ▓
-assets:broker XYZ     450.00 USD  -40.0%  ████┃╱╱╱
+assets:broker XYZ     450.00 USD  -40.0%  █████╱╱╱
 
 EUR
 █ Cost  ▒ Unrealised gain
@@ -63,10 +62,10 @@ $ hledger -f- holdings -e 2025-01-01 --lots --chart -w 110
 Holdings on 2024-12-31
 
 USD
-█ Cost  ▒ Unrealised gain  ╱ Unrealised loss  ▓ No market price  ┃ Value
+█ Cost  ▒ Unrealised gain  ╱ Unrealised loss  ▓ No market price
 
 assets:broker AAPL {2024-01-10, 15..  2,500.00 USD  +66.7%  ██████████████████████████████▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
-assets:broker XYZ {2024-02-10, 50...    450.00 USD  -40.0%  ████████┃╱╱╱╱╱╱
+assets:broker XYZ {2024-02-10, 50...    450.00 USD  -40.0%  █████████╱╱╱╱╱╱
 assets:broker NEW {2024-03-10, 20...                        ▓▓
 
 EUR
@@ -103,7 +102,7 @@ $ hledger -f- holdings -e 2025-01-01 --chart -O csv eu
 "commodity","series","role","mark","x","value"
 "EUR","Cost","item","bar","assets:eu SAP","3000,00"
 "EUR","Unrealised gain","item","bar","assets:eu SAP","600,00"
-"EUR","Value","total","marker","assets:eu SAP","3600,00"
+"EUR","Value","total","none","assets:eu SAP","3600,00"
 
 # ** 7. With a report interval, there is a bar per period end, for all the holdings then:
 # their cost basis, and their net unrealised gain or loss.
@@ -201,3 +200,27 @@ Holdings at period ends, 2026-01-31..2026-03-31, gains in each period
 # ** 11. In SVG, the note is below the chart.
 $ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 --change -O svg | grep -o 'class="note"[^>]*>[^<]*'
 class="note" x="16" y="408">* Values and gains exclude holdings with no market price: BBB
+
+# ** 12. In SVG too, the single-date chart's values are not marked (here neither the gain's nor the loss's),
+<
+commodity AAPL ; lots:
+commodity XYZ ; lots:
+
+2024-01-10 buy
+  assets:broker    10 AAPL @ 150 USD
+  assets:cash
+
+2024-02-10 buy
+  assets:broker    15 XYZ @ 50 USD
+  assets:cash
+
+P 2024-12-31 AAPL 250 USD
+P 2024-12-31 XYZ 30 USD
+
+$ hledger -f- holdings -e 2025-01-01 -O svg | grep -c 'class="mark'
+0
+>= 1
+
+# ** 13. but shown in the bars' tooltips, with the gain percent.
+$ hledger -f- holdings -e 2025-01-01 -O svg | grep -o 'XYZ · Cost[^<]*'
+XYZ · Cost · 450 USD · Value 450 USD · -40.0%

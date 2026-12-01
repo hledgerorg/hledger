@@ -332,10 +332,11 @@ data HoldingsReport = HoldingsReport {
 
 -- | Chart a holdings report: a bar for each holding (a commodity in an account, or a lot), in each of its commodities' panels
 -- (see 'holdingsBarsChart'). Holdings are labelled by account (with --drop applied) and commodity, also in tree mode,
--- since account headings are not drawn.
+-- since account headings are not drawn. Their values are not marked, since each bar's solid part reaches its value
+-- (cost basis and gain, or the part of the cost basis still worth, with the part lost beyond it, hatched).
 holdingsReportAsChart :: ReportOpts -> T.Text -> HoldingsReport -> Chart
 holdingsReportAsChart ropts title rpt =
-  holdingsBarsChart ropts MarkMarker (hrStyles rpt) title (XCategories $ map label positions) [holdingBarParts h | (_, _, h) <- positions]
+  holdingsBarsChart ropts MarkNone (hrStyles rpt) title (XCategories $ map label positions) [holdingBarParts h | (_, _, h) <- positions]
   where
     -- each holding's account, whether it is a lot, and the holding
     positions = [(a, islot, h) | HoldingsPosition{hlAccount = a, hlIsLot = islot, hlHolding = h} <- hrLines rpt]
@@ -432,8 +433,8 @@ holdingBarParts h
 -- Holdings with a market price are drawn as their cost basis and their unrealised gain, stacked, reaching their value;
 -- or with an unrealised loss, as the part of their cost basis they are worth, and the part lost (hatched), reaching their cost basis.
 -- Holdings without a market price are drawn as their cost basis, beyond those, in a muted colour.
--- The market values are the chart's total, drawn with the given mark: a marker for separate holdings (marked when not the bar's end),
--- or a line over time, like other reports' totals. Graphical charts show the unrealised gain percents
+-- The market values are the chart's total, drawn with the given mark: none for separate holdings, whose bars' solid parts
+-- reach their values (shown as text), or a line over time, like other reports' totals. Graphical charts show the unrealised gain percents
 -- instead (with these styles, for the % commodity), where there is a market price, since the axis shows the values.
 holdingsBarsChart :: ReportOpts -> Mark -> M.Map CommoditySymbol AmountStyle -> T.Text -> XAxis -> [([Amount], [Amount], [Amount])] -> Chart
 holdingsBarsChart ReportOpts{translations_} totalmark styles title xaxis parts =

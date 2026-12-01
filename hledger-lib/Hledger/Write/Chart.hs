@@ -185,6 +185,8 @@ data Mark
   = MarkBar     -- ^ a bar from zero to the value
   | MarkLine    -- ^ a line joining the values (in text charts, drawn as bars)
   | MarkMarker  -- ^ a marker at the value, not joined, eg a net total over stacked bars, or a budget goal
+  | MarkNone    -- ^ not drawn: values shown only as text (text charts' value column, tooltips, chart data),
+                --   eg holdings' values, which their bars' solid parts reach already
   deriving (Show, Eq, Generic, ToJSON)
 
 -- | Is this value of the series a contra amount (of the opposite sign to the series' usual sign) ?
@@ -416,6 +418,7 @@ chartAsCsv Chart{chXAxis, chPanels} =
       MarkBar    -> "bar"
       MarkLine   -> "line"
       MarkMarker -> "marker"
+      MarkNone   -> "none"
     summaryName k = case k of
       SummaryTotal   -> "rowtotal"
       SummaryAverage -> "average"
