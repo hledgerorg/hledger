@@ -91,9 +91,9 @@ $ hledger -f - is -M -N --chart -O csv
 "","expenses:rent","item","bar","Jan","0"
 "","expenses:rent","item","bar","Feb","-80"
 
-# ** 8. In a grouped SVG chart, each period has a bar per section, side by side, with the net total as a line.
+# ** 8. In a grouped SVG chart, each period has a bar per section, side by side, and with net, the net total as a line.
 # The expected output is in compound-charts.svg.
-$ hledger -f - is -M --chart=grouped -O svg | diff - compound-charts.svg
+$ hledger -f - is -M --chart=grouped,net -O svg | diff - compound-charts.svg
 
 <
 2024-01-01

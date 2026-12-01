@@ -205,5 +205,6 @@ with postings to several accounts, each account's own running total is shown too
 (starting from its balance before the report period, with `-H`), at most eight of them, the smallest combined into "other".
 A text chart has a row per posting, with the accounts' running totals stacked.
 With a report interval, it is each account's amount in each period, as stacked bars, with the period's total.
+Graphical charts draw the overall running total (with several accounts) or the periods' totals only with `--chart=net`.
 With `--chart -O csv` (or tsv or json) it shows the chart's data.
 See also [Balance charts](#balance-charts).

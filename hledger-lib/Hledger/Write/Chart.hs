@@ -48,6 +48,7 @@ module Hledger.Write.Chart (
   seriesValues,
   valueAt,
   setChartScales,
+  chartWithoutTotalMarks,
   setChartLayout,
   scaleSpans,
   chartAsCsv,
@@ -360,6 +361,13 @@ setChartScales scales chart = chart{chPanels = map setscale $ chPanels chart}
   where
     setscale p = p{pnScale = lookup (acommodity $ pnUnit p) byc <|> lookup "" byc <|> pnScale p}
     byc = reverse [(acommodity a, abs $ aquantity a) | a <- scales]
+
+-- | Don't draw the totals (or nets): give each panel's total series no mark ('MarkNone'),
+-- so that it is still shown as values where those are shown (eg in tooltips), but not drawn.
+chartWithoutTotalMarks :: Chart -> Chart
+chartWithoutTotalMarks chart = chart{chPanels = [p{pnSeries = map unmark $ pnSeries p} | p <- chPanels chart]}
+  where
+    unmark s = if seRole s == SeriesTotal then s{seMark = MarkNone} else s
 
 -- | Set the bar layout of every panel to this one, if given (otherwise keeping each panel's own), and prepare the panels for it.
 -- This should be applied before drawing a chart, or showing its data.

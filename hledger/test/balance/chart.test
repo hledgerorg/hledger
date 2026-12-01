@@ -278,9 +278,9 @@ $ hledger -f - bal --chart=1,000
 >2 /should be written without a comma/
 >= 1
 
-# ** 26. KIND must come before SCALE.
+# ** 26. KIND (and net) must come before SCALE.
 $ hledger -f - bal --chart=200,auto
->2 /--chart's KIND \(auto\) should come before any SCALE amounts/
+>2 /--chart's KIND and net should come before any SCALE amounts, but this did not: auto/
 >= 1
 
 <
@@ -434,7 +434,7 @@ Average 20
 $ hledger -f - bal a --chart='10.000 EUR' -w 30
 a  5.000,00 EUR  ██████▌
 
-# ** 38. In SVG, the total isn't drawn when it would be just the top of each stack, ie when no period has values of both signs
+# ** 38. In SVG, with net, the total isn't drawn when it would be just the top of each stack, ie when no period has values of both signs
 # (eg time logged). Here, until March, there is no total line (or legend entry); with March, there is one, and a legend entry.
 <
 2024-01-01
@@ -449,8 +449,21 @@ a  5.000,00 EUR  ██████▌
   (a)   5
   (b)  -1
 
-$ hledger -f - bal -M -e 2024-03 -O svg | grep -c 'class="line total"' || true
+$ hledger -f - bal -M -e 2024-03 -O svg --chart=net | grep -c 'class="line total"' || true
 0
 
-$ hledger -f - bal -M -O svg | grep -c 'polyline class="line total"'
+$ hledger -f - bal -M -O svg --chart=net | grep -c 'polyline class="line total"'
 1
+
+# ** 40. Without net, graphical charts don't draw the total, or list it in the legend.
+$ hledger -f - bal -M -O svg | grep -c 'class="[a-z ]*total"' || true
+0
+
+# ** 41. net can come before or after the KIND, and before any SCALE amounts.
+$ hledger -f - bal -M -O svg --chart=net,auto,10 | grep -c 'polyline class="line total"'
+1
+
+# ** 42. KIND can be given only once.
+$ hledger -f - bal --chart=grouped,net,diverging
+>2 /--chart's KIND should be given once, but these were given: grouped, diverging/
+>= 1

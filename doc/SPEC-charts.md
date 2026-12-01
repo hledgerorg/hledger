@@ -18,10 +18,15 @@ hledger-web's flot register chart, and site/src/charts.md's "export CSV and char
 
 ## User interface
 
-- `--chart[=KIND][,SCALE...]` shows a chart instead of the table (txt), above the table, which is collapsed under Report details (html), or the chart's data (csv, tsv, json).
+- `--chart[=KIND][,net][,SCALE...]` shows a chart instead of the table (txt), above the table, which is collapsed under Report details (html), or the chart's data (csv, tsv, json).
   Other formats (eg fods) give an error. The `svg` output format always shows a chart. `-O` keeps its existing meaning.
 - KIND: `auto` (default), or for compound reports `diverging` (their default) or `grouped`. A kind that doesn't apply (eg grouped for bal) is ignored.
-  It must come before any SCALE.
+  It must come before any SCALE, and be given at most once.
+- `net`: graphical charts (svg, html) draw the total or net (`SeriesTotal`) only with this word, before any SCALE, in either order with KIND.
+  Otherwise its mark becomes `MarkNone` (`chartWithoutTotalMarks`, in `writeChart`): not drawn, nor in the legend, but still a value where values are shown
+  (eg holdings' tooltips). It is often needed only occasionally: the bars show it (eg as the difference of the diverging sides), and it can crowd them
+  (eg crossing holdings' gain percents). Text charts, whose net is a number and a mark on each row, and the chart data, keep it
+  (`-N` removes it there). hledger-web draws it, hidden until its N key shows it.
 - SCALE: amounts, eg `5000` or `5000 USD`, fixing the scale so successive charts are comparable (see Fixed scale).
   Commas separate the parts, so a comma between digits (a decimal comma or digit group mark) is an error.
   Amounts are read with the chart panels' commodity styles (`parseamountWithStyles`), so an ambiguous `10.000 EUR`
@@ -64,7 +69,7 @@ report  -->  adapter (Hledger.Cli.Chart; smart defaults)  -->  Chart (Hledger.Wr
 - **Respects report options** (query, depth, period, interval, valuation, `--invert`, sorting, `-N`, `--title`, `--percent`);
   table-only options are ignored.
 - **Mixed signs**: positive segments stack above (right of) zero, negative below; nothing is silently flipped (except grouped compound charts, below).
-- **Nets and totals**: in SVG over time, an ink line joining the periods' values, over bars as well as lines (period changes as well as end balances),
+- **Nets and totals**: in SVG (with `net`, see above) over time, an ink line joining the periods' values, over bars as well as lines (period changes as well as end balances),
   so that all charts show totals the same way; in text, and in SVG over a single period or categories, a thin ink line mark across the bars (1.5px in SVG; `┃` in text).
   A total that isn't a trend (holdings' value, in a single-date holdings chart) isn't drawn (`MarkNone`), since the bars' solid parts reach it; over time (holdings with a report interval), it is a line like the others.
   Not when it is zero in every period (eg all accounts of a balanced journal, or `bse`'s net),

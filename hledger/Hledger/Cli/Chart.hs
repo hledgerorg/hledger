@@ -64,46 +64,64 @@ import Text.Blaze.Html5.Attributes qualified as A
 chartKinds :: [String]
 chartKinds = ["auto", "diverging", "grouped"]
 
--- | The --chart[=SCALE] option, for commands that can show a chart.
+-- | The words that --chart accepts before its SCALE amounts, in any order: a chart kind (see 'chartKinds'),
+-- and net, which draws the total or net (as a line or marks) in graphical charts, which otherwise leave it out.
+chartWords :: [String]
+chartWords = chartKinds ++ ["net"]
+
+-- | What --chart's value says: a chart kind, whether to draw the total or net in graphical charts, and scale amounts.
+data ChartArg = ChartArg
+  { caKind   :: String
+  , caNet    :: Bool
+  , caScales :: [Amount]
+  }
+
+-- | The --chart[=net,SCALE] option, for commands that can show a chart.
 -- It also accepts a KIND, like 'compoundChartFlag', but it is ignored, so not mentioned.
 chartFlag :: Flag RawOpts
-chartFlag = chartFlagWith "SCALE" ""
+chartFlag = chartFlagWith "net,SCALE" ""
 
--- | The --chart[=KIND,SCALE] option, for compound balance commands, whose sections a chart can arrange.
+-- | The --chart[=KIND,net,SCALE] option, for compound balance commands, whose sections a chart can arrange.
 compoundChartFlag :: Flag RawOpts
-compoundChartFlag = chartFlagWith "KIND,SCALE"
+compoundChartFlag = chartFlagWith "KIND,net,SCALE"
   "KIND: diverging (sections above and below zero; the default) or grouped (sections side by side). "
 
 chartFlagWith :: String -> String -> Flag RawOpts
 chartFlagWith metavar kindhelp = flagOpt "auto" ["chart"] setchart metavar $
   "show a chart: instead of the table (txt), above it (html), or as data (csv, tsv, json). "
   ++ kindhelp
+  ++ "net: in graphical charts (svg, html), also draw the net total line. "
   ++ "SCALE: the amount that fills the chart (eg 1000 or 1000 USD; one per commodity), for comparable charts."
   where
     setchart s opts = either Left (const $ Right $ setopt "chart" s opts) $ parseChartArg M.empty s
 
--- | Parse the value of --chart: comma-separated parts, which are an optional chart kind (default auto),
--- followed by optional scale amounts (see 'setChartScales'), read with these commodity styles
+-- | Parse the value of --chart: comma-separated parts, which are optional words (an optional chart kind, default auto,
+-- and net, in any order), followed by optional scale amounts (see 'setChartScales'), read with these commodity styles
 -- (so that eg 10.000 EUR is ten thousand when EUR is written with a decimal comma).
 -- Since commas separate the parts, a comma between digits (a decimal comma, or a digit group mark) is an error.
-parseChartArg :: M.Map CommoditySymbol AmountStyle -> String -> Either String (String, [Amount])
+parseChartArg :: M.Map CommoditySymbol AmountStyle -> String -> Either String ChartArg
 parseChartArg styles s
   | or [isDigit a && b == ',' && isDigit c | (a, b, c) <- zip3 s (drop 1 s) (drop 2 s)] = Left $
       "--chart's SCALE amounts should be written without a comma (commas separate them; use . as decimal mark, eg 2.5 BTC,"
       ++ " and leave out digit group marks or use spaces, eg 10000 EUR or 10 000 EUR), but this was not: " ++ s
-  | otherwise = case filter (not . null) $ map trim $ splitOn "," s of
-      k : rest | k `elem` chartKinds -> (k,) <$> mapM scale rest
-      parts                          -> ("auto",) <$> mapM scale parts
+  | otherwise = do
+      let (ws, rest) = span (`elem` chartWords) $ filter (not . null) $ map trim $ splitOn "," s
+      kind <- case filter (`elem` chartKinds) ws of
+        []  -> Right "auto"
+        [k] -> Right k
+        ks  -> Left $ "--chart's KIND should be given once, but these were given: " ++ intercalate ", " ks
+      scales <- mapM scale rest
+      Right ChartArg{caKind = kind, caNet = "net" `elem` ws, caScales = scales}
   where
     scale p
-      | p `elem` chartKinds = Left $ "--chart's KIND (" ++ p ++ ") should come before any SCALE amounts"
+      | p `elem` chartWords = Left $ "--chart's KIND and net should come before any SCALE amounts, but this did not: " ++ p
       | Right a <- parseamountWithStyles styles p, aquantity a /= 0 = Right a
       | otherwise = Left $ "--chart's value should be a chart KIND (" ++ intercalate ", " chartKinds
-          ++ "), and/or non-zero SCALE amounts after it, separated by commas (and written without digit group marks), but this part was not: " ++ p
+          ++ ") and/or net, and/or non-zero SCALE amounts after them, separated by commas (and written without digit group marks), but this part was not: " ++ p
 
--- | The chart kind and scale amounts given with --chart, if any, reading the amounts with these commodity styles.
-chartArg :: M.Map CommoditySymbol AmountStyle -> CliOpts -> (String, [Amount])
-chartArg styles = either (const ("auto", [])) id . parseChartArg styles . fromMaybe "" . maybestringopt "chart" . rawopts_
+-- | What --chart's value says, reading its amounts with these commodity styles (by default, an auto chart).
+chartArg :: M.Map CommoditySymbol AmountStyle -> CliOpts -> ChartArg
+chartArg styles = either (const $ ChartArg "auto" False []) id . parseChartArg styles . fromMaybe "" . maybestringopt "chart" . rawopts_
 
 -- | Was a chart requested, with --chart or an output format that can only show charts (svg) ?
 chartRequested :: CliOpts -> Bool
@@ -149,10 +167,10 @@ writeChart :: CliOpts -> Maybe TL.Text -> Chart -> IO ()
 writeChart opts mreporthtml chart = do
   render <- case fmt of
     "txt"  -> return $ chartAsTextForOpts opts
-    "svg"  -> return $ return . chartAsSvg
+    "svg"  -> return $ return . chartAsSvg . withnet
     "html" | Just reporthtml <- mreporthtml ->
       -- without the dark variant, since our html is always light
-      return $ \c -> return $ chartAsSvgWith False c <> collapsedHtml (I18n.tr trans "Report details") reporthtml
+      return $ \c -> return $ chartAsSvgWith False (withnet c) <> collapsedHtml (I18n.tr trans "Report details") reporthtml
     "csv"  -> return $ return . printCSV . chartAsCsv
     "tsv"  -> return $ return . printTSV . chartAsCsv
     "json" -> return $ return . (<>"\n") . toJsonText
@@ -163,7 +181,9 @@ writeChart opts mreporthtml chart = do
     fmt = outputFormatFromOpts opts
     trans = translations_ $ _rsReportOpts $ reportspec_ opts
     -- scale amounts are read with the chart's commodity styles
-    (kind, scales) = chartArg (M.fromList [(acommodity u, astyle u) | Panel{pnUnit = u} <- chPanels chart]) opts
+    ChartArg{caKind = kind, caNet = net, caScales = scales} = chartArg (M.fromList [(acommodity u, astyle u) | Panel{pnUnit = u} <- chPanels chart]) opts
+    -- graphical charts draw the total or net only with --chart=net (text charts and chart data always have it)
+    withnet = if net then id else chartWithoutTotalMarks
     barlayout = case kind of
       "grouped"   -> Just Grouped
       "diverging" -> Just Diverging

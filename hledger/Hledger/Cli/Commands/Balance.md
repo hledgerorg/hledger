@@ -1063,6 +1063,7 @@ At most 8 accounts are shown per panel; the smallest are combined into "other" s
 one for each account type (so eg assets and liabilities are never combined), and each type keeps at least its largest account.
 "other" series are grey, or when coloured by type, a greyed version of their type's colour.
 The total is omitted with `-N` or `--percent`.
+Graphical charts (SVG, and HTML's) draw it only with `net`, eg `--chart=net` (or `--chart=grouped,net`); it is often needed only occasionally.
 
 In a chart of balance changes per period, `-T`/`--row-total` and `-A`/`--average` show the net total's total and average per period
 on a line below the chart, eg `Total 11, Average 0.9`; and in graphical charts, the average is also drawn as a dashed line across the chart, with an entry in the legend.
@@ -1074,7 +1075,7 @@ This is the amount that the chart spans; eg with `--chart=5000`, a bar of 5000 f
 If the chart also has negative values, they take the room they need and positive values get the rest.
 Bars that don't fit are clipped, with a mark at the edge (`▸` or `◂` in text, a small triangle in SVG); lines go off the edge.
 A SCALE with a commodity symbol (eg `--chart='5000 USD'`) applies to that commodity's panel, and one without, to the others.
-SCALE can follow KIND, and several SCALEs can be given, separated by commas (eg `--chart='auto,5000 USD,4000 EUR'`);
+SCALE can follow KIND and `net`, and several SCALEs can be given, separated by commas (eg `--chart='auto,5000 USD,4000 EUR'`);
 so a SCALE can't contain a comma: write it without digit group marks, or with spaces or periods (eg `10 000 EUR`).
 A number like `10.000` is read using that commodity's decimal mark, as it is shown in the report:
 eg in a journal where EUR is written with a decimal comma, `10.000 EUR` is ten thousand.
@@ -1093,7 +1094,7 @@ With `-O csv`, `-O tsv` or `-O json`, `--chart` shows the chart's data, eg to in
 
 The compound balance commands ([`balancesheet`](#balancesheet), [`balancesheetequity`](#balancesheetequity),
 [`cashflow`](#cashflow), [`incomestatement`](#incomestatement)) can show charts in the same ways.
-They chart their sections' accounts, with the net total (as a line in SVG charts, or a mark in text charts), in one of two layouts:
+They chart their sections' accounts, with the net total (as a mark in text charts, and with `net`, as a line in SVG charts), in one of two layouts:
 
 - **diverging** (the default, or with `--chart=diverging`): at each period, all accounts
   are stacked in one bar, showing each amount as its contribution to the net total: sections that add to it (eg assets, revenues)
