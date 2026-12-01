@@ -365,8 +365,9 @@ Holdings on 2026-03-31
 4. `--tree`/`--depth` behavior: parent rows aggregate the lots beneath
    them, showing only lot-tracked commodities; totals sum only the topmost
    displayed rows, avoiding double counting. (done)
-5. Sorting: `-S/--sort-amount` sorts rows by Total value (falling back to Total cost),
-   largest first, and each row's holdings (one per commodity) likewise;
+5. Sorting: `-S/--sort-amount` sorts rows by Total value (their priced
+   holdings' total), largest first, then the rows with no priced holdings
+   by Total cost; and each row's holdings (one per commodity) likewise;
    with `-B`, both are sorted by Total cost. Tree mode sorts each subtree
    level, keeping subtrees together. (done)
 6. CSV/TSV output: one record per row and commodity, with full account

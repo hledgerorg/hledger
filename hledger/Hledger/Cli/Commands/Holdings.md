@@ -118,7 +118,8 @@ column is left blank for holdings whose cashflows are in a different commodity.
 
 `-S/--sort-amount` sorts the accounts by their Total value, largest first,
 and each account's holdings likewise (in tree mode, each level is sorted, keeping subtrees together).
-Holdings with no market price are sorted by their Total cost instead.
+Holdings with no market price come after the priced ones, sorted by their Total cost
+(an account is sorted with these only when none of its holdings has a market price).
 With `-B`, everything is sorted by Total cost.
 
 Amounts are displayed with their commodity's display precision.
