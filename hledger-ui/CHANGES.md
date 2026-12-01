@@ -28,24 +28,16 @@ See also the hledger changelog, for changes affecting all the hledger tools
 
 The most notable changes since hledger-ui 1.52; each is described below.
 
-- Automatic reloading: watch mode is on by default, and is now free of its old memory leak, so it can be used with large journals.
-  Reloading is more robust, eg a failed reload shows the error screen instead of quitting, and CSV rules file changes also trigger it.
-  (Breaking changes, Fixes, Improvements)
-- Lot tracking: the `L` key shows or hides lot subaccounts and per-lot detail, for journals using hledger 2's lot tracking. (Improvements)
-- Assert rules are checked, on load and reload, and when `I` re-enables checks. (Improvements)
-- Translations: the `--lang` option shows the menu and accounts screen names in other languages. (Improvements)
-- Reading from stdin (`-f-`) is supported, on unix-like systems. (Improvements)
-- And hledger's improvements apply here too, eg faster starts and reloads, commodity aliases, and the new queries (see the hledger changelog).
-
-- Watch mode is on by default, with no memory leak, and reloads more robustly.
-- `L` shows lot detail.
-- Assert rules are checked.
-- `--lang` selects a language.
-- The journal can be read from stdin.
+- Watch mode is on by default, with no memory leak, and reloads more robustly. (Breaking changes, Fixes, Improvements)
+- The `L` key shows or hides lot subaccounts and per-lot detail, for journals using hledger 2's lot tracking. (Improvements)
+- Assert rules are checked on load and reload and when `I` re-enables checks. (Improvements)
+- Translations: the `--lang` option shows the UI in other languages. (Improvements)
+- The journal can be read from stdin, on unix-like systems. (Improvements)
+- And hledger's improvements (more speed, commodity aliases, new queries; see the hledger changelog).
 
 ## Breaking changes
 
-- Watch mode is now enabled by default: hledger-ui watches for data and date changes, and reloads automatically.
+- Automatic reloading is now enabled by default: hledger-ui watches for data and date changes, and reloads automatically.
   The new `--no-watch` flag disables this, reloading only with the `g` key.
   The rightmost `--watch`/`--no-watch` flag wins, so a config file setting can be overridden on the command line.
 

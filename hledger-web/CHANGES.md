@@ -28,19 +28,7 @@ See also the hledger changelog, for changes affecting all the hledger tools
 
 The most notable changes since hledger-web 1.52; each is described below.
 
-- More reports: balance, balance sheet, income statement, cashflow and holdings pages, with an Options panel for reshaping them,
-  and a shareable url for every view. (Reports)
-- Charts at the top of each report, drawn by hledger's new chart engine. (Reports)
-- The journal and register are paged, so large journals stay fast, and the register can show historical balances. (Reports)
-- A dark mode, tidier tables, and better tooltips and sidebar. (Appearance)
-- Keyboard navigation and shortcuts, similar to hledger-ui's. (Navigation and keys)
-- Translations: pages are shown in the viewer's language, when available. (Translations)
-- Security hardening: a Content-Security-Policy and other security headers, nothing loaded from third parties,
-  and read-only access by default on a non-local address. (Security, Breaking changes)
-- Safer changes: adds, edits and uploads which would make the journal unreadable are refused. (Fixes)
-- Lighter pages: the javascript libraries are replaced by standard browser features. (Other improvements)
-
-- More reports (balance sheet, income statement, cashflow, holdings and more), with report options and charts. (Reports)
+- More reports (balance sheet, income statement, cashflow, holdings and more), with options, and new charts. (Reports)
 - Paged journal and register views. (Reports)
 - A dark mode, and a tidier look. (Appearance)
 - Keyboard navigation, like hledger-ui's. (Navigation and keys)
