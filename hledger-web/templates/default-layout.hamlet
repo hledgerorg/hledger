@@ -239,6 +239,9 @@ $if elem ViewPermission perms
           <tr>
             <th><kbd>g</kbd>
             <td>_{HMsg "go to any screen"}
+          <tr>
+            <th><kbd>n</kbd> <kbd>p</kbd>
+            <td>_{HMsg "go to the next or previous screen"}
           $if elem AddPermission perms
             <tr>
               <th><kbd>a</kbd>

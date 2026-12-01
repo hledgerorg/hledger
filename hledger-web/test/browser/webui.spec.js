@@ -379,6 +379,11 @@ test.describe('keyboard shortcuts', () => {
     await page.locator('body').press('g');
     await page.locator('body').press('p');
     await expect(page).toHaveURL(/\/incomestatement/);
+    // and so do n and p by themselves
+    await page.locator('body').press('n');
+    await expect(page).toHaveURL(/\/cashflow/);
+    await page.locator('body').press('p');
+    await expect(page).toHaveURL(/\/incomestatement/);
     // escape closes the menu without going anywhere
     await page.locator('body').press('g');
     await expect(page.locator('#gomenu')).toBeVisible();

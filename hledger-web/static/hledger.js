@@ -218,7 +218,9 @@ var keymap = [
   { keys: ['s'], run: function() { if (fullWindowLeave()) { sidebarShow(); } else { sidebarToggleHere(); } } },
   { keys: ['b'], at: sidebarBalancesToggle, run: function(button) { if (!button) { return false; } button.click(); } },
   { keys: ['o'], run: function() { if (fullWindowLeave()) { controlsShow(); } else { controlsToggle(); } } },
-  { keys: ['a', 'n'], run: function() { addformShow(); } },
+  { keys: ['a'], run: function() { addformShow(); } },
+  // n and p go to the next and previous page, as g then n or p do.
+  { keys: ['n', 'p'], run: function(_, key) { gomenuChoose(key); } },
   { keys: ['f'], run: fullWindowToggle },
   { keys: ['c'], at: '#main-content .report-chart', run: function(chart) { return reportPartToggle(chart, 'chart-hidden', 'showchart'); } },
   { keys: ['d'], at: '#main-content .report-chart', run: function(chart) { return reportPartToggle(chart, 'table-hidden', 'showtable'); } },

@@ -2415,6 +2415,10 @@ msgid "go to any screen"
 msgstr ""
 
 #: hledger-web/templates/default-layout.hamlet
+msgid "go to the next or previous screen"
+msgstr ""
+
+#: hledger-web/templates/default-layout.hamlet
 msgid "add a transaction"
 msgstr ""
 
