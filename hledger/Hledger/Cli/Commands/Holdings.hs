@@ -50,7 +50,7 @@ import Data.Default (def)
 import Data.List.Extra (find, intercalate, intersperse, minimumBy, nubSort, nubSortOn, sortOn, transpose)
 import Data.Map.Strict qualified as M
 import Data.Set qualified as S
-import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, mapMaybe, maybeToList)
+import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, maybeToList)
 import Data.Ord (Down(..), comparing)
 import Data.Text qualified as T
 import Data.Text.Lazy qualified as TL
@@ -504,13 +504,25 @@ holdingsReport hro0 rspec@ReportSpec{_rsReportOpts=ropts'} j'
     -- filling its cache, is costly with many prices)
     hro = hro0{hroPriceOracle = hroPriceOracle hro0 <|> Just (journalPriceOracle (infer_prices_ ropts') j')}
 
+-- | -S's sort key for a holding, or an account's holdings, with this
+-- market value (empty if unpriced) and cost: priced things first, largest
+-- value first, then unpriced things, largest cost first; or at cost
+-- (-B), everything by cost. Amounts of different commodities are
+-- compared, and summed, by their quantities alone.
+holdingsSortKey :: Bool -> [Amount] -> [Amount] -> (Bool, Down Quantity)
+holdingsSortKey atcost val cost
+  | atcost    = (False, Down $ sumq cost)
+  | null val  = (True,  Down $ sumq cost)
+  | otherwise = (False, Down $ sumq val)
+  where sumq = sum . map aquantity
+
 -- | The tree-mode holdings report: the flat report, with its display
 -- lines grouped into account sections. With hroLots, a second flat
 -- report gives each position's lots, shown beneath it, and provides
 -- the flat records and unit cost heading, as list mode would.
 treeHoldingsReport :: HoldingsReportOpts -> ReportSpec -> Journal -> HoldingsReport
 treeHoldingsReport hro rspec@ReportSpec{_rsReportOpts=ropts'} j' =
-  prpt{ hrLines = holdingsTreeLines (drop_ ropts') (no_elide_ ropts') prpt mlrpt
+  prpt{ hrLines = holdingsTreeLines ropts' prpt mlrpt
       , hrRows  = hrRows mrpt
       , hrUnitCostHeading = hrUnitCostHeading mrpt
       }
@@ -532,16 +544,28 @@ treeHoldingsReport hro rspec@ReportSpec{_rsReportOpts=ropts'} j' =
 -- set; only accounts with holdings exist here, so the squashing
 -- considers holding rows alone (#2779). With a lots report given, each
 -- position's lots are beneath it. Sibling accounts, the top level
--- included, keep the flat report's order, so with -S they are ordered
--- by their first (largest) row. --drop removes the first N levels: the
--- tree's roots are the accounts at level N+1 (a shallower account's
--- own positions, a rare case, show as top-level rows).
-holdingsTreeLines :: Int -> Bool -> HoldingsReport -> Maybe HoldingsReport -> [HoldingsLine]
-holdingsTreeLines dropn noelide prpt mlrpt =
-    concatMap node $ sortOn ((`M.lookup` subtreeIxMap) . fst) $
+-- included, are in account name order, or with -S, sorted by their
+-- subtree's totals, as on their headings (see holdingsSortKey); an
+-- account's positions, and their lots, keep the flat report's order.
+-- --drop removes the first N levels: the tree's roots are the accounts
+-- at level N+1 (a shallower account's own positions, a rare case, show
+-- as top-level rows).
+holdingsTreeLines :: ReportOpts -> HoldingsReport -> Maybe HoldingsReport -> [HoldingsLine]
+holdingsTreeLines ropts prpt mlrpt =
+    concatMap node $ sortOn (acctOrder . fst) $
       [(a, False) | a <- allaccts, accountNameLevel a == dropn + 1] ++
       [(a, True)  | dropn > 0, a <- M.keys posByAcct, accountNameLevel a <= dropn]
   where
+    dropn = drop_ ropts
+    noelide = no_elide_ ropts
+    -- sibling accounts' order: with -S, by their subtree's totals; then
+    -- by their first row in the flat report (without -S, account name order)
+    acctOrder a = (subtreeSortKey, M.lookup a subtreeIxMap)
+      where
+        subtreeSortKey
+          | sort_amount_ ropts = Just $ holdingsSortKey (conversionop_ ropts == Just ToCost) (fromMaybe [] $ htValue t) (htCost t)
+          | otherwise          = Nothing
+          where t = hrAccountTotals prpt a
     node (a, False) = treeNode 0 a
     node (a, True)  =
       concat [ HoldingsPosition 0 a (accountNameDrop dropn a) False h : lotLines 1 a h
@@ -557,7 +581,7 @@ holdingsTreeLines dropn noelide prpt mlrpt =
     subtreeIxMap = M.fromListWith min
       [(a, ix) | (ix, (_, h)) <- zip [0 :: Int ..] (hrRows prpt), a <- expandAccountName (hAccount h)]
     allaccts = M.keys subtreeIxMap
-    kidsMap = M.map (sortOn (`M.lookup` subtreeIxMap)) $ M.fromListWith (++)
+    kidsMap = M.map (sortOn acctOrder) $ M.fromListWith (++)
       [(parentAccountName a, [a]) | a <- allaccts, accountNameLevel a > 1]
     kidsOf a = M.findWithDefault [] a kidsMap
     -- squash boring parents into their child
@@ -1169,47 +1193,17 @@ flatHoldingsReportAt mkeeplot HoldingsReportOpts{hroLots=showlots, hroRounding=r
     -- With -B/--cost, -S sorts and the change:/balance: terms test cost instead of value.
     atcost = conversionop_ ropts == Just ToCost
 
-    -- The report rows with their holdings, in display order: by account
-    -- name, or with -S by each row's Value (its priced holdings' total),
-    -- largest first, then the rows with no Value (no priced holdings) by
-    -- Cost; or with -B, all by Cost. Sorting compares the keys along each
-    -- row's chain of displayed ancestors, so an overlapping subaccount row
-    -- sorts with its displayed parent (and tree mode's sections, which
-    -- keep this order, get each level sorted). Ties (and rows mixing
-    -- commodities, which are summed crudely) keep the account name order.
-    sortedrows :: [(PeriodicReportRow DisplayName MixedAmount, [Holding])]
-    sortedrows
-      | not $ sort_amount_ ropts = rowhs
-      | otherwise = sortOn (keypath . fst) rowhs
-      where
-        rowhs = [(r, rowHoldings r) | r <- rows]
-        keymap = M.fromList [(prrFullName r, amountSortKey (concatMap hValue hs) (concatMap hCost hs)) | (r, hs) <- rowhs]
-        keypath r = mapMaybe (`M.lookup` keymap) $ reverse (parentAccountNames a) ++ [a]
-          where a = prrFullName r
-
-    -- A row's holdings in display order: by commodity, or with -S like
-    -- the rows (by Value, then the unpriced ones by Cost; or with -B, all
-    -- by Cost), ties keeping the commodity order.
-    sortedHoldings :: [Holding] -> [Holding]
-    sortedHoldings
-      | not $ sort_amount_ ropts = id
-      | otherwise = sortOn $ \h -> amountSortKey (hValue h) (hCost h)
-
-    -- -S's sort key for something with this value (empty if unpriced) and
-    -- cost: valued things first, largest first, then unpriced things by
-    -- cost; or with -B, everything by cost.
-    amountSortKey :: [Amount] -> [Amount] -> (Bool, Down Quantity)
-    amountSortKey val cost
-      | atcost    = (False, Down $ sumq cost)
-      | null val  = (True,  Down $ sumq cost)
-      | otherwise = (False, Down $ sumq val)
-      where sumq = sum . map aquantity
-
     -- The displayed table lines: each report row's holdings, one line per
     -- commodity, with the report row kept for rendering the account cell
-    -- (repeated on each of its lines).
+    -- (repeated on each of its lines). They are in account name order, or
+    -- with -S, each line is sorted by its own amounts (see
+    -- holdingsSortKey), ties keeping the account name order. Tree mode
+    -- groups these into account sections, keeping this order within each.
     rowlines :: [(PeriodicReportRow DisplayName MixedAmount, Holding)]
-    rowlines = [(r, h) | (r, hs) <- sortedrows, h <- sortedHoldings hs]
+    rowlines
+      | sort_amount_ ropts = sortOn (\(_, h) -> holdingsSortKey atcost (hValue h) (hCost h)) namelines
+      | otherwise          = namelines
+      where namelines = [(r, h) | r <- rows, h <- rowHoldings r]
 
     -- One display line per report line.
     displaylines :: [HoldingsLine]

@@ -116,11 +116,13 @@ gain is unaffected). Cashflows are not converted, however, so the XIRR
 column is left blank for holdings whose cashflows are in a different commodity.
 `--value=then` is not supported, and `-B/--cost` doesn't change the report's figures (but see sorting and `balance:` below).
 
-`-S/--sort-amount` sorts the accounts by their Total value, largest first,
-and each account's holdings likewise (in tree mode, each level is sorted, keeping subtrees together).
-Holdings with no market price come after the priced ones, sorted by their Total cost
-(an account is sorted with these only when none of its holdings has a market price).
+`-S/--sort-amount` sorts the lines by their Total value, largest first, wherever their account.
+Holdings with no market price come after the priced ones, sorted by their Total cost.
+In tree mode, sibling accounts are sorted likewise by their subtree's totals, as shown on their headings
+(an account sorts with the unpriced ones only when none of its holdings has a market price),
+and the holdings under each account as in list mode.
 With `-B`, everything is sorted by Total cost.
+Values in different commodities are compared by their numbers alone; to compare them properly, convert them to one commodity with `-X COMM`.
 
 Amounts are displayed with their commodity's display precision.
 `--round` can select another rounding strategy.
