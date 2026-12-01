@@ -1,5 +1,5 @@
 
-.TH "HLEDGER\-UI" "1" "October 2026" "hledger-ui-1.99 " "hledger User Manuals"
+.TH "HLEDGER\-UI" "1" "November 2026" "hledger-ui-1.99 " "hledger User Manuals"
 
 
 
@@ -157,6 +157,8 @@ General output flags (affecting some commands):
                             (same as \-B)
                             \(aqtransacted\(aq: transacted cost/sale amount (\(at/\(at\(at)
                             only
+                            COMM may be written in double quotes; \(aq\(dq\(dq\(aq or an
+                            empty COMM means the no\-symbol commodity.
      \-\-lots                 show lot subaccounts and other lot details
   \-c \-\-commodity\-style=S    Override a commodity\(aqs display style.
                             Eg: \-c \(aq.\(aq or \-c \(aq1.000,00 EUR\(aq
@@ -202,6 +204,11 @@ Use mouse wheel or trackpad to scroll up and down
 Click on list items to go deeper
 .IP \(bu 2
 Click on the left margin (column 0) to go back.
+.PP
+Clicking a background hledger\-ui window just brings it forward, without
+also clicking what\(aqs under the pointer.
+This needs a terminal that reports focus changes, as most xterm\-like
+terminals do (but not, currently, inside tmux or screen).
 .SH KEYS
 Keyboard gives more control.
 \f[CR]?\f[R] shows a help dialog listing all keys.
@@ -280,12 +287,11 @@ Other terminals may need SHIFT\-RIGHT and SHIFT\-LEFT configured to send
 screen and any previous screens.
 (With large files, this could cause a noticeable pause.)
 .PP
-\f[CR]I\f[R] toggles balance assertion checking.
-Disabling balance assertions temporarily can be useful for
-troubleshooting.
-(If hledger\-ui was started with a \f[CR]\-\-pivot\f[R] option,
-re\-enabling balance assertions with the \f[CR]I\f[R] key also reloads
-the journal, like \f[CR]g\f[R].)
+\f[CR]I\f[R] toggles checking of balance assertions and assert rules.
+Disabling these checks temporarily can be useful for troubleshooting.
+(If hledger\-ui was started with a \f[CR]\-\-pivot\f[R] or
+\f[CR]\-\-obfuscate\f[R] option, re\-enabling them with the \f[CR]I\f[R]
+key also reloads the journal, like \f[CR]g\f[R].)
 .PP
 \f[CR]a\f[R] runs command\-line hledger\(aqs add command, and reloads
 the updated file.
@@ -332,6 +338,7 @@ showing or hiding lot subaccounts (such as
 \f[CR]assets:broker:{2026\-01\-15, $50}\f[R]) and other per\-lot detail.
 .PP
 \f[CR]q\f[R] quits the application.
+\f[CR]CTRL\-c\f[R] also quits.
 .PP
 \f[CR]CTRL\-z\f[R] suspends it, returning to the shell; resume it with
 \f[CR]fg\f[R] as usual.

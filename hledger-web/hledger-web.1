@@ -1,5 +1,5 @@
 
-.TH "HLEDGER\-WEB" "1" "October 2026" "hledger-web-1.99 " "hledger User Manuals"
+.TH "HLEDGER\-WEB" "1" "November 2026" "hledger-web-1.99 " "hledger User Manuals"
 
 
 
@@ -65,30 +65,40 @@ hledger\-web provides the following command line options:
 .IP
 .EX
 Flags:
-     \-\-serve\-browse         server mode: serve the web UI and JSON API, and
-                            open a browser, and exit if inactive for 15m
-                            (default)
-     \-\-serve                server mode: just serve the web UI and JSON API
-     \-\-serve\-api            server mode: just serve the JSON API
-     \-\-allow=view|add|edit  set the user\(aqs access level for changing data
-                            (default: \(gaadd\(ga on a local\-only address, \(gaview\(ga
-                            otherwise). It also accepts \(gasandstorm\(ga for that
-                            platform (reading from the
-                            \(gaX\-Sandstorm\-Permissions\(ga request header).
-     \-\-cors=ORIGIN          allow cross\-origin requests from the specified
-                            origin; setting ORIGIN to \(dq*\(dq allows requests from
-                            any origin
-     \-\-host=IPADDR          listen on this IP address (default: 127.0.0.1)
-     \-\-port=PORT            listen on this TCP port (default: 5000); 0 means
-                            a free port chosen by the OS
-     \-\-socket=SOCKET        listen on the given unix socket instead of an IP
-                            address and port (only on unix)
-     \-\-base\-url=BASEURL     set the base url (default: http://IPADDR:PORT)
-     \-\-lang=LANG            show the web UI in this language (en, de, es, ru,
-                            zh); or with auto, use each viewer\(aqs browser
-                            language if available, otherwise the server\(aqs.
-                            (Default: the browser\(aqs language if available,
-                            otherwise en.)
+     \-\-serve\-browse            server mode: serve the web UI and JSON API,
+                               and open a browser, and exit if inactive for 15m
+                               (default)
+     \-\-serve                   server mode: just serve the web UI and JSON
+                               API
+     \-\-serve\-api               server mode: just serve the JSON API
+     \-\-allow=view|add|edit     set the user\(aqs access level for changing data
+                               (default: \(gaadd\(ga on a local\-only address, \(gaview\(ga
+                               otherwise). It also accepts \(gasandstorm\(ga for that
+                               platform (reading from the
+                               \(gaX\-Sandstorm\-Permissions\(ga request header).
+     \-\-cors=ORIGIN             allow cross\-origin requests from the specified
+                               origin; setting ORIGIN to \(dq*\(dq allows requests
+                               from any origin
+     \-\-host=IPADDR             listen on this IP address (default: 127.0.0.1)
+     \-\-port=PORT               listen on this TCP port (default: 5000); 0
+                               means a free port chosen by the OS
+     \-\-socket=SOCKET           listen on the given unix socket instead of an
+                               IP address and port (only on unix)
+     \-\-base\-url=BASEURL        set the base url (default: http://IPADDR:PORT)
+     \-\-chart[=KIND,net,SCALE]  set the charts\(aq defaults, as the commands\(aq
+                               \-\-chart does. KIND: lay out the statements\(aq
+                               charts with each period\(aqs sections in one bar,
+                               above and below zero (diverging, the default),
+                               or side by side (grouped). net: show the net
+                               total lines by default (the N key toggles them,
+                               and the browser remembers that). SCALE: the
+                               amount that fills the charts (eg 1000 or 1000
+                               USD; one per commodity), for comparable charts.
+     \-\-lang=LANG               show the web UI in this language (en, de, es,
+                               ru, zh); or with auto, use each viewer\(aqs browser
+                               language if available, otherwise the server\(aqs.
+                               (Default: the browser\(aqs language if available,
+                               otherwise en.)
 .EE
 .PP
 By default hledger\-web listens only on IP address \f[CR]127.0.0.1\f[R],
@@ -208,6 +218,8 @@ General output flags (affecting some commands):
                             (same as \-B)
                             \(aqtransacted\(aq: transacted cost/sale amount (\(at/\(at\(at)
                             only
+                            COMM may be written in double quotes; \(aq\(dq\(dq\(aq or an
+                            empty COMM means the no\-symbol commodity.
      \-\-lots                 show lot subaccounts and other lot details
   \-c \-\-commodity\-style=S    Override a commodity\(aqs display style.
                             Eg: \-c \(aq.\(aq or \-c \(aq1.000,00 EUR\(aq
@@ -245,13 +257,16 @@ hledger\-web shows accounts with zero balances by default (like
 \f[CR]\-E/\-\-empty\f[R] starts it with them hidden instead.
 In the web UI, the Zero balances option or the \f[CR]z\f[R] key shows or
 hides them.
+(The holdings page differs: its closed positions are hidden by default,
+as in the \f[CR]holdings\f[R] command; \f[CR]\-E\f[R] starts it with
+them shown, and \f[CR]z\f[R] there shows or hides them.)
 .PP
 Report options and a query given at startup set the view hledger\-web
 opens with, by putting them in its url (see URL parameters).
 Eg \f[CR]hledger\-web \-V \-M\f[R] opens
-\f[CR]/journal?interval=monthly&value=end\f[R], and
+\f[CR]/balancesheet?interval=monthly&value=end\f[R], and
 \f[CR]hledger\-web \-\-cleared \-3 assets\f[R] opens
-\f[CR]/journal?q=assets status:*&depth=3\f[R].
+\f[CR]/balancesheet?q=assets status:*&depth=3\f[R].
 They are only a starting point: they can be changed in the web UI, and
 they don\(aqt affect other urls or the JSON API.
 Report options that hledger\-web has no equivalent for are ignored.
@@ -298,15 +313,30 @@ the transactions of those dates.
 The register\(aqs Costs option shows the costs recorded with its
 amounts.
 .PP
-The \f[B]sidebar\f[R] lists accounts and their balances (parent balances
-include subaccounts).
-When the Accounts option is Tree, the sidebar is a tree too, with carets
-that fold and open each group.
-It starts folded to the depth limit, if there is one, and the browser
-remembers the groups you open or close.
+The \f[B]sidebar\f[R] lists every account, and optionally their balances
+(parent balances include subaccounts).
+The search doesn\(aqt change it, except that its dates set the
+balances\(aq date.
+The balances are hidden at first, since on a large journal they take
+much of each page\(aqs time; click the \(dqBalances\(dq heading above
+the accounts to show them, or to hide them again.
+These are historical balances, as of the end of the report period set by
+date:, otherwise the latest (the heading shows the date).
+While the balances are hidden, all accounts are listed, even with Zero
+balances: Hidden.
+It is always a tree, with carets that fold and open each group, whether
+the Accounts option is List or Tree.
+The − and + above it fold or open a level of the whole tree, without
+changing the page; its depth is its own, apart from the page\(aqs depth
+limit.
+The browser remembers the sidebar\(aqs depth and the groups you open or
+close (until the next − or +).
+The button at the top left (or the \f[CR]s\f[R] key) shows or hides the
+sidebar, and it stays the way you left it from page to page.
+On a narrow screen, it slides the sidebar in or out.
 .PP
-Click an account name to see its register, or an amount to see the
-transactions it is made of.
+Click an account name to see its register, with the search, or an amount
+to see the transactions it is made of.
 In the journal and register, click a date to see that day\(aqs journal
 entries.
 .PP
@@ -318,7 +348,8 @@ parameters).
 .PP
 The \f[B]add form\f[R] (press \f[CR]a\f[R], or click \(dqAdd a
 transaction\(dq in the journal view) adds a transaction to the main
-journal file, if the access level allows it.
+journal file, if the access level allows it, and if the journal would
+still be readable with it added (see Editing, uploading, downloading).
 It autocompletes account names and descriptions from your existing
 entries.
 .PP
@@ -332,12 +363,23 @@ typing in a field:
 its key; then \f[CR]j\f[R] journal, \f[CR]b\f[R] balance sheet,
 \f[CR]i\f[R] income statement, \f[CR]c\f[R] cashflow statement,
 \f[CR]h\f[R] holdings (for journals using lots), \f[CR]a\f[R] all
-accounts, or \f[CR]n\f[R] / \f[CR]p\f[R] the next / previous page in
-that order, wrapping round (escape to cancel)
+accounts (escape to cancel)
 .IP \(bu 2
-\f[CR]a\f[R] or \f[CR]n\f[R] \- add a transaction (escape to cancel)
+\f[CR]n\f[R] / \f[CR]p\f[R] \- go to the next / previous page, in the
+\f[CR]g\f[R] menu\(aqs order, wrapping round
+.IP \(bu 2
+\f[CR]a\f[R] \- add a transaction (escape to cancel)
 .IP \(bu 2
 \f[CR]s\f[R] \- show or hide the sidebar
+.IP \(bu 2
+shift with \f[CR]1\f[R]\-\f[CR]9\f[R] \- fold or open the sidebar\(aqs
+accounts to that depth, as its − and + do (by the digit keys\(aq place,
+whatever the layout; except where shift with one types a character that
+is a shortcut itself, eg a digit on AZERTY keyboards, or \f[CR]/\f[R] on
+German ones)
+.IP \(bu 2
+\f[CR]b\f[R] \- show or hide the sidebar\(aqs balances, as its Balances
+heading does (while the sidebar shows)
 .IP \(bu 2
 \f[CR]o\f[R] \- show or hide the report options
 .IP \(bu 2
@@ -346,6 +388,9 @@ that order, wrapping round (escape to cancel)
 \f[CR][\f[R] / \f[CR]]\f[R] \- chart the previous / next commodity (on
 pages whose chart has several, wrapping round)
 .IP \(bu 2
+\f[CR]N\f[R] \- show or hide the chart\(aqs net total line (on pages
+whose chart has one)
+.IP \(bu 2
 \f[CR]d\f[R] \- show or hide the report\(aqs data, its table (on pages
 with a chart)
 .IP \(bu 2
@@ -353,7 +398,8 @@ with a chart)
 or everything (\f[CR]s\f[R], \f[CR]o\f[R] and \f[CR]/\f[R] leave it,
 showing what they ask for)
 .IP \(bu 2
-\f[CR]z\f[R] \- show or hide accounts with zero balances
+\f[CR]z\f[R] \- show or hide accounts with zero balances (on the
+holdings page: closed positions)
 .IP \(bu 2
 \f[CR]t\f[R] \- show accounts as a tree, or a list
 .IP \(bu 2
@@ -385,6 +431,9 @@ and the deepest)
 .IP \(bu 2
 \f[CR]/\f[R] \- focus the search form, ready to add a term (escape to
 leave it)
+.IP \(bu 2
+\f[CR]Delete\f[R] or \f[CR]Backspace\f[R] \- clear the search, as its
+clear button does
 .PP
 The pages are light or dark, following your OS or browser\(aqs color
 scheme setting, and switch when it changes.
@@ -439,8 +488,14 @@ a backup.)
 hledger\-web is not aware of version control systems, currently; if you
 use one, you\(aqll have to arrange to commit the changes yourself.
 .PP
-Changes which would leave the journal file(s) unparseable or invalid (eg
-with failing balance assertions) are prevented.
+Changes which would leave the journal unreadable are refused, and the
+file is not changed.
+This applies to edits, uploads and added transactions.
+Each change is checked as the next read of the journal will check it, in
+the context of all the journal\(aqs files and with the options
+hledger\-web was started with: so transactions must balance, balance
+assertions must pass (unless started with \f[CR]\-I\f[R]), lots must be
+valid, and with \f[CR]\-\-strict\f[R], the strict checks must pass too.
 .SH REPORTS
 Besides the journal and the account registers, hledger\-web shows these
 reports.
@@ -478,6 +533,9 @@ The main ones, with their keyboard shortcuts:
 \f[B]Interval\f[R] (\f[CR]D\f[R], \f[CR]W\f[R], \f[CR]M\f[R],
 \f[CR]Q\f[R], \f[CR]Y\f[R]): one column for the whole period, or one per
 day, week, month, quarter or year (see Report intervals).
+Until you choose one, the reports pick an interval to suit the period
+shown (except holdings, whose interval is its own; see Holdings):
+monthly for up to two years, quarterly for up to six, yearly beyond.
 Click a column\(aqs heading to see the report for just its dates.
 .IP \(bu 2
 \f[B]Show\f[R] (\f[CR]H\f[R]): balance changes in each period, or ending
@@ -489,10 +547,16 @@ it is showing.
 \f[B]Depth\f[R] (\f[CR]0\f[R]\-\f[CR]9\f[R], \f[CR]\-\f[R],
 \f[CR]+\f[R]): how many levels of accounts to show (see Depth).
 Depth 0 shows only the totals.
+Until you choose one, the depth is 1, the top\-level accounts.
+The − and + beside the table\(aqs Account heading step it too.
+In tree mode they fold or open a level of the whole tree.
+(The sidebar has a depth of its own; see above.)
 .IP \(bu 2
-\f[B]Accounts\f[R] (\f[CR]t\f[R]): a list, or a tree with subtotals.
+\f[B]Accounts\f[R] (\f[CR]t\f[R]): a list, or a tree with subtotals; the
+List and Tree links beside the table\(aqs Account heading switch too.
 In a tree, the accounts below the depth limit are folded, and their
-carets open them in place.
+carets open them in place (at depth 0, all of them, under each
+section\(aqs total).
 .IP \(bu 2
 \f[B]Amounts\f[R] (\f[CR]B\f[R], \f[CR]V\f[R]): as recorded, at cost, or
 at market value at the end of each period (see Cost reporting and Value
@@ -500,6 +564,8 @@ reporting).
 .IP \(bu 2
 \f[B]Zero balances\f[R] (\f[CR]z\f[R]): hide or show accounts whose
 balance is zero.
+(On the holdings page, \f[CR]z\f[R] toggles Closed positions instead;
+use this option\(aqs links there.)
 .IP \(bu 2
 \f[B]Equity\f[R] (balance sheet only): hide or show the equity section.
 The browser remembers this choice for each hledger\-web server.
@@ -536,10 +602,31 @@ total.
 In tree mode it shows the accounts down to the depth limit.
 With several commodities, use the legend, or the \f[CR][\f[R] and
 \f[CR]]\f[R] keys, to choose the one charted.
+The Balance page\(aqs and statements\(aq charts stack each period\(aqs
+accounts (or sections) in one bar, above and below zero; the Chart row
+in Options (or \f[CR]\-\-chart=grouped\f[R] at startup) shows a bar per
+account type (or section), side by side, instead (on the Balance page
+with no interval, for the whole period, as
+\f[CR]balance \-\-chart=grouped\f[R] does).
+\f[CR]\-\-chart\f[R] at startup takes the same value as the commands\(aq
+\f[CR]\-\-chart\f[R]; its SCALE amounts fix the scales of the report and
+register charts, so that they can be compared.
+Hover over a bar or a line (or on a touch screen, tap it) to see its
+period (or date, or account), its series and its amount.
+Charts are drawn as wide as the page shows them, and redrawn when that
+changes, eg when you hide or show the sidebar or resize the window.
 .PP
 The \f[CR]c\f[R] key hides or shows the chart, and \f[CR]d\f[R] the
-table.
-The browser remembers this for each hledger\-web server.
+table (the report\(aqs data).
+You can also click the Chart and Data buttons at their top right
+corners, whose carets show whether they are shown.
+The \f[CR]N\f[R] key shows or hides the net total line (or marks), eg a
+statement\(aqs net, or holdings\(aq value or net gain; this is hidden at
+first, leaving the bars it totals (or with \f[CR]\-\-chart=net\f[R] at
+startup, shown at first).
+The browser remembers this for each hledger\-web server, and once you
+have chosen with \f[CR]N\f[R], your choice wins over
+\f[CR]\-\-chart=net\f[R].
 .SS From a report to its transactions
 Click an amount to see its account\(aqs register for that period: the
 transactions the amount is made of.
@@ -570,13 +657,34 @@ Its own options can show:
 each lot separately (\f[B]Lots\f[R], \f[CR]L\f[R]),
 .IP \(bu 2
 fully disposed positions and their realised gains (\f[B]Closed
-positions\f[R]),
+positions\f[R], \f[CR]z\f[R]),
 .IP \(bu 2
 all values in the market valuation commodity (\f[B]Values\f[R]).
+.PP
+Closed positions are hidden by default, as in the \f[CR]holdings\f[R]
+command, but the totals\(aq RGain and XIRR always include them; a note
+below the table says how many are hidden, with a link to show them.
 .PP
 Its depth limit doesn\(aqt fold accounts: as on the command line, it
 merges the deeper accounts\(aq positions, by commodity, into the
 accounts at the limit.
+.PP
+With an \f[B]Interval\f[R] chosen (it picks none by itself), it shows
+how your holdings changed, like holdings with a report interval: a row
+for each period\(aqs end, with the totals of all the holdings then, and
+a bar for each in the chart.
+Each row\(aqs date links to the holdings on that date.
+This page\(aqs interval is its own, since it makes a different report
+here: choosing one doesn\(aqt change the other reports\(aq interval, nor
+theirs this page\(aqs, and an interval given at startup (eg
+\f[CR]\-M\f[R]) is theirs.
+Its \f[B]Gains\f[R] option chooses what the gain columns cover: each
+period, the time since the report\(aqs start date, or the time since
+acquisition (the default).
+With the first two, the chart shows those gains: realised, and
+unrealised (hatched).
+\f[CR]H\f[R] toggles between gains since acquisition and gains in each
+period.
 .PP
 On journals that use lots, every page also has a Lots option, showing
 lot subaccounts and per\-lot postings.
@@ -599,13 +707,19 @@ and register (1 is the newest)
 \f[CR]interval\f[R] \- \f[CR]daily\f[R], \f[CR]weekly\f[R],
 \f[CR]monthly\f[R], \f[CR]quarterly\f[R] or \f[CR]yearly\f[R] (like
 \f[CR]\-D\f[R], \f[CR]\-W\f[R], \f[CR]\-M\f[R], \f[CR]\-Q\f[R],
-\f[CR]\-Y\f[R])
+\f[CR]\-Y\f[R]), or \f[CR]none\f[R] for one column; without it the
+reports pick one
 .IP \(bu 2
-\f[CR]depth\f[R] \- a number (like \f[CR]\-\-depth\f[R])
+\f[CR]hinterval\f[R] \- the holdings page\(aqs own interval, in the same
+words; without it, none
+.IP \(bu 2
+\f[CR]depth\f[R] \- a number (like \f[CR]\-\-depth\f[R]), or
+\f[CR]all\f[R] for no limit; without it, 1
 .IP \(bu 2
 \f[CR]accum\f[R] \- \f[CR]change\f[R], \f[CR]historical\f[R] or
 \f[CR]cumulative\f[R] (like \f[CR]\-\-change\f[R], \f[CR]\-H\f[R],
-\f[CR]\-\-cumulative\f[R])
+\f[CR]\-\-cumulative\f[R]); on the holdings page, with an interval, what
+the gains cover
 .IP \(bu 2
 \f[CR]value\f[R] \- \f[CR]none\f[R], \f[CR]cost\f[R], or
 \f[CR]then\f[R], \f[CR]end\f[R], \f[CR]now\f[R] or a date, optionally
@@ -642,7 +756,11 @@ totals, averages, or show percentages (like \f[CR]\-T\f[R],
 \f[CR]lots\f[R] \- \f[CR]1\f[R] to show lots (like \f[CR]\-\-lots\f[R])
 .IP \(bu 2
 \f[CR]closed\f[R] \- \f[CR]1\f[R], on the holdings page, to show closed
-positions
+positions, \f[CR]0\f[R] to hide them
+.IP \(bu 2
+\f[CR]chart\f[R] \- \f[CR]grouped\f[R], on the Balance and statement
+pages, to chart each period\(aqs account types (or sections) side by
+side (like \f[CR]\-\-chart=grouped\f[R])
 .SH RELOADING
 hledger\-web detects changes made to the files by other means (eg if you
 edit it directly, outside of hledger\-web), and it will show the new
@@ -741,6 +859,10 @@ You can add a new transaction to the journal with a PUT request to
 address).
 The payload must be the full, exact JSON representation of a hledger
 transaction (partial data won\(aqt do).
+The journal must still be readable with the transaction added, with
+hledger\-web\(aqs startup options (see Editing, uploading, downloading);
+if not, the response has status 400 and the error message, and the
+journal is not changed.
 You can get sample JSON from hledger\-web\(aqs \f[CR]/transactions\f[R]
 or \f[CR]/accounttransactions\f[R], or from hledger\(aqs print command.
 Eg, this saves the first transaction of the sample journal to

@@ -55,30 +55,40 @@ OPTIONS
      hledger-web provides the following command line options:
 
             Flags:
-                 --serve-browse         server mode: serve the web UI and JSON API, and
-                                        open a browser, and exit if inactive for 15m
-                                        (default)
-                 --serve                server mode: just serve the web UI and JSON API
-                 --serve-api            server mode: just serve the JSON API
-                 --allow=view|add|edit  set the user's access level for changing data
-                                        (default: `add` on a local-only address, `view`
-                                        otherwise). It also accepts `sandstorm` for that
-                                        platform (reading from the
-                                        `X-Sandstorm-Permissions` request header).
-                 --cors=ORIGIN          allow cross-origin requests from the specified
-                                        origin; setting ORIGIN to "*" allows requests from
-                                        any origin
-                 --host=IPADDR          listen on this IP address (default: 127.0.0.1)
-                 --port=PORT            listen on this TCP port (default: 5000); 0 means
-                                        a free port chosen by the OS
-                 --socket=SOCKET        listen on the given unix socket instead of an IP
-                                        address and port (only on unix)
-                 --base-url=BASEURL     set the base url (default: http://IPADDR:PORT)
-                 --lang=LANG            show the web UI in this language (en, de, es, ru,
-                                        zh); or with auto, use each viewer's browser
-                                        language if available, otherwise the server's.
-                                        (Default: the browser's language if available,
-                                        otherwise en.)
+                 --serve-browse            server mode: serve the web UI and JSON API,
+                                           and open a browser, and exit if inactive for 15m
+                                           (default)
+                 --serve                   server mode: just serve the web UI and JSON
+                                           API
+                 --serve-api               server mode: just serve the JSON API
+                 --allow=view|add|edit     set the user's access level for changing data
+                                           (default: `add` on a local-only address, `view`
+                                           otherwise). It also accepts `sandstorm` for that
+                                           platform (reading from the
+                                           `X-Sandstorm-Permissions` request header).
+                 --cors=ORIGIN             allow cross-origin requests from the specified
+                                           origin; setting ORIGIN to "*" allows requests
+                                           from any origin
+                 --host=IPADDR             listen on this IP address (default: 127.0.0.1)
+                 --port=PORT               listen on this TCP port (default: 5000); 0
+                                           means a free port chosen by the OS
+                 --socket=SOCKET           listen on the given unix socket instead of an
+                                           IP address and port (only on unix)
+                 --base-url=BASEURL        set the base url (default: http://IPADDR:PORT)
+                 --chart[=KIND,net,SCALE]  set the charts' defaults, as the commands'
+                                           --chart does. KIND: lay out the statements'
+                                           charts with each period's sections in one bar,
+                                           above and below zero (diverging, the default),
+                                           or side by side (grouped). net: show the net
+                                           total lines by default (the N key toggles them,
+                                           and the browser remembers that). SCALE: the
+                                           amount that fills the charts (eg 1000 or 1000
+                                           USD; one per commodity), for comparable charts.
+                 --lang=LANG               show the web UI in this language (en, de, es,
+                                           ru, zh); or with auto, use each viewer's browser
+                                           language if available, otherwise the server's.
+                                           (Default: the browser's language if available,
+                                           otherwise en.)
 
      By default hledger-web listens only on IP address 127.0.0.1, which  can  be
      accessed only from the local machine.
@@ -189,6 +199,8 @@ OPTIONS
                                         (same as -B)
                                         'transacted': transacted cost/sale amount (@/@@)
                                         only
+                                        COMM may be written in double quotes; '""' or an
+                                        empty COMM means the no-symbol commodity.
                  --lots                 show lot subaccounts and other lot details
               -c --commodity-style=S    Override a commodity's display style.
                                         Eg: -c '.' or -c '1.000,00 EUR'
@@ -222,15 +234,18 @@ OPTIONS
 
      hledger-web  shows accounts with zero balances by default (like hledger-ui,
      and unlike hledger); -E/--empty starts it with them hidden instead.  In the
-     web UI, the Zero balances option or the z key shows or hides them.
+     web UI, the Zero balances option or the z key shows or  hides  them.   (The
+     holdings  page  differs:  its closed positions are hidden by default, as in
+     the holdings command; -E starts it with them shown, and z  there  shows  or
+     hides them.)
 
-     Report options and a query given at startup set the view hledger-web  opens
-     with,  by  putting them in its url (see URL parameters).  Eg hledger-web -V
-     -M opens /journal?interval=monthly&value=end, and hledger-web --cleared  -3
-     assets  opens /journal?q=assets status:*&depth=3.  They are only a starting
-     point: they can be changed in the web UI, and they don't affect other  urls
-     or the JSON API.  Report options that hledger-web has no equivalent for are
-     ignored.
+     Report  options and a query given at startup set the view hledger-web opens
+     with, by putting them in its url (see URL parameters).  Eg  hledger-web  -V
+     -M    opens   /balancesheet?interval=monthly&value=end,   and   hledger-web
+     --cleared -3 assets opens  /balancesheet?q=assets  status:*&depth=3.   They
+     are  only  a  starting  point:  they can be changed in the web UI, and they
+     don't affect other urls or the JSON API.  Report options  that  hledger-web
+     has no equivalent for are ignored.
 
      Note, a startup query doesn't restrict what hledger-web serves; to do that,
      give it a file holding only the entries to serve (eg one written by hledger
@@ -269,23 +284,36 @@ WEB UI
      across the chart to see the transactions of those  dates.   The  register's
      Costs option shows the costs recorded with its amounts.
 
-     The sidebar lists accounts and their balances (parent balances include sub-
-     accounts).   When  the  Accounts option is Tree, the sidebar is a tree too,
-     with carets that fold and open each group.  It starts folded to  the  depth
-     limit,  if  there  is one, and the browser remembers the groups you open or
-     close.
+     The sidebar lists every account, and optionally their balances (parent bal-
+     ances  include subaccounts).  The search doesn't change it, except that its
+     dates set the balances' date.  The balances are hidden at first, since on a
+     large journal they take much of each  page's  time;  click  the  "Balances"
+     heading  above the accounts to show them, or to hide them again.  These are
+     historical balances, as of the end of the report period set by date:,  oth-
+     erwise  the  latest  (the  heading shows the date).  While the balances are
+     hidden, all accounts are listed, even with Zero balances:  Hidden.   It  is
+     always  a  tree, with carets that fold and open each group, whether the Ac-
+     counts option is List or Tree.  The a and + above it fold or open  a  level
+     of  the  whole tree, without changing the page; its depth is its own, apart
+     from the page's depth limit.  The browser remembers the sidebar's depth and
+     the groups you open or close (until the next a or +).  The  button  at  the
+     top  left  (or  the s key) shows or hides the sidebar, and it stays the way
+     you left it from page to page.  On a narrow screen, it slides  the  sidebar
+     in or out.
 
-     Click an account name to see its register, or an amount to see the transac-
-     tions it is made of.  In the journal and register, click a date to see that
-     day's journal entries.
+     Click an account name to see its register, with the search, or an amount to
+     see  the  transactions it is made of.  In the journal and register, click a
+     date to see that day's journal entries.
 
      The search form filters every view with hledger's query syntax, eg expenses
      date:thismonth; the help dialog summarises the query types.  The search and
      the options are part of the page's url (see URL parameters).
 
      The add form (press a, or click "Add a transaction" in  the  journal  view)
-     adds a transaction to the main journal file, if the access level allows it.
-     It autocompletes account names and descriptions from your existing entries.
+     adds a transaction to the main journal file, if the access level allows it,
+     and  if the journal would still be readable with it added (see Editing, up-
+     loading, downloading).  It autocompletes  account  names  and  descriptions
+     from your existing entries.
 
      The  help  dialog  (press ?, or click the question mark button) lists these
      keyboard shortcuts, which work when you are not typing in a field:
@@ -294,26 +322,41 @@ WEB UI
 
      * g - go to another page: shows a menu of the pages,  each  with  its  key;
        then  j  journal,  b balance sheet, i income statement, c cashflow state-
-       ment, h holdings (for journals using lots), a all accounts, or n / p  the
-       next / previous page in that order, wrapping round (escape to cancel)
+       ment, h holdings (for journals using lots), a  all  accounts  (escape  to
+       cancel)
 
-     * a or n - add a transaction (escape to cancel)
+     * n  /  p - go to the next / previous page, in the g menu's order, wrapping
+       round
+
+     * a - add a transaction (escape to cancel)
 
      * s - show or hide the sidebar
+
+     * shift with 1-9 - fold or open the sidebar's accounts to  that  depth,  as
+       its  a  and  +  do (by the digit keys' place, whatever the layout; except
+       where shift with one types a character that is a shortcut  itself,  eg  a
+       digit on AZERTY keyboards, or / on German ones)
+
+     * b  -  show  or  hide the sidebar's balances, as its Balances heading does
+       (while the sidebar shows)
 
      * o - show or hide the report options
 
      * c - show or hide the report's chart (on pages with one)
 
-     * [  /  ]  -  chart the previous / next commodity (on pages whose chart has
+     * [ / ] - chart the previous / next commodity (on  pages  whose  chart  has
        several, wrapping round)
+
+     * N  -  show  or  hide the chart's net total line (on pages whose chart has
+       one)
 
      * d - show or hide the report's data, its table (on pages with a chart)
 
      * f - full window: show only the report's heading and data,  or  everything
        (s, o and / leave it, showing what they ask for)
 
-     * z - show or hide accounts with zero balances
+     * z  -  show  or  hide  accounts  with zero balances (on the holdings page:
+       closed positions)
 
      * t - show accounts as a tree, or a list
 
@@ -331,10 +374,10 @@ WEB UI
 
      * S - sort by amount, or by account
 
-     * T,  A - add or remove the row total and average columns (multi-period re-
+     * T, A - add or remove the row total and average columns (multi-period  re-
        ports)
 
-     * D, W, M, Q, Y - set the report interval (daily,  weekly,  monthly,  quar-
+     * D,  W,  M,  Q, Y - set the report interval (daily, weekly, monthly, quar-
        terly, yearly); pressed again, remove it
 
      * 0-9, -, + - set or adjust the account depth limit (- and + step between 0
@@ -342,7 +385,9 @@ WEB UI
 
      * / - focus the search form, ready to add a term (escape to leave it)
 
-     The  pages  are  light or dark, following your OS or browser's color scheme
+     * Delete or Backspace - clear the search, as its clear button does
+
+     The pages are light or dark, following your OS or  browser's  color  scheme
      setting, and switch when it changes.
 
      Editing, uploading and downloading journal files is described below.
@@ -350,14 +395,14 @@ WEB UI
 PERMISSIONS
      You can restrict who can access hledger-web by
 
-     * setting the IP address it listens on (see --host above).  By  default  it
+     * setting  the  IP address it listens on (see --host above).  By default it
        listens on 127.0.0.1, accessible to users on the local machine only.
 
      * or by putting it behind an authenticating proxy, such as caddy or apache
 
      * or by putting it behind a firewall.
 
-     And  you  can restrict what the users reaching it can do, by specifying the
+     And you can restrict what the users reaching it can do, by  specifying  the
      --allow=ACCESSLEVEL option at startup.  ACCESSLEVEL is one of:
 
      * view - allows viewing the journal file(s)
@@ -366,30 +411,35 @@ PERMISSIONS
 
      * edit - also allows editing, uploading or downloading the journal file(s)
 
-     * sandstorm - (for the hledger-web  Sandstorm  app:)  allows  whichever  of
-       view,  add,  or  edit  are  specified in the X-Sandstorm-Permissions HTTP
+     * sandstorm  -  (for  the  hledger-web  Sandstorm app:) allows whichever of
+       view, add, or edit are  specified  in  the  X-Sandstorm-Permissions  HTTP
        header
 
-     The default access level is add when  listening  on  a  local-only  address
-     (127.0.0.1,  ::1, localhost, or a unix socket), and view otherwise.  To al-
-     low more than the default access, start it with an explicit --allow=add  or
+     The  default  access  level  is  add when listening on a local-only address
+     (127.0.0.1, ::1, localhost, or a unix socket), and view otherwise.  To  al-
+     low  more than the default access, start it with an explicit --allow=add or
      --allow=edit option.
 
 EDITING, UPLOADING, DOWNLOADING
      If you start hledger-web with --allow=edit, you'll see a new "spanner" but-
-     ton  to the right of the search form.  Clicking this will let you edit, up-
+     ton to the right of the search form.  Clicking this will let you edit,  up-
      load, or download the journal file or any files it includes.
 
-     Note, unlike any other hledger command, in this mode you (or  any  visitor)
-     can  alter  or  wipe  the  data files.  Before saving an edited or uploaded
-     file, hledger-web saves a numbered backup of it  (eg  main.journal.1,  then
-     main.journal.2);  if  the backup can't be written, the file is not changed.
-     (Adding a transaction appends it to the main journal file without making  a
-     backup.)   hledger-web  is not aware of version control systems, currently;
+     Note,  unlike  any other hledger command, in this mode you (or any visitor)
+     can alter or wipe the data files.  Before  saving  an  edited  or  uploaded
+     file,  hledger-web  saves  a numbered backup of it (eg main.journal.1, then
+     main.journal.2); if the backup can't be written, the file is  not  changed.
+     (Adding  a transaction appends it to the main journal file without making a
+     backup.)  hledger-web is not aware of version control  systems,  currently;
      if you use one, you'll have to arrange to commit the changes yourself.
 
-     Changes which would leave the journal file(s) unparseable  or  invalid  (eg
-     with failing balance assertions) are prevented.
+     Changes  which would leave the journal unreadable are refused, and the file
+     is not changed.  This applies to edits,  uploads  and  added  transactions.
+     Each  change  is  checked as the next read of the journal will check it, in
+     the context of all the journal's files and with the options hledger-web was
+     started with: so transactions must balance, balance  assertions  must  pass
+     (unless started with -I), lots must be valid, and with --strict, the strict
+     checks must pass too.
 
 REPORTS
      Besides  the journal and the account registers, hledger-web shows these re-
@@ -421,24 +471,34 @@ REPORTS
      main ones, with their keyboard shortcuts:
 
      * Interval  (D,  W,  M,  Q, Y): one column for the whole period, or one per
-       day, week, month, quarter or year (see Report intervals).  Click  a  col-
-       umn's heading to see the report for just its dates.
+       day, week, month, quarter or year  (see  Report  intervals).   Until  you
+       choose one, the reports pick an interval to suit the period shown (except
+       holdings, whose interval is its own; see Holdings): monthly for up to two
+       years,  quarterly for up to six, yearly beyond.  Click a column's heading
+       to see the report for just its dates.
 
-     * Show  (H):  balance changes in each period, or ending balances (which in-
+     * Show (H): balance changes in each period, or ending balances  (which  in-
        clude everything before the period).  The balance sheet shows ending bal-
-       ances by default and the other reports show changes,  as  their  commands
+       ances  by  default  and the other reports show changes, as their commands
        do; the report's heading says which it is showing.
 
-     * Depth  (0-9,  -,  +):  how  many  levels of accounts to show (see Depth).
-       Depth 0 shows only the totals.
+     * Depth (0-9, -, +): how many levels  of  accounts  to  show  (see  Depth).
+       Depth 0 shows only the totals.  Until you choose one, the depth is 1, the
+       top-level  accounts.  The a and + beside the table's Account heading step
+       it too.  In tree mode they fold or open a level of the whole tree.   (The
+       sidebar has a depth of its own; see above.)
 
-     * Accounts (t): a list, or a tree with subtotals.  In a tree, the  accounts
-       below the depth limit are folded, and their carets open them in place.
+     * Accounts  (t):  a list, or a tree with subtotals; the List and Tree links
+       beside the table's Account heading switch too.  In a tree,  the  accounts
+       below the depth limit are folded, and their carets open them in place (at
+       depth 0, all of them, under each section's total).
 
      * Amounts  (B,  V):  as recorded, at cost, or at market value at the end of
        each period (see Cost reporting and Value reporting).
 
-     * Zero balances (z): hide or show accounts whose balance is zero.
+     * Zero balances (z): hide or show accounts whose balance is zero.  (On  the
+       holdings  page,  z  toggles  Closed  positions instead; use this option's
+       links there.)
 
      * Equity (balance sheet only):  hide  or  show  the  equity  section.   The
        browser remembers this choice for each hledger-web server.
@@ -468,10 +528,27 @@ REPORTS
      account,  or  with  an interval, each account over time, and for the state-
      ments, each section and the net total.  In tree mode it shows the  accounts
      down  to the depth limit.  With several commodities, use the legend, or the
-     [ and ] keys, to choose the one charted.
+     [ and ] keys, to choose the one charted.  The  Balance  page's  and  state-
+     ments'  charts stack each period's accounts (or sections) in one bar, above
+     and below zero; the Chart row in Options (or  --chart=grouped  at  startup)
+     shows  a  bar  per account type (or section), side by side, instead (on the
+     Balance  page  with  no  interval,  for  the  whole  period,   as   balance
+     --chart=grouped does).  --chart at startup takes the same value as the com-
+     mands' --chart; its SCALE amounts fix the scales of the report and register
+     charts,  so that they can be compared.  Hover over a bar or a line (or on a
+     touch screen, tap it) to see its period (or date, or account),  its  series
+     and  its  amount.  Charts are drawn as wide as the page shows them, and re-
+     drawn when that changes, eg when you hide or show the sidebar or resize the
+     window.
 
-     The c key hides or shows the chart, and d the table.  The browser remembers
-     this for each hledger-web server.
+     The c key hides or shows the chart, and d the table  (the  report's  data).
+     You  can  also click the Chart and Data buttons at their top right corners,
+     whose carets show whether they are shown.  The N key shows or hides the net
+     total line (or marks), eg a statement's net,  or  holdings'  value  or  net
+     gain;  this  is  hidden  at  first,  leaving  the  bars  it totals (or with
+     --chart=net at startup, shown at first).  The browser  remembers  this  for
+     each  hledger-web server, and once you have chosen with N, your choice wins
+     over --chart=net.
 
    From a report to its transactions
      Click an amount to see its account's register for that period: the transac-
@@ -498,13 +575,29 @@ REPORTS
 
      * each lot separately (Lots, L),
 
-     * fully disposed positions and their realised gains (Closed positions),
+     * fully disposed positions and their realised gains (Closed positions, z),
 
      * all values in the market valuation commodity (Values).
+
+     Closed positions are hidden by default, as in the holdings command, but the
+     totals' RGain and XIRR always include them; a note below the table says how
+     many are hidden, with a link to show them.
 
      Its  depth  limit  doesn't fold accounts: as on the command line, it merges
      the deeper accounts' positions, by commodity,  into  the  accounts  at  the
      limit.
+
+     With  an Interval chosen (it picks none by itself), it shows how your hold-
+     ings changed, like holdings with a report interval: a row for each period's
+     end, with the totals of all the holdings then, and a bar for  each  in  the
+     chart.   Each  row's  date links to the holdings on that date.  This page's
+     interval is its own, since it makes a different report here:  choosing  one
+     doesn't  change the other reports' interval, nor theirs this page's, and an
+     interval given at startup (eg -M) is theirs.  Its Gains option chooses what
+     the gain columns cover: each period, the  time  since  the  report's  start
+     date, or the time since acquisition (the default).  With the first two, the
+     chart shows those gains: realised, and unrealised (hatched).  H toggles be-
+     tween gains since acquisition and gains in each period.
 
      On  journals  that use lots, every page also has a Lots option, showing lot
      subaccounts and per-lot postings.
@@ -524,17 +617,20 @@ URL PARAMETERS
        is the newest)
 
      * interval - daily, weekly, monthly, quarterly or yearly (like -D, -W,  -M,
-       -Q, -Y)
+       -Q, -Y), or none for one column; without it the reports pick one
 
-     * depth - a number (like --depth)
+     * hinterval  - the holdings page's own interval, in the same words; without
+       it, none
 
-     * accum  -  change,  historical or cumulative (like --change, -H, --cumula-
-       tive)
+     * depth - a number (like --depth), or all for no limit; without it, 1
 
-     * value - none, cost, or then, end, now or a date, optionally  followed  by
+     * accum - change, historical or cumulative (like  --change,  -H,  --cumula-
+       tive); on the holdings page, with an interval, what the gains cover
+
+     * value  -  none, cost, or then, end, now or a date, optionally followed by
        ,COMMODITY (like --value)
 
-     * infer  -  1 to infer market prices from transaction costs too (like --in-
+     * infer - 1 to infer market prices from transaction costs too  (like  --in-
        fer-market-prices)
 
      * empty - 1 to show zero balances, 0 to hide them (like -E)
@@ -543,7 +639,7 @@ URL PARAMETERS
 
      * sort - amount (like -S)
 
-     * total, avg, pct - 1 to add totals, averages, or  show  percentages  (like
+     * total,  avg,  pct  - 1 to add totals, averages, or show percentages (like
        -T, -A, -%)
 
      * calc - valuechange, gain or count (like --valuechange, --gain, --count)
@@ -552,26 +648,30 @@ URL PARAMETERS
 
      * costs - 1 to show costs, in the register
 
-     * equity  -  1  or 0, on the balance sheet (the old /balancesheetequity ad-
+     * equity - 1 or 0, on the balance sheet (the  old  /balancesheetequity  ad-
        dress leads to equity=1)
 
      * lots - 1 to show lots (like --lots)
 
-     * closed - 1, on the holdings page, to show closed positions
+     * closed  -  1,  on  the holdings page, to show closed positions, 0 to hide
+       them
+
+     * chart - grouped, on the Balance and statement pages, to  chart  each  pe-
+       riod's account types (or sections) side by side (like --chart=grouped)
 
 RELOADING
-     hledger-web detects changes made to the files by other  means  (eg  if  you
-     edit  it  directly,  outside of hledger-web), and it will show the new data
-     when you reload the page or navigate to a new page.  If a  change  makes  a
-     file  unparseable, hledger-web will display an error message until the file
+     hledger-web  detects  changes  made  to the files by other means (eg if you
+     edit it directly, outside of hledger-web), and it will show  the  new  data
+     when  you  reload  the page or navigate to a new page.  If a change makes a
+     file unparseable, hledger-web will display an error message until the  file
      has been fixed.
 
      (If you are viewing files mounted from another machine, make sure that both
      machines have roughly the same idea of what time it is.)
 
 JSON API
-     In addition to the web UI, hledger-web also serves a JSON API that  can  be
-     used  to  get data or add new transactions.  If you want the JSON API only,
+     In  addition  to the web UI, hledger-web also serves a JSON API that can be
+     used to get data or add new transactions.  If you want the JSON  API  only,
      you can use the --serve-api flag.  Eg:
 
             $ hledger-web -f examples/sample.journal --serve-api
@@ -588,8 +688,8 @@ JSON API
             /accounttransactions/ACCOUNTNAME
             /openapi.json
 
-     Eg, all account names in the journal (similar  to  the  accounts  command).
-     (hledger-web's  JSON does not include newlines, here we use python to pret-
+     Eg,  all  account  names  in the journal (similar to the accounts command).
+     (hledger-web's JSON does not include newlines, here we use python to  pret-
      tify it):
 
             $ curl -s http://127.0.0.1:5000/accountnames | python3 -m json.tool
@@ -630,23 +730,26 @@ JSON API
                                     "acostbasis": null,
             ...
 
-     Most of the JSON corresponds to hledger's data types; for details  of  what
-     the  fields  mean,  see the Hledger.Data.Json haddock docs and click on the
-     various data types, eg Transaction.  And for a higher level  understanding,
-     see  the  journal  docs.  There is also a basic OpenAPI specification, also
+     Most  of  the JSON corresponds to hledger's data types; for details of what
+     the fields mean, see the Hledger.Data.Json haddock docs and  click  on  the
+     various  data types, eg Transaction.  And for a higher level understanding,
+     see the journal docs.  There is also a basic  OpenAPI  specification,  also
      served at /openapi.json.
 
      Some routes return a report type wrapping the data; eg /accounttransactions
-     returns an AccountTransactionsReport, a report title and a list  of  items.
+     returns  an  AccountTransactionsReport, a report title and a list of items.
      The handlers in Hledger.Web.Handler.MiscR show what each route returns.
 
      You can add a new transaction to the journal with a PUT request to /add, if
-     hledger-web  was  started with --allow=add (the default when listening on a
-     local-only address).  The payload must be the full, exact JSON  representa-
-     tion  of a hledger transaction (partial data won't do).  You can get sample
-     JSON from hledger-web's  /transactions  or  /accounttransactions,  or  from
-     hledger's  print command.  Eg, this saves the first transaction of the sam-
-     ple journal to txn.json:
+     hledger-web was started with --allow=add (the default when listening  on  a
+     local-only  address).  The payload must be the full, exact JSON representa-
+     tion of a hledger transaction (partial data won't do).   The  journal  must
+     still  be  readable  with the transaction added, with hledger-web's startup
+     options (see Editing, uploading, downloading); if  not,  the  response  has
+     status  400 and the error message, and the journal is not changed.  You can
+     get sample JSON from hledger-web's /transactions  or  /accounttransactions,
+     or  from  hledger's print command.  Eg, this saves the first transaction of
+     the sample journal to txn.json:
 
             $ hledger -f examples/sample.journal print -O json | python3 -c 'import json,sys; json.dump(json.load(sys.stdin)[0], sys.stdout, indent=4)' > txn.json
 
@@ -814,4 +917,4 @@ LICENSE
 SEE ALSO
      hledger(1), hledger-ui(1), hledger-web(1), ledger(1)
 
-hledger-web-1.99                  October 2026                    HLEDGER-WEB(1)
+hledger-web-1.99                  November 2026                   HLEDGER-WEB(1)

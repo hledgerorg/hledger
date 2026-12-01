@@ -166,6 +166,8 @@ General output flags (affecting some commands):
                             (same as -B)
                             'transacted': transacted cost/sale amount (@/@@)
                             only
+                            COMM may be written in double quotes; '""' or an
+                            empty COMM means the no-symbol commodity.
      --lots                 show lot subaccounts and other lot details
   -c --commodity-style=S    Override a commodity's display style.
                             Eg: -c '.' or -c '1.000,00 EUR'
@@ -214,6 +216,11 @@ mouse or touchpad:
    * Use mouse wheel or trackpad to scroll up and down
    * Click on list items to go deeper
    * Click on the left margin (column 0) to go back.
+
+   Clicking a background hledger-ui window just brings it forward,
+without also clicking what's under the pointer.  This needs a terminal
+that reports focus changes, as most xterm-like terminals do (but not,
+currently, inside tmux or screen).
 
 
 File: hledger-ui.info,  Node: KEYS,  Next: SCREENS,  Prev: MOUSE,  Up: Top
@@ -309,10 +316,10 @@ File: hledger-ui.info,  Node: Other keys,  Prev: Filtering keys,  Up: KEYS
 previous screens.  (With large files, this could cause a noticeable
 pause.)
 
-   'I' toggles balance assertion checking.  Disabling balance assertions
-temporarily can be useful for troubleshooting.  (If hledger-ui was
-started with a '--pivot' option, re-enabling balance assertions with the
-'I' key also reloads the journal, like 'g'.)
+   'I' toggles checking of balance assertions and assert rules.
+Disabling these checks temporarily can be useful for troubleshooting.
+(If hledger-ui was started with a '--pivot' or '--obfuscate' option,
+re-enabling them with the 'I' key also reloads the journal, like 'g'.)
 
    'a' runs command-line hledger's add command, and reloads the updated
 file.  This allows some basic data entry.
@@ -351,7 +358,7 @@ amount values.
 lot subaccounts (such as 'assets:broker:{2026-01-15, $50}') and other
 per-lot detail.
 
-   'q' quits the application.
+   'q' quits the application.  'CTRL-c' also quits.
 
    'CTRL-z' suspends it, returning to the shell; resume it with 'fg' as
 usual.
@@ -593,23 +600,23 @@ noticeable pause, during which the UI is unresponsive.
 Tag Table:
 Node: Top221
 Node: OPTIONS2054
-Node: MOUSE10683
-Node: KEYS11015
-Node: Navigation keys11573
-Node: Filtering keys12507
-Node: Other keys14430
-Node: SCREENS16760
-Node: Menu screen17816
-Node: Cash accounts screen18132
-Node: Balance sheet accounts screen18493
-Node: Income statement accounts screen18829
-Node: All accounts screen19214
-Node: Register screen19577
-Node: Transaction screen22020
-Node: Error screen23179
-Node: WATCH MODE23736
-Node: ENVIRONMENT24773
-Node: BUGS25172
+Node: MOUSE10830
+Node: KEYS11406
+Node: Navigation keys11964
+Node: Filtering keys12898
+Node: Other keys14821
+Node: SCREENS17189
+Node: Menu screen18245
+Node: Cash accounts screen18561
+Node: Balance sheet accounts screen18922
+Node: Income statement accounts screen19258
+Node: All accounts screen19643
+Node: Register screen20006
+Node: Transaction screen22449
+Node: Error screen23608
+Node: WATCH MODE24165
+Node: ENVIRONMENT25202
+Node: BUGS25601
 
 End Tag Table
 

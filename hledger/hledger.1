@@ -1,6 +1,6 @@
 .\"t
 
-.TH "HLEDGER" "1" "October 2026" "hledger-1.99 " "hledger User Manuals"
+.TH "HLEDGER" "1" "December 2026" "hledger-1.99 " "hledger User Manuals"
 
 
 
@@ -471,6 +471,8 @@ General output flags (affecting some commands):
                             (same as \-B)
                             \(aqtransacted\(aq: transacted cost/sale amount (\(at/\(at\(at)
                             only
+                            COMM may be written in double quotes; \(aq\(dq\(dq\(aq or an
+                            empty COMM means the no\-symbol commodity.
      \-\-lots                 show lot subaccounts and other lot details
   \-c \-\-commodity\-style=S    Override a commodity\(aqs display style.
                             Eg: \-c \(aq.\(aq or \-c \(aq1.000,00 EUR\(aq
@@ -580,7 +582,7 @@ Eg:
 .EX
 \f[B][alias]\f[R]
 p     = print
-p1    = print \-\-oneline
+p1    = transactions
 rev10 = balance type\f[B]:\f[R]R \-2 \-X\f[B]$\f[R] \-p \(aqevery 10 years from 2000\(aq
 .EE
 .PP
@@ -809,6 +811,8 @@ transactions (tx) \- transactions, in compact one\-line format
 \f[B]Maintenance commands\f[R]
 .IP \(bu 2
 setup \- check your hledger installation
+.IP \(bu 2
+init \- create starter journal files
 .IP \(bu 2
 check \- check that your journal is valid
 .IP \(bu 2
@@ -1198,6 +1202,15 @@ Comments and tags may be entered following a description or amount.
 If you make a mistake, enter \f[CR]<\f[R] at any prompt to go one step
 backward.
 .IP \(bu 2
+Before saving a transaction, add checks that the journal will still be
+readable with it added, as the next read with the same options will
+check it (eg balance assertions must pass, lots must be valid, and with
+\f[CR]\-\-strict\f[R], the strict checks must pass).
+If not, it shows the error and goes one step backward, so you can
+correct the entry.
+(With a large journal this check may take a moment; it runs while you
+are deciding whether to save.)
+.IP \(bu 2
 Input prompts are displayed in a different colour when the terminal
 supports it.
 .PP
@@ -1349,7 +1362,7 @@ Anything it prints (on stdout or stderr) is shown on stderr, as progress
 output.
 These are typically bank/brokerage CSV/TSV/SSV files, but could be
 anything that your hledger rules files can read.
-The hledger repo\(aqs bin/getdata is a stub you can start from, with
+The hledger repo\(aqs getdata is a stub you can start from, with
 commented examples.
 .SS getprices
 If you want \f[CR]get\f[R] to download historical market prices (useful
@@ -1357,8 +1370,8 @@ for currency conversions, and value or gains reports), install a
 \f[CR]getprices\f[R] script in the \f[CR]prices\f[R] directory next to
 your main journal file.
 .PP
-You can start with the hledger repo\(aqs bin/getprices, customising it
-if needed.
+You can start with the hledger repo\(aqs getprices, customising it if
+needed.
 This script uses pricehist, so you will need to install that python tool
 also (eg with \f[CR]uv tool install pricehist\f[R]).
 Some price providers limit the commodity pairs, history, or number of
@@ -1401,6 +1414,15 @@ The import destination is the default journal file, or another specified
 in the usual way with \f[CR]$LEDGER_FILE\f[R] or
 \f[CR]\-f/\-\-file\f[R].
 It should be in journal format.
+.PP
+Before writing anything, \f[CR]import\f[R] checks that the journal will
+still be readable with the new transactions added, as the next read with
+the same options will check it (eg balance assertions must pass, lots
+must be valid, and with \f[CR]\-\-strict\f[R], the strict checks must
+pass).
+If not, it shows the error and imports nothing (and updates no
+\f[CR].latest\f[R] files).
+A dry run does this check too.
 .PP
 Examples:
 .IP
@@ -1729,8 +1751,11 @@ Flags:
      \-\-find                 list the first account matched by the first
                             argument (a case\-insensitive infix regexp)
      \-\-directives           show as account directives, for use in journals
-     \-\-locations            also show where accounts were declared
+     \-\-locations            also show where accounts were declared, or first
+                            used
      \-\-types                also show account types when known
+     \-\-show\-aliases         also show account aliases declared with alias:
+                            tags
   \-l \-\-flat                 list/tree mode: show accounts as a flat list
                             (default)
   \-t \-\-tree                 list/tree mode: show accounts as a tree
@@ -1760,10 +1785,20 @@ With \f[CR]\-\-locations\f[R], it also shows the file and line number of
 each account\(aqs declaration, if any, and the account\(aqs overall
 declaration order; these may be useful when troubleshooting account
 display order.
+For an undeclared account, it shows where the account was first used
+(posted to), if anywhere.
 .PP
 With \f[CR]\-\-types\f[R], it also shows each account\(aqs type, if
 it\(aqs known.
 (See Declaring accounts > Account types.)
+.PP
+With \f[CR]\-\-show\-aliases\f[R], it also shows each account\(aqs
+aliases, declared with \f[CR]alias:\f[R] tags.
+(Aliases from \f[CR]alias\f[R] directives or \f[CR]\-\-alias\f[R]
+options are not shown.)
+Also, account names in the query will match aliases too, so eg
+\f[CR]hledger accounts \-\-show\-aliases chk\f[R] shows the account(s)
+with an alias containing \f[CR]chk\f[R].
 .PP
 It shows a flat list by default.
 With \f[CR]\-\-tree\f[R], it uses indentation to show the account
@@ -1929,10 +1964,12 @@ Flags:
                             cache directory, and open it in the system\(aqs
                             default viewer for its format (eg a web browser for
                             html). The default format is html.
-     \-\-chart[=SCALE]        show a chart: instead of the table (txt), above
-                            it (html), or as data (csv, tsv, json). SCALE: the
-                            amount that fills the chart (eg 1000 or 1000 USD;
-                            one per commodity), for comparable charts.
+     \-\-chart[=net,SCALE]    show a chart: instead of the table (txt), above
+                            it (html), or as data (csv, tsv, json). net: also
+                            draw the net total (a line, or marks in text
+                            charts). SCALE: the amount that fills the chart (eg
+                            1000 or 1000 USD; one per commodity), for
+                            comparable charts.
 .EE
 .PP
 \f[CR]aregister\f[R] shows the overall transactions affecting a
@@ -2070,82 +2107,95 @@ goal performance, etc.
 .IP
 .EX
 Flags:
-     \-\-sum                  calculation mode: show sum of posting amounts
-                            (default)
-     \-\-valuechange          calculation mode: show total change of value of
-                            period\-end historical balances (caused by deposits,
-                            withdrawals, market price fluctuations)
-     \-\-gain                 calculation mode: show capital gain/loss
-                            (historical balance value minus cost basis, or
-                            transacted cost where there is none)
-     \-\-budget[=DESCPAT]     calculation mode: show sum of posting amounts
-                            together with budget goals defined by periodic
-                            transactions. With a DESCPAT argument (must be
-                            separated by = not space),
-                            use only periodic transactions with matching
-                            description
-                            (case insensitive substring match).
-     \-\-count                calculation mode: show the count of postings
-     \-\-change               accumulation mode: accumulate amounts from column
-                            start to column end (in multicolumn reports,
-                            default)
-     \-\-cumulative           accumulation mode: accumulate amounts from report
-                            start (specified by e.g. \-b/\-\-begin) to column end
-  \-H \-\-historical           accumulation mode: accumulate amounts from
-                            journal start to column end (includes postings
-                            before report start date)
-  \-l \-\-flat                 list/tree mode: show accounts as a flat list
-                            (default). Amounts exclude subaccount amounts,
-                            except where the account is depth\-clipped.
-  \-t \-\-tree                 list/tree mode: show accounts as a tree. Amounts
-                            include subaccount amounts.
-     \-\-drop=N               in list mode, omit N leading account name parts
-     \-\-declared             include non\-parent declared accounts (best used
-                            with \-E)
-  \-A \-\-average              show a row average column (in multicolumn
-                            reports)
-  \-T \-\-row\-total            show a row total column (in multicolumn reports)
-     \-\-summary\-only         display only row summaries (e.g. row total,
-                            average) (in multicolumn reports)
-  \-N \-\-no\-total             omit the final total row
-     \-\-no\-elide             in tree mode, don\(aqt squash boring parent
-                            accounts; in list mode, also show parent accounts
-                            (usually zero, hidden without \-E)
-     \-\-full\-names           in tree mode, show full account names instead of
-                            indented leaf names
-     \-\-format=FORMATSTR     use this custom line format (in simple reports)
-  \-S \-\-sort\-amount          sort by amount instead of account code/name (in
-                            flat mode). With multiple columns, sorts by the row
-                            total, or by row average if that is displayed.
-  \-% \-\-percent              express values in percentage of each column\(aqs
-                            total
-  \-r \-\-related              show the other accounts transacted with, instead
-     \-\-invert               display all amounts with reversed sign
-     \-\-transpose            switch rows and columns (use vertical time axis);
-                            repeat to cancel
-     \-\-layout=ARG           how to lay out multi\-commodity amounts and the
-                            overall table:
-                            \(aqwide[,W]\(aq: commodities on same line, up to W wide
-                            \(aqtall\(aq    : commodities on separate lines
-                            \(aqbare\(aq    : commodity symbols in a separate column
-                            \(aqtidy\(aq    : each data field in its own column
-     \-\-base\-url=URLPREFIX   in html output, generate links to hledger\-web,
-                            with this prefix. (Usually the base url shown by
-                            hledger\-web; can also be relative.)
-  \-O \-\-output\-format=FMT    select the output format. Supported formats:
-                            txt, html, csv, tsv, json, fods, svg.
-  \-o \-\-output\-file=FILE     write output to FILE. A file extension matching
-                            one of the above formats selects that format.
-     \-\-view                 write output to FILE, or to view.FMT in hledger\(aqs
-                            cache directory, and open it in the system\(aqs
-                            default viewer for its format (eg a web browser for
-                            html). The default format is html.
-     \-\-chart[=SCALE]        show a chart: instead of the table (txt), above
-                            it (html), or as data (csv, tsv, json). SCALE: the
-                            amount that fills the chart (eg 1000 or 1000 USD;
-                            one per commodity), for comparable charts.
-  \-w \-\-width=N              with \-\-chart: draw the chart N characters wide
-                            (default: the terminal width)
+     \-\-sum                     calculation mode: show sum of posting amounts
+                               (default)
+     \-\-valuechange             calculation mode: show total change of value
+                               of period\-end historical balances (caused by
+                               deposits, withdrawals, market price
+                               fluctuations)
+     \-\-gain                    calculation mode: show capital gain/loss
+                               (historical balance value minus cost basis, or
+                               transacted cost where there is none)
+     \-\-budget[=DESCPAT]        calculation mode: show sum of posting amounts
+                               together with budget goals defined by periodic
+                               transactions. With a DESCPAT argument (must be
+                               separated by = not space),
+                               use only periodic transactions with matching
+                               description
+                               (case insensitive substring match).
+     \-\-count                   calculation mode: show the count of postings
+     \-\-change                  accumulation mode: accumulate amounts from
+                               column start to column end (in multicolumn
+                               reports, default)
+     \-\-cumulative              accumulation mode: accumulate amounts from
+                               report start (specified by e.g. \-b/\-\-begin) to
+                               column end
+  \-H \-\-historical              accumulation mode: accumulate amounts from
+                               journal start to column end (includes postings
+                               before report start date)
+  \-l \-\-flat                    list/tree mode: show accounts as a flat list
+                               (default). Amounts exclude subaccount amounts,
+                               except where the account is depth\-clipped.
+  \-t \-\-tree                    list/tree mode: show accounts as a tree.
+                               Amounts include subaccount amounts.
+     \-\-drop=N                  in list mode, omit N leading account name
+                               parts
+     \-\-declared                include non\-parent declared accounts (best
+                               used with \-E)
+  \-A \-\-average                 show a row average column (in multicolumn
+                               reports)
+  \-T \-\-row\-total               show a row total column (in multicolumn
+                               reports)
+     \-\-summary\-only            display only row summaries (e.g. row total,
+                               average) (in multicolumn reports)
+  \-N \-\-no\-total                omit the final total row
+     \-\-no\-elide                in tree mode, don\(aqt squash boring parent
+                               accounts; in list mode, also show parent
+                               accounts (usually zero, hidden without \-E)
+     \-\-full\-names              in tree mode, show full account names instead
+                               of indented leaf names
+     \-\-format=FORMATSTR        use this custom line format (in simple
+                               reports)
+  \-S \-\-sort\-amount             sort by amount instead of account code/name
+                               (in flat mode). With multiple columns, sorts by
+                               the row total, or by row average if that is
+                               displayed.
+  \-% \-\-percent                 express values in percentage of each column\(aqs
+                               total
+  \-r \-\-related                 show the other accounts transacted with,
+                               instead
+     \-\-invert                  display all amounts with reversed sign
+     \-\-transpose               switch rows and columns (use vertical time
+                               axis); repeat to cancel
+     \-\-layout=ARG              how to lay out multi\-commodity amounts and the
+                               overall table:
+                               \(aqwide[,W]\(aq: commodities on same line, up to W
+                               wide
+                               \(aqtall\(aq    : commodities on separate lines
+                               \(aqbare\(aq    : commodity symbols in a separate
+                               column
+                               \(aqtidy\(aq    : each data field in its own column
+     \-\-base\-url=URLPREFIX      in html output, generate links to hledger\-web,
+                               with this prefix. (Usually the base url shown by
+                               hledger\-web; can also be relative.)
+  \-O \-\-output\-format=FMT       select the output format. Supported formats:
+                               txt, html, csv, tsv, json, fods, svg.
+  \-o \-\-output\-file=FILE        write output to FILE. A file extension
+                               matching one of the above formats selects that
+                               format.
+     \-\-view                    write output to FILE, or to view.FMT in
+                               hledger\(aqs cache directory, and open it in the
+                               system\(aqs default viewer for its format (eg a web
+                               browser for html). The default format is html.
+     \-\-chart[=KIND,net,SCALE]  show a chart: instead of the table (txt),
+                               above it (html), or as data (csv, tsv, json).
+                               KIND: grouped (a bar per account type, side by
+                               side). net: also draw the net total (a line, or
+                               marks in text charts). SCALE: the amount that
+                               fills the chart (eg 1000 or 1000 USD; one per
+                               commodity), for comparable charts.
+  \-w \-\-width=N                 with \-\-chart: draw the chart N characters wide
+                               (default: the terminal width)
 .EE
 .PP
 \f[CR]balance\f[R] is one of hledger\(aqs oldest and most versatile
@@ -3417,31 +3467,42 @@ Mar  603.32 USD  █████████████████████
 .EE
 .IP \(bu 2
 A multi\-period report of balance changes is charted as stacked bars per
-period, showing the net total as the value (and as a line mark,
-\f[CR]┃\f[R] in text, when it isn\(aqt just the end of the bar, eg with
-amounts of both signs).
+period, showing the net total as the value (and with \f[CR]net\f[R], see
+below, as a line mark, \f[CR]┃\f[R] in text).
 .IP \(bu 2
 A multi\-period report of end balances (\f[CR]\-\-cumulative\f[R],
 \f[CR]\-H\f[R]) is charted the same way in text (and as lines in
 graphical charts).
 .IP \(bu 2
-A single\-period report is charted as one bar per account.
+With \f[CR]\-\-chart=grouped\f[R], the accounts are stacked in a bar for
+each account type (assets, liabilities, equity, revenues, expenses, then
+any accounts of unknown type), side by side in each period, so that the
+types can be compared.
+Amounts keep their signs (eg liabilities are usually below zero), and
+end balances are drawn as bars too.
+In text charts, each period has a row for each type, and one for the
+total.
+Without a report interval, the whole report period is charted this way,
+as one period.
+.IP \(bu 2
+A single\-period report is charted as one bar per account, with the
+total below the chart (as a number only, since it belongs to no
+account\(aqs bar, even with \f[CR]net\f[R]).
 .PP
 Negative amounts grow left from an axis, positive amounts right.
 Each account has its own colour (when colour is enabled) and fill
 character; fill characters repeat after four accounts.
 The legend lists the accounts visible in the chart (an account too small
 to fill a character cell is left out).
-When a chart shows accounts of several account types (in any of its
-panels), they are coloured by type, with conventional colours: assets
-blue, liabilities amber, equity violet, revenues green, expenses red;
-several accounts of one type get different shades of its colour.
+Accounts are coloured by their account type, with conventional colours:
+assets blue, liabilities amber, equity violet, revenues green, expenses
+red; several accounts of one type get different shades of its colour (up
+to eight; beyond that, shades are shared).
 (In terminals which advertise 24\-bit colour support, by setting
 \f[CR]COLORTERM=truecolor\f[R], these are the same exact colours as in
 SVG charts; otherwise they are the terminal\(aqs basic blue, yellow,
 magenta, green and red, whose shades depend on its colour theme.)
-When a chart\(aqs accounts are all of one type, or of unknown type, they
-get distinct colours instead.
+Accounts of unknown type get distinct colours instead.
 But when it shows just one account (in each panel), there is nothing to
 tell apart, so the account has its type\(aqs colour, or if its type is
 unknown, cyan, a colour no account type uses.
@@ -3471,6 +3532,11 @@ largest account.
 \(dqother\(dq series are grey, or when coloured by type, a greyed
 version of their type\(aqs colour.
 The total is omitted with \f[CR]\-N\f[R] or \f[CR]\-\-percent\f[R].
+Charts draw it (as a line or marks) only with \f[CR]net\f[R], eg
+\f[CR]\-\-chart=net\f[R] (or \f[CR]\-\-chart=grouped,net\f[R]).
+\f[CR]net\f[R] draws the total where a bar combines several amounts; a
+chart of one account, or with one bar per account, does not draw it.
+(Text charts show it as a number either way.)
 .PP
 In a chart of balance changes per period,
 \f[CR]\-T\f[R]/\f[CR]\-\-row\-total\f[R] and
@@ -3479,6 +3545,9 @@ average per period on a line below the chart, eg
 \f[CR]Total 11, Average 0.9\f[R]; and in graphical charts, the average
 is also drawn as a dashed line across the chart, with an entry in the
 legend.
+In a chart of end balances (eg with \f[CR]\-H\f[R], or \f[CR]bs\f[R]),
+\f[CR]\-A\f[R] shows the average of the net total\(aqs period\-end
+balances in the same way (there is no total).
 .PP
 Each chart is scaled to fit its values.
 To draw charts at a fixed scale instead, so that you can compare them
@@ -3494,10 +3563,11 @@ go off the edge.
 A SCALE with a commodity symbol (eg
 \f[CR]\-\-chart=\(aq5000 USD\(aq\f[R]) applies to that commodity\(aqs
 panel, and one without, to the others.
-SCALE can follow KIND, and several SCALEs can be given, separated by
-commas (eg \f[CR]\-\-chart=\(aqauto,5000 USD,4000 EUR\(aq\f[R]); so a
-SCALE can\(aqt contain a comma: write it without digit group marks, or
-with spaces or periods (eg \f[CR]10 000 EUR\f[R]).
+SCALE can follow KIND and \f[CR]net\f[R], and several SCALEs can be
+given, separated by commas (eg
+\f[CR]\-\-chart=\(aqauto,5000 USD,4000 EUR\(aq\f[R]); so a SCALE
+can\(aqt contain a comma: write it without digit group marks, or with
+spaces or periods (eg \f[CR]10 000 EUR\f[R]).
 A number like \f[CR]10.000\f[R] is read using that commodity\(aqs
 decimal mark, as it is shown in the report: eg in a journal where EUR is
 written with a decimal comma, \f[CR]10.000 EUR\f[R] is ten thousand.
@@ -3524,31 +3594,31 @@ chart it with other tools.
 The compound balance commands (\f[CR]balancesheet\f[R],
 \f[CR]balancesheetequity\f[R], \f[CR]cashflow\f[R],
 \f[CR]incomestatement\f[R]) can show charts in the same ways.
-They chart their sections\(aq accounts, with the net total as a mark (or
-as a line, with end balances), in one of two layouts:
+They chart their sections\(aq accounts, with the net total (as a number
+in text charts, and with \f[CR]net\f[R], as a mark in text charts or a
+line in SVG charts), in one of two layouts:
 .IP \(bu 2
-\f[B]grouped\f[R] (the default for changes, eg
-\f[CR]incomestatement\f[R]\(aqs, or with \f[CR]\-\-chart=grouped\f[R]):
-at each period, each section\(aqs accounts are stacked in a bar of their
-own, side by side, so that the sections\(aq sizes can be compared.
+\f[B]diverging\f[R] (the default, or with
+\f[CR]\-\-chart=diverging\f[R]): at each period, all accounts are
+stacked in one bar, showing each amount as its contribution to the net
+total: sections that add to it (eg assets, revenues) above zero, and
+sections that subtract from it (eg liabilities, expenses) below zero.
+(This is also why an \f[CR]is\f[R] chart draws expenses below zero while
+\f[CR]bal\f[R] draws them above, as their raw amounts are positive;
+\f[CR]bal \-\-invert\f[R] gives the same signs.)
+In text charts, each period is a row showing the net total, the totals
+of the sections on each side at the ends of the bar (as the report\(aqs
+table shows them; headed by the sections\(aq names), and with
+\f[CR]net\f[R], a mark at the net total\(aqs position.
+.IP \(bu 2
+\f[B]grouped\f[R] (with \f[CR]\-\-chart=grouped\f[R]): at each period,
+each section\(aqs accounts are stacked in a bar of their own, side by
+side, so that the sections\(aq sizes can be compared.
 Amounts are shown as the tables show them, eg expenses as well as
 revenues are positive.
 In text charts, each period has a row for each section, showing its
-total, and a row marking the net total.
-.IP \(bu 2
-\f[B]diverging\f[R] (the default for end balances, eg
-\f[CR]balancesheet\f[R]\(aqs, or with \f[CR]\-\-chart=diverging\f[R]):
-at each period, all accounts are stacked in one bar, showing each amount
-as its contribution to the net total: sections that add to it (eg
-assets, revenues) above zero, and sections that subtract from it (eg
-liabilities, expenses) below zero.
-(This is also why a diverging \f[CR]is\f[R] chart draws expenses below
-zero while \f[CR]bal\f[R] draws them above, as their raw amounts are
-positive; \f[CR]bal \-\-invert\f[R] gives the same signs.)
-In text charts, each period is a row showing the net total, the totals
-of the sections on each side at the ends of the bar (as the report\(aqs
-table shows them; headed by the sections\(aq names), and a mark at the
-net total\(aqs position.
+total, and a row showing the net total (and with \f[CR]net\f[R], marking
+it).
 .PP
 Contra amounts \- those with the opposite sign to their section\(aqs
 usual sign, like a refund recorded as a negative expense, or a contra
@@ -3653,68 +3723,78 @@ financial statements.
 .IP
 .EX
 Flags:
-     \-\-sum                  calculation mode: show sum of posting amounts
-                            (default)
-     \-\-valuechange          calculation mode: show total change of value of
-                            period\-end historical balances (caused by deposits,
-                            withdrawals, market price fluctuations)
-     \-\-gain                 calculation mode: show unrealised capital
-                            gain/loss (historical balance value minus cost
-                            basis)
-     \-\-count                calculation mode: show the count of postings
-     \-\-change               accumulation mode: accumulate amounts from column
-                            start to column end (in multicolumn reports)
-     \-\-cumulative           accumulation mode: accumulate amounts from report
-                            start (specified by e.g. \-b/\-\-begin) to column end
-  \-H \-\-historical           accumulation mode: accumulate amounts from
-                            journal start to column end (includes postings
-                            before report start date) (default)
-  \-l \-\-flat                 list/tree mode: show accounts as a flat list
-                            (default). Amounts exclude subaccount amounts,
-                            except where the account is depth\-clipped.
-  \-t \-\-tree                 list/tree mode: show accounts as a tree. Amounts
-                            include subaccount amounts.
-     \-\-drop=N               in list mode, omit N leading account name parts
-     \-\-declared             include non\-parent declared accounts (best used
-                            with \-E)
-  \-A \-\-average              show a row average column (in multicolumn
-                            reports)
-  \-T \-\-row\-total            show a row total column (in multicolumn reports)
-     \-\-summary\-only         display only row summaries (e.g. row total,
-                            average) (in multicolumn reports)
-  \-N \-\-no\-total             omit the final total row
-     \-\-no\-elide             in tree mode, don\(aqt squash boring parent
-                            accounts; in list mode, also show parent accounts
-                            (usually zero, hidden without \-E)
-     \-\-full\-names           in tree mode, show full account names instead of
-                            indented leaf names
-     \-\-format=FORMATSTR     use this custom line format (in simple reports)
-  \-S \-\-sort\-amount          sort by amount instead of account code/name
-  \-% \-\-percent              express values in percentage of each column\(aqs
-                            total
-     \-\-layout=ARG           how to show multi\-commodity amounts:
-                            \(aqwide[,WIDTH]\(aq: all commodities on one line
-                            \(aqtall\(aq        : each commodity on a new line
-                            \(aqbare\(aq        : bare numbers, symbols in a column
-     \-\-base\-url=URLPREFIX   in html output, generate hyperlinks to
-                            hledger\-web, with this prefix. (Usually the base
-                            url shown by hledger\-web; can also be relative.)
-  \-O \-\-output\-format=FMT    select the output format. Supported formats:
-                            txt, html, csv, tsv, json, svg.
-  \-o \-\-output\-file=FILE     write output to FILE. A file extension matching
-                            one of the above formats selects that format.
-     \-\-view                 write output to FILE, or to view.FMT in hledger\(aqs
-                            cache directory, and open it in the system\(aqs
-                            default viewer for its format (eg a web browser for
-                            html). The default format is html.
-     \-\-chart[=KIND,SCALE]   show a chart: instead of the table (txt), above
-                            it (html), or as data (csv, tsv, json). KIND:
-                            grouped (sections side by side) or diverging (above
-                            and below zero). SCALE: the amount that fills the
-                            chart (eg 1000 or 1000 USD; one per commodity), for
-                            comparable charts.
-  \-w \-\-width=N              with \-\-chart: draw the chart N characters wide
-                            (default: the terminal width)
+     \-\-sum                     calculation mode: show sum of posting amounts
+                               (default)
+     \-\-valuechange             calculation mode: show total change of value
+                               of period\-end historical balances (caused by
+                               deposits, withdrawals, market price
+                               fluctuations)
+     \-\-gain                    calculation mode: show unrealised capital
+                               gain/loss (historical balance value minus cost
+                               basis)
+     \-\-count                   calculation mode: show the count of postings
+     \-\-change                  accumulation mode: accumulate amounts from
+                               column start to column end (in multicolumn
+                               reports)
+     \-\-cumulative              accumulation mode: accumulate amounts from
+                               report start (specified by e.g. \-b/\-\-begin) to
+                               column end
+  \-H \-\-historical              accumulation mode: accumulate amounts from
+                               journal start to column end (includes postings
+                               before report start date) (default)
+  \-l \-\-flat                    list/tree mode: show accounts as a flat list
+                               (default). Amounts exclude subaccount amounts,
+                               except where the account is depth\-clipped.
+  \-t \-\-tree                    list/tree mode: show accounts as a tree.
+                               Amounts include subaccount amounts.
+     \-\-drop=N                  in list mode, omit N leading account name
+                               parts
+     \-\-declared                include non\-parent declared accounts (best
+                               used with \-E)
+  \-A \-\-average                 show a row average column (in multicolumn
+                               reports)
+  \-T \-\-row\-total               show a row total column (in multicolumn
+                               reports)
+     \-\-summary\-only            display only row summaries (e.g. row total,
+                               average) (in multicolumn reports)
+  \-N \-\-no\-total                omit the final total row
+     \-\-no\-elide                in tree mode, don\(aqt squash boring parent
+                               accounts; in list mode, also show parent
+                               accounts (usually zero, hidden without \-E)
+     \-\-full\-names              in tree mode, show full account names instead
+                               of indented leaf names
+     \-\-format=FORMATSTR        use this custom line format (in simple
+                               reports)
+  \-S \-\-sort\-amount             sort by amount instead of account code/name
+  \-% \-\-percent                 express values in percentage of each column\(aqs
+                               total
+     \-\-layout=ARG              how to show multi\-commodity amounts:
+                               \(aqwide[,WIDTH]\(aq: all commodities on one line
+                               \(aqtall\(aq        : each commodity on a new line
+                               \(aqbare\(aq        : bare numbers, symbols in a
+                               column
+     \-\-base\-url=URLPREFIX      in html output, generate hyperlinks to
+                               hledger\-web, with this prefix. (Usually the base
+                               url shown by hledger\-web; can also be relative.)
+  \-O \-\-output\-format=FMT       select the output format. Supported formats:
+                               txt, html, csv, tsv, json, svg.
+  \-o \-\-output\-file=FILE        write output to FILE. A file extension
+                               matching one of the above formats selects that
+                               format.
+     \-\-view                    write output to FILE, or to view.FMT in
+                               hledger\(aqs cache directory, and open it in the
+                               system\(aqs default viewer for its format (eg a web
+                               browser for html). The default format is html.
+     \-\-chart[=KIND,net,SCALE]  show a chart: instead of the table (txt),
+                               above it (html), or as data (csv, tsv, json).
+                               KIND: diverging (sections above and below zero;
+                               the default) or grouped (sections side by side).
+                               net: also draw the net total (a line, or marks
+                               in text charts). SCALE: the amount that fills
+                               the chart (eg 1000 or 1000 USD; one per
+                               commodity), for comparable charts.
+  \-w \-\-width=N                 with \-\-chart: draw the chart N characters wide
+                               (default: the terminal width)
 .EE
 .PP
 This command displays a balance sheet, showing historical ending
@@ -3772,68 +3852,78 @@ financial statements.
 .IP
 .EX
 Flags:
-     \-\-sum                  calculation mode: show sum of posting amounts
-                            (default)
-     \-\-valuechange          calculation mode: show total change of value of
-                            period\-end historical balances (caused by deposits,
-                            withdrawals, market price fluctuations)
-     \-\-gain                 calculation mode: show unrealised capital
-                            gain/loss (historical balance value minus cost
-                            basis)
-     \-\-count                calculation mode: show the count of postings
-     \-\-change               accumulation mode: accumulate amounts from column
-                            start to column end (in multicolumn reports)
-     \-\-cumulative           accumulation mode: accumulate amounts from report
-                            start (specified by e.g. \-b/\-\-begin) to column end
-  \-H \-\-historical           accumulation mode: accumulate amounts from
-                            journal start to column end (includes postings
-                            before report start date) (default)
-  \-l \-\-flat                 list/tree mode: show accounts as a flat list
-                            (default). Amounts exclude subaccount amounts,
-                            except where the account is depth\-clipped.
-  \-t \-\-tree                 list/tree mode: show accounts as a tree. Amounts
-                            include subaccount amounts.
-     \-\-drop=N               in list mode, omit N leading account name parts
-     \-\-declared             include non\-parent declared accounts (best used
-                            with \-E)
-  \-A \-\-average              show a row average column (in multicolumn
-                            reports)
-  \-T \-\-row\-total            show a row total column (in multicolumn reports)
-     \-\-summary\-only         display only row summaries (e.g. row total,
-                            average) (in multicolumn reports)
-  \-N \-\-no\-total             omit the final total row
-     \-\-no\-elide             in tree mode, don\(aqt squash boring parent
-                            accounts; in list mode, also show parent accounts
-                            (usually zero, hidden without \-E)
-     \-\-full\-names           in tree mode, show full account names instead of
-                            indented leaf names
-     \-\-format=FORMATSTR     use this custom line format (in simple reports)
-  \-S \-\-sort\-amount          sort by amount instead of account code/name
-  \-% \-\-percent              express values in percentage of each column\(aqs
-                            total
-     \-\-layout=ARG           how to show multi\-commodity amounts:
-                            \(aqwide[,WIDTH]\(aq: all commodities on one line
-                            \(aqtall\(aq        : each commodity on a new line
-                            \(aqbare\(aq        : bare numbers, symbols in a column
-     \-\-base\-url=URLPREFIX   in html output, generate hyperlinks to
-                            hledger\-web, with this prefix. (Usually the base
-                            url shown by hledger\-web; can also be relative.)
-  \-O \-\-output\-format=FMT    select the output format. Supported formats:
-                            txt, html, csv, tsv, json, svg.
-  \-o \-\-output\-file=FILE     write output to FILE. A file extension matching
-                            one of the above formats selects that format.
-     \-\-view                 write output to FILE, or to view.FMT in hledger\(aqs
-                            cache directory, and open it in the system\(aqs
-                            default viewer for its format (eg a web browser for
-                            html). The default format is html.
-     \-\-chart[=KIND,SCALE]   show a chart: instead of the table (txt), above
-                            it (html), or as data (csv, tsv, json). KIND:
-                            grouped (sections side by side) or diverging (above
-                            and below zero). SCALE: the amount that fills the
-                            chart (eg 1000 or 1000 USD; one per commodity), for
-                            comparable charts.
-  \-w \-\-width=N              with \-\-chart: draw the chart N characters wide
-                            (default: the terminal width)
+     \-\-sum                     calculation mode: show sum of posting amounts
+                               (default)
+     \-\-valuechange             calculation mode: show total change of value
+                               of period\-end historical balances (caused by
+                               deposits, withdrawals, market price
+                               fluctuations)
+     \-\-gain                    calculation mode: show unrealised capital
+                               gain/loss (historical balance value minus cost
+                               basis)
+     \-\-count                   calculation mode: show the count of postings
+     \-\-change                  accumulation mode: accumulate amounts from
+                               column start to column end (in multicolumn
+                               reports)
+     \-\-cumulative              accumulation mode: accumulate amounts from
+                               report start (specified by e.g. \-b/\-\-begin) to
+                               column end
+  \-H \-\-historical              accumulation mode: accumulate amounts from
+                               journal start to column end (includes postings
+                               before report start date) (default)
+  \-l \-\-flat                    list/tree mode: show accounts as a flat list
+                               (default). Amounts exclude subaccount amounts,
+                               except where the account is depth\-clipped.
+  \-t \-\-tree                    list/tree mode: show accounts as a tree.
+                               Amounts include subaccount amounts.
+     \-\-drop=N                  in list mode, omit N leading account name
+                               parts
+     \-\-declared                include non\-parent declared accounts (best
+                               used with \-E)
+  \-A \-\-average                 show a row average column (in multicolumn
+                               reports)
+  \-T \-\-row\-total               show a row total column (in multicolumn
+                               reports)
+     \-\-summary\-only            display only row summaries (e.g. row total,
+                               average) (in multicolumn reports)
+  \-N \-\-no\-total                omit the final total row
+     \-\-no\-elide                in tree mode, don\(aqt squash boring parent
+                               accounts; in list mode, also show parent
+                               accounts (usually zero, hidden without \-E)
+     \-\-full\-names              in tree mode, show full account names instead
+                               of indented leaf names
+     \-\-format=FORMATSTR        use this custom line format (in simple
+                               reports)
+  \-S \-\-sort\-amount             sort by amount instead of account code/name
+  \-% \-\-percent                 express values in percentage of each column\(aqs
+                               total
+     \-\-layout=ARG              how to show multi\-commodity amounts:
+                               \(aqwide[,WIDTH]\(aq: all commodities on one line
+                               \(aqtall\(aq        : each commodity on a new line
+                               \(aqbare\(aq        : bare numbers, symbols in a
+                               column
+     \-\-base\-url=URLPREFIX      in html output, generate hyperlinks to
+                               hledger\-web, with this prefix. (Usually the base
+                               url shown by hledger\-web; can also be relative.)
+  \-O \-\-output\-format=FMT       select the output format. Supported formats:
+                               txt, html, csv, tsv, json, svg.
+  \-o \-\-output\-file=FILE        write output to FILE. A file extension
+                               matching one of the above formats selects that
+                               format.
+     \-\-view                    write output to FILE, or to view.FMT in
+                               hledger\(aqs cache directory, and open it in the
+                               system\(aqs default viewer for its format (eg a web
+                               browser for html). The default format is html.
+     \-\-chart[=KIND,net,SCALE]  show a chart: instead of the table (txt),
+                               above it (html), or as data (csv, tsv, json).
+                               KIND: diverging (sections above and below zero;
+                               the default) or grouped (sections side by side).
+                               net: also draw the net total (a line, or marks
+                               in text charts). SCALE: the amount that fills
+                               the chart (eg 1000 or 1000 USD; one per
+                               commodity), for comparable charts.
+  \-w \-\-width=N                 with \-\-chart: draw the chart N characters wide
+                               (default: the terminal width)
 .EE
 .PP
 This report shows accounts declared with the \f[CR]Asset\f[R],
@@ -3899,69 +3989,78 @@ financial statements.
 .IP
 .EX
 Flags:
-     \-\-sum                  calculation mode: show sum of posting amounts
-                            (default)
-     \-\-valuechange          calculation mode: show total change of value of
-                            period\-end historical balances (caused by deposits,
-                            withdrawals, market price fluctuations)
-     \-\-gain                 calculation mode: show unrealised capital
-                            gain/loss (historical balance value minus cost
-                            basis)
-     \-\-count                calculation mode: show the count of postings
-     \-\-change               accumulation mode: accumulate amounts from column
-                            start to column end (in multicolumn reports)
-                            (default)
-     \-\-cumulative           accumulation mode: accumulate amounts from report
-                            start (specified by e.g. \-b/\-\-begin) to column end
-  \-H \-\-historical           accumulation mode: accumulate amounts from
-                            journal start to column end (includes postings
-                            before report start date)
-  \-l \-\-flat                 list/tree mode: show accounts as a flat list
-                            (default). Amounts exclude subaccount amounts,
-                            except where the account is depth\-clipped.
-  \-t \-\-tree                 list/tree mode: show accounts as a tree. Amounts
-                            include subaccount amounts.
-     \-\-drop=N               in list mode, omit N leading account name parts
-     \-\-declared             include non\-parent declared accounts (best used
-                            with \-E)
-  \-A \-\-average              show a row average column (in multicolumn
-                            reports)
-  \-T \-\-row\-total            show a row total column (in multicolumn reports)
-     \-\-summary\-only         display only row summaries (e.g. row total,
-                            average) (in multicolumn reports)
-  \-N \-\-no\-total             omit the final total row
-     \-\-no\-elide             in tree mode, don\(aqt squash boring parent
-                            accounts; in list mode, also show parent accounts
-                            (usually zero, hidden without \-E)
-     \-\-full\-names           in tree mode, show full account names instead of
-                            indented leaf names
-     \-\-format=FORMATSTR     use this custom line format (in simple reports)
-  \-S \-\-sort\-amount          sort by amount instead of account code/name
-  \-% \-\-percent              express values in percentage of each column\(aqs
-                            total
-     \-\-layout=ARG           how to show multi\-commodity amounts:
-                            \(aqwide[,WIDTH]\(aq: all commodities on one line
-                            \(aqtall\(aq        : each commodity on a new line
-                            \(aqbare\(aq        : bare numbers, symbols in a column
-     \-\-base\-url=URLPREFIX   in html output, generate hyperlinks to
-                            hledger\-web, with this prefix. (Usually the base
-                            url shown by hledger\-web; can also be relative.)
-  \-O \-\-output\-format=FMT    select the output format. Supported formats:
-                            txt, html, csv, tsv, json, svg.
-  \-o \-\-output\-file=FILE     write output to FILE. A file extension matching
-                            one of the above formats selects that format.
-     \-\-view                 write output to FILE, or to view.FMT in hledger\(aqs
-                            cache directory, and open it in the system\(aqs
-                            default viewer for its format (eg a web browser for
-                            html). The default format is html.
-     \-\-chart[=KIND,SCALE]   show a chart: instead of the table (txt), above
-                            it (html), or as data (csv, tsv, json). KIND:
-                            grouped (sections side by side) or diverging (above
-                            and below zero). SCALE: the amount that fills the
-                            chart (eg 1000 or 1000 USD; one per commodity), for
-                            comparable charts.
-  \-w \-\-width=N              with \-\-chart: draw the chart N characters wide
-                            (default: the terminal width)
+     \-\-sum                     calculation mode: show sum of posting amounts
+                               (default)
+     \-\-valuechange             calculation mode: show total change of value
+                               of period\-end historical balances (caused by
+                               deposits, withdrawals, market price
+                               fluctuations)
+     \-\-gain                    calculation mode: show unrealised capital
+                               gain/loss (historical balance value minus cost
+                               basis)
+     \-\-count                   calculation mode: show the count of postings
+     \-\-change                  accumulation mode: accumulate amounts from
+                               column start to column end (in multicolumn
+                               reports) (default)
+     \-\-cumulative              accumulation mode: accumulate amounts from
+                               report start (specified by e.g. \-b/\-\-begin) to
+                               column end
+  \-H \-\-historical              accumulation mode: accumulate amounts from
+                               journal start to column end (includes postings
+                               before report start date)
+  \-l \-\-flat                    list/tree mode: show accounts as a flat list
+                               (default). Amounts exclude subaccount amounts,
+                               except where the account is depth\-clipped.
+  \-t \-\-tree                    list/tree mode: show accounts as a tree.
+                               Amounts include subaccount amounts.
+     \-\-drop=N                  in list mode, omit N leading account name
+                               parts
+     \-\-declared                include non\-parent declared accounts (best
+                               used with \-E)
+  \-A \-\-average                 show a row average column (in multicolumn
+                               reports)
+  \-T \-\-row\-total               show a row total column (in multicolumn
+                               reports)
+     \-\-summary\-only            display only row summaries (e.g. row total,
+                               average) (in multicolumn reports)
+  \-N \-\-no\-total                omit the final total row
+     \-\-no\-elide                in tree mode, don\(aqt squash boring parent
+                               accounts; in list mode, also show parent
+                               accounts (usually zero, hidden without \-E)
+     \-\-full\-names              in tree mode, show full account names instead
+                               of indented leaf names
+     \-\-format=FORMATSTR        use this custom line format (in simple
+                               reports)
+  \-S \-\-sort\-amount             sort by amount instead of account code/name
+  \-% \-\-percent                 express values in percentage of each column\(aqs
+                               total
+     \-\-layout=ARG              how to show multi\-commodity amounts:
+                               \(aqwide[,WIDTH]\(aq: all commodities on one line
+                               \(aqtall\(aq        : each commodity on a new line
+                               \(aqbare\(aq        : bare numbers, symbols in a
+                               column
+     \-\-base\-url=URLPREFIX      in html output, generate hyperlinks to
+                               hledger\-web, with this prefix. (Usually the base
+                               url shown by hledger\-web; can also be relative.)
+  \-O \-\-output\-format=FMT       select the output format. Supported formats:
+                               txt, html, csv, tsv, json, svg.
+  \-o \-\-output\-file=FILE        write output to FILE. A file extension
+                               matching one of the above formats selects that
+                               format.
+     \-\-view                    write output to FILE, or to view.FMT in
+                               hledger\(aqs cache directory, and open it in the
+                               system\(aqs default viewer for its format (eg a web
+                               browser for html). The default format is html.
+     \-\-chart[=KIND,net,SCALE]  show a chart: instead of the table (txt),
+                               above it (html), or as data (csv, tsv, json).
+                               KIND: diverging (sections above and below zero;
+                               the default) or grouped (sections side by side).
+                               net: also draw the net total (a line, or marks
+                               in text charts). SCALE: the amount that fills
+                               the chart (eg 1000 or 1000 USD; one per
+                               commodity), for comparable charts.
+  \-w \-\-width=N                 with \-\-chart: draw the chart N characters wide
+                               (default: the terminal width)
 .EE
 .PP
 This report shows accounts declared with the \f[CR]Cash\f[R] type (see
@@ -4185,14 +4284,60 @@ Gas Station | Petrol
 Person A
 .EE
 .SS files
-List all input files used by the journal(s).
+List all input files used by the journal(s), in the order they were
+read.
+This includes the files used to read CSV data: each CSV file is followed
+by its rules file and any rules files that includes, and each rules file
+is followed by any rules files it includes and the data file it read (if
+any).
 With a REGEX argument, only file names matching the regular expression
 (case sensitive) are shown.
+.PP
+To find the files, hledger reads them only as far as needed, without
+processing their data.
+So this command works even when the journal has errors, such as
+unbalanced entries or failing balance assertions (but not syntax
+errors), and it does not run \f[CR]source\f[R] commands.
+If an included file does not exist (or an include\(aqs glob pattern
+matches no files), it is omitted from the list, with a warning; this is
+not an error.
+(This helps tools which generate included files, and need to find them
+before they exist.)
+If a rules file\(aqs \f[CR]source\f[R] pattern matches several files,
+only the one it would read is shown.
+.PP
+With \f[CR]\-t/\-\-tree\f[R], the files are shown as a tree: each
+included file is indented below the file that includes it, and shown
+with its path relative to that file\(aqs directory (for a file included
+by name, the path as written in the include directive).
+The files used to read a CSV or rules file are shown one level below it,
+in the same way.
+A file included more than once appears at each place it is included.
+With a REGEX argument (which is matched against full paths), the files
+including a matched file are also shown.
 .IP
 .EX
 Flags:
-no command\-specific flags
+  \-l \-\-flat                 list/tree mode: show files as a flat list
+                            (default)
+  \-t \-\-tree                 list/tree mode: show files as a tree, indenting
+                            included files below the file that includes them
+  \-O \-\-output\-format=FMT    select the output format. Supported formats:
+                            txt, json.
+  \-o \-\-output\-file=FILE     write output to FILE. A file extension matching
+                            one of the above formats selects that format.
 .EE
+.PP
+With \f[CR]\-O json\f[R], the files are listed as JSON, for use by other
+tools.
+Each file is an object with these fields: \f[CR]path\f[R] (the file\(aqs
+path, or \f[CR]\-\f[R] for standard input), \f[CR]depth\f[R] (0 for a
+main file, 1 for a file it includes or uses, and so on),
+\f[CR]parent\f[R] (the path of the file that included or used this one,
+or null for a main file), and \f[CR]exists\f[R] (false for a missing
+included file, or an include\(aqs glob pattern which matched nothing).
+\f[CR]\-\-tree\f[R] does not affect JSON output, and a REGEX argument
+selects just the matching files.
 .PP
 Examples:
 .IP
@@ -4205,6 +4350,35 @@ $ hledger \-f main.journal files
 .EX
 $ hledger \-f main.journal files 2024
 /home/user/finance/2024.journal
+.EE
+.IP
+.EX
+$ hledger \-f main.journal files \-\-tree
+/home/user/finance/main.journal
+  2024.journal
+  2025.journal
+    prices/2025.prices
+  checking.rules
+    common.rules
+    data/checking.csv
+.EE
+.IP
+.EX
+$ hledger \-f main.journal files \-O json checking
+[
+  {
+    \(dqdepth\(dq: 1,
+    \(dqexists\(dq: true,
+    \(dqparent\(dq: \(dq/home/user/finance/main.journal\(dq,
+    \(dqpath\(dq: \(dq/home/user/finance/checking.rules\(dq
+  },
+  {
+    \(dqdepth\(dq: 2,
+    \(dqexists\(dq: true,
+    \(dqparent\(dq: \(dq/home/user/finance/checking.rules\(dq,
+    \(dqpath\(dq: \(dq/home/user/finance/data/checking.csv\(dq
+  }
+]
 .EE
 .SS holdings
 Show a report of investment holdings.
@@ -4223,9 +4397,16 @@ Flags:
                             indented leaf names
      \-\-drop=N               omit N leading account name parts; in tree mode,
                             remove the first N levels
-  \-S \-\-sort\-amount          sort by value (or cost) instead of account name,
-                            largest first
+  \-S \-\-sort\-amount          sort by value (or with \-B, cost) instead of
+                            account name, largest first
   \-N \-\-no\-total             omit the final total row
+     \-\-change               show gains during the report period, or with a
+                            report interval, during each period (default with a
+                            start date and no interval)
+     \-\-cumulative           with a report interval, show gains from the
+                            report start date to each period\(aqs end
+  \-H \-\-historical           show gains since acquisition, ignoring the report
+                            start date (default with a report interval)
      \-\-round=TYPE           how much rounding or padding should be done when
                             displaying amounts ?
                             none \- show original decimal digits
@@ -4233,10 +4414,12 @@ Flags:
                                    to match precision
                             hard \- round amounts to precision (default)
                             all  \- also round cost amounts to precision
-     \-\-chart[=SCALE]        show a chart: instead of the table (txt), above
-                            it (html), or as data (csv, tsv, json). SCALE: the
-                            amount that fills the chart (eg 1000 or 1000 USD;
-                            one per commodity), for comparable charts.
+     \-\-chart[=net,SCALE]    show a chart: instead of the table (txt), above
+                            it (html), or as data (csv, tsv, json). net: also
+                            draw the net total (a line, or marks in text
+                            charts). SCALE: the amount that fills the chart (eg
+                            1000 or 1000 USD; one per commodity), for
+                            comparable charts.
   \-w \-\-width=N              with \-\-chart: draw the chart N characters wide
                             (default: the terminal width)
   \-O \-\-output\-format=FMT    select the output format. Supported formats:
@@ -4297,7 +4480,11 @@ the total cost basis (Total cost)
 .IP \(bu 2
 the total market value (Total value)
 .IP \(bu 2
-the percentage of the portfolio\(aqs total value (Weight)
+the percentage of the portfolio\(aqs total value (Weight).
+A holding with no market price has no Weight and isn\(aqt counted in
+that total, so the others\(aq weights are a little overstated.
+No weights are shown if the holdings are valued in more than one
+commodity.
 .IP \(bu 2
 the unrealised gain and gain percent (UGain, UGain%)
 .IP \(bu 2
@@ -4306,16 +4493,28 @@ the realised gain from disposals so far (RGain)
 and the annualised rate of return, as of the report end date (XIRR,
 calculated from the holding\(aqs dated cashflows and current value, like
 roi\(aqs IRR; it includes realised gains).
+Lots received without a transacted cost (eg transferred from another
+account) count as invested at their cost basis on their acquisition
+date.
 .PP
-Fully disposed commodities and accounts are not shown, unless you add
-\f[CR]\-E/\-\-empty\f[R].
-(But the totals row\(aqs RGain and XIRR always include them.)
+Fully disposed commodities and accounts (\(dqclosed positions\(dq) are
+not shown, unless you add \f[CR]\-E/\-\-empty\f[R].
+But the totals row\(aqs RGain and XIRR always include them, so those
+columns may not add up to their totals; a note below the table then says
+how many closed positions are not shown.
 .PP
 To see a commodity\(aqs performance, a market price should be declared
 for it (as of the report end date).
 Market prices come from P directives or (with
 \f[CR]\-\-infer\-market\-prices\f[R]) from transacted prices, as usual.
 Each lot is valued in its cost commodity.
+A holding with no market price has no value or gains; the totals\(aq
+Total value, UGain, UGain% and XIRR are then those of the other
+holdings, and a note below the table names the excluded ones.
+(With a report interval, the periods whose totals exclude some are
+starred; and a period\(aqs gains exclude the holdings with no market
+price at either its start or its end, so that they compare the same
+holdings.)
 In a multi\-currency portfolio, aggregated values may contain multiple
 currencies; use \f[CR]\-X COMM\f[R] for a single\-currency view.
 .PP
@@ -4326,17 +4525,65 @@ valuation date, so percent gain is unaffected).
 Cashflows are not converted, however, so the XIRR column is left blank
 for holdings whose cashflows are in a different commodity.
 \f[CR]\-\-value=then\f[R] is not supported, and \f[CR]\-B/\-\-cost\f[R]
-has no effect.
+doesn\(aqt change the report\(aqs figures (but see sorting and
+\f[CR]balance:\f[R] below).
+.PP
+\f[CR]\-S/\-\-sort\-amount\f[R] sorts the lines by their Total value,
+largest first, wherever their account.
+Holdings with no market price come after the priced ones, sorted by
+their Total cost.
+In tree mode, sibling accounts are sorted likewise by their subtree\(aqs
+totals, as shown on their headings (an account sorts with the unpriced
+ones only when none of its holdings has a market price), and the
+holdings under each account as in list mode.
+With \f[CR]\-B\f[R], everything is sorted by Total cost.
+Values in different commodities are compared by their numbers alone; to
+compare them properly, convert them to one commodity with
+\f[CR]\-X COMM\f[R].
 .PP
 Amounts are displayed with their commodity\(aqs display precision.
 \f[CR]\-\-round\f[R] can select another rounding strategy.
 The percent columns (Weight, UGain%, XIRR) are shown with the display
 style configured for the \f[CR]%\f[R] commodity (eg by
 \f[CR]\-c \(aq0.00 %\(aq\f[R]).
+With colour enabled, the gain columns (UGain, UGain%, RGain, XIRR) show
+gains in green and losses in red.
 .PP
 Query arguments and report flags like \f[CR]\-\-depth\f[R],
-\f[CR]\-S/\-\-sort\-amount\f[R], \f[CR]\-\-title\f[R] etc.
+\f[CR]\-\-title\f[R] etc.
 work as usual.
+\f[CR]balance:\f[R] and \f[CR]change:\f[R] query terms test each line
+(one commodity in one account).
+A line has two amounts, its units and its Total value, and the term\(aqs
+commodity symbol selects which is tested:
+.IP \(bu 2
+\f[CR]holdings balance:\(aq>100\(aq\f[R] \- holdings of more than 100
+units (with no symbol, units are tested)
+.IP \(bu 2
+\f[CR]holdings balance:\(aq>100 AAPL\(aq\f[R] \- holdings of more than
+100 AAPL
+.IP \(bu 2
+\f[CR]holdings balance:\(aq>$1000\(aq\f[R] \- holdings worth more than
+$1000.
+Lines with no market price have no value, and don\(aqt match.
+.IP \(bu 2
+\f[CR]holdings \-B balance:\(aq>$1000\(aq\f[R] \- holdings which cost
+more than $1000 (with \f[CR]\-B\f[R], Total cost is tested instead of
+Total value)
+.PP
+\f[CR]change:\f[R] tests the line\(aqs change in units during the report
+period (so it needs a start date, eg \f[CR]\-b\f[R]), or with the
+value\(aqs commodity symbol, the value of that change at the valuation
+date.
+Unlike in other reports, \f[CR]\-V\f[R]/\f[CR]\-X\f[R] don\(aqt change
+which amount is tested; to test the value, write its commodity symbol.
+But as in other reports, \f[CR]\-B\f[R] tests cost: the line\(aqs Total
+cost, or the cost of its change, instead of their value.
+The totals and tree mode\(aqs account headings then cover just the lines
+shown.
+But Weight is still each line\(aqs share of all the holdings, including
+the hidden ones (so the total Weight shows what share the lines shown
+make up).
 .PP
 With \f[CR]\-t/\-\-tree\f[R], holdings are grouped into account
 sections: an account with subaccounts or several commodities becomes a
@@ -4360,25 +4607,97 @@ numbers, and no totals or tree\-mode heading records.
 With \f[CR]\-O json\f[R], a JSON array of holding objects is produced.
 In both, the cost and value fields are named \f[CR]unitcost\f[R],
 \f[CR]unitprice\f[R], \f[CR]totalcost\f[R] and \f[CR]totalvalue\f[R].
+.SS Gains during a period
+Normally the gain columns show each holding\(aqs gains since it was
+acquired.
+With a report start date (eg \f[CR]\-b\f[R], \f[CR]\-p\f[R], or
+\f[CR]date:\f[R]), they show the gains during the report period instead,
+and the report title says so (eg \(dqgains in 2026\-11\(dq):
+.IP
+.EX
+$ hledger holdings \-p today           # today\(aqs gains
+$ hledger holdings \-p thisyear        # this year\(aqs gains so far
+$ hledger holdings \-b 2026\-10\-01      # gains since a date (until today)
+$ hledger holdings \-p 2026\-q3         # gains in a past period (the report shows holdings at its end)
+.EE
+.PP
+The units, cost, price, value and Weight columns are unchanged; they
+show holdings as of the report end date.
+But:
+.IP \(bu 2
+UGain is the change in unrealised gain during the period: the unrealised
+gain at the end, minus that on the day before the start date.
+(Note that selling realises gains: UGain decreases and RGain increases.)
+.IP \(bu 2
+UGain% is that as a percentage of the holding\(aqs value on the day
+before the start date, plus the net cost added since.
+.IP \(bu 2
+RGain is the realised gain from disposals during the period.
+.IP \(bu 2
+XIRR is the annualised rate of return for the period, counting the value
+on the day before the start date as invested then.
+For a short period this can be a very large number (or blank, when too
+large to calculate); UGain% shows the period\(aqs un\-annualised gain.
+.PP
+The start date is the first day of the period, so gains are measured
+from the previous day\(aqs closing prices: \f[CR]\-p today\f[R] shows
+today\(aqs gains (today\(aqs market prices compared with the latest ones
+before today), and \f[CR]\-b yesterday\f[R] shows yesterday\(aqs and
+today\(aqs.
+This way consecutive periods\(aq gains add up, and a month\(aqs gains
+start from the previous month\(aqs last prices, as in a broker\(aqs
+statement.
+If a market price is missing at the start or the end, the gains
+depending on it are left blank.
+With \f[CR]\-E\f[R], holdings fully disposed during the period are shown
+too.
+.PP
+A report start date before your first acquisition gives the same gains
+as no start date.
+\f[CR]\-H/\-\-historical\f[R] shows the gains since acquisition despite
+a start date.
+(With a report interval, gains are since acquisition unless you ask
+otherwise; see below.)
 .SS Holdings over time
 With a report interval (eg \f[CR]\-M\f[R], \f[CR]\-Q\f[R],
 \f[CR]\-Y\f[R]), holdings shows how your holdings changed: their totals
 at the end of each period, each computed as on that date (eg valued at
-its market prices, with realised gains and XIRR up to then).
+its market prices).
+When the holdings are all of one commodity (eg with a \f[CR]cur:\f[R]
+query), their Units, Avg cost and Unit price are shown too.
+.PP
+The gain columns\(aq period is selected as in other periodic reports
+(accumulation mode):
+.IP \(bu 2
+\f[CR]\-H/\-\-historical\f[R] (the default): gains since acquisition, up
+to each period\(aqs end
+.IP \(bu 2
+\f[CR]\-\-change\f[R]: gains during each period, as in a single\-date
+report of that period (above); these add up: the periods\(aq UGain and
+RGain sum to those of the whole report period
+.IP \(bu 2
+\f[CR]\-\-cumulative\f[R]: gains from the report start date up to each
+period\(aqs end.
+.PP
+With no end date, the periods continue up to today, even after your last
+transaction (since values change with market prices), and the current
+period\(aqs row shows today\(aqs holdings, like the report without an
+interval.
 List/tree mode and \f[CR]\-\-lots\f[R] make no difference to these
 totals, and are ignored.
 With \f[CR]\-O csv\f[R], \f[CR]tsv\f[R] or \f[CR]json\f[R], there is one
-record per period end.
+record per period end, whose \f[CR]unpriced\f[R] field lists the
+commodities excluded from its totals for having no market price.
 .IP
 .EX
 $ hledger holdings \-M \-e 2026\-04\-01
-Holdings at period ends, 2026\-01\-31..2026\-03\-31
+Monthly holdings, 2026\-01\-31..2026\-03\-31
 
-            || Total cost  Total value  UGain  UGain%  RGain     XIRR 
-============++========================================================
- 2026\-01\-31 ||       $100         $120    $20   20.0%          820.5% 
- 2026\-02\-28 ||        $60          $90    $30   50.0%    $20  1566.4% 
- 2026\-03\-31 ||        $60          $54    $\-6  \-10.0%    $20   108.0% 
+            ||  Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain     XIRR 
+============++======================================================================================
+ 2026\-01\-31 || 10 AAA       $10         $12        $100         $120    $20   20.0%          820.5% 
+ 2026\-02\-28 ||  6 AAA       $10         $15         $60          $90    $30   50.0%    $20  1566.4% 
+ 2026\-03\-31 ||  6 AAA       $10          $9         $60          $54    $\-6  \-10.0%    $20   108.0% 
 .EE
 .SS Holdings charts
 With \f[CR]\-\-chart\f[R], holdings are shown as a chart: a bar for each
@@ -4386,20 +4705,33 @@ holding (or lot, with \f[CR]\-\-lots\f[R]), labelled by account and
 commodity.
 A holding\(aqs bar shows its cost basis, and its unrealised gain stacked
 on top, reaching its market value (which is shown); or if it has lost
-value, the part of its cost basis it is still worth, and the part lost
-(hatched), reaching its cost basis.
-When some holding has lost value, the market values are also marked
-across the bars (\f[CR]┃\f[R] in text).
+value, the part of its cost basis it is still worth, reaching its market
+value, and the part lost beyond it (hatched).
+So the solid part of a bar always reaches the market value.
 In graphical charts these are coloured like assets (blue), revenues
 (green) and expenses (red).
-Each bar\(aqs unrealised gain percent is shown after its value (in
-graphical charts, above the bar, since the axis shows the values).
+Each bar\(aqs unrealised gain percent is shown after its value, in green
+if positive or red if negative.
+Graphical charts show it instead of the value (which the axis shows), at
+the right of the bars, which are horizontal so that there is room for
+all of them.
+With a report interval, each period\(aqs gain percent is above its bar,
+when there is room for them all.
 A holding without a market price is shown as its cost basis, in grey.
 There is a chart panel for each commodity the holdings are valued in;
 use \f[CR]\-X COMM\f[R] to see them all in one.
 With a report interval, there is a bar for each period end instead,
 showing all the holdings then: their total cost basis, and their net
-unrealised gain or loss.
+unrealised gain or loss (with \f[CR]\-\-chart=net\f[R], also their
+value: in graphical charts, a line joining the periods, like other
+reports\(aq totals).
+With \f[CR]\-\-change\f[R] or \f[CR]\-\-cumulative\f[R], the bars show
+the gains the table shows instead: realised gains, and unrealised gains
+(hatched, since they are not yet final), with losses below zero, and
+with \f[CR]\-\-chart=net\f[R], the net gain (in graphical charts, a line
+joining the periods, like other reports\(aq totals).
+As in the table, the periods whose values and gains exclude holdings
+with no market price are starred, with a note below the chart.
 With SVG output (eg \f[CR]\-o holdings.svg\f[R], or \f[CR]\-\-view\f[R])
 it is a graphical chart, and with HTML output it is shown above the
 report\(aqs table.
@@ -4411,11 +4743,10 @@ Holdings on 2024\-12\-31
 
 USD
 █ Cost  ▒ Unrealised gain  ╱ Unrealised loss  ▓ No market price
-┃ Value
 
-assets:broker AAPL  2,500.00 USD  +66.7%  █████████████████▒▒▒▒▒▒▒▒▒▒┃
+assets:broker AAPL  2,500.00 USD  +66.7%  █████████████████▒▒▒▒▒▒▒▒▒▒▒
 assets:broker NEW                         ▓
-assets:broker XYZ     450.00 USD  \-40.0%  ████┃╱╱╱
+assets:broker XYZ     450.00 USD  \-40.0%  █████╱╱╱
 .EE
 .SS incomestatement
 (is)
@@ -4426,69 +4757,78 @@ financial statements.
 .IP
 .EX
 Flags:
-     \-\-sum                  calculation mode: show sum of posting amounts
-                            (default)
-     \-\-valuechange          calculation mode: show total change of value of
-                            period\-end historical balances (caused by deposits,
-                            withdrawals, market price fluctuations)
-     \-\-gain                 calculation mode: show unrealised capital
-                            gain/loss (historical balance value minus cost
-                            basis)
-     \-\-count                calculation mode: show the count of postings
-     \-\-change               accumulation mode: accumulate amounts from column
-                            start to column end (in multicolumn reports)
-                            (default)
-     \-\-cumulative           accumulation mode: accumulate amounts from report
-                            start (specified by e.g. \-b/\-\-begin) to column end
-  \-H \-\-historical           accumulation mode: accumulate amounts from
-                            journal start to column end (includes postings
-                            before report start date)
-  \-l \-\-flat                 list/tree mode: show accounts as a flat list
-                            (default). Amounts exclude subaccount amounts,
-                            except where the account is depth\-clipped.
-  \-t \-\-tree                 list/tree mode: show accounts as a tree. Amounts
-                            include subaccount amounts.
-     \-\-drop=N               in list mode, omit N leading account name parts
-     \-\-declared             include non\-parent declared accounts (best used
-                            with \-E)
-  \-A \-\-average              show a row average column (in multicolumn
-                            reports)
-  \-T \-\-row\-total            show a row total column (in multicolumn reports)
-     \-\-summary\-only         display only row summaries (e.g. row total,
-                            average) (in multicolumn reports)
-  \-N \-\-no\-total             omit the final total row
-     \-\-no\-elide             in tree mode, don\(aqt squash boring parent
-                            accounts; in list mode, also show parent accounts
-                            (usually zero, hidden without \-E)
-     \-\-full\-names           in tree mode, show full account names instead of
-                            indented leaf names
-     \-\-format=FORMATSTR     use this custom line format (in simple reports)
-  \-S \-\-sort\-amount          sort by amount instead of account code/name
-  \-% \-\-percent              express values in percentage of each column\(aqs
-                            total
-     \-\-layout=ARG           how to show multi\-commodity amounts:
-                            \(aqwide[,WIDTH]\(aq: all commodities on one line
-                            \(aqtall\(aq        : each commodity on a new line
-                            \(aqbare\(aq        : bare numbers, symbols in a column
-     \-\-base\-url=URLPREFIX   in html output, generate hyperlinks to
-                            hledger\-web, with this prefix. (Usually the base
-                            url shown by hledger\-web; can also be relative.)
-  \-O \-\-output\-format=FMT    select the output format. Supported formats:
-                            txt, html, csv, tsv, json, svg.
-  \-o \-\-output\-file=FILE     write output to FILE. A file extension matching
-                            one of the above formats selects that format.
-     \-\-view                 write output to FILE, or to view.FMT in hledger\(aqs
-                            cache directory, and open it in the system\(aqs
-                            default viewer for its format (eg a web browser for
-                            html). The default format is html.
-     \-\-chart[=KIND,SCALE]   show a chart: instead of the table (txt), above
-                            it (html), or as data (csv, tsv, json). KIND:
-                            grouped (sections side by side) or diverging (above
-                            and below zero). SCALE: the amount that fills the
-                            chart (eg 1000 or 1000 USD; one per commodity), for
-                            comparable charts.
-  \-w \-\-width=N              with \-\-chart: draw the chart N characters wide
-                            (default: the terminal width)
+     \-\-sum                     calculation mode: show sum of posting amounts
+                               (default)
+     \-\-valuechange             calculation mode: show total change of value
+                               of period\-end historical balances (caused by
+                               deposits, withdrawals, market price
+                               fluctuations)
+     \-\-gain                    calculation mode: show unrealised capital
+                               gain/loss (historical balance value minus cost
+                               basis)
+     \-\-count                   calculation mode: show the count of postings
+     \-\-change                  accumulation mode: accumulate amounts from
+                               column start to column end (in multicolumn
+                               reports) (default)
+     \-\-cumulative              accumulation mode: accumulate amounts from
+                               report start (specified by e.g. \-b/\-\-begin) to
+                               column end
+  \-H \-\-historical              accumulation mode: accumulate amounts from
+                               journal start to column end (includes postings
+                               before report start date)
+  \-l \-\-flat                    list/tree mode: show accounts as a flat list
+                               (default). Amounts exclude subaccount amounts,
+                               except where the account is depth\-clipped.
+  \-t \-\-tree                    list/tree mode: show accounts as a tree.
+                               Amounts include subaccount amounts.
+     \-\-drop=N                  in list mode, omit N leading account name
+                               parts
+     \-\-declared                include non\-parent declared accounts (best
+                               used with \-E)
+  \-A \-\-average                 show a row average column (in multicolumn
+                               reports)
+  \-T \-\-row\-total               show a row total column (in multicolumn
+                               reports)
+     \-\-summary\-only            display only row summaries (e.g. row total,
+                               average) (in multicolumn reports)
+  \-N \-\-no\-total                omit the final total row
+     \-\-no\-elide                in tree mode, don\(aqt squash boring parent
+                               accounts; in list mode, also show parent
+                               accounts (usually zero, hidden without \-E)
+     \-\-full\-names              in tree mode, show full account names instead
+                               of indented leaf names
+     \-\-format=FORMATSTR        use this custom line format (in simple
+                               reports)
+  \-S \-\-sort\-amount             sort by amount instead of account code/name
+  \-% \-\-percent                 express values in percentage of each column\(aqs
+                               total
+     \-\-layout=ARG              how to show multi\-commodity amounts:
+                               \(aqwide[,WIDTH]\(aq: all commodities on one line
+                               \(aqtall\(aq        : each commodity on a new line
+                               \(aqbare\(aq        : bare numbers, symbols in a
+                               column
+     \-\-base\-url=URLPREFIX      in html output, generate hyperlinks to
+                               hledger\-web, with this prefix. (Usually the base
+                               url shown by hledger\-web; can also be relative.)
+  \-O \-\-output\-format=FMT       select the output format. Supported formats:
+                               txt, html, csv, tsv, json, svg.
+  \-o \-\-output\-file=FILE        write output to FILE. A file extension
+                               matching one of the above formats selects that
+                               format.
+     \-\-view                    write output to FILE, or to view.FMT in
+                               hledger\(aqs cache directory, and open it in the
+                               system\(aqs default viewer for its format (eg a web
+                               browser for html). The default format is html.
+     \-\-chart[=KIND,net,SCALE]  show a chart: instead of the table (txt),
+                               above it (html), or as data (csv, tsv, json).
+                               KIND: diverging (sections above and below zero;
+                               the default) or grouped (sections side by side).
+                               net: also draw the net total (a line, or marks
+                               in text charts). SCALE: the amount that fills
+                               the chart (eg 1000 or 1000 USD; one per
+                               commodity), for comparable charts.
+  \-w \-\-width=N                 with \-\-chart: draw the chart N characters wide
+                               (default: the terminal width)
 .EE
 .PP
 This command displays an income statement, showing revenues and expenses
@@ -4635,7 +4975,7 @@ see Finding market price.
 Price amounts are always displayed with their full precision, except for
 reverse prices which are limited to 8 decimal digits.
 .PP
-Prices can be filtered by a date:, cur: or amt: query.
+Prices can be filtered by a date:, cur:, amt: or find: query.
 .PP
 Generally if you run this command with \-\-infer\-market\-prices
 \-\-show\-reverse \-\-show\-aliases, it will show the same prices used
@@ -4683,8 +5023,8 @@ Only prices declared with P directives are counted; prices inferred with
 \f[CR]\-\-show\-reverse\f[R] or \f[CR]\-\-infer\-market\-prices\f[R] are
 ignored.
 .PP
-Queries (\f[CR]cur:\f[R], \f[CR]date:\f[R], \f[CR]amt:\f[R]) can be used
-to narrow the prices that are summarised.
+Queries (\f[CR]cur:\f[R], \f[CR]date:\f[R], \f[CR]amt:\f[R],
+\f[CR]find:\f[R]) can be used to narrow the prices that are summarised.
 .SS print
 Show transactions\(aq journal entries, or export journal data to another
 format.
@@ -5105,10 +5445,12 @@ Flags:
                             cache directory, and open it in the system\(aqs
                             default viewer for its format (eg a web browser for
                             html). The default format is html.
-     \-\-chart[=SCALE]        show a chart: instead of the table (txt), above
-                            it (html), or as data (csv, tsv, json). SCALE: the
-                            amount that fills the chart (eg 1000 or 1000 USD;
-                            one per commodity), for comparable charts.
+     \-\-chart[=net,SCALE]    show a chart: instead of the table (txt), above
+                            it (html), or as data (csv, tsv, json). net: also
+                            draw the net total (a line, or marks in text
+                            charts). SCALE: the amount that fills the chart (eg
+                            1000 or 1000 USD; one per commodity), for
+                            comparable charts.
 .EE
 .PP
 The register command displays matched postings, across all accounts, in
@@ -5131,6 +5473,10 @@ $ hledger register checking
 .EE
 .PP
 With \f[CR]\-\-date2\f[R], it shows and sorts by secondary date instead.
+.PP
+Postings with a zero amount (including amounts inferred from a balance
+assignment) are not shown by default; use the
+\f[CR]\-\-empty\f[R]/\f[CR]\-E\f[R] flag to see them.
 .PP
 For performance reasons, column widths are chosen based on the first
 1000 lines; this means unusually wide values in later lines can cause
@@ -5196,9 +5542,9 @@ $ hledger register \-\-monthly income
 2008/06                 income:gifts                           $\-1          $\-2
 .EE
 .PP
-Periods with no activity, and summary postings with a zero amount, are
-not shown by default; use the \f[CR]\-\-empty\f[R]/\f[CR]\-E\f[R] flag
-to see them:
+Here too, periods with no activity, and summary postings with a zero
+amount, are not shown by default; use the
+\f[CR]\-\-empty\f[R]/\f[CR]\-E\f[R] flag to see them:
 .IP
 .EX
 $ hledger register \-\-monthly income \-E
@@ -5292,6 +5638,8 @@ A text chart has a row per posting, with the accounts\(aq running totals
 stacked.
 With a report interval, it is each account\(aqs amount in each period,
 as stacked bars, with the period\(aqs total.
+Charts draw the overall running total (with several accounts) or the
+periods\(aq totals only with \f[CR]\-\-chart=net\f[R].
 With \f[CR]\-\-chart \-O csv\f[R] (or tsv or json) it shows the
 chart\(aqs data.
 See also Balance charts.
@@ -5328,22 +5676,49 @@ annual rate.
 Price directives will be taken into account if you supply appropriate
 \f[CR]\-\-cost\f[R] or \f[CR]\-\-value\f[R] flags (see Value reporting).
 .PP
-Note, in some cases this report can fail, for these reasons:
+Some special cases of IRR have no solution in the usual sense, and are
+reported as:
 .IP \(bu 2
-Error (NotBracketed): No solution for Internal Rate of Return (IRR).
+0%, when there are no cash flows, or when they all fall on the same day
+and add up to zero (nothing is gained or lost, and no time passes)
+.IP \(bu 2
+\-100%, when money is put in, but nothing comes out of the investment or
+is left in it (all of it is lost).
+A total loss is \-100% however long the money was invested, even for a
+day.
+(But a partial loss within one day is an error, below, since its annual
+rate depends on how much time passes.)
+.PP
+In some cases a rate of return can\(aqt be computed.
+Then its cell in the report shows \f[CR]error\f[R], the rest of the
+report is still shown, and the reasons (each with its period) are
+printed after it as a warning.
+The reasons can be:
+.IP \(bu 2
+No solution for Internal Rate of Return (IRR).
 Possible causes: IRR is huge (>1000000%), balance of investment becomes
 negative at some point in time.
 .IP \(bu 2
-Error (SearchFailed): Failed to find solution for Internal Rate of
-Return (IRR).
+No solution for Internal Rate of Return (IRR), because money only came
+out of the investment in that period (or is still in it at the end), and
+none was put in (counting its value at the start as put in), so the IRR
+is infinite.
+.IP \(bu 2
+No solution for Internal Rate of Return (IRR), because all of a
+period\(aqs cash flows (including the values at its start and end) fall
+on the same day, so no time passes for the gain or loss to happen in.
+.IP \(bu 2
+Failed to find solution for Internal Rate of Return (IRR).
 Either search does not converge to a solution, or converges too slowly.
 .IP \(bu 2
-Error: Cannot compute the time\-weighted return for DATES (PART): the
+Cannot compute the time\-weighted return for DATES (PART): the
 investment\(aqs value at the start (...)
 plus deposits (...)
 is negative.
 Possible cause: the balance of the investment becomes negative, eg more
 is sold than is held (a short position).
+.PP
+And in some cases the whole report can\(aqt be produced:
 .IP \(bu 2
 Error: Could not value the investment on DATE: no market price ...
 is known for COMMODITY on or before that date.
@@ -5351,6 +5726,13 @@ A holding has no market price, and none of the investment\(aqs
 transactions on or before that date records a price for buying or
 selling it.
 Add a P directive for it, or record the price of its purchase.
+.IP \(bu 2
+Error: Period ...
+has multiple commodities: ...
+The investment, its cash flows or its profit and loss are in more than
+one commodity.
+Use \-\-value to convert them to one (eg
+\f[CR]\-\-value=end,$ \-\-infer\-market\-prices\f[R]).
 .PP
 Examples:
 .IP \(bu 2
@@ -5464,7 +5846,12 @@ If your journal records lots, each disposal transaction has a realised
 gain posting, by default to \f[CR]revenues:gain\f[R].
 Make sure \f[CR]\-\-pnl\f[R] matches that account, eg
 \f[CR]\-\-pnl revenues:gain\f[R], so realised gains are counted as
-profit rather than as cash flows out of the investment.
+profit.
+Cash flows are measured at the investment postings\(aq cost, which for
+lots is their cost basis, so without \f[CR]\-\-pnl\f[R] a sale is a
+withdrawal of its cost basis only, and its gain is not counted at all:
+IRR and TWR will understate the return (eg showing 0% for a buy and a
+sale at a profit).
 .SS IRR and TWR explained
 \(dqROI\(dq stands for \(dqreturn on investment\(dq.
 Traditionally this was computed as a difference between current value of
@@ -5623,13 +6010,15 @@ Its last row is the period\(aqs TWR.
 The values can be checked with \f[CR]hledger balance\f[R]: the value at
 the end of a day D is the investment\(aqs historical balance at the end
 of that day, valued then.
-For example, with \f[CR]\-\-value=then,$\f[R]:
+For example, if you ran \f[CR]roi \-\-value=then,$\f[R], check the value
+at the end of day D with:
 .IP
 .EX
 $ hledger balance \-\-historical \-\-value=end,$ \-e D+1 INVESTMENTQUERY
 .EE
 .PP
-(where \f[CR]D+1\f[R] is the day after D).
+(where \f[CR]D+1\f[R] is the day after D; \f[CR]\-\-value=end\f[R]
+values at the end of the report period, which is day D).
 Holdings which have no market price are the exception, as \f[CR]roi\f[R]
 values them at the price of their latest purchase or sale.
 .PP
@@ -5861,6 +6250,91 @@ journal
   a default journal file is readable ?     yes  /Users/user/finance/main.journal
   ...
 .EE
+.SS init
+Create starter files for a new hledger setup, or add missing ones to an
+existing setup.
+.IP
+.EX
+Flags:
+     \-\-layout=LAYOUT       which file layout to write: simple, default, years
+                           (default: default)
+     \-\-dry\-run             just show the files that would be created
+.EE
+.PP
+With no argument, or a directory argument, \f[CR]init\f[R] writes a set
+of files in that directory (the current directory by default), creating
+it if needed.
+Which files depends on the layout chosen with \f[CR]\-\-layout\f[R].
+Note, these are just to help you get started; you can always change the
+file layout to suit your needs.
+.PP
+\f[B]simple\f[R]:
+.PP
+Just one file.
+Good if you want simplicity and manual data entry.
+.IP \(bu 2
+\f[CR]main.journal\f[R] \- the journal file, with optional declarations
+.PP
+\f[B]default\f[R] (the default):
+.PP
+Declarations are kept separate; subdirectories and starter scripts for
+data\-fetching are provided.
+This is a good maintainable layout that hledger commands understand
+well.
+.IP \(bu 2
+\f[CR]main.journal\f[R] \- the main journal file, with a few example
+transactions
+.IP \(bu 2
+\f[CR]accounts.journal\f[R], \f[CR]commodities.journal\f[R],
+\f[CR]payees.journal\f[R] \- declarations
+.IP \(bu 2
+\f[CR]data/\f[R] \- downloaded CSV files go here, with
+\f[CR]data/getdata\f[R], a starter script for get
+.IP \(bu 2
+\f[CR]prices/\f[R] \- market prices go here, with
+\f[CR]prices/getprices\f[R], a starter script for get
+.IP \(bu 2
+\f[CR]rules/\f[R] \- CSV rules files go here
+.IP \(bu 2
+an example CSV file and rules file
+.PP
+\f[B]years\f[R]:
+.PP
+Like default, but each year has its own journal file.
+This gives you a choice of loading all years or one year at a time (see
+close).
+It makes life a little more complicated, but it is worthwhile if you
+have enough data that a single file becomes slow on your machine; or if
+you want to compartmentalise the data for other reasons.
+.IP \(bu 2
+\f[CR]YEAR.journal\f[R] (eg \f[CR]2026.journal\f[R]) \- this year\(aqs
+journal, with a few example transactions.
+.IP \(bu 2
+\f[CR]all.journal\f[R] \- includes all the year journals, for
+multi\-year reports
+.IP \(bu 2
+the same declaration files, directories and examples as default
+.PP
+With a journal file argument (a path ending with \f[CR].journal\f[R],
+\f[CR].j\f[R], \f[CR].hledger\f[R] or \f[CR].ledger\f[R]), you\(aqll get
+the simple layout, written to that file.
+.PP
+Files that already exist are never changed; they are skipped, with a
+warning.
+So you can run \f[CR]init\f[R] again to add missing files.
+After writing the files, it suggests some next steps.
+.PP
+These and other file layouts can also be seen in the hledger repo\(aqs
+examples/file\-layouts directory.
+.PP
+Examples:
+.IP
+.EX
+$ hledger init \-\-dry\-run       # show what would be created in the current directory
+$ hledger init \(ti/finance       # create a standard setup in \(ti/finance
+$ hledger init \-\-layout years \(ti/finance  # create a setup with a journal per year in \(ti/finance
+$ hledger init 2026.journal    # create a single journal file
+.EE
 .SS check
 Check that your data is valid, using hledger\(aqs built\-in correctness
 checks.
@@ -5882,6 +6356,7 @@ Eg:
 hledger check                      # run default checks
 hledger check \-s                   # run default and strict checks
 hledger check ordereddates payees  # run default checks and two others
+hledger check \(aqassert none daily  type:A balance:<0\(aq  # run default checks and a custom rule
 .EE
 .PP
 If you are an Emacs user, you can also configure flycheck\-hledger to
@@ -5903,17 +6378,20 @@ automatically inferring missing amounts and conversion rates and then
 converting amounts to cost.
 This ensures that each transaction\(aqs journal entry is well formed.
 .IP \(bu 2
-\f[B]assertions\f[R] \- all balance assertions in the journal are
-passing.
+\f[B]assertions\f[R] \- all balance assertions and assert directives in
+the journal are passing.
 Balance assertions are a strong defense against errors, catching many
-problems.
+problems; assert directives check standing rules, like \(dqno asset
+account is ever negative\(dq.
 This check is on by default, but if it gets in your way, you can disable
 it temporarily with \f[CR]\-I\f[R] or \f[CR]\-\-ignore\-assertions\f[R],
 or as a default by adding that flag to your config file.
 If you put it in your config file, you can override that with
-\f[CR]\-s\f[R]/\f[CR]\-\-strict\f[R] or \f[CR]hledger check lots\f[R].
+\f[CR]\-s\f[R]/\f[CR]\-\-strict\f[R] or
+\f[CR]hledger check assertions\f[R].
 When a journal has both kinds of problem, lot errors are reported before
-assertion failures.
+assertion failures, and balance assertion failures before assert
+directive failures.
 .IP \(bu 2
 \f[B]lots\f[R] \- all lot entries are valid.
 Checks lot posting classifications, lot movements, that an acquisition
@@ -5963,6 +6441,7 @@ Most people will probably find this a bit too strict.
 .IP \(bu 2
 \f[B]ordereddates\f[R] \- within each file, transactions must be ordered
 by date.
+(Forecast transactions are not checked.)
 This is a simple and effective error catcher.
 It\(aqs not included in strict mode, but you can add it by running
 \f[CR]hledger check \-s ordereddates\f[R].
@@ -5984,6 +6463,25 @@ account name part (eg the \f[CR]checking\f[R] in
 \f[CR]assets:bank:checking\f[R]).
 This ensures each account can be matched by a unique short name, easier
 to remember and to type.
+.SS Assert rules
+You can also check custom rules, written like assert directives.
+Give each one as a single quoted argument, written exactly as the
+directive would be written in the journal.
+Eg:
+.IP
+.EX
+hledger check \(aqassert none daily  type:A balance:<0\(aq
+hledger check \(aqassert some monthly  income:salary\(aq \(aqassert none  assets:oldbank date:2025\-\(aq
+.EE
+.PP
+This is a convenient way to try out a rule before adding it to the
+journal, or to check rules you don\(aqt want to keep there.
+Unlike assert directives, these rules check all of the data files read,
+combined (not each file tree separately), and they are checked even with
+\f[CR]\-I\f[R].
+They are checked after any other checks requested.
+(A plain \f[CR]assert\f[R] argument, with nothing after it, is short for
+the \f[CR]assertions\f[R] check.)
 .SS Custom checks
 You can build your own custom checks with add\-on command scripts.
 See also Cookbook > Scripting.
@@ -5991,9 +6489,6 @@ Here are some examples from hledger/bin/:
 .IP \(bu 2
 \f[B]hledger\-check\-tagfiles\f[R] \- all tag values containing
 \f[CR]/\f[R] exist as file paths
-.IP \(bu 2
-\f[B]hledger\-check\-fancyassertions\f[R] \- more complex balance
-assertions are passing
 .SS diff
 Compare a particular account\(aqs transactions in two input files.
 It shows any transactions to this account which are in one file but not
@@ -7025,6 +7520,8 @@ spent on food\(dq or \(dqmoney borrowed from Frank\(dq.
 Account names are flexible.
 They may be capitalised or not; they may contain letters, numbers,
 punctuation, symbols, or single spaces; they may be in any language.
+Their parts, separated by \f[CR]:\f[R], can\(aqt be empty; so an account
+name can\(aqt begin or end with \f[CR]:\f[R], or contain \f[CR]::\f[R].
 .PP
 Typically we use the five traditional accounting categories as the
 starting point for account names.
@@ -7381,6 +7878,9 @@ You can disable them temporarily with the \f[CR]\-I\f[R] or
 troubleshooting or for reading Ledger files.
 (Note: this flag currently does not disable balance assignments,
 described below).
+.PP
+To check rules which should hold at all times, such as \(dqno asset
+account is ever negative\(dq, see assert directives.
 .SS Assertions and ordering
 hledger calculates and checks an account\(aqs balance assertions in date
 order (and when there are multiple assertions on the same day, in parse
@@ -7753,7 +8253,7 @@ They are explained elsewhere, but here\(aqs a quick reference:
                            and which have an equivalent cost posting in the transaction
  ptype                  \-\- appears on lot postings, with their type (acquire, dispose, etc.)
  feesplit\-posting       \-\- appears on fee parts split off a lot transfer posting
- lotsplit\-posting       \-\- appears on extra parts of a posting split across several lots
+ lotsplit\-posting       \-\- appears on the parts of a posting split across several lots (with \-\-lots)
  lot\-parent\-assertion   \-\- appears on postings carrying a balance assertion moved
                            from a posting that was split across several lots
 .EE
@@ -7848,8 +8348,8 @@ When you read several file trees (with several \f[CR]\-f\f[R] options),
 hledger reads and processes each one separately, then combines them.
 So one file tree can\(aqt change how another\(aqs entries are read:
 account and commodity aliases, decimal marks, transaction balancing,
-balance assertions, auto postings, forecast transactions and lot
-tracking all work within each file tree.
+balance assertions and assert directives, auto postings, forecast
+transactions and lot tracking all work within each file tree.
 .PP
 But a few declarations reach all file trees (\(dqall files\(dq in the
 table below):
@@ -8047,6 +8547,19 @@ all files
 T}
 T{
 T}@T{
+\f[B]Checks data:\f[R]
+T}@T{
+T}
+T{
+\f[B]\f[CB]assert\f[B]\f[R]
+T}@T{
+Declares a standing rule, a query that must match no rows or some rows,
+checked like balance assertions.
+T}@T{
+file tree
+T}
+T{
+T}@T{
 \f[B]File reading (legacy/deprecated):\f[R]
 T}@T{
 T}
@@ -8055,6 +8568,14 @@ T{
 T}@T{
 Prepends a common parent account to all following account names, until
 \f[CR]end apply account\f[R].
+T}@T{
+rest of file + subfiles
+T}
+T{
+\f[CR]apply year\f[R]
+T}@T{
+Sets a default year for following yearless dates, until
+\f[CR]end apply year\f[R].
 T}@T{
 rest of file + subfiles
 T}
@@ -8165,6 +8686,10 @@ To declare multiple aliases, add more \f[CR]alias:\f[R] tags.
 A Ledger\-style \f[CR]alias\f[R] subdirective, indented below the
 account directive, is also accepted, and treated as an \f[CR]alias:\f[R]
 tag.
+To list the accounts with their aliases, run
+\f[CR]hledger accounts \-\-show\-aliases\f[R]; to find the account(s)
+with a certain alias, run
+\f[CR]hledger accounts \-\-show\-aliases ALIAS\f[R].
 .PP
 An alias affects the entries which follow it, in the current file and
 any files it includes (see directive scopes), until an
@@ -8697,6 +9222,227 @@ command, eg something like:
 .EX
 $ hledger accounts \-\-types \-1 \-\-alias assets=bassetts
 .EE
+.SS \f[CR]assert\f[R] directive
+In addition to the point\-in\-time balance assertions in transaction
+entries, you can use \f[CR]assert\f[R] directives to declare more
+general \f[B]journal assertions\f[R].
+These are special queries asserting that certain report results do or do
+not exist at specified times.
+Like balance assertions, hledger checks these each time it reads the
+journal, unless you use \f[CR]\-\-ignore\-assertions\f[R] or
+\f[CR]\-I\f[R].
+You can declare conditions or goals that you want to be upheld, and
+whenever hledger reads the journal, if any rule is broken, it will
+report an error.
+Think \(dqguard rails for your finances\(dq.
+(Note, a rule is only as good as its query, so test your new rules.)
+.PP
+The syntax is:
+.IP
+.EX
+assert (none|some)[ PERIODEXPR][  QUERY]
+.EE
+.PP
+Ie, the \f[CR]assert\f[R] keyword followed by \f[CR]none\f[R] or
+\f[CR]some\f[R], then an optional period expression specifying when to
+check the assertion, then a two\-or\-more\-spaces delimiter and a query
+specifying which postings or report rows to look for.
+The query is written as on the command line, with quotes around terms
+containing spaces.
+A \f[CR];\f[R] comment can follow.
+.PP
+A rule with a report interval can be followed by indented
+\f[CR]skip\f[R] lines, each naming a date or period whose checks should
+be skipped, with an optional comment (useful for recording the reason).
+These skip checks, not data: postings in a skipped period still count in
+later balances.
+As usual, a range\(aqs end date is exclusive.
+Eg:
+.IP
+.EX
+assert none daily  type:A balance:<0       ; no asset account is ever negative
+  skip 2026\-03\-04..2026\-03\-08              ; transfer delayed by the bank holiday
+  skip 2026\-05                             ; moving house
+.EE
+.PP
+A check is skipped if a date in a \f[CR]skip\f[R] line is among the
+dates it examines.
+For a rule with a \f[CR]balance:\f[R] term and no \f[CR]change:\f[R]
+term, that is the period\(aqs last day (where its balance is tested);
+for other rules, it\(aqs any day in the period.
+.PP
+Here are some examples.
+(Aligning is optional; just remember to put at least two spaces before
+each query.):
+.IP
+.EX
+assert none                                                                                ; no postings exist
+assert some                                                                                ; some postings exist
+
+; journal maintenance
+assert some                         desc:\(aqopening balances\(aq                                ; the journal has an opening balances entry
+assert none                         assets:oldbank date:2025\-                              ; nothing is posted to a closed account
+assert some                         assets:checking date:\(aq\-7 days..\(aq                       ; bank data has been imported/added recently
+
+; income
+assert some monthly to this month   income:salary                                          ; there\(aqs a salary transaction in each past month
+assert none monthly to this month   income:salary change:<2000                             ; at least this much was earned in each past month
+assert none monthly to this month   income:salary change:>\-2000                            ; a more careful signed test, handling contrabalances & sign typos
+assert some monthly to this month   desc:invoice any:\(aqreceivable amt:>0\(aq                   ; an invoice was sent in each past month
+assert some monthly to this month   desc:\(aqpayment for.*invoice\(aq                            ; an invoice payment was received in each past month
+assert none                         assets:receivable balance:>15000                       ; unpaid invoices are less than this, currently
+
+; assets
+assert none daily                   type:A balance:<0                                      ; no asset account is ever negative (at end of day), in any commodity
+assert none daily                   assets:savings balance:<+10000                         ; savings never drop below this much
+assert some                         assets:savings balance:>=+20000                        ; savings hold at least this much, currently
+assert some monthly to this month   not:tag:clopen assets:investments depth:2 change:>300  ; at least this much was invested in each past month (ignoring closing/opening entries)
+
+; assets and liabilities
+assert some                         taxes type:AL depth:0 balance:>0                       ; estimated tax savings exceed estimated tax due, currently
+
+; liabilities
+assert some monthly to this month   liabilities:card amt:>0 any:\(aqassets amt:<0\(aq            ; a credit card payment was made in each past month
+assert none monthly                 liabilities:card balance:<\-3000                        ; no month ends with more than this much owed on the credit card
+assert none                         liabilities:card balance:<\-500                         ; current credit card balance is less than this
+
+; expenses
+assert none                         expenses:misc amt:>+10                                 ; no single misc expense is larger than this (in any currency)
+assert none monthly                 expenses:dining change:>+$300                          ; no month has more than this much $ dining expense
+assert none monthly                 expenses:dining depth:2 change:>+$300                  ; the same, but include subaccounts like expenses:dining:fine
+.EE
+.PP
+Most query terms, like \f[CR]desc:\f[R], \f[CR]acct:\f[R], or
+\f[CR]amt:\f[R], select postings.
+\f[CR]balance:\f[R] and \f[CR]change:\f[R] terms instead test the
+balance or change of the accounts those postings are in.
+.SS How assert rules work
+Assert rules are checked whenever the journal is read: by every command,
+and by hledger\-ui and hledger\-web when they reload (unless disabled
+with \f[CR]\-I\f[R]/\f[CR]\-\-ignore\-assertions\f[R], eg while you work
+on a failing rule).
+This happens after the journal is fully processed (after auto postings,
+transaction balancing, balance assertions and lot calculation), so rules
+see generated postings and lot subaccounts, and forecast transactions
+when \f[CR]\-\-forecast\f[R] is used.
+Rules are checked in the order they were read, and the first rule that
+fails stops reading, with an error.
+.PP
+Their scope is the file tree: an assert rule sees all entries in the
+main file and its included files, before and after it, but not entries
+read by other \f[CR]\-f\f[R] options.
+To check some extra rules without adding them to the journal, give them
+to the check command as quoted arguments: eg
+\f[CR]hledger check \(aqassert none daily  type:A balance:<0\(aq\f[R].
+.PP
+Each rule is checked as if by a balance report,
+\f[CR]hledger bal \-E QUERY\f[R], in four steps:
+.IP "1." 3
+\f[B]Select postings.\f[R] The query\(aqs ordinary terms select and
+prepare postings as \f[CR]balance\f[R] would: costs are ignored (amounts
+are summed in their original commodities), and \f[CR]depth:\f[R] clips
+account names, merging subaccounts into their parent.
+\f[CR]date:\f[R] terms don\(aqt select postings; they limit the report
+period, like \f[CR]\-b\f[R]/\f[CR]\-e\f[R].
+.IP "2." 3
+\f[B]Calculate report rows.\f[R] The selected postings are summed by
+account.
+Each row has the account\(aqs change during the period, and its balance
+at the end of the period (including all earlier postings, like
+\f[CR]bal \-H\f[R]).
+The rows are the accounts with selected postings in the period, plus,
+when the query has a \f[CR]balance:\f[R] term, accounts with only
+earlier postings (their change is zero but their balance may not be).
+.IP "3." 3
+\f[B]Filter rows.\f[R] \f[CR]change:\f[R] terms test each row\(aqs
+change, and \f[CR]balance:\f[R] terms test its end balance; a query can
+have both.
+Without these terms every row matches, so the rule is simply about
+whether any postings were selected.
+.IP "4." 3
+\f[B]Test.\f[R] \f[CR]none\f[R] passes if no row matches, and
+\f[CR]some\f[R] passes if at least one does.
+.PP
+These steps are done at one or more checkpoints, in date order:
+.IP \(bu 2
+With no period expression, there is one checkpoint, covering the whole
+journal (or the \f[CR]date:\f[R] terms\(aq span).
+So \f[CR]balance:\f[R] tests the balances at the end of the journal, and
+\f[CR]change:\f[R] tests the total change.
+.IP \(bu 2
+With a period expression, each of its periods is a checkpoint, and the
+rule must pass at every one.
+The periods are those \f[CR]bal\f[R] would show with that report
+interval and \f[CR]\-b START \-e END\f[R].
+Eg \f[CR]daily\f[R] checks each day\(aqs end balances or changes;
+\f[CR]monthly from 2024\f[R] checks each month from 2024 on.
+.IP \(bu 2
+A period with no rows passes a \f[CR]none\f[R] rule and fails a
+\f[CR]some\f[R] rule.
+.IP \(bu 2
+Relative dates in the period expression and query are resolved from
+today\(aqs date, so a rule like
+\f[CR]assert some  assets:checking date:\(aq\-7 days..\(aq\f[R] can
+start failing just because time passes.
+.IP \(bu 2
+Daily is the smallest checking interval (\f[CR]assert\f[R] does not
+check after every transaction).
+.PP
+So you can check \(dqno asset account is ever negative (at end of
+day)\(dq with \f[CR]assert none daily  type:A balance:<0\f[R].
+Without \f[CR]daily\f[R], only the final balances would be checked.
+.PP
+When a rule fails, the error shows the rule, every period in which it
+failed, and up to 10 of the rows (or postings) which matched in those
+periods.
+Only the first failing rule is reported; others may be failing too.
+.PP
+These assertions have a cost: each rule makes reading the journal
+slightly slower.
+Rules matching few postings cost less, and \f[CR]balance:\f[R] rules
+checked daily across many accounts cost more.
+.SS Tips for writing assert rules
+.IP \(bu 2
+\f[B]\f[CB]none\f[B] gives more useful errors.\f[R] When you have a
+choice, prefer \f[CR]none\f[R], because when it fails it shows the
+offending rows, whereas a failing \f[CR]some\f[R] rule can only say
+nothing matched.
+.IP \(bu 2
+\f[B]For more precise amount tests, add a sign and/or commodity.\f[R] A
+plain number, as in \f[CR]balance:>100\f[R], ignores sign, and matches
+if any commodity\(aqs amount does.
+Often that is enough, but if you want to handle contrabalances or sign
+typos, add a sign: \f[CR]balance:>+100\f[R].
+And to limit the test to one commodity, add its symbol, as in
+\f[CR]balance:<\-$5000\f[R], or add a \f[CR]cur:\f[R] term.
+.IP \(bu 2
+\f[B]Subaccounts are not included by default.\f[R] Each row\(aqs amount
+is the account\(aqs own exclusive change or balance (like \f[CR]=\f[R]
+in a balance assertion).
+To include subaccount balances, limit the depth: eg
+\f[CR]expenses:dining depth:2\f[R] folds \f[CR]expenses:dining\f[R]\(aqs
+subaccounts into it.
+(To fold just some accounts, use \f[CR]depth:REGEX=N\f[R].)
+.IP \(bu 2
+\f[B]\f[CB]depth:0\f[B] folds all matched accounts into one row.\f[R]
+This lets you test two accounts of opposite sign against each other.
+Eg \(dqsavings always cover the credit card debt\(dq is
+\f[CR]assert none daily  acct:\(aq\(ha(assets:savings|liabilities:card)\(aq depth:0 balance:<0\f[R].
+.IP \(bu 2
+\f[B]\f[CB]date:\f[B] terms combine with the period expression\(aqs
+span.\f[R] Eg
+\f[CR]assert none monthly  assets date:2026\- balance:<0\f[R] means the
+same as \f[CR]assert none monthly from 2026  assets balance:<0\f[R].
+\f[CR]to thismonth\f[R] is useful for \(dqevery past month\(dq rules,
+excluding the current incomplete month.
+.IP \(bu 2
+\f[B]Avoid \f[CB]not:date:\f[B] in rules with a \f[CB]balance:\f[B]
+term.\f[R] It does not skip that date\(aqs check, it removes that
+date\(aqs postings from all later balances.
+Use \f[CR]skip\f[R] lines instead.
+.IP \(bu 2
+\f[B]Account names are matched after account aliases have been
+applied\f[R], as in reports.
 .SS \f[CR]comment\f[R] directive
 A line containing just \f[CR]comment\f[R] causes all following lines to
 be ignored, until an end comment directive or file end.
@@ -8795,102 +9541,109 @@ main amount, except where the posting already has a value for that tag.
 Note, these tags will be queryable but won\(aqt be shown in
 \f[CR]print\f[R] output, even with \-\-verbose\-tags.
 .SS Commodity aliases
-An \f[CR]alias:\f[R] tag on a commodity directive declares an alias (an
-alternate symbol) for the commodity.
-You can add more \f[CR]alias:\f[R] tags to declare more aliases.
-Symbols containing spaces or other special characters should be enclosed
-in double quotes.
-Here USD has three aliases:
+An \f[CR]alias:\f[R] tag on a commodity directive declares another
+symbol/name for that commodity.
+You can add several (quoting any that contain spaces or other special
+characters, as usual):
 .IP
 .EX
 commodity USD 1.00    ; alias: $, alias: US$, alias: \(dqus dollars\(dq
 .EE
 .PP
 When hledger reads the journal, amounts written with an alias are
-converted to the commodity.
+converted to the canonical commodity.
 So they combine with it in reports, and a transaction can balance across
 them.
-This is useful eg if your bank data, manual entries and downloaded
+This helps when, eg, your bank data, manual entries and downloaded
 market prices use different symbols for the same currency.
-Choose the symbol you want to see in reports as the commodity.
+Declare the symbol you want reports to show, and the others as its
+aliases.
 .PP
-Commodity aliases and \f[CR]P\f[R] market prices both allow converting
-between commodity symbols.
+Some details:
+.IP \(bu 2
+\f[CR]print\f[R] shows amounts as they were written;
+\f[CR]print \-x\f[R] shows them converted to the canonical commodity.
+.IP \(bu 2
+\f[CR]cur:\f[R] queries match the canonical symbol, not the aliases
+(with the above declaration, \f[CR]$5\f[R] would be matched by
+\f[CR]cur:USD\f[R], and not by \f[CR]cur:\(aq\(rs$\(aq\f[R]).
+.IP \(bu 2
+An alias can\(aqt have aliases of its own, and the same alias can\(aqt
+be declared on two different commodities.
+.SS Commodity units
+A commodity alias can also specify a quantity.
+Amounts written with the alias are divided by this quantity (and their
+unit costs and market prices are multiplied by it).
+This is useful for expressing differently\-sized units of a commodity.
+Eg:
+.IP
+.EX
+commodity 1.00 hrs  ; alias: 60 min
+commodity $1.00     ; alias: 0.001 K, alias: 0.000001 M
+.EE
+.PP
+(Avoid decimal commas here, which would end the tag\(aqs value; use
+\f[CR].\f[R], or exponential notation, \f[CR]alias: 1E\-6 M\f[R].)
+.PP
+You can report in any of these units, eg with \f[CR]\-X min\f[R] or
+\f[CR]\-X M\f[R] (valuation, described later).
+.PP
+Note, these units keep the symbol placement they were declared with, but
+inherit the canonical commodity\(aqs number format and
+display/transaction\-balancing precisions.
+If you want them to have a different display style, eg more decimals to
+make small quantities visible, give them a \f[CR]commodity\f[R]
+directive too:
+.IP
+.EX
+commodity $1.00      ; alias: 0.001 K, alias: 0.000001 M
+commodity 1.000 K
+commodity 1.000000 M
+.EE
+.PP
+When the conversion gives a repeating decimal (like 1/60 hour per
+minute), it is stored internally at maximum precision (255 decimals, see
+Amount arithmetic).
+To keep costs and balance assertions exact, a unit cost on such an
+amount is replaced by the exact total cost (\f[CR]10 min \(at $1\f[R]
+becomes \f[CR]0.1666... hrs \(at\(at $10\f[R]), and balance assertions
+add up the alias amounts before converting them (so three
+\f[CR]10 min\f[R] amounts satisfy a \f[CR]= 0.5 hrs\f[R] assertion).
+.SS Commodity aliases or market prices?
+Both let you convert between symbols.
 When should you use one or the other ?
+.PP
+Use a commodity alias when the symbols mean the same thing in different
+names or units (\f[CR]$\f[R] and \f[CR]USD\f[R], \f[CR]min\f[R] and
+\f[CR]hrs\f[R]).
+The conversion happens always and automatically.
+.PP
+Use a \f[CR]P\f[R] directive when they are different things with an
+exchange rate, even a fixed one.
+The conversion happens only when you ask for it.
+.SS Commodity alias scope
+Commodity aliases (with or without a quantity) work in two ways, with
+different scopes:
 .IP \(bu 2
-Use an alias when two symbols are the same thing in different names or
-units (like \f[CR]$\f[R] and \f[CR]USD\f[R], or \f[CR]megabytes\f[R] and
-\f[CR]kilobytes\f[R]); amounts written with an alias are converted
-automatically to the commodity\(aqs canonical symbol.
+When hledger reads the journal, they convert the amounts written with
+them, in their own file tree only (before or after the directive).
+A file read with another \f[CR]\-f\f[R] option is a separate file tree,
+so its amounts are not converted.
+To share aliases between journals, put the \f[CR]commodity\f[R]
+directives in a file which they all \f[CR]include\f[R] (or which
+includes them all).
 .IP \(bu 2
-Use a P directive when they are different things with an exchange rate,
-even a fixed rate (like AI tokens and kWh); amounts with these
-commodities are converted only on request, by valuation.
-.PP
-\f[CR]print\f[R] still shows the amounts as they were written;
-\f[CR]print \-x\f[R] shows them converted, in the commodity\(aqs display
-style.
-In queries, \f[CR]cur:\f[R] matches amounts written with an alias as the
-commodity, not the alias.
-Aliases are accepted by \f[CR]hledger check commodities\f[R].
-.PP
-An alias can also have a quantity, for a unit of a different size.
-This is the number of alias units equal to one unit of the commodity.
-Amounts written with the alias are divided by it, and their unit costs
-and market prices are multiplied by it.
-The converted amounts get the commodity\(aqs display precision (or more,
-if needed to show an exactly converted amount fully), which is also how
-they count in transaction balancing.
-Eg, here a kilobuck is 1000 dollars and an hour is 60 minutes:
-.IP
-.EX
-commodity USD 1.00    ; alias: 0.001 kilobucks
-commodity h 1.00      ; alias: 60 min
-.EE
-.PP
-The quantity is used exactly as written.
-If converting to the commodity needs a repeating decimal (like 1/60
-hours per minute), each converted amount is rounded at the 255th decimal
-place (see Amount arithmetic), far beyond the displayed decimal places.
-hledger keeps this from affecting costs and balance assertions: an
-amount\(aqs unit cost is replaced by its total cost, which stays exact
-(\f[CR]10 min \(at $1\f[R] becomes \f[CR]0.1666... h \(at\(at $10\f[R]),
-and balance assertions add up the amounts written in the alias before
-converting them (so eg three \f[CR]10 min\f[R] amounts satisfy a
-\f[CR]= 0.5 h\f[R] assertion).
-If your journal uses decimal commas, remember that a comma ends a
-tag\(aqs value; you can write a fractional quantity with an exponent
-instead, eg \f[CR]alias: 1E\-3 kilobucks\f[R].
-.PP
-You can also show amounts in an alias, with \f[CR]\-X\f[R], eg
-\f[CR]\-X min\f[R] or \f[CR]\-X kilobucks\f[R].
-An alias is displayed with its commodity\(aqs number format (precision,
-decimal mark and digit groups), and with its symbol placed as in the
-amounts written with it (or as its commodity\(aqs, if there are none).
-To give an alias a different display style, add a \f[CR]commodity\f[R]
-directive for it too:
-.IP
-.EX
-commodity USD 1.00    ; alias: 0.001 kilobucks
-commodity 1.000 kilobucks
-.EE
-.PP
-An alias can\(aqt have aliases of its own, and if the same alias is
-declared on two different commodities, hledger reports an error.
-.PP
-To use the same commodity aliases with several journals, put the
-\f[CR]commodity\f[R] directives in a file which they \f[CR]include\f[R].
-(Aliases convert only the amounts in their own file tree, so a file
-added with an extra \f[CR]\-f\f[R] option won\(aqt convert the other
-files\(aq amounts.
-Its aliases can still be used for valuation, eg with \f[CR]\-X\f[R].)
+With \f[CR]\-X\f[R], they also act as fixed exchange rates in all file
+trees, as a last resort when market prices can\(aqt do the conversion
+(see Finding market price).
+Eg \f[CR]\-X USD\f[R] can convert \f[CR]$\f[R] amounts in another file
+tree that didn\(aqt declare that alias.
 .SS Commodity error checking
 In strict mode (\f[CR]\-s\f[R]/\f[CR]\-\-strict\f[R]) (or when you run
 \f[CR]hledger check commodities\f[R]), hledger will report an error if
-an undeclared commodity symbol is used.
-(With one exception: zero amounts are always allowed to have no
-commodity symbol.)
-It works like account error checking (described above).
+an undeclared commodity symbol is used (aliases count as declared).
+There\(aqs one exception: zero amounts are always allowed to have no
+commodity symbol.
 .SS \f[CR]decimal\-mark\f[R] directive
 You can use a \f[CR]decimal\-mark\f[R] directive to declare
 unambiguously which character (period or comma) represents a decimal
@@ -9000,6 +9753,9 @@ dot directories, with one exception: \f[CR]**\f[R] does search
 non\-top\-level dot directories.
 If this causes problems, make your glob pattern more specific (eg
 \f[CR]**.journal\f[R] instead of \f[CR]**\f[R]).
+.PP
+To see all the files being read, and which file includes each one, run
+\f[CR]hledger files \-\-tree\f[R].
 .PP
 If you are using many, or deeply nested, include files, and have an
 error that\(aqs hard to pinpoint: a good troubleshooting command is
@@ -9319,7 +10075,8 @@ special cases, but in general, features in this section are considered
 less important or even not recommended for most users.
 Downsides are mentioned to help you decide if you want to use them.
 .SS Amount expressions
-\f[I]Since 1.99.6; experimental\f[R]
+AKA \(dqinline math\(dq.
+\f[I]Since 1.99.6\f[R]
 .PP
 A posting amount can also be a simple arithmetic expression, which
 hledger calculates when reading the journal.
@@ -9342,7 +10099,7 @@ This saves doing sums by hand, and records how an amount was arrived at:
 .PP
 Downsides: Complicates standard bookkeeping notation; could obscure a
 posting\(aqs true amount.
-Likely to prevent other apps from reading your journal.
+Makes it harder for other apps to read your journal.
 .SS Amount expression syntax
 .IP \(bu 2
 You can use \f[CR]+\f[R], \f[CR]\-\f[R], \f[CR]*\f[R], \f[CR]/\f[R] and
@@ -9359,17 +10116,24 @@ right after a commodity symbol needs a space before it:
 You can write the commodity just once, since a plain number takes the
 other side\(aqs commodity: \f[CR]$10 + 5\f[R] is $15.
 .IP \(bu 2
-\f[CR]*\f[R] needs a plain number on one side, eg
-\f[CR]$800.00 * 0.05\f[R] or \f[CR]3 * $4.99\f[R].
-\f[CR]/\f[R] needs a plain number on the right, eg
+\f[CR]*\f[R] and \f[CR]/\f[R] need a plain number on at least one side,
+eg \f[CR]$800.00 * 0.05\f[R], \f[CR]3 * $4.99\f[R] or
 \f[CR]$100.00 / 3\f[R].
+The result is in the other side\(aqs commodity.
+So a plain number divided by an amount is in that amount\(aqs commodity,
+as in Ledger; this is handy for inverting an exchange rate:
+\f[CR]1 / 1.25 EUR\f[R] is 0.80 EUR.
 .IP \(bu 2
 A cost, lot annotation or balance assertion can follow an expression,
 and applies to its result: \f[CR]10 EUR + 5 EUR \(at $1.10\f[R] is 15
 EUR, costing $1.10 each.
 .IP \(bu 2
-Expressions can be used only in posting amounts, not in costs, balance
-assertions, directives, or auto posting rule multipliers
+A cost can be an expression too, eg \f[CR]1 GBP \(at (1 / 1.14 EUR)\f[R]
+or \f[CR]3 AAPL \(at\(at $450 + $5\f[R].
+.IP \(bu 2
+Expressions can be used only in posting amounts (in journal format, or
+in CSV rules) and transacted costs, not in cost basis annotations,
+balance assertions, directives, or auto posting rule multipliers
 (\f[CR]*AMT\f[R]).
 .SS Amount expression rounding
 The result of \f[CR]+\f[R] or \f[CR]\-\f[R] is exact, and shows as many
@@ -9404,6 +10168,14 @@ A result with no commodity gets the default commodity from a
 It is then like any other plain number after a \f[CR]D\f[R] directive,
 whose decimal places count: after \f[CR]D $1,000.00\f[R],
 \f[CR]5 / 2\f[R] is $2.50.
+.PP
+A cost calculated with \f[CR]*\f[R] or \f[CR]/\f[R] is not rounded,
+since a rounded rate could be far off (\f[CR]$10 / 1.14\f[R] would be
+$9).
+hledger keeps it exact, and shows it with all its decimal places, or 8
+if it\(aqs a repeating decimal (more if written), eg
+\f[CR]1 GBP \(at $10 / 1.14\f[R] prints as
+\f[CR]1 GBP \(at $8.77192982\f[R].
 .PP
 The rounded amount is what hledger stores (see also Where hledger
 divides).
@@ -9597,6 +10369,9 @@ is equivalent to:
     home:cash          $\-10
 .EE
 .PP
+(If the parent account name ends with a colon
+(\f[CR]apply account home:\f[R]), it is ignored, as in Ledger.)
+.PP
 \f[CR]account\f[R] directives are also affected, and so is any
 \f[CR]include\f[R]d content.
 .PP
@@ -9616,9 +10391,9 @@ portable, and less trustworthy in an audit.
 .SS \f[CR]Y\f[R] directive
 \f[CR]Y YEAR\f[R]
 .PP
-or (deprecated backward\-compatible forms):
+or (deprecated backward\-compatible form):
 .PP
-\f[CR]year YEAR\f[R] \f[CR]apply year YEAR\f[R]
+\f[CR]year YEAR\f[R]
 .PP
 The space is optional.
 This sets a default year to be used for subsequent dates which don\(aqt
@@ -9649,6 +10424,35 @@ trustworthy in an audit.
 Such dates can get separated from their corresponding Y directive, eg
 when evaluating a region of the journal in your editor.
 A missing Y directive makes reports dependent on today\(aqs date.
+.SS \f[CR]apply year\f[R] directive
+\f[CR]apply year YEAR\f[R] sets a default year like \f[CR]Y\f[R], but
+only until a matching \f[CR]end apply year\f[R] directive (or the end of
+the current file).
+\f[CR]end apply year\f[R] restores the default year that was in effect
+before the matching \f[CR]apply year\f[R].
+These blocks can be nested, as in Ledger (which also lets a bare
+\f[CR]end\f[R] or \f[CR]end apply\f[R] close them; hledger requires
+\f[CR]end apply year\f[R]).
+Eg:
+.IP
+.EX
+Y 2009
+
+apply year 2010
+1/31   ; 2010\-01\-31
+  expenses  1
+  assets
+end apply year
+
+2/28   ; 2009\-02\-28
+  expenses  1
+  assets
+.EE
+.PP
+An \f[CR]end apply year\f[R] with no matching \f[CR]apply year\f[R] is
+an error.
+(Before hledger 2, \f[CR]apply year\f[R] worked like \f[CR]Y\f[R], and
+\f[CR]end apply year\f[R] was ignored.)
 .SS Secondary dates
 A secondary date is written after the primary date, following an equals
 sign: \f[CR]DATE1=DATE2\f[R].
@@ -9736,14 +10540,12 @@ hledger\(aqs reports may differ from Ledger\(aqs if you use these.
 .EX
 apply fixed COMM AMT
 apply tag   TAG
-assert      EXPR
 bucket / A  ACCT
 capture     ACCT REGEX
 check       EXPR
 define      VAR=EXPR
 end apply fixed
 end apply tag
-end apply year
 end tag
 eval / expr EXPR
 python
@@ -9752,6 +10554,10 @@ tag         NAME
 value       EXPR
 \-\-command\-line\-flags
 .EE
+.PP
+Ledger\(aqs \f[CR]assert EXPR\f[R] directive is not supported:
+\f[CR]assert\f[R] is hledger\(aqs assert directive, which has a
+different syntax, so a Ledger\-style \f[CR]assert\f[R] line is an error.
 .PP
 See also https://hledger.org/ledger.html for a detailed hledger/Ledger
 syntax comparison.
@@ -9979,6 +10785,11 @@ source ./Checking1.csv
 .PP
 If the file does not exist, it is just considered empty, without raising
 an error.
+.PP
+A rules file (and any included rules file) can have only one
+\f[CR]source\f[R] rule.
+To read several data files, use a rules file for each; they can include
+their common rules.
 .PP
 The file path is resolved this way:
 .IP \(bu 2
@@ -10516,7 +11327,7 @@ comment month:%{substr(%date, 1, 7)}
 comment card:%{substr(%card, \-4)}
 .EE
 .PP
-Function arguments can be CSV field references (\f[CR]%desc\f[R],
+Function arguments can be CSV field references (\f[CR]%summary\f[R] or
 \f[CR]%3\f[R]), hledger field names (\f[CR]comment\f[R]), match group
 references (\f[CR]\(rs1\f[R]), double\-quoted text
 (\f[CR]\(dqmisc\(dq\f[R]), numbers, or other function calls.
@@ -10819,6 +11630,10 @@ generally.
 .PP
 If the CSV numbers have digit group marks (like \f[CR]1,000.00\f[R]),
 see \f[CR]decimal\-mark\f[R].
+.PP
+An amount value can be an amount expression, eg
+\f[CR]amount1 %price + %fee\f[R] (see Amount signs for how this
+interacts with sign handling).
 .SS Setting amounts
 Which amount fields to use depends on how the CSV shows amounts:
 .IP "1." 3
@@ -10948,6 +11763,13 @@ that is removed, making it an empty value.
 \f[CR]\(dq+\(dq\f[R] or \f[CR]\(dq\-\(dq\f[R] or \f[CR]\(dq()\(dq\f[R]
 becomes \f[CR]\(dq\(dq\f[R].
 .PP
+These rules don\(aqt apply to a value containing an arithmetic operator
+(\f[CR]*\f[R], \f[CR]/\f[R], or a \f[CR]+\f[R] or \f[CR]\-\f[R] which is
+not a leading sign or an exponent sign as in \f[CR]1e\-5\f[R]), which is
+read as an amount expression instead.
+In an expression, parentheses group rather than negate:
+\f[CR]\-(%price + %fee)\f[R] is minus the sum.
+.PP
 To set an amount to its absolute value, ie discard its sign, use the
 \f[CR]abs\f[R] function, eg \f[CR]amount1 %{abs(%amt)}\f[R].
 .SS Amount decimal places
@@ -10979,13 +11801,31 @@ rules.
 TLDR: if \f[CR]import\f[R] is not generating the precisions or styles
 you want, add a \f[CR]commodity\f[R] directive to specify them.
 .SS currency field
-\f[CR]currency\f[R] sets a currency symbol, to be prepended to all
-postings\(aq amounts.
+\f[CR]currency\f[R] sets a default commodity symbol, to be used for any
+posting (or balance) amounts which don\(aqt have one.
 You can use this if the CSV amounts do not have a currency symbol, eg if
 it is in a separate column.
+(You can also set the symbol within an amount assignment, like
+\f[CR]amount %amt USD\f[R], but sometimes it\(aqs more convenient to set
+it this way.)
+The value can be:
+.IP \(bu 2
+a commodity symbol, like \f[CR]USD\f[R] or \f[CR]$\f[R] or
+\f[CR]\(dqSome Fund\(dq\f[R]; this is placed on the left of the number,
+with no space (\f[CR]USD5\f[R]).
+.IP \(bu 2
+or a dummy amount with that symbol, like \f[CR]1 USD\f[R] or
+\f[CR]USD 1\f[R] or \f[CR]1USD\f[R], showing the symbol\(aqs position
+and spacing to use.
+(The amount\(aqs number style, if any, like \f[CR]1.000,00 EUR\f[R], is
+also used as a default display style for that commodity.)
 .PP
-\f[CR]currencyN\f[R] prepends a currency symbol to just the Nth
-posting\(aqs amount.
+Note the symbol\(aqs placement and display style don\(aqt matter much
+when using \f[CR]import\f[R], since that command applies the
+journal\(aqs existing commodity styles to the new entries (see Amount
+decimal places).
+.PP
+\f[CR]currencyN\f[R] does the same for just the Nth posting\(aqs amount.
 .SS Setting currency/commodity
 If the currency/commodity symbol is included in the CSV\(aqs amount
 field(s):
@@ -11014,9 +11854,10 @@ If the currency is provided as a separate CSV field:
 2023\-01\-01,foo,USD,123.00
 .EE
 .PP
-You can assign that to the \f[CR]currency\f[R] pseudo\-field, which has
-the special effect of prepending itself to every amount in the
-transaction (on the left, with no separating space):
+You can name that field \f[CR]currency\f[R]; this is a special rule,
+which sets the commodity of every amount in the transaction which
+doesn\(aqt have one (placing the symbol on the left, with no separating
+space):
 .IP
 .EX
 fields date,description,currency,amount
@@ -11028,13 +11869,13 @@ fields date,description,currency,amount
     income:unknown        USD\-123.00
 .EE
 .PP
-Or, you can use a field assignment to construct the amount yourself,
-with more control.
-Eg to put the symbol on the right, and separated by a space:
+To put the symbol on the right, separated by a space, give the
+\f[CR]currency\f[R] rule a dummy amount showing that:
 .IP
 .EX
 fields date,description,cur,amt
-amount %amt %cur
+currency 1 %cur
+amount %amt
 .EE
 .IP
 .EX
@@ -11043,9 +11884,8 @@ amount %amt %cur
     income:unknown         \-123.00 USD
 .EE
 .PP
-Note we used a temporary field name (\f[CR]cur\f[R]) that is not
-\f[CR]currency\f[R] \- that would trigger the prepending effect, which
-we don\(aqt want here.
+Or, you can use a field assignment to construct the amount yourself:
+\f[CR]amount %amt %cur\f[R].
 .SS balance field
 \f[CR]balanceN\f[R] sets a balance assertion amount (or if the posting
 amount is left empty, a balance assignment) on posting N.
@@ -11196,7 +12036,9 @@ different CSV files).
 Don\(aqt use a hledger field name here (see CSV fields and hledger
 fields).
 .PP
-You can also prefix a matcher with \f[CR]!\f[R] to negate it.
+You can also prefix a matcher line with \f[CR]!\f[R] to negate it (at
+the start of the line; you can\(aqt negate individual terms within the
+line).
 Eg \f[CR]! whole foods\f[R], \f[CR]! %3 whole foods\f[R],
 \f[CR]!%description whole foods\f[R] will match if \(dqwhole foods\(dq
 is NOT present.
@@ -11602,6 +12444,8 @@ A number of other tools and workflows, hledger\-specific and otherwise,
 exist for converting, deduplicating, classifying and managing CSV data.
 See:
 .IP \(bu 2
+https://hledger.org/workflows.html#comparing\-csv\-workflows
+.IP \(bu 2
 https://hledger.org/doc.html#setups\-and\-workflows
 .IP \(bu 2
 https://plaintextaccounting.org \-> data import/conversion
@@ -11634,7 +12478,8 @@ Top level rules (\f[CR]date\-format\f[R], \f[CR]fields\f[R],
 \f[CR]newest\-first\f[R], \f[CR]skip\f[R] etc) are read, top to bottom.
 \(dqTop level rules\(dq means non\-conditional rules.
 If a rule occurs more than once, the last one wins; except for the
-\f[CR]skip\f[R] rule, where the first one wins.
+\f[CR]skip\f[R] rule, where the first one wins, and the
+\f[CR]source\f[R] rule, which may occur only once.
 A rule written after an \f[CR]include\f[R] would override the same rule
 in the included file.
 .IP "3." 3
@@ -12604,6 +13449,11 @@ prefix, such as:
 .PD 0
 .P
 .PD
+\f[CR]change:\(aq>100\(aq\f[R], \f[CR]balance:\(aq<0\(aq\f[R] (match
+report rows or entries by their change or balance, see below)
+.PD 0
+.P
+.PD
 \f[CR]acct:groceries\f[R] (but \f[CR]acct:\f[R] is the default, so we
 usually don\(aqt bother writing it)
 .PD 0
@@ -12698,13 +13548,13 @@ Match account names containing this case insensitive regular expression.
 This is the default query type, so we usually don\(aqt bother writing
 the \(dqacct:\(dq prefix.
 .SS amt: query
-\f[B]\f[CB]amt:N, amt:\(aq<N\(aq, amt:\(aq<=N\(aq, amt:\(aq>N\(aq, amt:\(aq>=N\(aq\f[B]\f[R]
+\f[B]\f[CB]amt:N, amt:\(aq<N\(aq, amt:\(aq<=N\(aq, amt:\(aq>N\(aq, amt:\(aq>=N\(aq\f[B]\f[R],
+optionally with a commodity symbol, eg \f[CR]amt:\(aq>$100\(aq\f[R] or
+\f[CR]amt:\(aq>100 EUR\(aq\f[R]
 .PD 0
 .P
 .PD
-Match postings with a single\-commodity amount equal to, less than, or
-greater than N. (Postings with multi\-commodity amounts are not tested
-and will always match.)
+Match postings with an amount equal to, less than, or greater than N.
 \f[CR]amt:\f[R] needs quotes to hide the less than/greater than sign
 from the command line shell.
 .PP
@@ -12712,8 +13562,135 @@ The comparison has two modes: if N is preceded by a + or \- sign (or is
 0), the two signed numbers are compared.
 Otherwise, the absolute magnitudes are compared, ignoring sign.
 .PP
+If N has a commodity symbol (before or after the number, quoted with
+\f[CR]\(dq\f[R] if needed), only amounts in that commodity are compared;
+a posting with none doesn\(aqt match.
+Otherwise, amounts in any commodity are compared.
+A posting whose amount has several commodities matches if any one of
+them does.
+.PP
 Keep in mind that \f[CR]amt:\f[R] matches posting amounts, not account
 balances.
+To match accounts, or periods, by their change or balance, use
+\f[CR]change:\f[R] or \f[CR]balance:\f[R].
+.SS balance: and change: queries
+\f[B]\f[CB]change:N, change:\(aq<N\(aq, change:\(aq<=N\(aq, change:\(aq>N\(aq, change:\(aq>=N\(aq\f[B]\f[R],
+\f[B]\f[CB]balance:N, balance:\(aq<N\(aq, balance:\(aq<=N\(aq, balance:\(aq>N\(aq, balance:\(aq>=N\(aq\f[B]\f[R],
+optionally with a commodity symbol, eg \f[CR]change:\(aq>$100\(aq\f[R]
+or \f[CR]balance:\(aq<0 EUR\(aq\f[R]
+.PD 0
+.P
+.PD
+Match report rows (or entries) by their summed amounts:
+\f[CR]change:\f[R] by the row\(aqs change, the sum of its postings;
+\f[CR]balance:\f[R] by the row\(aqs balance, the sum of all its postings
+up to the end of its period.
+Unlike \f[CR]amt:\f[R], which tests each posting before postings are
+added up, these test the amounts a report shows after adding them up.
+Eg:
+.IP
+.EX
+$ hledger bal expenses change:\(aq>100\(aq    # expense accounts which changed by more than 100
+$ hledger bal assets balance:\(aq<0\(aq       # asset accounts with a negative balance
+$ hledger reg gifts \-M change:\(aq>100\(aq    # months with more than 100 in gift expenses
+$ hledger areg checking balance:\(aq<0\(aq    # the transactions after which checking was overdrawn
+$ hledger print not:change:0            # entries with a tolerated imbalance or unbalanced virtual postings
+.EE
+.PP
+The comparison works as with \f[CR]amt:\f[R]: signed if N has a + or \-
+sign (or is 0), otherwise by absolute magnitude.
+Like \f[CR]amt:\f[R], these test amounts\(aq real signs, not the signs
+they are displayed with (after \f[CR]\-\-invert\f[R], or the sign
+normalisation in \f[CR]balancesheet\f[R], \f[CR]incomestatement\f[R]
+etc.); so \f[CR]incomestatement change:\(aq<\-1000\(aq\f[R] finds the
+large revenues.
+If N has a commodity symbol, only that commodity\(aqs part of the amount
+is compared, and an amount with none of it doesn\(aqt match.
+An amount with several commodities matches if any one of them does.
+.PP
+\f[CR]balance:\f[R] always means the actual balance, from the start of
+the journal (or of the postings matched by the other query terms),
+whether or not the report is a historical (\f[CR]\-H\f[R]) one.
+So the amounts a report shows are not always the ones tested;
+\f[CR]\-H\f[R] shows balances.
+A date span (\f[CR]date:2026\f[R], \f[CR]\-p\f[R],
+\f[CR]\-b\f[R]/\f[CR]\-e\f[R]) sets the report period and does not limit
+the balance, as with \f[CR]\-H\f[R].
+But query terms which exclude postings also exclude them from the
+balance; this includes \f[CR]not:date:\f[R] and date terms combined with
+OR.
+.PP
+What is tested depends on the kind of item being matched:
+.IP \(bu 2
+In balance reports (\f[CR]balance\f[R], \f[CR]balancesheet\f[R],
+\f[CR]incomestatement\f[R], etc.), each account\(aqs own change over the
+report period, or its own balance at the end of the report period, as
+shown in list mode (without or with \f[CR]\-H\f[R]).
+In a multi\-period report, the change is the row\(aqs Total column, and
+the balance is the last column\(aqs (with \f[CR]\-H\f[R]).
+Accounts which don\(aqt match are left out, as if excluded by an account
+query.
+So in tree mode, a parent account is shown if it has matching
+subaccounts, with a balance including just those; and the report\(aqs
+totals and percentages include just the matching accounts.
+To test parent accounts\(aq subaccount\-inclusive amounts instead, limit
+the depth, eg \f[CR]bal \-1 change:\(aq>100\(aq\f[R].
+An account matched by \f[CR]balance:\f[R] is shown even if it had no
+postings in the report period.
+.IP \(bu 2
+In budget reports (\f[CR]balance \-\-budget\f[R]), rows are hidden if
+their actual change or balance (including subaccounts) doesn\(aqt match.
+The other rows, and the totals, are unchanged, since budget goals are
+often set on parent accounts.
+.IP \(bu 2
+In \f[CR]register\f[R], \f[CR]change:\f[R] tests each posting\(aqs
+amount, or with a report interval, each period\(aqs amount;
+\f[CR]balance:\f[R] tests the running total after it (the actual
+balance, even without \f[CR]\-H\f[R]).
+.IP \(bu 2
+In \f[CR]aregister\f[R], \f[CR]change:\f[R] tests each transaction\(aqs
+change to the account; \f[CR]balance:\f[R] tests the account\(aqs
+balance after it.
+.IP \(bu 2
+In \f[CR]print\f[R] (and \f[CR]descriptions\f[R], \f[CR]notes\f[R] and
+\f[CR]codes\f[R]), both test each entry\(aqs sum of postings (an entry
+has no balance), converted to cost as in transaction balancing,
+including any unbalanced virtual postings.
+Since an entry\(aqs real postings must balance, this will be zero, or a
+small tolerated imbalance, plus the amount of any unbalanced virtual
+postings.
+(To find large transactions, use \f[CR]amt:\f[R] instead, eg
+\f[CR]print amt:\(aq>1000\(aq\f[R].)
+.IP \(bu 2
+In \f[CR]holdings\f[R], each line (one commodity in one account) has two
+amounts, its units and its market value.
+\f[CR]balance:\f[R] tests the units, or with a commodity symbol,
+whichever of them is in that commodity (so
+\f[CR]balance:\(aq>$1000\(aq\f[R] tests the value).
+\f[CR]change:\f[R] likewise tests the change in units during the report
+period, or its value.
+Unlike in other reports, \f[CR]\-V\f[R]/\f[CR]\-X\f[R] don\(aqt change
+which amount is tested; to test the value, write its commodity symbol.
+With \f[CR]\-B\f[R], the cost is tested instead of the value (eg
+\f[CR]holdings \-B balance:\(aq>$1000\(aq\f[R]).
+The totals cover just the lines shown, but Weight is still relative to
+all the holdings.
+.IP \(bu 2
+Other commands ignore these terms.
+.PP
+In registers, hidden rows still count in the running total or balance,
+which is the account\(aqs real one.
+(Unlike \f[CR]amt:\f[R], which excludes the postings themselves, so they
+don\(aqt count.)
+.PP
+\f[CR]change:\f[R] and \f[CR]balance:\f[R] can be combined with other
+query terms only by AND, and negated with \f[CR]not:\f[R].
+They can\(aqt be used inside OR, a negated group, \f[CR]any:\f[R] or
+\f[CR]all:\f[R].
+As with other query terms which aren\(aqt OR\(aqd, multiple terms must
+all match, so \f[CR]change:\(aq>100\(aq change:\(aq<500\(aq\f[R] selects
+a range, and \f[CR]change:\(aq>100\(aq balance:\(aq<0\(aq\f[R] requires
+both.
 .SS code: query
 \f[B]\f[CB]code:REGEX\f[B]\f[R]
 .PD 0
@@ -12791,13 +13768,18 @@ See Depth for detailed rules.
 .PD 0
 .P
 .PD
-Match if any visible text field contains this case insensitive regular
+Match if any text field contains this case insensitive regular
 expression: the account name, the amount (as it would be displayed), the
-comment, and the transaction\(aqs description, code and comment.
-In other words, the text you would see in \f[CR]print\f[R] output.
-Tags are searched as part of the comment text, so hidden tags and tags
-inherited from account declarations are not matched (use \f[CR]tag:\f[R]
-for those).
+comment, the transaction\(aqs description, code and comment, or the name
+or value of any tag.
+Tags include hidden tags and tags inherited from account and commodity
+declarations, so a match may come from a tag not shown in
+\f[CR]print\f[R] output.
+Eg \f[CR]::dispose\f[R] finds lot disposals, which have a hidden
+\f[CR]ptype: dispose\f[R] tag.
+To see why something matched, \f[CR]print \-\-verbose\-tags\f[R] shows
+the hidden tags; for inherited tags, check the account or commodity
+directive.
 Or, if REGEX is also a valid period expression, match if the date is
 within that period.
 So \f[CR]::amazon\f[R] finds \(dqamazon\(dq anywhere, and
@@ -13015,6 +13997,12 @@ Eg with \f[CR]alias checking = assets:bank:checking\f[R],
 When amounts are converted to other commodities in cost or value
 reports, \f[CR]cur:\f[R] and \f[CR]amt:\f[R] match the old commodity
 symbol and the old amount quantity, not the new ones.
+\f[CR]change:\f[R] and \f[CR]balance:\f[R] match the converted amounts,
+except in \f[CR]print\f[R] (see balance: and change: queries).
+(With \f[CR]\-B\f[R] and no \f[CR]\-\-lots\f[R], a sale from several
+lots may be left out by \f[CR]cur:\f[R] or \f[CR]amt:\f[R], since it is
+matched as converted to cost; add \f[CR]\-\-lots\f[R] to match it as
+written.)
 .SH Depth
 With the \f[CR]\-\-depth NUM\f[R] option (short form, usually preferred:
 \f[CR]\-NUM\f[R]), reports will show accounts only to the specified
@@ -13266,7 +14254,7 @@ output, it shows 8 decimal places.
 .SS Where hledger divides
 Non\-terminating decimals can arise only where hledger divides.
 (Journal amounts are written as finite decimals, and amount expressions
-round their results.)
+round their results, except in costs.)
 Here\(aqs when that happens:
 .PP
 .TS
@@ -13290,6 +14278,15 @@ commodity when the journal is read, so it is exactly what
 \f[CR]print\f[R] shows.
 A split that doesn\(aqt divide evenly makes the transaction unbalanced,
 unless one amount is left blank.
+T}
+T{
+Dividing in a cost expression (\f[CR]\(at 1 / 1.14 EUR\f[R])
+T}@T{
+amount / number, or number / amount
+T}@T{
+None in calculations: the cost is kept exact.
+\f[CR]print\f[R] shows a repeating decimal with 8 decimal places (more
+if written), so text copied from it is slightly rounded.
 T}
 T{
 Converting a lot\(aqs total cost (\f[CR]\(at\(at\f[R]) or total cost
@@ -13537,6 +14534,12 @@ This ignores the tiny leftovers of hledger\(aqs own division (see Amount
 arithmetic).
 .IP \(bu 2
 The imbalance account need not be declared, even in strict mode.
+.IP \(bu 2
+To list the entries with an imbalance, without generating postings, you
+can use \f[CR]hledger print not:change:0\f[R] (see change: query).
+(This also lists entries with unbalanced virtual postings;
+\f[CR]not:change:0 change:\(aq<1\(aq\f[R] would list only the small
+imbalances.)
 .IP \(bu 2
 If you use this flag with \f[CR]import\f[R], the imbalance postings will
 be added to your journal too.
@@ -14344,6 +15347,14 @@ To select a different valuation commodity, add the optional
 Eg: \f[B]\f[CB]\-\-value=now,EUR\f[B]\f[R].
 hledger will do its best to convert amounts to this commodity, deducing
 market prices as described above.
+.PP
+The symbol may be written in double quotes, as in a journal.
+To select the no\-symbol commodity, write it as \f[CR]\(dq\(dq\f[R], or
+leave the symbol empty:
+\f[B]\f[CB]\-\-value=now,\(aq\(dq\(dq\(aq\f[B]\f[R],
+\f[B]\f[CB]\-\-value=now,\f[B]\f[R],
+\f[B]\f[CB]\-X \(aq\(dq\(dq\(aq\f[B]\f[R] and
+\f[B]\f[CB]\-X \(aq\(aq\f[B]\f[R] all work.
 .SS Valuation examples
 Here are some quick examples of \f[CR]\-V\f[R]:
 .IP
@@ -15156,6 +16167,16 @@ Other real\-world lot events can usually be modelled using combinations
 of these (see Other lot events below).
 These are described for lots in asset accounts; in liability accounts,
 which hold short positions, the signs are reversed.
+.PP
+Lots are calculated in date order, and entries on the same date in the
+order they are read (an included file is read at the point where it is
+included).
+So an entry which takes lots out of an account must come after the
+entries that put them there, even on the same date; hledger doesn\(aqt
+reorder entries to make lots available.
+When this goes wrong, the \(dqno lots available\(dq error names a later
+entry on the same date which would have supplied the lots, if there is
+one.
 .SS Acquire
 A positive lot posting in an asset account creates a new lot.
 .IP
@@ -15171,9 +16192,15 @@ It can be written as a cost basis annotation (\f[CR]{UNITCOST}\f[R] or
 \f[CR]{{TOTALCOST}}\f[R]) or as a transacted cost
 (\f[CR]\(at UNITCOST\f[R] or \f[CR]\(at\(at TOTALCOST\f[R]); in an
 acquisition these mean the same thing.
+(Note, \f[CR]\(at\f[R] alone makes a lot posting only if the commodity
+is declared lotful or the account is named like a lot subaccount;
+otherwise it is just a conversion and creates no lot.
+To make it an acquisition, adding just \f[CR]{}\f[R] would be enough, eg
+\f[CR]10 ETSY {} \(at $50\f[R].)
 Usually you write just one and the other is inferred; if both are
 written, they must agree (at the precision you wrote the basis with; the
-exact transacted cost is then used as the basis).
+exact transacted cost is then used as the basis; see also Basis and
+transacted cost must agree).
 (The total cost forms are useful when the unit cost is
 non\-terminating.)
 The cost can also be inferred from a lot subaccount name, or, for a
@@ -15184,7 +16211,7 @@ acquire.
 The other postings show what funded the basis, such as:
 .IP \(bu 2
 cash for what you paid (including fees if you want those capitalised in
-the basis)
+the basis; see Capitalising fees)
 .IP \(bu 2
 an expense posting for any part of what you paid that isn\(aqt basis (a
 fee you don\(aqt want to capitalise)
@@ -15205,24 +16232,92 @@ inheritance (stepped\-up basis), stock options and RSUs, and wash sales;
 see https://en.wikipedia.org/wiki/Cost_basis.
 Recording them this way keeps the accounting equation balanced and shows
 where the basis came from.
-(Writing \f[CR]{}\f[R] and \f[CR]\(at\f[R] with different amounts is not
-allowed: in hledger \f[CR]\(at\f[R] means what you paid, and so does the
-basis in an acquisition; and a typo in either would silently
-miscalculate gains.)
+.SS Basis and transacted cost must agree
+In an acquisition, if both a cost basis (\f[CR]{}\f[R]) and a transacted
+cost (\f[CR]\(at\f[R]) are written, they must be the same.
+(Ledger and Beancount allow them to differ; hledger reports an error.)
+This is because:
+.IP \(bu 2
+In hledger, \f[CR]\(at\f[R] has one consistent meaning: the transacted
+cost, what was actually exchanged.
+It\(aqs what transactions balance with (except for lot disposals, which
+balance with the cost basis; see Gains).
+Market prices are recorded with \f[CR]P\f[R] directives, and cost basis
+with \f[CR]{}\f[R] annotations.
+(hledger may infer the \f[CR]{}\f[R] from \f[CR]\(at\f[R] in a lot
+acquisition, as \f[CR]print \-a\f[R] will show.)
+.IP \(bu 2
+If \f[CR]\(at\f[R] and \f[CR]{}\f[R] could differ, the difference would
+have no proper place.
+If the entry balanced with \f[CR]\(at\f[R] while gains were calculated
+from \f[CR]{}\f[R], the difference would be unaccounted for: it would be
+neither gain nor income, and cost reports (eg \f[CR]bse \-B\f[R]) would
+be off by it.
+If it balanced with \f[CR]{}\f[R] instead (as in Ledger and Beancount),
+\f[CR]\(at\f[R] would need a second meaning, an informational market
+price.
+.IP \(bu 2
+Real cases where the basis differs from what was paid (gifts,
+inheritance, RSUs..)
+don\(aqt need it.
+They are better recorded as shown above, with the difference funded by a
+separate posting, recording where it came from.
+.IP \(bu 2
+It catches mistakes.
+Otherwise, a typo in either amount would silently miscalculate gains.
 .PP
-A note for people familiar with Ledger\(aqs or Beancount\(aqs lot
-tracking: the syntax is similar in all three apps, and so is the
-balancing: when a \f[CR]{}\f[R] cost basis is written, all three balance
-the transaction and calculate gains with it.
-The difference is in \f[CR]\(at\f[R].
-Ledger and Beancount allow an \f[CR]\(at\f[R] price alongside
-\f[CR]{}\f[R] which is different; it does not affect balancing, it is
-informational for the user and records a market price (in Beancount,
-this requires the implicit_prices plugin).
-In hledger, \f[CR]\(at\f[R] always means the transacted cost, what you
-actually paid, so in an acquisition it must agree with \f[CR]{}\f[R]; to
-declare a different market price on that day, use a \f[CR]P\f[R]
-directive instead.
+So, if you have such entries (eg from Ledger or Beancount), you can
+rewrite them depending on what was intended:
+.IP \(bu 2
+If \f[CR]\(at\f[R] was meant as a market price (the usual Ledger and
+Beancount meaning), drop it, and record the price with a \f[CR]P\f[R]
+directive.
+Eg, this Ledger entry, which balances with the basis, and records a
+market price of 1.30 USD:
+.RS 2
+.IP
+.EX
+2026\-01\-01 buy
+    assets:test               10.00 EUR {1.23 USD} \(at 1.30 USD
+    assets:bank
+.EE
+.PP
+can be written for hledger like this:
+.IP
+.EX
+P 2026\-01\-01 EUR 1.30 USD
+
+2026\-01\-01 buy
+    assets:test               10.00 EUR {1.23 USD}
+    assets:bank
+.EE
+.RE
+.IP \(bu 2
+If the basis really differs from what you paid, write the same amount in
+both (or just one of them), and record the difference with a separate
+posting, as in the gift example above.
+.IP \(bu 2
+If they differ only by rounding, write the basis with more decimal
+places, or use the total cost forms.
+.IP \(bu 2
+To load an old journal without errors (and without lot tracking), use
+\f[CR]\-I\f[R]/\f[CR]\-\-ignore\-lots\f[R].
+.SS Capitalising fees
+hledger does not automatically capitalise fees into cost basis (as some
+tax treatments allow, for purchase or transfer fees).
+To capitalise an acquisition fee, fold it into the acquisition cost:
+.IP
+.EX
+2026\-01\-15 buy 10 AAPL at $50, plus a $10 commission, capitalised
+    assets:stocks     10 AAPL \(at\(at $510
+    assets:cash      \-$510
+.EE
+.PP
+This lot\(aqs cost basis is $51 per share.
+(Recording the commission as a separate expense posting would instead
+keep it out of the basis.)
+Capitalising an in\-kind transfer fee is possible too, but fiddly; see
+Other lot events.
 .SS Transfer
 A matching pair of negative/positive lotful postings moves one or more
 existing lots between accounts, preserving their cost basis.
@@ -15276,22 +16371,37 @@ Eg:
     expenses:fees   \-0.001 ETH
     assets:broker2   0.001 ETH {$0}
 .EE
-.SS Capitalising fees
-hledger does not automatically capitalise fees into cost basis (as some
-tax treatments allow, for purchase or transfer fees).
-To capitalise an acquisition fee, fold it into the acquisition cost:
+.SS Transfers recorded in two entries
+A transfer between your own accounts is sometimes recorded twice, once
+from each account\(aqs statement, the two entries meeting in a clearing
+account:
 .IP
 .EX
-2026\-01\-15 buy 10 AAPL at $50, plus a $10 commission, capitalised
-    assets:stocks     10 AAPL \(at\(at $510
-    assets:cash      \-$510
+2026\-01\-03 send to wallet A                 ; from wallet B\(aqs statement
+    assets:wallet B       \-0.11 ETH
+    assets:transfers       0.10 ETH
+    expenses:fees          0.01 ETH
+
+2026\-01\-03 receive from wallet B            ; from wallet A\(aqs statement
+    assets:transfers      \-0.10 ETH
+    assets:wallet A        0.10 ETH
 .EE
 .PP
-This lot\(aqs cost basis is $51 per share.
-(Recording the commission as a separate expense posting would instead
-keep it out of the basis.)
-Capitalising an in\-kind transfer fee is possible too, but fiddly; see
-Other lot events.
+The receiving entry takes the lots out of the clearing account, so the
+sending entry must be read first (see Lot movements).
+When each statement is imported into its own file, this depends on the
+order the files are included in.
+Some ways to make it reliable:
+.IP \(bu 2
+Record the transfer as one entry, from one statement, and drop it from
+the other (eg with a \f[CR]skip\f[R] rule in that account\(aqs CSV
+rules).
+This is the most accurate model of a single event, and doesn\(aqt depend
+on order.
+.IP \(bu 2
+Include the sending account\(aqs files before the receiving
+account\(aqs.
+This stops working if, on some date, transfers go both ways.
 .SS Dispose
 A negative lot posting sells from one or more existing lots.
 .IP
@@ -15907,15 +17017,17 @@ Check which lots were selected (\f[CR]print \-a\f[R]) and the amounts.
 \(dqcost basis ...
 differs from its transacted cost\(dq means an acquisition wrote both a
 \f[CR]{}\f[R] basis and an \f[CR]\(at\f[R] cost which don\(aqt agree.
-Write just one of them.
-If the basis really differs from what was paid, adjust your entry (see
-Acquire).
+Write just one of them, or see Basis and transacted cost must agree for
+other fixes.
 .IP \(bu 2
 \(dqno ...
 lots available for disposal\(dq means a sale from an account holding
 none of the commodity.
 If it is a short sale, record it in a liability account (see Short
 positions).
+If the purchases were written with just an \f[CR]\(at\f[R] cost (common
+in Ledger journals), they did not create lots; declare the commodity
+lotful.
 .IP \(bu 2
 For more detail, \f[CR]\-\-debug=5\f[R] (eg
 \f[CR]hledger check \-\-debug=5\f[R]) traces lot processing step by
@@ -16889,8 +18001,9 @@ with HTML output it is shown with the report\(aqs table collapsed below
 it; and with CSV, TSV or JSON output you get the chart\(aqs data.
 To see a graphical chart quickly, add \f[CR]\-\-view\f[R], eg
 \f[CR]hledger is \-M \-\-chart \-\-view\f[R].
-\f[CR]\-\-chart\f[R] also accepts a chart kind and a fixed scale, eg to
-compare charts.
+\f[CR]\-\-chart\f[R] also accepts a chart kind, \f[CR]net\f[R] (to draw
+the net total, which charts leave out by default), and a fixed scale, eg
+to compare charts.
 For the details, see Balance charts, aregister, Register charts and
 Holdings charts.
 .SH Command line tips
