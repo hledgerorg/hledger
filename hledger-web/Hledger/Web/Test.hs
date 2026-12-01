@@ -1410,6 +1410,23 @@ hledgerWebTest = do
       statusIs 200
       bodyNotContains "name=\"accum\""
 
+  runTests "hledger-web with --chart" [("chart", "net,1000")] bj $ do
+
+    yit "shows the charts' total lines at first, and fixes their scales, as the commands' --chart does" $ do
+      request $ do
+        setMethod "GET"
+        setUrl BalanceR
+        addGetParam "interval" "none"
+      statusIs 200
+      bodyContains "net-shown"
+      -- the scale is 1000, not the largest bar's 100
+      bodyContains ">800</text>"
+      -- until the N key hides them
+      testSetCookie defaultSetCookie{setCookieName = uiCookieName "shownet", setCookieValue = "0"}
+      get BalanceR
+      statusIs 200
+      bodyNotContains "net-shown"
+
   -- A journal whose accounts branch, so tree mode has real fold points
   -- (bj's chains all squash to single rows).
   fj <- fmap (either error' id) . runExceptT . journalFinalise biopts "branching.journal" "" =<<

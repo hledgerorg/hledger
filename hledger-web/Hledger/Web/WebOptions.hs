@@ -9,6 +9,7 @@ import Data.ByteString (ByteString)
 import Data.ByteString.Char8 qualified as BC
 import Data.ByteString.UTF8 (fromString)
 import Data.Default (Default(def))
+import Data.Map qualified as M
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import System.Environment (getArgs)
@@ -17,6 +18,7 @@ import Network.Wai.Middleware.Cors
 import Safe (lastMay)
 
 import Hledger.Cli hiding (packageversion, progname, prognameandversion)
+import Hledger.Cli.Chart (ChartArg(..), chartArg, parseChartArg)
 import Hledger.Cli.GitInfo (gitInfo)
 import Hledger.Web.ReportPage (startupUrlState)
 import Hledger.Web.Settings (defhost, defport, defbaseurl)
@@ -100,11 +102,14 @@ webflags =
       (\s opts -> Right $ setopt "base-url" s opts)
       "BASEURL"
       "set the base url (default: http://IPADDR:PORT)"
-  , flagReq
+  , flagOpt "auto"
       ["chart"]
-      (\s opts -> if s `elem` ["diverging", "grouped"] then Right $ setopt "chart" s opts else Left "--chart's value should be diverging or grouped")
-      "KIND"
-      "lay out the statements' charts with each period's sections in one bar, above and below zero (diverging, the default), or side by side (grouped)"
+      (\s opts -> setopt "chart" s opts <$ parseChartArg M.empty s)
+      "KIND,net,SCALE"
+      ("set the charts' defaults, as the commands' --chart does. "
+        ++ "KIND: lay out the statements' charts with each period's sections in one bar, above and below zero (diverging, the default), or side by side (grouped). "
+        ++ "net: show the net total lines at first (the N key toggles them). "
+        ++ "SCALE: the amount that fills the charts (eg 1000 or 1000 USD; one per commodity), for comparable charts.")
   , flagReq
       ["lang"]
       (\s opts -> Right $ setopt "lang" s opts)
@@ -219,7 +224,7 @@ rawOptsToWebOpts rawopts =
       , allow_ = access
       , cliopts_ = cliopts{reportspec_ = stockrspec}
       , socket_ = sock
-      , startup_params_ = startupparams ++ [("chart", "grouped") | maybestringopt "chart" rawopts == Just "grouped"]
+      , startup_params_ = startupparams ++ [("chart", "grouped") | caKind (chartArg M.empty cliopts) == "grouped"]
       }
   where
     stripTrailingSlash = reverse . dropWhile (== '/') . reverse -- yesod don't like it

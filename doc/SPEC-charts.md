@@ -26,8 +26,9 @@ hledger-web's flot register chart, and site/src/charts.md's "export CSV and char
   Otherwise its mark becomes `MarkNone` (`chartWithoutTotalMarks`, in `writeChart`): not drawn, nor in the legend, but still a value where values are shown
   (eg holdings' tooltips). It is often needed only occasionally: the bars show it (eg as the difference of the diverging sides), and it can crowd them
   (eg crossing holdings' gain percents). Text charts, whose net is a number and a mark on each row, and the chart data, keep it
-  (`-N` removes it there). hledger-web draws it, hidden until its N key shows it.
+  (`-N` removes it there). hledger-web draws it, hidden until its N key shows it (shown at first with its own `--chart=net`).
 - SCALE: amounts, eg `5000` or `5000 USD`, fixing the scale so successive charts are comparable (see Fixed scale).
+  hledger-web's `--chart` takes the same value (parsed by the same `parseChartArg`), and applies its SCALE amounts to its report and register charts (`chartWithScales`).
   Commas separate the parts, so a comma between digits (a decimal comma or digit group mark) is an error.
   Amounts are read with the chart panels' commodity styles (`parseamountWithStyles`), so an ambiguous `10.000 EUR`
   is ten thousand when EUR has a decimal comma.

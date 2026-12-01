@@ -57,33 +57,40 @@ hledger-web provides the following command line options:
 
 ```
 Flags:
-     --serve-browse         server mode: serve the web UI and JSON API, and
-                            open a browser, and exit if inactive for 15m
-                            (default)
-     --serve                server mode: just serve the web UI and JSON API
-     --serve-api            server mode: just serve the JSON API
-     --allow=view|add|edit  set the user's access level for changing data
-                            (default: `add` on a local-only address, `view`
-                            otherwise). It also accepts `sandstorm` for that
-                            platform (reading from the
-                            `X-Sandstorm-Permissions` request header).
-     --cors=ORIGIN          allow cross-origin requests from the specified
-                            origin; setting ORIGIN to "*" allows requests from
-                            any origin
-     --host=IPADDR          listen on this IP address (default: 127.0.0.1)
-     --port=PORT            listen on this TCP port (default: 5000); 0 means
-                            a free port chosen by the OS
-     --socket=SOCKET        listen on the given unix socket instead of an IP
-                            address and port (only on unix)
-     --base-url=BASEURL     set the base url (default: http://IPADDR:PORT)
-     --chart=KIND           lay out the statements' charts with each period's
-                            sections in one bar, above and below zero
-                            (diverging, the default), or side by side (grouped)
-     --lang=LANG            show the web UI in this language (en, de, es, ru,
-                            zh); or with auto, use each viewer's browser
-                            language if available, otherwise the server's.
-                            (Default: the browser's language if available,
-                            otherwise en.)
+     --serve-browse            server mode: serve the web UI and JSON API,
+                               and open a browser, and exit if inactive for 15m
+                               (default)
+     --serve                   server mode: just serve the web UI and JSON
+                               API
+     --serve-api               server mode: just serve the JSON API
+     --allow=view|add|edit     set the user's access level for changing data
+                               (default: `add` on a local-only address, `view`
+                               otherwise). It also accepts `sandstorm` for that
+                               platform (reading from the
+                               `X-Sandstorm-Permissions` request header).
+     --cors=ORIGIN             allow cross-origin requests from the specified
+                               origin; setting ORIGIN to "*" allows requests
+                               from any origin
+     --host=IPADDR             listen on this IP address (default: 127.0.0.1)
+     --port=PORT               listen on this TCP port (default: 5000); 0
+                               means a free port chosen by the OS
+     --socket=SOCKET           listen on the given unix socket instead of an
+                               IP address and port (only on unix)
+     --base-url=BASEURL        set the base url (default: http://IPADDR:PORT)
+     --chart[=KIND,net,SCALE]  set the charts' defaults, as the commands'
+                               --chart does. KIND: lay out the statements'
+                               charts with each period's sections in one bar,
+                               above and below zero (diverging, the default),
+                               or side by side (grouped). net: show the net
+                               total lines at first (the N key toggles them).
+                               SCALE: the amount that fills the charts (eg 1000
+                               or 1000 USD; one per commodity), for comparable
+                               charts.
+     --lang=LANG               show the web UI in this language (en, de, es,
+                               ru, zh); or with auto, use each viewer's browser
+                               language if available, otherwise the server's.
+                               (Default: the browser's language if available,
+                               otherwise en.)
 ```
 
 By default hledger-web listens only on IP address `127.0.0.1`,
@@ -360,6 +367,8 @@ In tree mode it shows the accounts down to the depth limit.
 With several commodities, use the legend, or the `[` and `]` keys, to choose the one charted.
 The statements' charts stack each period's sections in one bar, above and below zero;
 the Chart row in Options (or `--chart=grouped` at startup) shows them side by side instead.
+`--chart` at startup takes the same value as the commands' `--chart`;
+its SCALE amounts fix the scales of the report and register charts, so that they can be compared.
 Hover over a bar or a line (or on a touch screen, tap it) to see its period (or date, or account), its series and its amount.
 Charts are drawn as wide as the page shows them, and redrawn when that changes,
 eg when you hide or show the sidebar or resize the window.
@@ -368,7 +377,7 @@ The `c` key hides or shows the chart, and `d` the table (the report's data).
 You can also click the Chart and Data buttons at their top right corners,
 whose carets show whether they are shown.
 The `N` key shows or hides the net total line (or marks), eg a statement's net, or holdings' value or net gain;
-this is hidden at first, leaving the bars it totals.
+this is hidden at first, leaving the bars it totals (or with `--chart=net` at startup, shown at first).
 The browser remembers this for each hledger-web server.
 
 ## From a report to its transactions

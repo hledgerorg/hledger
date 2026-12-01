@@ -5,7 +5,7 @@
 
 ^{pagingLinks trs RegisterR qparam modeParams page}
 
-^{registerChartHtml trs j today chartwidths qparam modeParams chartLink chartacct balancelabel allitems}
+^{registerChartHtml trs (cliopts_ opts) j today chartwidths qparam modeParams chartLink chartacct balancelabel allitems}
 
 <div.table-responsive.report-table>
   <table .table.table-condensed>

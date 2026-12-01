@@ -58,6 +58,7 @@ import Yesod.Form.I18n.Spanish (spanishFormMessage)
 import Hledger.Utils.I18n (Translations(..), i18n, langTagCandidates, resolveLang, tr, trc, trf)
 import Hledger
 import Hledger.Cli (CliOpts(..), journalCheckChange, journalPrepareLotDetail, journalReloadIfChanged, writeFileWithBackupIfChanged)
+import Hledger.Cli.Chart (ChartArg(..), chartArg)
 import Hledger.Cli.Commands.Balancesheet (balancesheetSpec)
 import Hledger.Cli.Commands.Cashflow (cashflowSpec)
 import Hledger.Cli.Commands.Incomestatement (incomestatementSpec)
@@ -191,8 +192,10 @@ instance Yesod App where
     showSidebar <- shouldShowSidebar
     chartHidden <- (== Just "0") <$> uiCookie "showchart"
     tableHidden <- (== Just "0") <$> uiCookie "showtable"
-    -- and the charts' total or net lines, hidden until chosen (the N key)
-    netShown <- (== Just "1") <$> uiCookie "shownet"
+    -- and the charts' total or net lines, hidden until chosen (the N key),
+    -- or with --chart=net, shown until chosen
+    let netAtFirst = caNet $ chartArg M.empty $ cliopts_ $ appOpts master
+    netShown <- maybe netAtFirst (== "1") <$> uiCookie "shownet"
     -- and the sidebar's balances, hidden or shown by their heading:
     -- hidden until chosen, since on a large journal they cost much of
     -- each page's time

@@ -12,6 +12,10 @@ module Hledger.Cli.Chart (
   chartFlag,
   compoundChartFlag,
   chartWidthFlag,
+  ChartArg(..),
+  parseChartArg,
+  chartArg,
+  chartArgFor,
   chartRequested,
   chartAsTextForOpts,
   writeChart,
@@ -123,6 +127,10 @@ parseChartArg styles s
 chartArg :: M.Map CommoditySymbol AmountStyle -> CliOpts -> ChartArg
 chartArg styles = either (const $ ChartArg "auto" False []) id . parseChartArg styles . fromMaybe "" . maybestringopt "chart" . rawopts_
 
+-- | What --chart's value says for this chart, reading its amounts with the chart's commodity styles.
+chartArgFor :: CliOpts -> Chart -> ChartArg
+chartArgFor opts chart = chartArg (M.fromList [(acommodity u, astyle u) | Panel{pnUnit = u} <- chPanels chart]) opts
+
 -- | Was a chart requested, with --chart or an output format that can only show charts (svg) ?
 chartRequested :: CliOpts -> Bool
 chartRequested opts = isJust (maybestringopt "chart" $ rawopts_ opts) || outputFormatFromOpts opts == "svg"
@@ -180,8 +188,7 @@ writeChart opts mreporthtml chart = do
   where
     fmt = outputFormatFromOpts opts
     trans = translations_ $ _rsReportOpts $ reportspec_ opts
-    -- scale amounts are read with the chart's commodity styles
-    ChartArg{caKind = kind, caNet = net, caScales = scales} = chartArg (M.fromList [(acommodity u, astyle u) | Panel{pnUnit = u} <- chPanels chart]) opts
+    ChartArg{caKind = kind, caNet = net, caScales = scales} = chartArgFor opts chart
     -- graphical charts draw the total or net only with --chart=net (text charts and chart data always have it)
     withnet = if net then id else chartWithoutTotalMarks
     barlayout = case kind of

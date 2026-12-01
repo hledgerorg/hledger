@@ -9,6 +9,7 @@ module Hledger.Web.Widget.Chart (
   chartWidths,
   chartAtWidths,
   reportChart,
+  chartWithScales,
   chartLegend,
   chartToggle,
   dataToggle,
@@ -21,10 +22,13 @@ import Text.Blaze.Html5 qualified as H
 import Text.Blaze.Html5.Attributes qualified as A
 
 import Hledger.Data.Types (Amount(..))
+import Hledger.Cli.CliOptions (CliOpts)
+import Hledger.Cli.Chart (ChartArg(..), chartArgFor)
 import Hledger.Utils.I18n (Translations, tr)
-import Hledger.Write.Chart (Chart(..), Panel(..), setChartLayout)
+import Hledger.Write.Chart (Chart(..), Panel(..), setChartLayout, setChartScales)
 import Hledger.Write.Chart.Svg (SvgOptions(..), chartPanelsSvgMarkupWith, chartSvgMarkupWith, defaultSvgOptions)
 import Hledger.Web.Import
+import Hledger.Web.WebOptions (WebOpts(..))
 
 -- | The widths to draw a page's charts at: as wide as the page's main
 -- column, which the browser measures and keeps in cookies (hledger.js),
@@ -64,32 +68,39 @@ chartAtWidths ws draw = forM_ ws $ \(mstate, w) -> case mstate of
 -- (see 'chartLegend'). The c key hides it, and the d key the table
 -- (hledger.js, hledger.css), as do the buttons of 'chartToggle' and 'dataToggle'.
 reportChart :: Translations -> Text -> Chart -> Widget
-reportChart trs label chart = unless (null panels) $ do
-  ws <- liftHandler chartWidths
-  addStylesheet ChartCssR
-  let opts sfx w = defaultSvgOptions{svgStyles = False, svgWidth = w, svgPlotHeight = 200, svgIds = "report-chart" <> sfx}
-      -- each panel's chart, at a width
-      panelsAt sfx w = chartPanelsSvgMarkupWith (opts sfx w) chart'
-  toWidget $ (\c -> chartToggle trs <> c <> dataToggle trs) $ case panels of
-    [_] -> H.div ! A.class_ "report-chart" $ chartAtWidths ws $ \sfx w ->
-             chartSvgMarkupWith (opts sfx w) chart' ! H.customAttribute "aria-label" (H.toValue label)
-    _   -> H.div ! A.class_ "report-chart with-legend" $
-             chartLegend "report-chart" legendlabel
-               [ (name, chartAtWidths ws $ \sfx w ->
-                    forM_ (panelsAt sfx w `atMay` k) (! H.customAttribute "aria-label" (H.toValue $ label <> ": " <> name)))
-               | (k, p) <- zip [0 ..] panels
-               , let c = acommodity $ pnUnit p
-               , let name = if T.null c then nosymbol else c
-               ]
+reportChart trs label chart = do
+  copts <- cliopts_ . appOpts <$> getYesod
+  -- without the title, which the page's heading shows, or the notes, which
+  -- the page shows below its table (and which each panel's svg would repeat)
+  let chart' = chartWithScales copts $ setChartLayout Nothing chart{chTitle = "", chNotes = []}
+      panels = chPanels chart'
+  unless (null panels) $ do
+    ws <- liftHandler chartWidths
+    addStylesheet ChartCssR
+    let opts sfx w = defaultSvgOptions{svgStyles = False, svgWidth = w, svgPlotHeight = 200, svgIds = "report-chart" <> sfx}
+        -- each panel's chart, at a width
+        panelsAt sfx w = chartPanelsSvgMarkupWith (opts sfx w) chart'
+    toWidget $ (\c -> chartToggle trs <> c <> dataToggle trs) $ case panels of
+      [_] -> H.div ! A.class_ "report-chart" $ chartAtWidths ws $ \sfx w ->
+               chartSvgMarkupWith (opts sfx w) chart' ! H.customAttribute "aria-label" (H.toValue label)
+      _   -> H.div ! A.class_ "report-chart with-legend" $
+               chartLegend "report-chart" legendlabel
+                 [ (name, chartAtWidths ws $ \sfx w ->
+                      forM_ (panelsAt sfx w `atMay` k) (! H.customAttribute "aria-label" (H.toValue $ label <> ": " <> name)))
+                 | (k, p) <- zip [0 ..] panels
+                 , let c = acommodity $ pnUnit p
+                 , let name = if T.null c then nosymbol else c
+                 ]
   where
-    -- without the title, which the page's heading shows, or the notes, which
-    -- the page shows below its table (and which each panel's svg would repeat)
-    chart' = setChartLayout Nothing chart{chTitle = "", chNotes = []}
-    panels = chPanels chart'
     -- TRANSLATORS: in a report page's chart, before the commodities that can be charted.
     legendlabel = tr trs "Commodity"
     -- TRANSLATORS: a chart legend's entry for amounts written without a commodity symbol.
     nosymbol = tr trs "no symbol"
+
+-- | A chart with the scales fixed by --chart's SCALE amounts at startup, if any,
+-- as the commands' --chart fixes them (read with the chart's commodity styles).
+chartWithScales :: CliOpts -> Chart -> Chart
+chartWithScales copts chart = setChartScales (caScales $ chartArgFor copts chart) chart
 
 -- | A legend choosing which of several charts is shown, with no javascript:
 -- its name, then for each chart, a radio button (named and numbered with

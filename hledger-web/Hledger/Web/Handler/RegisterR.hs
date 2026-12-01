@@ -26,7 +26,7 @@ import Hledger.Write.Chart (Chart(..))
 import Hledger.Write.Chart.Svg (SvgOptions(..), chartSvgMarkupWith, defaultSvgOptions)
 import Hledger.Web.Import
 import Hledger.Web.Paging
-import Hledger.Web.Widget.Chart (chartAtWidths, chartLegend, chartToggle, chartWidths, dataToggle)
+import Hledger.Web.Widget.Chart (chartAtWidths, chartLegend, chartToggle, chartWidths, chartWithScales, dataToggle)
 import Hledger.Web.Param (Param(..), lookupParam, paramLinks, paramSetting, paramSettings)
 import Hledger.Web.ReportPage (accumParam, amountModeOf, calcParam, deepestDepth, depthParams, intervalLinks, listParam, optionsSummary, parseInterval, parseValue, removeAttributes, setAmountMode, sortParam, valueParams)
 import Hledger.Web.WebOptions
@@ -294,11 +294,12 @@ decorateLinks = concatMap $ \(acct, (name, comma)) ->
 -- transactions on those dates (registerChartInit, in hledger.js), so each
 -- plot gives its date scale, and the chart the register's url without its
 -- date terms. Its styles are served by ChartCssR, since the
--- Content-Security-Policy allows no inline styles.
+-- Content-Security-Policy allows no inline styles. --chart's SCALE amounts
+-- at startup fix its scales, as for aregister --chart.
 registerChartHtml ::
-  Translations -> Journal -> Day -> [(Maybe Text, Double)] -> Text -> [(Text, Text)] -> (Transaction -> Text) -> Text -> Text ->
+  Translations -> CliOpts -> Journal -> Day -> [(Maybe Text, Double)] -> Text -> [(Text, Text)] -> (Transaction -> Text) -> Text -> Text ->
   AccountTransactionsReport -> HtmlUrl AppRoute
-registerChartHtml trs j today widths q modeParams pointLink acct balancelabel items = $(hamletFile "templates/chart.hamlet")
+registerChartHtml trs copts j today widths q modeParams pointLink acct balancelabel items = $(hamletFile "templates/chart.hamlet")
  where
    nodatelink = (RegisterR, [("q", t) | let t = T.unwords $ removeDates q, not (T.null t)] ++ modeParams)
    -- The commodities charted: at most ten, those with the most transactions.
@@ -326,7 +327,7 @@ registerChartHtml trs j today widths q modeParams pointLink acct balancelabel it
      [ (c, chart, M.fromDistinctAscList $ zip [0 ..] crows)
      | c <- charted
      , let crows = [(t, ta, s, as, a, filterMixedAmount ((== c) . acommodity) b) | (t, ta, s, as, a, b) <- changesIn c]
-           chart = accountTransactionsReportAsChart (journalAccountType j) "" acct regdate crows
+           chart = chartWithScales copts $ accountTransactionsReportAsChart (journalAccountType j) "" acct regdate crows
      , not $ null $ chPanels chart
      ]
    changesIn c = case rows of
