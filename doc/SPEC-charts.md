@@ -91,7 +91,7 @@ report  -->  adapter (Hledger.Cli.Chart; smart defaults)  -->  Chart (Hledger.Wr
   where the marks, wider than the bars, would run into each other and hide them; the legend then doesn't list the total either.
   In category (single-period) charts too. Over a single period, a total that would be a line (eg a balance sheet's net) is marked across the bars instead.
 - **Row total and average** (`-T`, `-A`): the net total's total and average per period, on a summary line
-  below the chart (eg `Total 11, Average 0.9`; labels are the table's column headings); the average also as a dashed line in SVG, with a legend entry (shown even for a single series);
+  below the chart (eg `Total 11, Average 0.9`; labels are the table's column headings); the average also as a dashed line in SVG, with a legend entry (shown even when the series are not listed);
   With end balances (`-H`, `--cumulative`, `bs`), only the average, of the period-end balances (the total would be just the last balance). Neither with `--percent`.
   `rowtotal` and `average` records in chart data. Not drawn as bars, since a total would be off the scale.
   Averages of counts have one decimal place (counts themselves are whole numbers, ignoring the journal's no-commodity style).
@@ -190,7 +190,9 @@ Count charts (`pnCounts`) instead cap text at one cell per unit when no SCALE is
 
 - Text: value column before the bars; eighth blocks for single-segment bars, whole cells (rounded cumulatively) for stacked ones;
   fill characters `█▓▒░` (`#=+:` in ASCII, chosen from the locale encoding); legend wrapped, listing only visible series; trailing spaces trimmed.
-- Legends list the series when there are several, or when one is an "other" series, whose muted colour needs explaining.
+- Legends list the series when there are several, or one is an "other" series (whose muted colour needs explaining),
+  or a lone series names an account in a chart over time (where nothing else would name it).
+  A category chart's lone series is not listed: its bars are labelled on the axis, and coloured by category.
 - SVG: self-contained, deterministic (one-decimal coordinates, one element per line, for golden tests), system fonts, literal colours in CSS
   (librsvg doesn't support `var()`), a `prefers-color-scheme` dark variant (omitted when embedded in html, which is light).
   Ticks by d3's 1-2-5 rule. Tooltips as `<title>` (marks wrapped in `<g>`, as blaze-svg leaf elements can't have children);

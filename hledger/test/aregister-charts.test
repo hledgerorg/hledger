@@ -29,6 +29,8 @@ $ hledger -f - areg bank --chart -O csv
 $ hledger -f - areg bank --chart -w 40
 Transactions in assets:bank and subaccounts:
 
+█ assets:bank
+
 2024-01-01  100  █████████████▌
 2024-01-05   70  █████████▌
 2024-02-01  170  ███████████████████████

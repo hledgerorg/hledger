@@ -147,6 +147,8 @@ x  8 EUR  ████████████████████
 $ hledger -f - bal -M expenses:rent --chart -w 40
 Balance changes in 2024-01-01..2024-02-29:
 
+█ expenses:rent
+
 Jan    0
 Feb  100  ██████████████████████████████
 
@@ -420,8 +422,9 @@ expenses:rent
 Average
 Average 30
 
-# ** 36. With only one series, the legend shows just the average.
+# ** 36. With only one series, the legend shows it and the average.
 $ hledger -f - bal -M expenses:food -A -O svg | sed -n 's/.*class="label"[^>]*>\([^<]*\)<.*/\1/p'
+expenses:food
 Average
 Average 20
 

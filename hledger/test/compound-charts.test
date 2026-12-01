@@ -212,6 +212,8 @@ tx 666
 $ hledger -f - is -M 'not:amt:<0' --chart=grouped -w 60
 Monthly Income Statement 2024-03-01..2024-04-30
 
+█ expenses:food  ┃ Net
+
 Mar  Expenses   300                     │███████████████████
      Net       -300  ┃                  │
 Apr  Expenses   300                     │███████████████████
@@ -229,6 +231,8 @@ Apr  Expenses   300                     │████████████�
 
 $ hledger -f - cf -M --chart -w 40
 Monthly Cashflow Statement 2024-01-01..2024-02-29
+
+█ assets:bank
 
 Jan  100               │████████████████
 Feb  -80  █████████████│

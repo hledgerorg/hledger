@@ -6,7 +6,7 @@ bar series as vertical bars (stacked, with a 2px gap between segments), line ser
 and totals as ink-coloured line marks across each period's bars, or as an ink-coloured line.
 Charts of categories (eg the accounts of a single-period report) are drawn as horizontal bars,
 with labels on the left and an aligned value column on the right.
-There is one panel per commodity, one above the other, and a legend when a panel has several series (or an average line).
+There is one panel per commodity, one above the other, and a legend listing the series (see 'legendListsSeries'), and any average line.
 Each mark has a tooltip (an SVG title) giving its x label, series and value.
 
 The SVG includes its own styles, with a colour-blind-safe palette and a dark-mode variant
@@ -254,8 +254,7 @@ panelSvg opts xaxis colouring showheading top Panel{pnUnit, pnSeries, pnGroupNam
     crowded = maybe False (\k -> svgWidth opts / fromIntegral (max 1 k) < minMarkedPeriodWidth) xcount
     onestack = not (pnLayout == Grouped && length pnGroupNames > 1)
     drawn = zipWith (\c s -> DrawSeries (colourClass c) s (seriesValues s)) (seriesColours colouring items) items
-    -- the series are listed in a legend when there are several, or when one is an "other" series, whose muted colour needs explaining
-    listseries = length drawn > 1 || any ((== SeriesOther) . seRole . dsSeries) drawn
+    listseries = legendListsSeries (case xaxis of XCategories _ -> True; _ -> False) (map dsSeries drawn)
     (legendh, legendm) = legendSvg (svgIds opts) (svgWidth opts) (top + headingh) listseries
                            [(dsClass d, seMark s, lbFull $ seLabel s, hatchedSeries s) | d <- drawn, let s = dsSeries d]
                            (if length items > 1 then mtotalmark else Nothing) hascontra (suLabel <$> maverage)

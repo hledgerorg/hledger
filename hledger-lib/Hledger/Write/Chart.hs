@@ -43,6 +43,7 @@ module Hledger.Write.Chart (
   isContra,
   isHatched,
   hatchedSeries,
+  legendListsSeries,
   totalIsBarEnd,
   totalsAreBarEnds,
   seriesValues,
@@ -203,6 +204,14 @@ isHatched s q = hatchedSeries s || isContra s q
 -- Shortfalls and provisional amounts are (see 'SeriesShortfall', 'SeriesProvisional').
 hatchedSeries :: Series -> Bool
 hatchedSeries s = seRole s `elem` [SeriesShortfall, SeriesProvisional]
+
+-- | Should a legend list these drawn series (on a category axis, or not) ?
+-- Yes when there are several, or one is an "other" series (whose muted colour needs explaining),
+-- or a lone series names an account on a time axis (where nothing else would name it).
+-- A lone series on a category axis is not listed: its bars are labelled on the axis, and coloured by category.
+legendListsSeries :: Bool -> [Series] -> Bool
+legendListsSeries categories ss =
+  length ss > 1 || any ((== SeriesOther) . seRole) ss || (not categories && any (lbAccount . seLabel) ss)
 
 -- | Is this total, at every x position, just the end of these series' stacked bars (the sum of their positive values, or of their negative ones) ?
 -- Then marking it would add nothing; otherwise (eg with values of both signs, or a total that isn't their sum) it is worth marking.

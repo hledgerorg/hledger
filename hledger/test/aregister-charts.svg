@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="hledger-chart" width="880" height="362" viewBox="0 0 880 362" role="img" aria-label="Transactions in assets:bank and subaccounts:">
+<svg xmlns="http://www.w3.org/2000/svg" class="hledger-chart" width="880" height="394" viewBox="0 0 880 394" role="img" aria-label="Transactions in assets:bank and subaccounts:">
 <title>Transactions in assets:bank and subaccounts:</title>
 <style>.hledger-chart{max-width:100%;height:auto;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px}
 .hledger-chart .title{font-size:17px;font-weight:600}
@@ -269,37 +269,39 @@
 </style>
 <rect class="bg" width="100%" height="100%" />
 <text class="title" x="16" y="33">Transactions in assets:bank and subaccounts:</text>
-<line class="axis" x1="54.1" x2="864" y1="320" y2="320" />
-<text class="tick" x="46.1" y="325" text-anchor="end">0</text>
-<line class="grid" x1="54.1" x2="864" y1="255" y2="255" />
-<text class="tick" x="46.1" y="260" text-anchor="end">50</text>
-<line class="grid" x1="54.1" x2="864" y1="190" y2="190" />
-<text class="tick" x="46.1" y="195" text-anchor="end">100</text>
-<line class="grid" x1="54.1" x2="864" y1="125" y2="125" />
-<text class="tick" x="46.1" y="130" text-anchor="end">150</text>
-<line class="grid" x1="54.1" x2="864" y1="60" y2="60" />
-<text class="tick" x="46.1" y="65" text-anchor="end">200</text>
-<text class="tick" x="62.1" y="341" text-anchor="middle">2024-01-01</text>
-<text class="tick" x="201" y="341" text-anchor="middle">2024-01-08</text>
-<text class="tick" x="340" y="341" text-anchor="middle">2024-01-15</text>
-<text class="tick" x="478.9" y="341" text-anchor="middle">2024-01-22</text>
-<text class="tick" x="617.8" y="341" text-anchor="middle">2024-01-29</text>
-<text class="tick" x="756.8" y="341" text-anchor="middle">2024-02-05</text>
-<polyline class="line ta0" points="62.1,190 141.5,190 141.5,229 677.4,229 677.4,99 856,99 856,203" />
+<line class="line ta0" x1="16" x2="28" y1="64" y2="64" />
+<text class="label" x="36" y="69">assets:bank</text>
+<line class="axis" x1="54.1" x2="864" y1="352" y2="352" />
+<text class="tick" x="46.1" y="357" text-anchor="end">0</text>
+<line class="grid" x1="54.1" x2="864" y1="287" y2="287" />
+<text class="tick" x="46.1" y="292" text-anchor="end">50</text>
+<line class="grid" x1="54.1" x2="864" y1="222" y2="222" />
+<text class="tick" x="46.1" y="227" text-anchor="end">100</text>
+<line class="grid" x1="54.1" x2="864" y1="157" y2="157" />
+<text class="tick" x="46.1" y="162" text-anchor="end">150</text>
+<line class="grid" x1="54.1" x2="864" y1="92" y2="92" />
+<text class="tick" x="46.1" y="97" text-anchor="end">200</text>
+<text class="tick" x="62.1" y="373" text-anchor="middle">2024-01-01</text>
+<text class="tick" x="201" y="373" text-anchor="middle">2024-01-08</text>
+<text class="tick" x="340" y="373" text-anchor="middle">2024-01-15</text>
+<text class="tick" x="478.9" y="373" text-anchor="middle">2024-01-22</text>
+<text class="tick" x="617.8" y="373" text-anchor="middle">2024-01-29</text>
+<text class="tick" x="756.8" y="373" text-anchor="middle">2024-02-05</text>
+<polyline class="line ta0" points="62.1,222 141.5,222 141.5,261 677.4,261 677.4,131 856,131 856,235" />
 <g>
 <title>2024-01-01 · assets:bank · 100</title>
-<circle class="hit ta0" cx="62.1" cy="190" r="6" />
+<circle class="hit ta0" cx="62.1" cy="222" r="6" />
 </g>
 <g>
 <title>2024-01-05 · assets:bank · 70</title>
-<circle class="hit ta0" cx="141.5" cy="229" r="6" />
+<circle class="hit ta0" cx="141.5" cy="261" r="6" />
 </g>
 <g>
 <title>2024-02-01 · assets:bank · 170</title>
-<circle class="hit ta0" cx="677.4" cy="99" r="6" />
+<circle class="hit ta0" cx="677.4" cy="131" r="6" />
 </g>
 <g>
 <title>2024-02-10 · assets:bank · 90</title>
-<circle class="hit ta0" cx="856" cy="203" r="6" />
+<circle class="hit ta0" cx="856" cy="235" r="6" />
 </g>
 </svg>
