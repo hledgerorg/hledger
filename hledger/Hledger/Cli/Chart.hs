@@ -69,11 +69,11 @@ chartKinds :: [String]
 chartKinds = ["auto", "diverging", "grouped"]
 
 -- | The words that --chart accepts before its SCALE amounts, in any order: a chart kind (see 'chartKinds'),
--- and net, which draws the total or net (as a line or marks) in graphical charts, which otherwise leave it out.
+-- and net, which draws the total or net (as a line or marks), which charts otherwise leave out (text charts still show it as a number).
 chartWords :: [String]
 chartWords = chartKinds ++ ["net"]
 
--- | What --chart's value says: a chart kind, whether to draw the total or net in graphical charts, and scale amounts.
+-- | What --chart's value says: a chart kind, whether to draw the total or net, and scale amounts.
 data ChartArg = ChartArg
   { caKind   :: String
   , caNet    :: Bool
@@ -94,7 +94,7 @@ chartFlagWith :: String -> String -> Flag RawOpts
 chartFlagWith metavar kindhelp = flagOpt "auto" ["chart"] setchart metavar $
   "show a chart: instead of the table (txt), above it (html), or as data (csv, tsv, json). "
   ++ kindhelp
-  ++ "net: in graphical charts (svg, html), also draw the net total line. "
+  ++ "net: also draw the net total (a line, or marks in text charts). "
   ++ "SCALE: the amount that fills the chart (eg 1000 or 1000 USD; one per commodity), for comparable charts."
   where
     setchart s opts = either Left (const $ Right $ setopt "chart" s opts) $ parseChartArg M.empty s
@@ -174,7 +174,7 @@ chartAsTextForOpts CliOpts{width_, available_width_, reportspec_} chart = do
 writeChart :: CliOpts -> Maybe TL.Text -> Chart -> IO ()
 writeChart opts mreporthtml chart = do
   render <- case fmt of
-    "txt"  -> return $ chartAsTextForOpts opts
+    "txt"  -> return $ chartAsTextForOpts opts . withnet
     "svg"  -> return $ return . chartAsSvg . withnet
     "html" | Just reporthtml <- mreporthtml ->
       -- without the dark variant, since our html is always light
@@ -189,7 +189,7 @@ writeChart opts mreporthtml chart = do
     fmt = outputFormatFromOpts opts
     trans = translations_ $ _rsReportOpts $ reportspec_ opts
     ChartArg{caKind = kind, caNet = net, caScales = scales} = chartArgFor opts chart
-    -- graphical charts draw the total or net only with --chart=net (text charts and chart data always have it)
+    -- charts draw the total or net only with --chart=net (otherwise text charts show it only as a number, and chart data always has it)
     withnet = if net then id else chartWithoutTotalMarks
     barlayout = case kind of
       "grouped"   -> Just Grouped
@@ -228,8 +228,7 @@ maxSeries = 8
 -- either way, the total is a line.
 -- There is one panel per commodity, most-used commodity first.
 -- In tree mode, each account's own amounts are charted, excluding its displayed subaccounts', so nothing is counted twice.
--- The total is omitted with -N, with --percent (where it is always 100), when there is only one series,
--- and when it is zero in every period (eg all accounts of a balanced journal), where it would add nothing.
+-- The total is omitted with -N, with --percent (where it is always 100), and when there is only one series.
 multiBalanceReportAsChart :: (AccountName -> Maybe AccountType) -> ReportOpts -> Text -> MultiBalanceReport -> Chart
 multiBalanceReportAsChart accttype ropts@ReportOpts{balanceaccum_, balancecalc_, accountlistmode_, no_total_, percent_, translations_} title
   (PeriodicReport spans rows totals) =
@@ -308,8 +307,7 @@ balanceReportAsChart accttype ReportOpts{balancecalc_, translations_} title (ite
 -- A single-period report is drawn the same way, with one period. With -1 (depth 1), each section is a single bar.
 -- There is one panel per commodity, most-used commodity first. Each section has at most 'maxSectionSeries' series,
 -- the smallest accounts being combined into an "other" series. In tree mode, each account's own amounts are charted.
--- The net total is omitted with -N, with --percent, and when it is zero in every period (eg balancesheetequity's,
--- in a balanced journal), where it would add nothing.
+-- The net total is omitted with -N and with --percent.
 --
 -- The second argument gives each section's account type, if known (eg from the report's query for it); accounts with no
 -- type of their own get their section's, for colouring. An account shown as "..." (eg with depth 0) is labelled with its section's title.
@@ -391,8 +389,7 @@ accountTransactionsReportAsChart accttype title acct txndate items =
 
 -- | Chart a postings report (register).
 -- With a report interval, each account's amount in each period is drawn as stacked bars, with the period's total as a line
--- (like a multi-period balance report; at most 'maxSeries' series, the smallest combined into "other";
--- and no total when it is zero in every period).
+-- (like a multi-period balance report; at most 'maxSeries' series, the smallest combined into "other").
 -- Otherwise, the running total (or average) after each posting is drawn as a line over time;
 -- and with postings to several accounts (and not --average), each account's own running total (from the report start) is drawn too,
 -- in its account type's colour, with the overall running total in ink.

@@ -1033,7 +1033,7 @@ Mar  603.32 USD  █████████████████████
 ```
 
 - A multi-period report of balance changes is charted as stacked bars per period, showing the net total as the value
-  (and as a line mark, `┃` in text, when it isn't just the end of the bar, eg with amounts of both signs).
+  (and with `net`, see below, as a line mark, `┃` in text, when it isn't just the end of the bar, eg with amounts of both signs).
 - A multi-period report of end balances (`--cumulative`, `-H`) is charted the same way in text (and as lines in graphical charts).
 - A single-period report is charted as one bar per account.
 
@@ -1063,7 +1063,8 @@ At most 8 accounts are shown per panel; the smallest are combined into "other" s
 one for each account type (so eg assets and liabilities are never combined), and each type keeps at least its largest account.
 "other" series are grey, or when coloured by type, a greyed version of their type's colour.
 The total is omitted with `-N` or `--percent`.
-Graphical charts (SVG, and HTML's) draw it only with `net`, eg `--chart=net` (or `--chart=grouped,net`); it is often needed only occasionally.
+Charts draw it (as a line or marks) only with `net`, eg `--chart=net` (or `--chart=grouped,net`); it is often needed only occasionally.
+Without it, text charts still show it as a number.
 
 In a chart of balance changes per period, `-T`/`--row-total` and `-A`/`--average` show the net total's total and average per period
 on a line below the chart, eg `Total 11, Average 0.9`; and in graphical charts, the average is also drawn as a dashed line across the chart, with an entry in the legend.
@@ -1094,7 +1095,7 @@ With `-O csv`, `-O tsv` or `-O json`, `--chart` shows the chart's data, eg to in
 
 The compound balance commands ([`balancesheet`](#balancesheet), [`balancesheetequity`](#balancesheetequity),
 [`cashflow`](#cashflow), [`incomestatement`](#incomestatement)) can show charts in the same ways.
-They chart their sections' accounts, with the net total (as a mark in text charts, and with `net`, as a line in SVG charts), in one of two layouts:
+They chart their sections' accounts, with the net total (as a number in text charts, and with `net`, as a mark in text charts or a line in SVG charts), in one of two layouts:
 
 - **diverging** (the default, or with `--chart=diverging`): at each period, all accounts
   are stacked in one bar, showing each amount as its contribution to the net total: sections that add to it (eg assets, revenues)
@@ -1102,12 +1103,12 @@ They chart their sections' accounts, with the net total (as a mark in text chart
   (This is also why an `is` chart draws expenses below zero while `bal` draws them above, as their raw amounts are positive;
   `bal --invert` gives the same signs.)
   In text charts, each period is a row showing the net total, the totals of the sections on each side at the ends of the bar
-  (as the report's table shows them; headed by the sections' names), and a mark at the net total's position.
+  (as the report's table shows them; headed by the sections' names), and with `net`, a mark at the net total's position.
 
 - **grouped** (with `--chart=grouped`): at each period, each section's accounts
   are stacked in a bar of their own, side by side, so that the sections' sizes can be compared.
   Amounts are shown as the tables show them, eg expenses as well as revenues are positive.
-  In text charts, each period has a row for each section, showing its total, and a row marking the net total.
+  In text charts, each period has a row for each section, showing its total, and a row showing the net total (and with `net`, marking it).
 
 Contra amounts - those with the opposite sign to their section's usual sign, like a refund recorded as a negative expense,
 or a contra account like accumulated depreciation - are drawn next to the zero line, hatched in their account's colour

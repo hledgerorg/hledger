@@ -22,11 +22,12 @@ hledger-web's flot register chart, and site/src/charts.md's "export CSV and char
   Other formats (eg fods) give an error. The `svg` output format always shows a chart. `-O` keeps its existing meaning.
 - KIND: `auto` (default), or for compound reports `diverging` (their default) or `grouped`. A kind that doesn't apply (eg grouped for bal) is ignored.
   It must come before any SCALE, and be given at most once.
-- `net`: graphical charts (svg, html) draw the total or net (`SeriesTotal`) only with this word, before any SCALE, in either order with KIND.
+- `net`: charts (txt, svg, html) draw the total or net (`SeriesTotal`) only with this word, before any SCALE, in either order with KIND.
   Otherwise its mark becomes `MarkNone` (`chartWithoutTotalMarks`, in `writeChart`): not drawn, nor in the legend, but still a value where values are shown
-  (eg holdings' tooltips). It is often needed only occasionally: the bars show it (eg as the difference of the diverging sides), and it can crowd them
-  (eg crossing holdings' gain percents). Text charts, whose net is a number and a mark on each row, and the chart data, keep it
-  (`-N` removes it there). hledger-web draws it, hidden until its N key shows it (shown at first with its own `--chart=net`).
+  (eg text charts' value column and grouped net rows, holdings' tooltips). It is often needed only occasionally: the bars show it (eg as the difference of the diverging sides), and it can crowd them
+  (eg crossing holdings' gain percents). Text charts once always marked it, but there the number beside each row already says it more precisely,
+  isolated marks show no trend, and a mark inside a bar reads like a segment boundary; so they follow graphical charts.
+  The chart data always keeps it (`-N` removes it there). hledger-web draws it, hidden until its N key shows it (shown at first with its own `--chart=net`).
 - SCALE: amounts, eg `5000` or `5000 USD`, fixing the scale so successive charts are comparable (see Fixed scale).
   hledger-web's `--chart` takes the same value (parsed by the same `parseChartArg`), and applies its SCALE amounts to its report and register charts (`chartWithScales`).
   Commas separate the parts, so a comma between digits (a decimal comma or digit group mark) is an error.
@@ -73,10 +74,10 @@ report  -->  adapter (Hledger.Cli.Chart; smart defaults)  -->  Chart (Hledger.Wr
   table-only options are ignored.
 - **Mixed signs**: positive segments stack above (right of) zero, negative below; nothing is silently flipped (except grouped compound charts, below).
 - **Nets and totals**: in SVG (with `net`, see above) over time, an ink line joining the periods' values, over bars as well as lines (period changes as well as end balances),
-  so that all charts show totals the same way; in text, and in SVG over a single period or categories, a thin ink line mark across the bars (1.5px in SVG; `┃` in text).
+  so that all charts show totals the same way; in text (with `net`), and in SVG over a single period or categories, a thin ink line mark across the bars (1.5px in SVG; `┃` in text).
   A total that isn't a trend (holdings' value, in a single-date holdings chart) isn't drawn (`MarkNone`), since the bars' solid parts reach it; over time (holdings with a report interval), it is a line like the others.
   Also when it is zero in every period (eg all accounts of a balanced journal, or `bse`'s net), in text and chart data too
-  (it was once left out then, as adding nothing, but since graphical charts draw it only when asked for, the special case went).
+  (it was once left out then, as adding nothing, but since charts draw it only when asked for, the special case went).
   hledger-web's All accounts page draws it as the CLI does, though for all accounts it is only what conversions between commodities,
   or valuation, leave over (eg `$-99, 90 EUR`), small beside the accounts' amounts, so drawn along the axis:
   since the web hides totals until the N key shows them, that is the viewer's choice.
@@ -120,10 +121,10 @@ Each section's accounts are charted, in one of two layouts (`pnLayout`: divergin
 
 - **grouped**: each section's accounts stacked in their own bar, sections side by side, so sizes can be compared.
   Amounts are normal-signed as in the tables (`setChartLayout` re-signs the data, so chart data matches).
-  Text: a row per section (named, with its total) and a net row with only a mark.
+  Text: a row per section (named, with its total) and a net row with the net (and with `net`, only a mark as its bar).
 - **diverging** (the default, for all compound reports): all accounts stacked in one bar, as contributions to the net
   (sections that subtract from it, like expenses and liabilities, negated). Text: one row per period with the net,
-  each side's section totals at that end of the bar (as the tables show them), a header naming the sections, and the net marked over the bar.
+  each side's section totals at that end of the bar (as the tables show them), a header naming the sections, and with `net`, the net marked over the bar.
 
 Contra amounts (opposite to their section's usual sign, eg a refund, accumulated depreciation) are drawn nearest the axis,
 hatched in their account's colour (`╱`/`/` in text), with a "contra" legend entry. Compound charts only:

@@ -167,8 +167,8 @@ Jan   15  ▓▓▓▓▒▒
 Feb  100  ████████████████████████████████████████
 
 # ** 12. Negative values grow left from an axis.
-# A total that is zero in every period, as here (all accounts of a balanced journal), is shown too.
-$ hledger -f - bal -M --chart -w 50
+# A total that is zero in every period, as here (all accounts of a balanced journal), is shown too (marked, with net).
+$ hledger -f - bal -M --chart=net -w 50
 Balance changes in 2024-01-01..2024-02-29:
 
 ▓ assets:cash  ▒ expenses:food

@@ -8644,7 +8644,7 @@ With [SVG output](#svg-output) (eg `-o chart.svg`) it is a graphical chart;
 with [HTML output](#html-output) it is shown with the report's table collapsed below it;
 and with CSV, TSV or JSON output you get the chart's data.
 To see a graphical chart quickly, add [`--view`](#output-destination), eg `hledger is -M --chart --view`.
-`--chart` also accepts a chart kind, `net` (to draw the net total line in graphical charts, which leave it out by default), and a fixed scale, eg to compare charts.
+`--chart` also accepts a chart kind, `net` (to draw the net total, which charts leave out by default), and a fixed scale, eg to compare charts.
 For the details, see [Balance charts](#balance-charts), [aregister](#aregister), [Register charts](#register-charts) and [Holdings charts](#holdings-charts).
 
 # Command line tips

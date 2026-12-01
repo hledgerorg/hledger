@@ -126,16 +126,16 @@ P 2026-03-31 AAA $9
 $ hledger -f- holdings -M -e 2026-04-01 --chart -w 60
 Monthly holdings, 2026-01-31..2026-03-31
 
-█ Cost  ▒ Unrealised gain  ╱ Unrealised loss  ┃ Value
+█ Cost  ▒ Unrealised gain  ╱ Unrealised loss
 
 2026-01-31  $120  +20.0%  ████████████████████████████▒▒▒▒▒▒
 2026-02-28   $90  +50.0%  █████████████████▒▒▒▒▒▒▒▒▒
-2026-03-31   $54  -10.0%  ██████████████┃╱╱
+2026-03-31   $54  -10.0%  ███████████████╱╱
 
 # ** 8. When the gains cover each period (--change) or the time since the report start (--cumulative),
 # the bars show those gains instead: realised gains solid, unrealised ones hatched, losses below zero,
-# and the net gain (marked where it isn't the bar's end).
-$ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 --cumulative --chart -w 60
+# and the net gain (with net, marked where it isn't the bar's end).
+$ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 --cumulative --chart=net -w 60
 Monthly holdings, 2026-01-31..2026-03-31, gains since 2026-01-01
 
 █ Realised gain  ╱ Unrealised gain  ╱ Unrealised loss

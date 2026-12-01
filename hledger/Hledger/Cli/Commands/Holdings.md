@@ -234,10 +234,10 @@ With a report interval, each period's gain percent is above its bar, when there 
 A holding without a market price is shown as its cost basis, in grey.
 There is a chart panel for each commodity the holdings are valued in; use `-X COMM` to see them all in one.
 With a report interval, there is a bar for each period end instead, showing all the holdings then:
-their total cost basis, and their net unrealised gain or loss (in graphical charts with `--chart=net`, with their value as a line joining the periods, like other reports' totals).
+their total cost basis, and their net unrealised gain or loss (with `--chart=net`, also their value: in graphical charts, a line joining the periods, like other reports' totals).
 With `--change` or `--cumulative`, the bars show the gains the table shows instead:
 realised gains, and unrealised gains (hatched, since they are not yet final), with losses below zero,
-and the net gain (in graphical charts with `--chart=net`, a line joining the periods, like other reports' totals).
+and with `--chart=net`, the net gain (in graphical charts, a line joining the periods, like other reports' totals).
 As in the table, the periods whose values and gains exclude holdings with no market price are starred, with a note below the chart.
 With [SVG output](#svg-output) (eg `-o holdings.svg`, or `--view`) it is a graphical chart,
 and with HTML output it is shown above the report's table. See [Charts](#charts) for more.
