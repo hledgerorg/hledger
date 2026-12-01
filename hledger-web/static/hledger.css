@@ -34,6 +34,8 @@
   --row-hover: #f6f8fa;
   --row-target: #fcf8e3;         /* the entry the url points to */
   --negative: #a94442;           /* negative amounts, and errors */
+  --gain: #008300;               /* holdings' gains and losses, as charts colour them */
+  --loss: #e34948;               /* (revenue and expense, in Hledger.Write.Chart.Palette) */
   --code: black;
   --dialog-border: rgba(0, 0, 0, .2);
 
@@ -78,6 +80,8 @@
     --row-hover: #22262c;
     --row-target: #3a3420;
     --negative: #f28b82;
+    --gain: #008300;
+    --loss: #e66767;
     --code: #eef0f3;
     --dialog-border: var(--border);
 
@@ -951,6 +955,15 @@ ul {
 
 .negative {
     color: var(--negative);
+}
+
+/* The holdings table's gains and losses, green and red as the holdings
+   command colors them, in the chart's colors. */
+.gain {
+    color: var(--gain);
+}
+.loss {
+    color: var(--loss);
 }
 
 /* A figure that links is not coloured as a link: the figure's own colour

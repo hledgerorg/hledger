@@ -211,18 +211,24 @@ getHoldingsR = do
                 , cellTitle = acct <> "\n" <> tr trs "Show this account's register"
                 }
 
-            -- a sign class for coloring gains, from the amounts' overall sign
-            signcls amts = case compare (sum $ map aquantity amts) 0 of
-              GT -> " positive"
-              LT -> " negative"
-              EQ -> ""
+            -- A class coloring a gain green and a loss red, as the holdings
+            -- command does (hledger.css). The command colors each amount;
+            -- a cell here mixing gains and losses (in several cost
+            -- commodities) is left uncolored.
+            signcls qs
+              | any (> 0) qs && all (>= 0) qs = " gain"
+              | any (< 0) qs && all (<= 0) qs = " loss"
+              | otherwise = ""
+            amtscls = signcls . map aquantity
+            pctcls = signcls . maybeToList
 
             -- a holding's cells (cf the holdings command's holdingCellParts)
             holdingRow acctc h =
               acctc :
               zipWith4 datacell coltypes
                 [ "date", "age", "units", "unitcost", "unitprice", "totalcost", "totalvalue", "weight"
-                , "ugain" <> signcls (hUgain h), "ugainpct", "rgain" <> signcls (hRgain h), "xirr" ]
+                , "ugain" <> amtscls (hUgain h), "ugainpct" <> pctcls (hUgainPct h)
+                , "rgain" <> amtscls (hRgain h), "xirr" <> pctcls (realToFrac <$> hXirr h) ]
                 amountcols
                 [ [maybe "" showDate (hDate h)]
                 , [maybe "" showage (hAge h)]
@@ -276,10 +282,11 @@ getHoldingsR = do
               zipWith4 datacell coltypes (totalsClasses tot) amountcols (totalsParts (hrStyles rpt) tot)
 
             -- A totals row's data cell classes, with gains and losses
-            -- signed for coloring.
+            -- colored.
             totalsClasses tot =
               [ "date", "age", "units", "unitcost", "unitprice", "totalcost", "totalvalue", "weight"
-              , "ugain" <> signcls (fromMaybe [] $ htUgain tot), "ugainpct", "rgain" <> signcls (htRgain tot), "xirr" ]
+              , "ugain" <> amtscls (fromMaybe [] $ htUgain tot), "ugainpct" <> pctcls (htUgainPct tot)
+              , "rgain" <> amtscls (htRgain tot), "xirr" <> pctcls (realToFrac <$> htXirr tot) ]
 
             -- A totals row's data cell parts, showing percentages with
             -- the given styles: the grand total's, an account heading
@@ -304,7 +311,7 @@ getHoldingsR = do
 
             totals =
               [ zipWith4 datacell (TypeString : coltypes)
-                  ("account coltotal" : map (<> " coltotal") colclasses)
+                  ("account coltotal" : map (<> " coltotal") (totalsClasses $ hrTotals rpt))
                   (False : amountcols) $
                   -- TRANSLATORS: the heading of the holdings table's totals row.
                   [tr trs "Total:"] : totalsParts (hrStyles rpt) (hrTotals rpt)
