@@ -24,9 +24,9 @@ accounting and a simple, editable file format.  hledger is inspired by
 and largely compatible with ledger(1), and largely interconvertible with
 beancount(1).
 
-   This manual is for hledger's command line interface, version 1.99.
-It also describes the common options, file formats and concepts used by
-all hledger programs.  It might accidentally teach you some
+   This manual is for hledger's command line interface, version 2.0.  It
+also describes the common options, file formats and concepts used by all
+hledger programs.  It might accidentally teach you some
 bookkeeping/accounting as well!  You don't need to know everything in
 here to use hledger productively, but when you have a question about
 functionality, this doc should answer it.  It is detailed, so do skip
