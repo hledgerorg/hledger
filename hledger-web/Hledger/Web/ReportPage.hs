@@ -554,14 +554,20 @@ optionsSummaryWith accumP trs deepest = mapMaybe phrase . sortOn (rowOrder . fst
       ("equity", "1")     -> Just $ tr trs "Equity shown"
       _                   -> Nothing
 
-urlArgGroup :: ReportOpts -> [(Text, Text)]
-urlArgGroup ropts =
-    let totalParams = [("total", "1") | row_total_ ropts]
+urlArgGroup :: ReportOpts -> ReportOpts -> [(Text, Text)]
+urlArgGroup roptsOrig ropts =
+    let listParams  = paramSettings listParam (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
+        inferParams = [("infer", "1") | infer_prices_ ropts, not (infer_prices_ roptsOrig)]
+        date2Params = [("date2", "1") | date2_ ropts, not (date2_ roptsOrig)]
+
+        totalParams = [("total", "1") | row_total_ ropts]
         avgParams   = [("avg", "1") | average_ ropts]
         sortParams  = paramSettings sortParam False (sort_amount_ ropts)
         pctParams   = [("pct", "1") | percent_ ropts]
         calcParams  = paramSettings calcParam CalcChange (balancecalc_ ropts)
-    in  totalParams ++ avgParams ++ sortParams ++ pctParams ++ calcParams
+    in  listParams ++ inferParams ++ date2Params ++
+        totalParams ++ avgParams ++
+        sortParams ++ pctParams ++ calcParams
 
 linkGroupLast ::
     Translations ->
