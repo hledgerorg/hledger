@@ -69,9 +69,11 @@ report  -->  adapter (Hledger.Cli.Chart; smart defaults)  -->  Chart (Hledger.Wr
   A total that isn't a trend (holdings' value, in a single-date holdings chart) isn't drawn (`MarkNone`), since the bars' solid parts reach it; over time (holdings with a report interval), it is a line like the others.
   Not when it is zero in every period (eg all accounts of a balanced journal, or `bse`'s net),
   where it would add nothing; the table's total row still shows it. So chart data has no total records then either.
-  Nor on hledger-web's All accounts page, whatever the query: the total of all accounts is only what conversions between commodities,
-  or valuation, leave over (eg `$-99, 90 EUR`), small beside the accounts' amounts, so drawn along the axis.
-  (Omitting it whenever the query names no accounts was tried, but a page-level rule is simpler and more predictable.)
+  hledger-web's All accounts page draws it as the CLI does, though for all accounts it is only what conversions between commodities,
+  or valuation, leave over (eg `$-99, 90 EUR`), small beside the accounts' amounts, so drawn along the axis:
+  since the web hides totals until the N key shows them, that is the viewer's choice.
+  (The page once omitted it, whatever the query, which also lost it for narrower queries like `revenues expenses`;
+  omitting it whenever the query names no accounts was tried too. Neither is as simple or predictable as following the CLI.)
   Not for bars in one stack (not grouped side by side) whose total is just the end of the bar at every x position (`totalIsBarEnd`),
   ie the sum of its positive or negative values: eg activity's counts, or time logged; there it is shown only as the value.
   So it is marked with values of both signs, or a total that isn't the bars' sum (eg holdings' value, with a loss shown beyond it).
