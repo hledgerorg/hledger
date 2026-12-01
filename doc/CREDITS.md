@@ -16,7 +16,7 @@ and innumerable other benefactors.
 
 ## Commit authors 
 
-196 people have contributed 15.5k commits over 19 years.
+204 people have contributed 17k commits over 20 years.
 
 [hledger repo > Insights > Contributors](https://github.com/hledgerorg/hledger/graphs/contributors)
 
@@ -30,13 +30,14 @@ table td:first-child h3 { margin:0; }
 | Author                                         | Notes                                                                                                                                                                                      |
 |------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | <h3 align=left><a name=five-digits href="#five-digits">5 digits</a></h3>                              |
-| <!-- 13594 -->  Simon Michael                  | founder, project leader, lead developer                                                                                                                                                    |
+| <!-- 15092 -->  Simon Michael                  | founder, project leader, lead developer                                                                                                                                                    |
 | <h3 align=left><a name=four-digits href="#four-digits">4 digits</a></h3>                              |
 | <h3 align=left><a name=three-digits href="#three-digits">3 digits</a></h3>                              |
 | <!-- 477 -->    Stephen Morgan                 | performance, code cleanup, runtime error removal, cli/ui output, periodic transactions, parsing, deps, valuation, --gain report, regex depth queries, --summary-only, hlint, lensification |
-| <!-- 216 -->    Dmitry Astapov                 | roi, files, run/repl commands; --transpose; --budget; --forecast/--auto; docker packaging; TWR rework; improved CSV parsing, balancing, periodic transactions, close, parsing, docs, tests |
+| <!-- 231 -->    Dmitry Astapov                 | roi, files, run/repl commands; --transpose; --budget; --forecast/--auto; docker packaging; TWR and IRR rework; performance; improved CSV parsing, balancing, periodic transactions, close, parsing, docs, tests|
+| <!-- 181 -->    Arthur Cinader                 | translation system (i18n) and German translation; hledger-web report pages, options panel, charts, holdings page, lot detail, keyboard shortcuts, paging; SVG chart improvements; ui fixes |
+| <!-- 127 -->    Henning Thielemann             | hledger-web improvements, balance report pages and German translation; quarter periods, code cleanup; spreadsheet output engine (HTML/CSV/FODS export for balance, budget, aregister, print); aregister --invert/--cumulative; balance --layout=barewide, --no-elide, --full-path|
 | <h3 align=left><a name=two-digits href="#two-digits">2 digits</a></h3>                              |
-| <!-- 99 -->     Henning Thielemann             | hledger-web improvements, quarter periods, code cleanup; spreadsheet output engine (HTML/CSV/FODS export for balance, budget, aregister, print); aregister --invert/--cumulative           |
 | <!-- 81 -->     Vladimir Zhelezov              | new bash shell completions                                                                                                                                                                 |
 | <!-- 73 -->     Alex Chen                      | parsing improvements, code cleanups, better error messages; dep updates                                                                                                                    |
 | <!-- 52 -->     Mykola Orliuk                  | hledger-budget, hledger-prices add-ons; scientific number notation; print, hledger-equity, hledger-rewrite, --pivot, space, parsing improvements; code updates; GHC 8.0 support            |
@@ -46,7 +47,7 @@ table td:first-child h3 { margin:0; }
 | <!-- 31 -->     Jakub Zárybnický               | hledger-web, hledger-ui improvements                                                                                                                                                       |
 | <!-- 26 -->     Dominik Süß                    | hledger-web layout improvements                                                                                                                                                            |
 | <!-- 26 -->     Justin Le                      | bs/cf/is improvements                                                                                                                                                                      |
-| <!-- 24 -->     Caleb Maclennan                | payees/notes/descriptions commands; print improvement; register/aregister --drop; addon argument escaping; doc, code, test updates                                                         |
+| <!-- 25 -->     Caleb Maclennan                | payees/notes/descriptions commands; print improvement; register/aregister --drop; aregister --matching; addon argument escaping; doc, code, test updates                                   |
 | <!-- 24 -->     Thomas R. Koll                 | hledger-web improvements                                                                                                                                                                   |
 | <!-- 20 -->     Michael Rees                   | register --sort; add balance-assertion checking; timeclock multiple clocked-in sessions                                                                                                    |
 | <!-- 19 -->     Jonathan Dowland               | hledger-ui dark theme; CSV import match-group references                                                                                                                                   |
@@ -81,6 +82,7 @@ table td:first-child h3 { margin:0; }
 | <!-- 6 -->      Samuel May                     | multicommodity balance assertions                                                                                                                                                          |
 | <!-- 6 -->      gesh                           | POSIX tty width detection; remove partiality; build fixes                                                                                                                                  |
 | <!-- 5 -->      Jacek Generowicz               | command line parsing fix                                                                                                                                                                   |
+| <!-- 5 -->      Kevin F. Konrad                | _ and ' digit group marks; more robust addon argument passing and flag checking                                                                                                            |
 | <!-- 5 -->      Martin Michlmayr               | doc updates                                                                                                                                                                                |
 | <!-- 5 -->      Xinruo Sun                     | hledger-web --static-root; hledger-web autocomplete improvements; hledger print tag filtering                                                                                              |
 | <!-- 4 -->      Damien Cassou                  | payee directive, check improvements, info manual directory entries                                                                                                                         |
@@ -104,6 +106,7 @@ table td:first-child h3 { margin:0; }
 | <!-- 3 -->      toonn                          | PR template improvements                                                                                                                                                                   |
 | <!-- 2 -->      Alejandro García Montoro       | hledger-web --cors                                                                                                                                                                         |
 | <!-- 2 -->      Alex Hirzel                    | doc updates                                                                                                                                                                                |
+| <!-- 2 -->      Andreas Pauley                 | rename hledger-makeitso to hledger-flow; doc fix                                                                                                                                           |
 | <!-- 2 -->      Arjen Langebaerd               | -c/--commodity-style option                                                                                                                                                                |
 | <!-- 2 -->      Arnout Engelen                 | hledger-web register chart improvements                                                                                                                                                    |
 | <!-- 2 -->      Arsen Arsenović                | hledger-web XSS fix                                                                                                                                                                        |
@@ -111,12 +114,15 @@ table td:first-child h3 { margin:0; }
 | <!-- 2 -->      Ben Creasy                     | doc updates                                                                                                                                                                                |
 | <!-- 2 -->      Ben Sima                       | hledger-web openapi.json endpoint                                                                                                                                                          |
 | <!-- 2 -->      Christoph Nicolai              | doc updates                                                                                                                                                                                |
+| <!-- 2 -->      Chunhui Ouyang                 | Simplified Chinese translation                                                                                                                                                             |
 | <!-- 2 -->      Elijah Caine                   | git/nix tweaks                                                                                                                                                                             |
 | <!-- 2 -->      Gergely Risko                  | comment directive                                                                                                                                                                          |
 | <!-- 2 -->      Jay Neubrand                   | regex case-insensitivity and period-span fixes                                                                                                                                             |
 | <!-- 2 -->      Joschua Kesper                 | csv encoding rule; html export fix                                                                                                                                                         |
 | <!-- 2 -->      Joshua Chapman                 | hledger-fancyassertions --strict                                                                                                                                                           |
+| <!-- 2 -->      Juan Wajnerman                 | hledger-ui list scrolling fixes                                                                                                                                                            |
 | <!-- 2 -->      Judah Jacobson                 | readline editing, tab completion in hledger add                                                                                                                                            |
+| <!-- 2 -->      Martin                         | amount expressions; csv doc example                                                                                                                                                        |
 | <!-- 2 -->      Matthias Kauer                 | investment doc improvements                                                                                                                                                                |
 | <!-- 2 -->      Max Bolingbroke                | unicode-aware regexes; csv date-format rule                                                                                                                                                |
 | <!-- 2 -->      Nissar Chababy                 | Arch Linux download instructions                                                                                                                                                           |
@@ -128,6 +134,12 @@ table td:first-child h3 { margin:0; }
 | <!-- 2 -->      crocket                        | improve hledger-ui editor support                                                                                                                                                          |
 | <!-- 2 -->      gwern                          | whitespace, Haskell98 cleanups                                                                                                                                                             |
 | <!-- 2 -->      jungle-boogie                  | tutorial updates                                                                                                                                                                           |
+| <!-- 1 -->      AidenTHu                       | hledger-web css cleanup                                                                                                                                                                    |
+| <!-- 1 -->      Daniil Iaitskov                | Russian translation                                                                                                                                                                        |
+| <!-- 1 -->      Diego Depaoli                  | Italian translation                                                                                                                                                                        |
+| <!-- 1 -->      GuillaumedeVolpiano            | brick 3.1 support                                                                                                                                                                          |
+| <!-- 1 -->      JoeJoeflyn                     | balance --tree --transpose fix                                                                                                                                                             |
+| <!-- 1 -->      Patrick van de Glind           | hledger-web systemd service update                                                                                                                                                         |
 | <h3 align=left><a name=single-commits href="#single-commits">Single commits</a></h3>                        |
 | <!-- 1 -->      Adam Sardo                     | widen default balance amount column                                                                                                                                                        |
 | <!-- 1 -->      Aerex                          | neovim editor support in hledger-ui                                                                                                                                                        |
@@ -136,7 +148,6 @@ table td:first-child h3 { margin:0; }
 | <!-- 1 -->      Alvaro Fernando García         | stack resolver bump                                                                                                                                                                        |
 | <!-- 1 -->      Amarandus                      | hledger-web IPv6 and hostname support                                                                                                                                                      |
 | <!-- 1 -->      Amitai Burstein                | exit status for check-dates addon                                                                                                                                                          |
-| <!-- 1 -->      Andreas Pauley                 | rename hledger-makeitso to hledger-flow                                                                                                                                                    |
 | <!-- 1 -->      Andrew Jones                   | hledger-rewrite Megaparsec update                                                                                                                                                          |
 | <!-- 1 -->      Andrew Lelechenko              | dependency bound bumps                                                                                                                                                                     |
 | <!-- 1 -->      Andriy Mykhaylyk               | YNAB Web CSV rules example                                                                                                                                                                 |
