@@ -235,13 +235,9 @@ div.commodities summary > .row-label {
 details.report-controls {
   margin: 10px 0;
 }
-/* Open, the controls read as a panel: the hover tint and the header
-   rule's color, both already defined per color scheme. */
+/* Open, the controls sit unboxed like the page's other panels, so the
+   heading stays put and only the rows below it appear. */
 details.report-controls[open] {
-  background: var(--row-hover, #f6f8fa);
-  border: 1px solid var(--header-rule, #e6e8eb);
-  border-radius: 6px;
-  padding: 8px 14px 2px;
   margin-bottom: 16px;
 }
 details.report-controls > summary {
