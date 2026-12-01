@@ -7,7 +7,8 @@
 // link reaches that lot's register, quoting the lot subaccount name -
 // including its auto label's double quotes - so the query round-trips;
 // and the flat view shows the account names' shared prefix once, as a
-// group heading, dimming each row's remaining parent path.
+// group heading, dimming each row's remaining parent path. Most tests
+// ask for depth=all, since the default depth, 1, merges the positions.
 //
 // Starts its own hledger-web on a lot-tracking journal, since the shared
 // fixture journal has no lots.
@@ -70,7 +71,7 @@ test.describe('holdings page', () => {
   test('tree mode shows lots under their position; the caret folds them, a depth clips them', async ({ page }) => {
     const violations = await watchViolations(page);
     const errors = watchPageErrors(page);
-    await page.goto(URL + '/holdings?list=tree&lots=1');
+    await page.goto(URL + '/holdings?list=tree&lots=1&depth=all');
     const lotRows = page.locator('.report-table tr', { has: page.locator('td.account.lot'), hasText: 'AAA' });
     await expect(lotRows).toHaveCount(2);
     // the same-date lots were auto-labeled
@@ -103,7 +104,7 @@ test.describe('holdings page', () => {
 
   test('the "L" key toggles lot detail, following the Lots row', async ({ page }) => {
     const errors = watchPageErrors(page);
-    await page.goto(URL + '/holdings');
+    await page.goto(URL + '/holdings?depth=all');
     const lotCells = page.locator('.report-table td.account.lot');
     await expect(lotCells).toHaveCount(0);
     await page.locator('body').press('L');
@@ -116,7 +117,7 @@ test.describe('holdings page', () => {
 
   test('the "z" key toggles closed positions, following the Closed positions row', async ({ page }) => {
     const errors = watchPageErrors(page);
-    await page.goto(URL + '/holdings');
+    await page.goto(URL + '/holdings?depth=all');
     const closedRow = page.locator('.report-table td.account', { hasText: 'closed' });
     const note = page.locator('.closed-note');
     await expect(closedRow).toHaveCount(0);
@@ -151,7 +152,7 @@ test.describe('holdings page', () => {
   test('flat view shows the shared account prefix once and dims each parent path', async ({ page }) => {
     const violations = await watchViolations(page);
     const errors = watchPageErrors(page);
-    await page.goto(URL + '/holdings');
+    await page.goto(URL + '/holdings?depth=all');
     // the account names' shared prefix is shown once, over the table
     await expect(page.locator('.report-table tr.section th')).toHaveText('assets');
     // rows show the rest: the leaf name, and any dimmed path before it
@@ -167,7 +168,7 @@ test.describe('holdings page', () => {
   test('tree mode shows account headings with dollar subtotals', async ({ page }) => {
     const violations = await watchViolations(page);
     const errors = watchPageErrors(page);
-    await page.goto(URL + '/holdings?list=tree');
+    await page.goto(URL + '/holdings?list=tree&depth=all');
     // the root account heading subtotals its subtree's costs ($53 AAA + $2 BBB)
     const heading = page.locator('.report-table tr', { has: page.locator('td.account.acctheading') });
     await expect(heading).toHaveCount(1);
@@ -185,7 +186,7 @@ test.describe('holdings page', () => {
   });
 
   test("a lot row's register link round-trips its quoted name", async ({ page }) => {
-    await page.goto(URL + '/holdings?list=tree&lots=1');
+    await page.goto(URL + '/holdings?list=tree&lots=1&depth=all');
     // follow the labeled lot's register link
     await page.locator('td.account.lot a', { hasText: '"0001"' }).click();
     await expect(page).toHaveURL(/register/);

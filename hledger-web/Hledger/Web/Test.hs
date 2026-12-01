@@ -486,7 +486,7 @@ hledgerWebTest = do
     yit "shows the holdings report, hiding closed positions by default" $ do
       request $ do
         setMethod "GET"
-        setUrl (HoldingsR, [("q", "date:2026")])
+        setUrl (HoldingsR, [("q", "date:2026"), ("depth", "all")])
       statusIs 200
       bodyContains "Holdings on 2026-12-31"
       bodyContains ">Avg cost<"
@@ -520,7 +520,7 @@ hledgerWebTest = do
     yit "charts the holdings between the heading and the table, as holdings --chart does" $ do
       request $ do
         setMethod "GET"
-        setUrl (HoldingsR, [("q", "date:2026")])
+        setUrl (HoldingsR, [("q", "date:2026"), ("depth", "all")])
       statusIs 200
       bodyContains "</h2><div class=\"part-toggle-row chart-toggle-row\"><button type=\"button\" class=\"part-toggle\" data-report-part=\"chart\" title=\"Show or hide the chart (c)\">Chart</button></div><div class=\"report-chart\"><svg"
       -- a bar per holding, its cost and gain, labelled with the gain percent
@@ -540,8 +540,9 @@ hledgerWebTest = do
       bodyContains ">Avg cost<"
       bodyContains "$36.00"   -- total value: 3 AAA at the $12 market price
       bodyContains "Gains:"
-      -- each date links to the holdings on that date, with gains since acquisition
-      bodyContains "/holdings?q=date%3A..2026-02-01&amp;depth=all\" title=\"Show the holdings on this date\">2026-01-31</a>"
+      -- each date links to the holdings on that date, with gains since
+      -- acquisition, keeping the page's depth, by default 1
+      bodyContains "/holdings?q=date%3A..2026-02-01&amp;depth=1\" title=\"Show the holdings on this date\">2026-01-31</a>"
       -- the chart has a bar per period end
       bodyContains ">2026-02-28</text>"
 
@@ -552,7 +553,7 @@ hledgerWebTest = do
       statusIs 200
       bodyContains "Monthly holdings, 2026-01-31..2026-02-28, gains in each period"
       -- each date links to the holdings on that date, with gains in that period
-      bodyContains "/holdings?q=date%3A2026-02&amp;depth=all\" title=\"Show the holdings on this date\">2026-02-28</a>"
+      bodyContains "/holdings?q=date%3A2026-02&amp;depth=1\" title=\"Show the holdings on this date\">2026-02-28</a>"
       -- and the closed options summary says so in the gains row's words
       bodyContains "Monthly · In each period"
       -- the chart shows those gains, realised and unrealised
@@ -567,7 +568,7 @@ hledgerWebTest = do
       statusIs 200
       bodyNotContains "Monthly holdings"
       -- its interval links set its own interval, keeping the other pages'
-      bodyContains "/holdings?interval=monthly&amp;depth=all&amp;hinterval=yearly\""
+      bodyContains "/holdings?interval=monthly&amp;depth=1&amp;hinterval=yearly\""
       -- an interval typed in its search becomes its own
       request $ do
         setMethod "GET"
@@ -596,7 +597,7 @@ hledgerWebTest = do
     yit "shows one row per lot with lots=1" $ do
       request $ do
         setMethod "GET"
-        setUrl (HoldingsR, [("q", "date:2026"), ("lots", "1")])
+        setUrl (HoldingsR, [("q", "date:2026"), ("lots", "1"), ("depth", "all")])
       statusIs 200
       bodyContains ">Unit cost<"
       bodyContains "{2026-01-01, $10.00}"
@@ -623,7 +624,7 @@ hledgerWebTest = do
     yit "tree mode shows a single-commodity account as one combined row" $ do
       request $ do
         setMethod "GET"
-        setUrl (HoldingsR, [("q", "date:2026"), ("list", "tree")])
+        setUrl (HoldingsR, [("q", "date:2026"), ("list", "tree"), ("depth", "all")])
       statusIs 200
       -- the boring root is squashed into the one account, which holds one
       -- commodity and so is a row, not a heading over a commodity row
@@ -645,7 +646,7 @@ hledgerWebTest = do
     yit "tree mode groups several commodities under an account heading" $ do
       request $ do
         setMethod "GET"
-        setUrl (HoldingsR, [("q", "date:2026"), ("list", "tree"), ("closed", "1")])
+        setUrl (HoldingsR, [("q", "date:2026"), ("list", "tree"), ("closed", "1"), ("depth", "all")])
       statusIs 200
       -- with the closed BBB position shown, the account holds two
       -- commodities: a heading row subtotaling the dollar columns, then

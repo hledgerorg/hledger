@@ -329,7 +329,7 @@ The main ones, with their keyboard shortcuts:
   as their commands do; the report's heading says which it is showing.
 - **Depth** (`0`-`9`, `-`, `+`): how many levels of accounts to show
   (see [Depth](hledger.md#depth)). Depth 0 shows only the totals.
-  Until you choose one, the depth is 1, the top-level accounts (on the holdings page, every depth).
+  Until you choose one, the depth is 1, the top-level accounts.
   The − and + beside the table's Account heading step it too.
   In tree mode they fold or open a level of the whole tree.
   (The sidebar has a depth of its own; see above.)
@@ -448,7 +448,7 @@ These are the parameters, most corresponding to hledger options:
 - `page` - which page of transactions to show, in the journal and register (1 is the newest)
 - `interval` - `daily`, `weekly`, `monthly`, `quarterly` or `yearly` (like `-D`, `-W`, `-M`, `-Q`, `-Y`), or `none` for one column; without it the reports pick one
 - `hinterval` - the holdings page's own interval, in the same words; without it, none
-- `depth` - a number (like `--depth`), or `all` for no limit; without it, 1 (except on the holdings page)
+- `depth` - a number (like `--depth`), or `all` for no limit; without it, 1
 - `accum` - `change`, `historical` or `cumulative` (like `--change`, `-H`, `--cumulative`);
   on the holdings page, with an interval, what the gains cover
 - `value` - `none`, `cost`, or `then`, `end`, `now` or a date, optionally followed by `,COMMODITY` (like `--value`)
