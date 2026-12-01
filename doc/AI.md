@@ -162,6 +162,28 @@ because the cost of designing and building it outweighed the need and the availa
 The hledger project's estimated AI usage is tracked in doc/ai/ai.journal.
 See more about this and tracking AI usage in general at [AI usage tracking](ai-usage-tracking.md).
 
+## Using AI tools efficiently
+
+Some habits that reduce token and energy use with coding agents like Claude Code,
+roughly in order of payoff (2026-12):
+
+1. Start a fresh session for each topic. Every turn re-reads the whole conversation,
+   so long, wandering sessions pay for their history again and again.
+   Keep standing knowledge in files the agent loads (CLAUDE.md, skills, docs), so a new session loses little.
+2. Match the model to the task: the largest models for design and hard debugging,
+   smaller ones for mechanical work (renumbering tests, doc edits, changelog polishing).
+3. Keep noisy output out of the conversation: hide passing test output (`just functest --hide`),
+   show only the end of build output, and read the relevant part of a large file rather than all of it.
+4. Point the agent at the place: a file and function name, or an editor selection,
+   costs much less than a description it must search for.
+5. Keep working notes for multi-day work in the repo (doc/PLAN-*.md, doc/NOTE-*.md),
+   not in the agent's private memory, and remove them when the work lands.
+6. Prune periodically, eg after each release: remove notes about finished work,
+   and rules that have moved into the docs.
+7. Avoid running two sessions in one working copy; use separate git worktrees for parallel work.
+8. Scale checks to the change: don't run full builds and test suites for changes that can't affect them
+   (see the pcc skill); CI is the safety net.
+
 
 ## Related
 
