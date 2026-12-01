@@ -137,7 +137,7 @@ import Data.Set qualified as S
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Char (isDigit)
-import Data.Decimal (decimalPlaces, normalizeDecimal, roundTo)
+import Data.Decimal (decimalPlaces, roundTo)
 import Data.Time.Calendar (Day, fromGregorianValid)
 import Text.Printf (printf)
 
@@ -554,7 +554,7 @@ lotCostsMatch x y =
    || amountRoundedQuantity x == aquantity y
    || aquantity x == roundTo (places x) (aquantity y)
    || roundTo (places y) (aquantity x) == aquantity y)
-  where places = decimalPlaces . normalizeDecimal . aquantity
+  where places = decimalPlaces . aquantity  -- as written, trailing zeros included
 
 -- | Merge two 'CostBasis' values. For each field, if both are @Just@, they
 -- must agree (returns error if not); otherwise takes whichever is @Just@.
@@ -1438,7 +1438,7 @@ journalCheckAcquireBasis j = do
               | roundTo (writtenPlaces basis) (aquantity transacted) == aquantity basis
                   = Right a{acostbasis = Just cb{cbCost = Just transacted}}
               | otherwise = Left (acquireBasisErr t idx p basis transacted)
-        writtenPlaces = decimalPlaces . normalizeDecimal . aquantity
+        writtenPlaces = decimalPlaces . aquantity  -- trailing zeros included: {$46.00} is not $45.56
 
     acquireBasisErr t idx p basis transacted =
       printf "%s:%d:\n%s\n" f l (T.unpack ex)

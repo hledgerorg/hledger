@@ -568,3 +568,15 @@ commodity XYZ  ; lots:
     assets:cash
 $ hledger -f- bal type:G -N
             $-877.50  revenues:gain
+
+# ** 40. A written basis's trailing zeros count as precision written:
+# {$46.00} doesn't agree with a transacted cost of $45.56.
+<
+commodity AAA  ; lots:
+
+2026-01-01 buy
+    assets:a    1 AAA {$46.00} @ $45.56
+    assets:c
+$ hledger -f- check
+>2 /differs from its transacted cost/
+>=1

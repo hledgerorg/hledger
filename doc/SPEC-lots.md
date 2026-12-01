@@ -293,7 +293,8 @@ they all involve the same notation, which has different meanings depending on co
 
 A selector's cost is compared with a lot's stored cost by commodity and quantity,
 accepting an exact match, the stored cost's display-rounded value, or the stored
-cost rounded to the selector's own number of decimal places (`lotCostsMatch` in
+cost rounded to the selector's own number of decimal places, as written
+(trailing zeros count: `{$46.00}` doesn't match a lot at $45.56) (`lotCostsMatch` in
 Lots.hs). This is needed because an inferred cost can have more decimal digits
 than are displayed (eg $10/3 renders as $3.33333333 in the lot name): displayed
 lot names, and coarser written costs such as `{$3.33}`, can thus be written in a

@@ -1696,3 +1696,22 @@ commodity AAPL  ; lots:
 $ hledger -f- check lots
 >2 !/later entry/
 >=1
+
+# ** 86. Likewise a lot selector's trailing zeros: {$46.00} selects only the
+# lot at $46, not one at $45.56 (which rounds to $46 at 0 decimal places).
+<
+commodity AAA  ; lots:
+
+2026-01-01 buy
+    assets:a    10 AAA @ $45.56
+    assets:c
+
+2026-01-02 buy
+    assets:a    32 AAA @ $46.00
+    assets:c
+
+2026-02-01 sell
+    assets:a   -32 AAA {$46.00} @ $50
+    assets:c
+$ hledger -f- bal type:G -N
+            $-128.00  revenues:gain
