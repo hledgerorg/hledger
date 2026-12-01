@@ -1033,7 +1033,7 @@ Mar  603.32 USD  █████████████████████
 ```
 
 - A multi-period report of balance changes is charted as stacked bars per period, showing the net total as the value
-  (and with `net`, see below, as a line mark, `┃` in text, when it isn't just the end of the bar, eg with amounts of both signs).
+  (and with `net`, see below, as a line mark, `┃` in text).
 - A multi-period report of end balances (`--cumulative`, `-H`) is charted the same way in text (and as lines in graphical charts).
 - A single-period report is charted as one bar per account.
 

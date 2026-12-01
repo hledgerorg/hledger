@@ -134,15 +134,15 @@ Monthly holdings, 2026-01-31..2026-03-31
 
 # ** 8. When the gains cover each period (--change) or the time since the report start (--cumulative),
 # the bars show those gains instead: realised gains solid, unrealised ones hatched, losses below zero,
-# and the net gain (with net, marked where it isn't the bar's end).
+# and the net gain (with net, marked in every period, even at the bar's end).
 $ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 --cumulative --chart=net -w 60
 Monthly holdings, 2026-01-31..2026-03-31, gains since 2026-01-01
 
 █ Realised gain  ╱ Unrealised gain  ╱ Unrealised loss
 ┃ Net gain
 
-2026-01-31  $20      │╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
-2026-02-28  $50      │███████████████╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+2026-01-31  $20      │╱╱╱╱╱╱╱╱╱╱╱╱╱╱┃
+2026-02-28  $50      │███████████████╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱┃
 2026-03-31  $14  ╱╱╱╱│█████████┃█████
 
 # ** 9. In the chart's data, the unrealised gains and losses are provisional series.

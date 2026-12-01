@@ -27,7 +27,7 @@ import Data.List (find, nub, partition, sortOn)
 #if !MIN_VERSION_base(4,20,0)
 import Data.List (foldl')
 #endif
-import Control.Monad (join)
+import Control.Monad (join, mfilter)
 import Data.Maybe (fromMaybe, isJust, isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -173,15 +173,10 @@ panelLines TextChartOpts{tcWidth, tcUnicode} xaxis colouring showheading Panel{p
     -- and the total as a mark over the bar.
     -- In any chart, contra amounts (of the opposite sign to their series' usual sign) are drawn nearest the axis, with a hatched fill character.
     diverging = not grouped && isJust mtotal && any ((/= 0) . seSign) drawn
-    -- The total is marked in those; otherwise, at each x position where it isn't just the end of the bars
-    -- (eg with values of both signs, or a holding's value within its bar), and elsewhere it is shown only as the value.
-    -- It is in the legend if marked anywhere. A total that isn't to be drawn (MarkNone) is shown only as the value.
-    marks = case mtotal of
-      Just t | seMark t == MarkNone -> repeat False
-      Just t | not diverging, not grouped -> map not (totalsAreBarEnds drawn t) ++ repeat False
-      Just _ -> repeat True
-      Nothing -> repeat False
-    marktotal = if or (zipWith const marks xlabels) then mtotal else Nothing
+    -- The total is marked at every x position (even where it is just the end of the bars, or zero), and is then in the legend.
+    -- A total that isn't to be drawn (MarkNone, eg without --chart=net) is shown only as the value.
+    marktotal = mfilter ((/= MarkNone) . seMark) mtotal
+    marked = isJust marktotal
     seriesStyle i colour s = (colourStyle colour, fillChar i, seriesValues s)
     colourStyle colour = case colour of
       TypeColour at k -> StyleType at k
@@ -218,10 +213,10 @@ panelLines TextChartOpts{tcWidth, tcUnicode} xaxis colouring showheading Panel{p
           [ [ Row (if i == 0 then lbl else "") (groupName k) (groupTotal j k) (segmentsAt j [ss | ss@(_, s) <- styledseries, seGroup s == k]) Nothing (Nothing, Nothing) Nothing
             | (i, k) <- zip [0 :: Int ..] groups ]
             ++ [ Row "" (lbShort $ seLabel t) tval [] (if marked then tval else Nothing) (Nothing, Nothing) Nothing | Just t <- [mtotal], let tval = valueAt (seriesValues t) j ]
-          | (j, lbl, marked) <- zip3 [0 ..] xlabels marks ]
+          | (j, lbl) <- zip [0 ..] xlabels ]
       | otherwise =
       [ Row lbl "" rowval (segmentsAt j styledseries) (if marked then rowval else Nothing) (sideTotal j 1, sideTotal j (-1)) (join $ pnValueLabels `atMay` j)
-      | (j, lbl, marked) <- zip3 [0 ..] xlabels marks
+      | (j, lbl) <- zip [0 ..] xlabels
       , let rowval = case (mtotalvals, styled) of
               (Just tvals, _)     -> valueAt tvals j
               (_, [(_, _, vals)]) -> valueAt vals j

@@ -83,12 +83,10 @@ report  -->  adapter (Hledger.Cli.Chart; smart defaults)  -->  Chart (Hledger.Wr
   since the web hides totals until the N key shows them, that is the viewer's choice.
   (The page once omitted it, whatever the query, which also lost it for narrower queries like `revenues expenses`;
   omitting it whenever the query names no accounts was tried too. Neither is as simple or predictable as following the CLI.)
-  In SVG it is drawn even when it is just the end of the bars at every x position, ie the sum of their positive or negative values
-  (eg activity's counts, a single cash account's flows, or time logged): it was once left out then, as adding nothing,
-  but that made it come and go with the data (eg on the cashflow statement), and it is drawn only when asked for.
-  In text, which always shows it, this is decided per row (`totalsAreBarEnds`): the total is marked only on the rows where it isn't the bar's end
-  (a mark at the end would add nothing, and hide the last cell), and the legend lists it if any row is marked.
-  Diverging and grouped text charts still mark it on every row.
+  It is drawn (in text, marked on every row) even when it is just the end of the bars, ie the sum of their positive or negative values
+  (eg activity's counts, a single cash account's flows, or time logged): it was once left out then, as adding nothing
+  (in text, per row, where a mark at the end also hid the last cell), but that made it come and go with the data
+  (eg on the cashflow statement, or holdings' gains), and it is drawn only when asked for.
   Nor, for marks, in SVG charts over time whose bars are narrower than about 24px (periods narrower than 32px, the chart's width divided by their number;
   eg monthly over 20 years, even on a 2400px page),
   where the marks, wider than the bars, would run into each other and hide them; the legend then doesn't list the total either.

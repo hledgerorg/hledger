@@ -44,7 +44,6 @@ module Hledger.Write.Chart (
   isHatched,
   hatchedSeries,
   legendListsSeries,
-  totalsAreBarEnds,
   seriesValues,
   valueAt,
   setChartScales,
@@ -58,7 +57,7 @@ module Hledger.Write.Chart (
 import Control.Applicative ((<|>))
 import Data.Bits (shiftR, xor)
 import Data.Char (ord)
-import Data.List (find, nub, sortOn, transpose)
+import Data.List (find, nub, sortOn)
 #if !MIN_VERSION_base(4,20,0)
 import Data.List (foldl')
 #endif
@@ -213,14 +212,6 @@ hatchedSeries s = seRole s `elem` [SeriesShortfall, SeriesProvisional]
 legendListsSeries :: Bool -> [Series] -> Bool
 legendListsSeries categories ss =
   length ss > 1 || any ((== SeriesOther) . seRole) ss || (not categories && any (lbAccount . seLabel) ss)
-
--- | At each x position, is this total just the end of these series' stacked bars (the sum of their positive values,
--- or of their negative ones), so that marking it there would add nothing (true where there is no total) ?
--- Otherwise (eg with values of both signs, or a total that isn't their sum) it is worth marking.
-totalsAreBarEnds :: [Series] -> Series -> [Bool]
-totalsAreBarEnds bars total =
-  [ maybe True (\t -> t == sum (filter (> 0) qs) || t == sum (filter (< 0) qs)) mt
-  | (mt, qs) <- zip (seValues total) (map catMaybes (transpose (map seValues bars)) ++ repeat []) ]
 
 -- | The main account type (asset, liability, equity, revenue or expense) of an account type, which is one of those or a subtype of one.
 mainAccountType :: AccountType -> AccountType
@@ -447,14 +438,6 @@ tests_Hledger_Write_Chart = testGroup "Write.Chart" [
      scaleSpans 100 50 30 @?= (70, 30)
      scaleSpans 100 150 50 @?= (75, 25)
      scaleSpans 100 0 0 @?= (100, 0)
-  ,testCase "totalsAreBarEnds" $ do
-     let ser vs = Series (ChartLabel "s" "s" 0 Nothing True []) SeriesItem MarkBar vs 0 0
-     totalsAreBarEnds [ser [Just 1, Just 2], ser [Just 3, Nothing]] (ser [Just 4, Just 2]) @?= [True, True]    -- the positive sums
-     totalsAreBarEnds [ser [Just (-1)], ser [Just (-3)]] (ser [Just (-4)]) @?= [True]                    -- the negative sum
-     totalsAreBarEnds [ser [Just 5], ser [Just (-3)]] (ser [Just 2]) @?= [False]                          -- values of both signs
-     totalsAreBarEnds [ser [Just 450], ser [Just 300]] (ser [Just 450]) @?= [False]                       -- a value within the bar
-     totalsAreBarEnds [ser [Just 450, Just 450], ser [Just 300, Just 50]] (ser [Just 750, Just 450]) @?= [True, False]
-     totalsAreBarEnds [ser [Just 1, Just 1]] (ser [Nothing, Just 2]) @?= [True, False]               -- no total, a total beyond the bar
   ,testCase "seriesColours" $ do
      let ser n t = Series (ChartLabel n n 0 t True []) SeriesItem MarkBar [Just 1] 0 0
          tints cs = [k | TypeColour _ k <- cs]
