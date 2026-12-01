@@ -38,6 +38,7 @@ module UITestUtils
 , withDay
   -- * Event helpers
 , key
+, ctrlKey
 , keyEnter
 , keyRight
 , keyLeft
@@ -67,7 +68,7 @@ import System.Timeout (timeout)
 
 import Brick (App(..), customMain)
 import Brick.Widgets.List (listSelected, listSelectedElement)
-import Graphics.Vty (Vty(..), Event(..), Key(..), Picture, DisplayRegion)
+import Graphics.Vty (Vty(..), Event(..), Key(..), Modifier(..), Picture, DisplayRegion)
 import Graphics.Vty.Input (Input(..))
 import Graphics.Vty.Output.Mock (mockTerminal)
 import Graphics.Vty.PictureToSpans (displayOpsForPic)
@@ -153,6 +154,10 @@ driveUI uopts j events = do
 
 key :: Char -> Event
 key c = EvKey (KChar c) []
+
+-- | A control key, eg @ctrlKey 'c'@ for C-c.
+ctrlKey :: Char -> Event
+ctrlKey c = EvKey (KChar c) [MCtrl]
 
 keyEnter, keyRight, keyLeft, keyDown, keyUp :: Event
 keyEnter = EvKey KEnter []

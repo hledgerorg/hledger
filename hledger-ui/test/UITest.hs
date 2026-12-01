@@ -170,6 +170,13 @@ tests = testGroup "hledger-ui"
         startingscreens ["--all", "--register", "checking"] >>= (@?= "MBR")
         -- and an accounts flag wins over an earlier register flag
         startingscreens ["--register", "checking", "--is"] >>= (@?= "MI")
+
+  , testCase "C-c quits with the help or a minibuffer open" $
+      -- driveUI's trailing q wouldn't quit from either of these, so it would time out
+      withFixture $ \uopts j -> do
+        _ <- driveUI uopts j [key '?', ctrlKey 'c']
+        _ <- driveUI uopts j [key '/', ctrlKey 'c']
+        pure ()
   ]
 
 -- | Run an action with a freshly loaded fixture journal and matching startup

@@ -226,6 +226,7 @@ helpDialog =
                   ,renderKey ("C-l ", "redraw & recenter")
                   ,renderKey ("C-z ", "suspend")
                   ,renderKey ("q   ", "quit")
+                  ,renderKey ("C-c ", "quit, from anywhere")
                 ]
              ]
 --           ,vBox [

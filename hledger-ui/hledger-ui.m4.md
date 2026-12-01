@@ -198,6 +198,7 @@ Cost/value tips:
 (such as `assets:broker:{2026-01-15, $50}`) and other per-lot detail.
 
 `q` quits the application.
+`CTRL-c` also quits.
 
 `CTRL-z` suspends it, returning to the shell; resume it with `fg` as usual.
 

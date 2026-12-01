@@ -36,7 +36,7 @@ import Data.List (find)
 import Data.List.Extra (nubSort)
 import Data.Maybe (fromMaybe)
 import Data.Text qualified as T
-import Graphics.Vty (Event (EvKey), Mode (Mouse), Vty (outputIface), Output (setMode))
+import Graphics.Vty (Event (EvKey), Key (KChar), Modifier (MCtrl), Mode (Mouse), Vty (outputIface), Output (setMode))
 import Graphics.Vty.CrossPlatform (mkVty)
 #ifndef mingw32_HOST_OS
 import Control.Exception (throwIO)
@@ -428,12 +428,14 @@ uiHandle ev = do
     VtyEvent (EvKey _ _) -> modify $ \u -> if null (aWarnings u) then u else u{aWarnings=[]}
     _ -> return ()
   ui <- get
-  case aScreen ui of
-    MS sst -> msHandle sst ev
-    AS sst -> asHandle sst ev
-    RS sst -> rsHandle sst ev
-    TS sst -> tsHandle sst ev
-    ES sst -> esHandle sst ev
+  case (ev, aScreen ui) of
+    -- C-c: quit, from any screen or mode (vty's raw mode delivers it as a key, not SIGINT)
+    (VtyEvent (EvKey (KChar 'c') [MCtrl]), _) -> halt
+    (_, MS sst) -> msHandle sst ev
+    (_, AS sst) -> asHandle sst ev
+    (_, RS sst) -> rsHandle sst ev
+    (_, TS sst) -> tsHandle sst ev
+    (_, ES sst) -> esHandle sst ev
 
 uiDraw :: UIState -> [Widget Name]
 uiDraw ui = case reverse $ aWarnings ui of
