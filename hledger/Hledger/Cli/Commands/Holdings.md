@@ -96,8 +96,9 @@ The columns show:
 - and the annualised rate of return, as of the report end date (XIRR, calculated from the holding's dated cashflows and current value, like roi's IRR; it includes realised gains).
   Lots received without a transacted cost (eg transferred from another account) count as invested at their cost basis on their acquisition date.
 
-Fully disposed commodities and accounts are not shown, unless you add `-E/--empty`.
-(But the totals row's RGain and XIRR always include them.)
+Fully disposed commodities and accounts ("closed positions") are not shown, unless you add `-E/--empty`.
+But the totals row's RGain and XIRR always include them, so those columns may not add up to their totals;
+a note below the table then says how many closed positions are not shown.
 
 To see a commodity's performance, a market price should be declared for it (as of the report end date).
 Market prices come from [P directives](#p-directive) or (with `--infer-market-prices`) from transacted prices, as usual. 

@@ -608,6 +608,14 @@ msgstr ""
 msgid "Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: {commodities}"
 msgstr ""
 
+#. a note below the holdings table; {n} is the number of closed (fully disposed) positions.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+#, python-brace-format
+msgid "RGain and XIRR totals include {n} closed position, not shown"
+msgid_plural "RGain and XIRR totals include {n} closed positions, not shown"
+msgstr[0] ""
+msgstr[1] ""
+
 #. the title of the holdings report with a report interval; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #, python-brace-format
@@ -1103,6 +1111,11 @@ msgstr ""
 msgid "Holdings on {date}, gains in {period}"
 msgstr ""
 
+#. follows the holdings report's closed positions note, naming the flag that shows them.
+#: hledger/Hledger/Cli/Commands/Holdings.hs
+msgid "(see -E)"
+msgstr ""
+
 #. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
 #: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Date"
@@ -1182,6 +1195,11 @@ msgstr ""
 #. the tooltip of a period's date in the holdings page's table with an interval.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Show the holdings on this date"
+msgstr ""
+
+#. the link after the holdings page's closed positions note, in parentheses.
+#: hledger-web/Hledger/Web/Handler/HoldingsR.hs
+msgid "show them"
 msgstr ""
 
 #. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.

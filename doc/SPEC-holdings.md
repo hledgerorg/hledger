@@ -34,6 +34,15 @@ json...).
 - Fully disposed commodities and accounts are hidden by default; with
   `-E/--empty` they are shown as zero-units rows, keeping their realised
   gain (and realised XIRR) visible (#2693).
+  Since the totals' RGain and XIRR include them anyway (see below), when
+  some are hidden a note below the table (text and html output) says how
+  many: "RGain and XIRR totals include N closed position(s), not shown
+  (see -E)". It counts the closed positions (an account's commodity)
+  that -E would add as rows, whether or not `--lots` is used; ones merged
+  into a shown row (eg by a depth limit) are not counted. Like the
+  unpriced holdings note, it is shown only when there are totals.
+  hledger-web's holdings page shows the same note, with a link showing
+  them; there the z key and the Closed positions option toggle them.
 - Lot subaccounts follow the standard `--lots` display toggle:
   hidden (aggregated into their base account) by default,
   shown as rows with `--lots`.

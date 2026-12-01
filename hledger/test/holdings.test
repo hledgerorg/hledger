@@ -569,6 +569,8 @@ Holdings on 2026-06-30
 ----------------++-------------------------------------------------------------------------------------------------------------
                 ||                                                       $50          $85  100.0%    $35   70.0%    $20  17.4% 
 
+RGain and XIRR totals include 1 closed position, not shown (see -E)
+
 # ** 32. -E/--empty also shows zero-units lines for fully disposed
 # commodities, keeping their realised gain and realised XIRR visible. #2693
 $ hledger -f- holdings -e 2026-07-01 -E
@@ -594,6 +596,8 @@ Holdings on 2026-06-30
  assets:broker1:{2020-06-06, $15} || 2020-06-06  6.1y  2 ABC        $15         $15         $30          $30   35.3%     $0    0.0%          0.0% 
 ----------------------------------++--------------------------------------------------------------------------------------------------------------
                                   ||                                                        $50          $85  100.0%    $35   70.0%    $20  17.4% 
+
+RGain and XIRR totals include 1 closed position, not shown (see -E)
 
 # ** 34. The csv/tsv/json outputs likewise include zero-units records
 # for fully disposed commodities only with -E. #2693
@@ -632,6 +636,8 @@ Holdings on 2026-06-30
  assets:broker1 || 2020-01-01  6.5y  1 ABC       $10         $15         $10          $15  100.0%     $5   50.0%           6.4% 
 ----------------++--------------------------------------------------------------------------------------------------------------
                 ||                   1 ABC       $10                     $10          $15  100.0%     $5   50.0%    $20  159.3% 
+
+RGain and XIRR totals include 1 closed position, not shown (see -E)
 
 # ** 36. -E shows the fully disposed account as a zero-units row, and the
 # totals then include its realised gain and cashflows. #2693
@@ -978,6 +984,8 @@ Holdings on 2026-10-06
 -------------++-----------------------------------------------------------------------------------------------------------
              ||                  2NVDA       10e                     20e                                        30e       
 
+RGain and XIRR totals include 1 closed position, not shown (see -E)
+
 # ** 53. Likewise in tree mode (where the fully disposed sibling also
 # does not stop its parent being squashed: only accounts with holdings
 # count).
@@ -989,6 +997,8 @@ Holdings on 2026-10-06
  stocks:nvda || 2026-09-02  34d  2NVDA       10e                     20e                                                  
 -------------++-----------------------------------------------------------------------------------------------------------
              ||                  2NVDA       10e                     20e                                        30e       
+
+RGain and XIRR totals include 1 closed position, not shown (see -E)
 
 <
 commodity AAA  ; lots:
@@ -1435,6 +1445,8 @@ Holdings on 2026-02-28, gains in 2026-02
    {2026-02-10, $15} || 2026-02-10  18d    5 A        $15         $18         $75          $90   33.3%    $15   20.0%          3943.1% 
 ---------------------++----------------------------------------------------------------------------------------------------------------
                      ||                   15 A     $11.67                    $175         $270  100.0%    $75   38.5%     $5   5362.1% 
+
+RGain and XIRR totals include 1 closed position, not shown (see -E)
 >= 0
 
 # ** 82. A report interval shows totals at each period end, with gains since acquisition as before.
@@ -1497,6 +1509,8 @@ Holdings on 2026-02-28
  assets:inv ||             15 A    $11.67         $18        $175         $270  100.0%    $95   54.3%         3949.9% 
 ------------++--------------------------------------------------------------------------------------------------------
             ||             15 A    $11.67                    $175         $270  100.0%    $95   54.3%     $5  1169.8% 
+
+RGain and XIRR totals include 1 closed position, not shown (see -E)
 >= 0
 
 # ** 88. The Units, Avg cost and Unit price columns are omitted when no period has a single commodity.

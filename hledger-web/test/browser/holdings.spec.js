@@ -118,12 +118,18 @@ test.describe('holdings page', () => {
     const errors = watchPageErrors(page);
     await page.goto(URL + '/holdings');
     const closedRow = page.locator('.report-table td.account', { hasText: 'closed' });
+    const note = page.locator('.closed-note');
     await expect(closedRow).toHaveCount(0);
+    await expect(note).toContainText('1 closed position');
     await page.locator('body').press('z');
     await expect(page).toHaveURL(/closed=1/);
     await expect(closedRow).toHaveCount(1);
+    await expect(note).toHaveCount(0);
     await page.locator('body').press('z');
     await expect(page).not.toHaveURL(/closed=/);
+    // the note's link shows them too
+    await note.locator('a').click();
+    await expect(page).toHaveURL(/closed=1/);
     expect(errors).toEqual([]);
   });
 

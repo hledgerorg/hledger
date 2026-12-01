@@ -496,6 +496,9 @@ hledgerWebTest = do
       bodyContains "$5.00"    -- total RGain includes the closed BBB position
       bodyNotContains "0 BBB" -- but its row is hidden without closed=1
                               -- (the commodity filter row still offers BBB)
+      -- a note says so, with a link showing it
+      bodyContains "RGain and XIRR totals include 1 closed position, not shown ("
+      bodyContains "closed=1\">show them</a>)"
       bodyContains "Holdings</a>"  -- and the journal has lots, so the menu links here
       -- the controls sit behind the disclosure, with the report pages'
       -- rows: years (setting the report date), status, real, type,
@@ -612,6 +615,7 @@ hledgerWebTest = do
       statusIs 200
       bodyContains "0 BBB"
       bodyContains "$3.00"
+      bodyNotContains "closed position, not shown"
       -- the page also has the usual zero-balances control, which the
       -- empty parameter drives, so the z key keeps working here
       bodyContains "Zero balances:"

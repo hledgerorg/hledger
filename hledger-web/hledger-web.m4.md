@@ -135,6 +135,8 @@ Some of these can be adjusted while hledger-web is running, in the web UI's Opti
 hledger-web shows accounts with zero balances by default (like `hledger-ui`, and unlike `hledger`);
 `-E/--empty` starts it with them hidden instead. In the web UI, the Zero balances option
 or the `z` key shows or hides them.
+(The [holdings](#holdings) page differs: its closed positions are hidden by default, as in the `holdings` command;
+`-E` starts it with them shown, and `z` there shows or hides them.)
 
 Report options and a query given at startup set the view hledger-web opens with,
 by putting them in its url (see [URL parameters](#url-parameters)).
@@ -338,6 +340,7 @@ The main ones, with their keyboard shortcuts:
 - **Amounts** (`B`, `V`): as recorded, at cost, or at market value at the end of each period
   (see [Cost reporting](hledger.md#cost-reporting) and [Value reporting](hledger.md#value-reporting)).
 - **Zero balances** (`z`): hide or show accounts whose balance is zero.
+  (On the holdings page, `z` toggles Closed positions instead; use this option's links there.)
 - **Equity** (balance sheet only): hide or show the equity section.
   The browser remembers this choice for each hledger-web server.
 - **Status** (`U`, `P`, `C`), **Postings** (`R`), account types, and commodities:
@@ -410,7 +413,8 @@ Its own options can show:
 - fully disposed positions and their realised gains (**Closed positions**, `z`),
 - all values in the market valuation commodity (**Values**).
 
-Closed positions are hidden by default, as in the `holdings` command, but the totals' RGain and XIRR always include them.
+Closed positions are hidden by default, as in the `holdings` command, but the totals' RGain and XIRR always include them;
+a note below the table says how many are hidden, with a link to show them.
 
 Its depth limit doesn't fold accounts: as on the command line, it merges
 the deeper accounts' positions, by commodity, into the accounts at the limit.
@@ -457,7 +461,7 @@ These are the parameters, most corresponding to hledger options:
 - `costs` - `1` to show costs, in the register
 - `equity` - `1` or `0`, on the balance sheet (the old `/balancesheetequity` address leads to `equity=1`)
 - `lots` - `1` to show lots (like `--lots`)
-- `closed` - `1`, on the holdings page, to show closed positions
+- `closed` - `1`, on the holdings page, to show closed positions, `0` to hide them
 - `chart` - `grouped`, on the statement pages, to chart each period's sections side by side (like `--chart=grouped`)
 
 # RELOADING

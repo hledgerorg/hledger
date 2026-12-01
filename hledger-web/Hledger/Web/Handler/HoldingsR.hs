@@ -101,6 +101,11 @@ getHoldingsR = do
             rpt = holdingsReport
                     HoldingsReportOpts{hroLots = lotsShown, hroRounding = HardRounding, hroPriceOracle = Nothing}
                     rspec jfull
+            -- How many closed positions (an account's commodity, fully
+            -- disposed) are hidden, which the totals' RGain and XIRR
+            -- still include: the note below the table says so.
+            closedHidden = holdingsClosedHidden
+              HoldingsReportOpts{hroLots = False, hroRounding = HardRounding, hroPriceOracle = Nothing} rspec jfull
             title = reportTitle ropts $
               if periodic then holdingsPeriodsTitle trs ivl gains prpts else
               -- TRANSLATORS: the holdings page's heading; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
@@ -398,6 +403,15 @@ getHoldingsR = do
           Yesod.toWidget $ reportTable isTree Nothing mempty header [(mprefixHeading, body, [])] totals
           -- the totals exclude holdings with no market price
           reportNote $ holdingsUnpricedNote trs $ totalsLeftOut $ hrTotals rpt
+          -- and their RGain and XIRR include the hidden closed positions
+          forM_ (holdingsClosedNote trs closedHidden) $ \note -> Yesod.toWidget $ H.p ! A.class_ "report-note closed-note" $ do
+            H.toHtml note
+            " ("
+            H.a ! A.href (H.toValue $ urlrender HoldingsR $
+                            qParams ++ removeAttributes ["closed"] pageParams ++ [("closed", "1") | not (empty_ roptsOrig)])
+                -- TRANSLATORS: the link after the holdings page's closed positions note, in parentheses.
+                $ H.toHtml $ tr trs "show them"
+            ")"
   where
     reportNote = mapM_ $ Yesod.toWidget . (H.p ! A.class_ "report-note") . H.toHtml
 

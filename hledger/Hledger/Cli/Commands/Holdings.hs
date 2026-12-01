@@ -35,6 +35,8 @@ module Hledger.Cli.Commands.Holdings (
  ,holdingsPeriodReports
  ,holdingsPeriodsTitle
  ,holdingsUnpricedNote
+ ,holdingsClosedHidden
+ ,holdingsClosedNote
  ,totalsLeftOut
  ,showage
  ,showPercentWith
@@ -48,7 +50,7 @@ import Data.Default (def)
 import Data.List.Extra (find, intercalate, intersperse, minimumBy, nubSort, nubSortOn, sortOn, transpose)
 import Data.Map.Strict qualified as M
 import Data.Set qualified as S
-import Data.Maybe (fromMaybe, isJust, isNothing, mapMaybe, maybeToList)
+import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, mapMaybe, maybeToList)
 import Data.Ord (Down(..), comparing)
 import Data.Text qualified as T
 import Data.Text.Lazy qualified as TL
@@ -1440,6 +1442,25 @@ holdingsUnpricedNote trs cs = Just $
   I18n.trf trs "Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: {commodities}"
     [("commodities", T.intercalate ", " $ map quoteCommoditySymbolIfNeeded cs)]
 
+-- | How many closed positions (an account's commodity, fully disposed, with
+-- a realised gain) a holdings report of this spec and journal leaves out of its
+-- rows, for lack of -E/--empty. The totals' RGain and XIRR still include them.
+holdingsClosedHidden :: HoldingsReportOpts -> ReportSpec -> Journal -> Int
+holdingsClosedHidden hropts rspec j
+  | empty_ ropts = 0
+  | otherwise    = length [() | (_, h) <- hrRows rpt, aquantity (hUnits h) == 0]
+  where
+    ropts = _rsReportOpts rspec
+    rpt = holdingsReport hropts{hroLots = False} rspec{_rsReportOpts = ropts{empty_ = True, sort_amount_ = False}} j
+
+-- | A note saying how many closed positions are not shown, though the totals'
+-- RGain and XIRR include them (see 'holdingsClosedHidden'), if there are any.
+holdingsClosedNote :: I18n.Translations -> Int -> Maybe T.Text
+holdingsClosedNote _ 0 = Nothing
+holdingsClosedNote trs n = Just $
+  -- TRANSLATORS: a note below the holdings table; {n} is the number of closed (fully disposed) positions.
+  I18n.trn trs n "RGain and XIRR totals include {n} closed position, not shown" "RGain and XIRR totals include {n} closed positions, not shown"
+
 -- | A report spec with these start and end dates in place of its query's dates
 -- (Nothing for the end date keeps the query's end date).
 holdingsSpecWithDates :: ReportSpec -> Maybe EFDay -> Maybe EFDay -> ReportSpec
@@ -1536,7 +1557,7 @@ holdings opts@CliOpts{rawopts_=rawopts, reportspec_=rspec@ReportSpec{_rsReportOp
     if | chartRequested opts && periodic ->
            writeChart opts (Just $ (<>"\n") $ htmlAsLazyText $ (titledTableHtml ptitle phtmltable <> htmlnote (("* " <>) <$> pnote))) $ holdingsReportsAsChart ropts paccum ptitle periodrpts
        | chartRequested opts ->
-           writeChart opts (Just $ (<>"\n") $ htmlAsLazyText $ (titledTableHtml title htmltable <> htmlnote note)) $ holdingsReportAsChart ropts title rpt
+           writeChart opts (Just $ (<>"\n") $ htmlAsLazyText $ (titledTableHtml title htmltable <> foldMap (htmlnote . Just) notes)) $ holdingsReportAsChart ropts title rpt
        | periodic -> writeOutputLazyText opts $ case outputFormatFromOpts opts of
            "txt"  -> ptxtoutput
            "csv"  -> printCSV pcsvoutput
@@ -1549,7 +1570,7 @@ holdings opts@CliOpts{rawopts_=rawopts, reportspec_=rspec@ReportSpec{_rsReportOp
            "txt"  -> txtoutput
            "csv"  -> printCSV csvoutput
            "tsv"  -> printTSV csvoutput
-           "html" -> (<>"\n") $ htmlAsLazyText $ (titledTableHtml title htmltable <> htmlnote note)
+           "html" -> (<>"\n") $ htmlAsLazyText $ (titledTableHtml title htmltable <> foldMap (htmlnote . Just) notes)
            "fods" -> printFods IO.localeEncoding $ M.singleton (tr "Holdings") ((1,0), fodstable)
            "json" -> (<>"\n") $ toJsonText $ map holdingJson holdingrecords
            fmt    -> error' $ unsupportedOutputFormatError fmt
@@ -1560,9 +1581,9 @@ holdings opts@CliOpts{rawopts_=rawopts, reportspec_=rspec@ReportSpec{_rsReportOp
     tr = I18n.tr (translations_ ropts)
     trf = I18n.trf (translations_ ropts)
 
-    rpt = holdingsReport
-      HoldingsReportOpts{hroLots = boolopt "lots" rawopts, hroRounding = rounding, hroPriceOracle = Just priceoracle}
-      (if maccum == Just Historical then holdingsSpecWithDates rspec Nothing Nothing else rspec) j
+    rpt = holdingsReport hropts rptspec j
+    hropts = HoldingsReportOpts{hroLots = boolopt "lots" rawopts, hroRounding = rounding, hroPriceOracle = Just priceoracle}
+    rptspec = if maccum == Just Historical then holdingsSpecWithDates rspec Nothing Nothing else rspec
 
     -- --change, --cumulative or --historical/-H, if specified: which period the
     -- gain columns cover. In the single-date report, a start date gives the gains
@@ -1644,13 +1665,19 @@ holdings opts@CliOpts{rawopts_=rawopts, reportspec_=rspec@ReportSpec{_rsReportOp
         (textCell TopRight)
         (Cell TopRight . pure)
         tbl
-        <> txtnote note
+        <> foldMap (txtnote . Just) notes
 
-    -- A note about the totals leaving out unpriced holdings, if any,
-    -- when there are totals (a totals row, or tree mode's headings).
-    note
-      | no_total_ ropts && accountlistmode_ ropts /= ALTree = Nothing
-      | otherwise = holdingsUnpricedNote (translations_ ropts) $ totalsLeftOut $ hrTotals rpt
+    -- Notes about the totals, when there are totals (a totals row, or
+    -- tree mode's headings): that they leave out unpriced holdings, if
+    -- any, and that their RGain and XIRR include closed positions which
+    -- are not shown, if any.
+    notes
+      | no_total_ ropts && accountlistmode_ ropts /= ALTree = []
+      | otherwise = catMaybes
+          [ holdingsUnpricedNote (translations_ ropts) $ totalsLeftOut $ hrTotals rpt
+            -- TRANSLATORS: follows the holdings report's closed positions note, naming the flag that shows them.
+          , (<> " " <> tr "(see -E)") <$> holdingsClosedNote (translations_ ropts) (holdingsClosedHidden hropts rptspec j)
+          ]
     -- A note below a text table, after a blank line.
     txtnote = maybe "" (\n -> "\n" <> TL.fromStrict n <> "\n")
     -- A note below an html table.
