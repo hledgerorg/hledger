@@ -57,7 +57,7 @@ module Hledger.Write.Chart (
 import Control.Applicative ((<|>))
 import Data.Bits (shiftR, xor)
 import Data.Char (ord)
-import Data.List (find, nub, sortOn)
+import Data.List (find, nub, partition, sortOn)
 #if !MIN_VERSION_base(4,20,0)
 import Data.List (foldl')
 #endif
@@ -372,10 +372,21 @@ chartWithoutTotalMarks chart = chart{chPanels = [p{pnSeries = map unmark $ pnSer
 -- The grouped layout is for comparing the groups' sizes, so its series are shown with their usual sign as positive
 -- (eg expenses as well as revenues upward, like a compound report's tables), and their contra amounts as negative.
 -- (Applying this again does nothing more, since those series' usual sign is then positive.)
+-- And since only bars can be side by side, in a panel with several groups, series drawn as lines (eg end balances) become bars.
+-- Its series are put in their groups' order.
 setChartLayout :: Maybe BarLayout -> Chart -> Chart
 setChartLayout ml chart = chart{chPanels = map setlayout $ chPanels chart}
   where
-    setlayout p = let l = fromMaybe (pnLayout p) ml in p{pnLayout = l, pnSeries = map (resign l) (pnSeries p)}
+    setlayout p = p{pnLayout = l, pnSeries = ingrouporder $ map (asbar . resign l) (pnSeries p)}
+      where
+        l = fromMaybe (pnLayout p) ml
+        -- with the grouped layout, each group's series together, in the groups' order, then any total
+        ingrouporder ss
+          | l == Grouped = sortOn seGroup items ++ totals
+          | otherwise    = ss
+          where (totals, items) = partition ((== SeriesTotal) . seRole) ss
+        asbar s | l == Grouped, length (pnGroupNames p) > 1, seRole s /= SeriesTotal, seMark s == MarkLine = s{seMark = MarkBar}
+        asbar s = s
     resign Grouped s | seSign s /= 0 = s{seValues = map (fmap (* fromIntegral (seSign s))) (seValues s), seSign = 1}
     resign _ s = s
 

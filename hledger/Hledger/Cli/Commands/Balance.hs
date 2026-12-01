@@ -308,7 +308,7 @@ import Hledger.Cli.Utils
 import Hledger.Cli.Anchor (linkParams, composeAnchorWith, dateTerm, removeInacct,
   withLink, setAccountAnchor, setAccountAnchorWith, renderPeriodHeading, amountPhrase)
 import Hledger.Cli.Commands.Balance.Internal
-import Hledger.Cli.Chart (chartFlag, chartWidthFlag, chartRequested, writeChart, multiBalanceReportAsChart, balanceReportAsChart)
+import Hledger.Cli.Chart (ChartArg(..), chartArg, balanceChartFlag, chartWidthFlag, chartRequested, writeChart, multiBalanceReportAsChart, balanceReportAsChart)
 import Hledger.Write.Csv (CSV, printCSV, printTSV)
 import Hledger.Write.Ods (printFods)
 import Hledger.Write.Html (Html, titledTableHtml, htmlAsLazyText, toHtml)
@@ -379,7 +379,7 @@ balancemode = hledgerCommandMode
     ,outputFormatFlag ["txt","html","csv","tsv","json","fods","svg"]
     ,outputFileFlag
     ,outputViewFlag
-    ,chartFlag
+    ,balanceChartFlag
     ,chartWidthFlag
 
     ]
@@ -457,7 +457,8 @@ balance opts@CliOpts{reportspec_=rspec} j = case balancecalc_ ropts of
 balanceChart :: CliOpts -> Journal -> IO ()
 balanceChart opts@CliOpts{reportspec_=rspec} j = case balancecalc_ ropts of
     CalcBudget -> error' "--chart does not yet support --budget"  -- PARTIAL:
-    _ | interval_ ropts /= NoInterval -> do
+    -- with a report interval, or a grouped chart (a bar per account type, which needs the stacked multi-period chart, here with one period)
+    _ | interval_ ropts /= NoInterval || caKind (chartArg mempty opts) == "grouped" -> do
       warnIfLargeMultiPeriodReport rspec j
       let report = styleAmounts styles $ multiBalanceReport rspec j
       writeChart opts (Just $ (<>"\n") $ htmlAsLazyText $ multiBalanceReportAsHtml ropts report) $

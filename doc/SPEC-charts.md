@@ -20,7 +20,7 @@ hledger-web's flot register chart, and site/src/charts.md's "export CSV and char
 
 - `--chart[=KIND][,net][,SCALE...]` shows a chart instead of the table (txt), above the table, which is collapsed under Report details (html), or the chart's data (csv, tsv, json).
   Other formats (eg fods) give an error. The `svg` output format always shows a chart. `-O` keeps its existing meaning.
-- KIND: `auto` (default), or for compound reports `diverging` (their default) or `grouped`. A kind that doesn't apply (eg grouped for bal) is ignored.
+- KIND: `auto` (default), or for compound reports `diverging` (their default) or `grouped`; for `bal`, `grouped` (below). A kind that doesn't apply (eg grouped for register) is ignored.
   It must come before any SCALE, and be given at most once.
 - `net`: charts (txt, svg, html) draw the total or net (`SeriesTotal`) only with this word, before any SCALE, in either order with KIND.
   Otherwise its mark becomes `MarkNone` (`chartWithoutTotalMarks`, in `writeChart`): not drawn, nor in the legend, but still a value where values are shown
@@ -101,7 +101,7 @@ Per report:
 
 | Report | Chart |
 |--------|-------|
-| `bal` multi-period | stacked bars per period with a total line; with `-H`/`--cumulative`, lines (SVG) |
+| `bal` multi-period | stacked bars per period with a total line; with `-H`/`--cumulative`, lines (SVG). With `--chart=grouped`, a bar per main account type, side by side (each series' group is its type, in the order assets, liabilities, equity, revenues, expenses, unknown; `pnGroupNames` their names), bars also for end balances (`setChartLayout` turns grouped lines into bars, since only bars can be side by side). Unlike compound reports' grouped layout, amounts keep their signs (no `seSign`), since `bal`'s table shows them raw and its charts never flip anything. Without a report interval, grouped charts the whole report period this way, as one unlabelled period (the multi-period chart with one column, as statements chart a single period), so that it is never silently ignored. It was first ignored for `bal`, silently, which surprised; it also suits colouring by type (each bar one hue) and covers mixes of types that no statement has |
 | `bal` single period | a bar per account, coloured by type; the total as a summary below the chart (not with `-N` or `--percent`), since it belongs to no bar, so `net` doesn't draw it (a final Total row or category, marked with `net`, was considered, but would set the scale and shrink the accounts' bars) |
 | `is`, `cf` (changes) | diverging layout by default, net as a line |
 | `bs`, `bse` (end balances) | diverging layout by default, net as a line |

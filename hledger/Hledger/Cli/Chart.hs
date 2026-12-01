@@ -10,6 +10,7 @@ so that charts just work without configuration (see doc/SPEC-charts.md, "Smart d
 
 module Hledger.Cli.Chart (
   chartFlag,
+  balanceChartFlag,
   compoundChartFlag,
   chartWidthFlag,
   ChartArg(..),
@@ -27,7 +28,7 @@ module Hledger.Cli.Chart (
   unitAmount,
 ) where
 
-import Data.List (find, intercalate, isPrefixOf, nub, partition, sort, sortOn, transpose)
+import Data.List (elemIndex, find, intercalate, isPrefixOf, nub, partition, sort, sortOn, transpose)
 import Data.List.Extra (nubSort, splitOn, trim)
 #if !MIN_VERSION_base(4,20,0)
 import Data.List (foldl')
@@ -84,6 +85,11 @@ data ChartArg = ChartArg
 -- It also accepts a KIND, like 'compoundChartFlag', but it is ignored, so not mentioned.
 chartFlag :: Flag RawOpts
 chartFlag = chartFlagWith "net,SCALE" ""
+
+-- | The --chart[=KIND,net,SCALE] option, for the balance command, whose charts can group accounts by type.
+balanceChartFlag :: Flag RawOpts
+balanceChartFlag = chartFlagWith "KIND,net,SCALE"
+  "KIND: grouped (a bar per account type, side by side). "
 
 -- | The --chart[=KIND,net,SCALE] option, for compound balance commands, whose sections a chart can arrange.
 compoundChartFlag :: Flag RawOpts
@@ -229,12 +235,15 @@ maxSeries = 8
 -- There is one panel per commodity, most-used commodity first.
 -- In tree mode, each account's own amounts are charted, excluding its displayed subaccounts', so nothing is counted twice.
 -- The total is omitted with -N, with --percent (where it is always 100), and when there is only one series.
+-- Each series' group is its main account type (assets, liabilities, equity, revenues, expenses; then accounts of no known type),
+-- so that the grouped layout (--chart=grouped) draws a bar per type, side by side, with the amounts' own signs.
 multiBalanceReportAsChart :: (AccountName -> Maybe AccountType) -> ReportOpts -> Text -> MultiBalanceReport -> Chart
 multiBalanceReportAsChart accttype ropts@ReportOpts{balanceaccum_, balancecalc_, accountlistmode_, no_total_, percent_, translations_} title
   (PeriodicReport spans rows totals) =
   Chart
     { chTitle  = title
-    , chXAxis  = XPeriods [(s, reportPeriodName ropts spans s) | s <- spans]
+    -- with no report interval (a grouped chart of the whole report period), the title names the period
+    , chXAxis  = XPeriods [(s, if interval_ ropts == NoInterval then "" else reportPeriodName ropts spans s) | s <- spans]
     , chPanels = mapMaybe panel $ commoditiesByUse cells
     , chNotes  = []
     }
@@ -248,8 +257,8 @@ multiBalanceReportAsChart accttype ropts@ReportOpts{balanceaccum_, balancecalc_,
       | null series = Nothing
       | otherwise = Just Panel
           { pnUnit      = unit
-          , pnSeries    = series ++ total
-          , pnGroupNames = []
+          , pnSeries    = [s{seGroup = fromMaybe 0 $ elemIndex (seriestype s) types} | s <- series] ++ total
+          , pnGroupNames = map typename types
           , pnScale = Nothing
           , pnLayout = Diverging
           , pnCounts = balanceCalcIsCount balancecalc_
@@ -264,6 +273,18 @@ multiBalanceReportAsChart accttype ropts@ReportOpts{balanceaccum_, balancecalc_,
         total =
           [ Series (plainLabel $ I18n.tr translations_ "Total") SeriesTotal MarkLine (map Just totalqs) 0 0
           | length series > 1, not no_total_, not percent_ ]
+        -- the main account types of this panel's series, in the usual order, with no known type last
+        seriestype = fmap mainAccountType . lbType . seLabel
+        types = [t | t <- map Just [Asset, Liability, Equity, Revenue, Expense] ++ [Nothing], t `elem` map seriestype series]
+        typename t = case t of
+          Just Asset     -> tr "Assets"
+          Just Liability -> tr "Liabilities"
+          Just Equity    -> tr "Equity"
+          Just Revenue   -> tr "Revenues"
+          Just Expense   -> tr "Expenses"
+          -- TRANSLATORS: in a balance chart grouped by account type, the group of accounts with no known type.
+          _              -> tr "Other"
+        tr = I18n.tr translations_
 
 -- | Chart a single-period balance report, as one bar per account (horizontal, since the accounts are categories).
 -- There is one panel per commodity, most-used commodity first;

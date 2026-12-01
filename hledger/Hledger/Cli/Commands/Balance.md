@@ -1035,6 +1035,11 @@ Mar  603.32 USD  █████████████████████
 - A multi-period report of balance changes is charted as stacked bars per period, showing the net total as the value
   (and with `net`, see below, as a line mark, `┃` in text).
 - A multi-period report of end balances (`--cumulative`, `-H`) is charted the same way in text (and as lines in graphical charts).
+- With `--chart=grouped`, the accounts are stacked in a bar for each account type
+  (assets, liabilities, equity, revenues, expenses, then any accounts of unknown type), side by side in each period,
+  so that the types can be compared. Amounts keep their signs (eg liabilities are usually below zero),
+  and end balances are drawn as bars too. In text charts, each period has a row for each type, and one for the total.
+  Without a report interval, the whole report period is charted this way, as one period.
 - A single-period report is charted as one bar per account, with the total below the chart
   (as a number only, since it belongs to no account's bar, even with `net`).
 

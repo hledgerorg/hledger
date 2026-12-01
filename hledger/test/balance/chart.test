@@ -577,3 +577,61 @@ e04
 $ hledger -f - bal --chart -w 40 -N
 assets:cash    -10  ██████████│
 expenses:food   10            │█████████
+
+# ** 45. With --chart=grouped, a multi-period report has a bar for each account type, in the usual order
+# (then accounts of unknown type), side by side: in text, a row per type and one for the total. Amounts keep their signs.
+<
+2024-01-01
+    assets:bank       100
+    liabilities:card  -30
+    expenses:food      20
+    misc              -90
+
+2024-02-01
+    assets:bank        50
+    liabilities:card  -60
+    expenses:food      10
+
+$ hledger -f - bal -M --chart=grouped -w 60
+Balance changes in 2024-01-01..2024-02-29:
+
+█ assets:bank  █ liabilities:card  █ expenses:food  █ misc
+
+Jan  Assets       100                   │███████████████████
+     Liabilities  -30             ██████│
+     Expenses      20                   │███▊
+     Other        -90  █████████████████│
+     Total          0                   │
+Feb  Assets        50                   │█████████▌
+     Liabilities  -60        ███████████│
+     Expenses      10                   │█▉
+     Other          0                   │
+     Total          0                   │
+
+# ** 46. With accounts of one type only, grouped changes nothing.
+$ hledger -f - bal -M expenses --chart=grouped -w 40
+Balance changes in 2024-01-01..2024-02-29:
+
+█ expenses:food
+
+Jan  20  ███████████████████████████████
+Feb  10  ███████████████▌
+
+# ** 47. In SVG, the types' bars are at different x positions in each period; and end balances, usually lines, are bars too.
+$ hledger -f - bal -M -H assets liabilities --chart=grouped -O svg | sed -n 's/.*class="fill \(t[a-z]\)[0-9]" d="M \([0-9]*\).*/\1 \2/p' | uniq
+ta 205
+tl 263
+ta 606
+tl 664
+
+# ** 48. Without a report interval, grouped charts the whole report period the same way, as one period (named by the title).
+$ hledger -f - bal --chart=grouped -w 60
+Balance changes in 2024-01-01..2024-02-01:
+
+█ assets:bank  █ liabilities:card  █ expenses:food  █ misc
+
+Assets       150                 │█████████████████████████▋
+Liabilities  -90  ███████████████│
+Expenses      30                 │█████▏
+Other        -90  ███████████████│
+Total          0                 │
