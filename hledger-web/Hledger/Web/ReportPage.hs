@@ -49,7 +49,7 @@ module Hledger.Web.ReportPage (
   reportLinks,
   intervalLinks,
   intervalLinksWith,
-  urlArgGroupLast,
+  urlArgGroup,
   linkGroupLast,
   reportTable,
   depthStepper,
@@ -554,12 +554,14 @@ optionsSummaryWith accumP trs deepest = mapMaybe phrase . sortOn (rowOrder . fst
       ("equity", "1")     -> Just $ tr trs "Equity shown"
       _                   -> Nothing
 
-urlArgGroupLast :: ReportOpts -> [(Text, Text)]
-urlArgGroupLast ropts =
-    let sortParams  = paramSettings sortParam False (sort_amount_ ropts)
+urlArgGroup :: ReportOpts -> [(Text, Text)]
+urlArgGroup ropts =
+    let totalParams = [("total", "1") | row_total_ ropts]
+        avgParams   = [("avg", "1") | average_ ropts]
+        sortParams  = paramSettings sortParam False (sort_amount_ ropts)
         pctParams   = [("pct", "1") | percent_ ropts]
         calcParams  = paramSettings calcParam CalcChange (balancecalc_ ropts)
-    in  sortParams ++ pctParams ++ calcParams
+    in  totalParams ++ avgParams ++ sortParams ++ pctParams ++ calcParams
 
 linkGroupLast ::
     Translations ->

@@ -90,8 +90,6 @@ getBalanceR = do
             accumParams = paramSettings accumParam PerPeriod accum
             valParams = valueParams roptsOrig rpValue
             listParams  = paramSettings listParam (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
-            totalParams = [("total", "1") | row_total_ ropts]
-            avgParams   = [("avg", "1") | average_ ropts]
             inferParams = [("infer", "1") | infer_prices_ ropts, not (infer_prices_ roptsOrig)]
             date2Params = [("date2", "1") | date2_ ropts, not (date2_ roptsOrig)]
             emptyParams = [("empty", if hideEmpty then "0" else "1") | hideEmpty /= empty_ roptsOrig]
@@ -99,7 +97,7 @@ getBalanceR = do
             pageParams =
               dbg1 "balance pageParams" $
               intervalParams ++ accumParams ++ valParams ++ listParams ++
-              totalParams ++ avgParams ++ urlArgGroupLast ropts ++
+              urlArgGroup ropts ++
               inferParams ++ date2Params ++ emptyParams ++ lotsParams ++ depthParams q
             qParams = [("q", qparam) | not (T.null qparam)]
             -- The figures' registers convert amounts as the report does. One
