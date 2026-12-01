@@ -143,7 +143,8 @@ catalog entry by entry.
 
 Some entries were made by machine (Claude Opus 5.5), most of them, at
 Henning's request, the hledger-web text still untranslated at the end
-of October 2026; each is marked `# machine-translated, please review`.
+of October 2026, and the entries new in 2.0; each is marked
+`# machine-translated, please review`.
 
 | English | German |
 |---|---|
@@ -433,7 +434,8 @@ Notes on the choices:
 
 ## Ukrainian
 
-Machine-made (Claude Fable 5.1), not yet checked by a native speaker;
+Machine-made (Claude Fable 5.1, and Opus 5.5 for the entries new in 2.0),
+not yet checked by a native speaker;
 corrections are welcome. Regional tags like `uk-UA` or `uk_UA` select it too.
 Terms follow Ukraine's national accounting standards (НП(С)БО) where
 they have a short form, otherwise the Russian catalog's choices.

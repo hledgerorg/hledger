@@ -202,10 +202,11 @@ msgstr "Loaʻa"
 msgid "Expenses"
 msgstr "Hoʻolilo"
 
+# machine-translated, please review
 #. in a balance chart grouped by account type, the group of accounts with no known type.
 #: hledger/Hledger/Cli/Chart.hs
 msgid "Other"
-msgstr ""
+msgstr "ʻĒ aʻe"
 
 #: hledger/Hledger/Cli/Chart.hs
 msgid "Balance"
@@ -224,13 +225,14 @@ msgstr "Huina"
 msgid "Net:"
 msgstr "Maʻemaʻe:"
 
+# machine-translated, please review
 #. after the accounts listed in the tooltip of a chart's "other accounts" series, how many more it combines.
 #: hledger/Hledger/Cli/Chart.hs
 #, python-brace-format
 msgid "…and {n} more"
 msgid_plural "…and {n} more"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "…a me {n} hou aku"
+msgstr[1] "…a me {n} hou aku"
 
 #: hledger/Hledger/Cli/Chart.hs
 #, python-brace-format
@@ -577,32 +579,36 @@ msgstr "Hōʻike Kahe Kālā o ka Wā"
 msgid "Cash flows"
 msgstr "Kahe kālā"
 
+# machine-translated, please review
 #. a note below a holdings chart with a report interval, about its starred periods; {commodities} is a list of commodity symbols, like "AAPL, VTI".
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #, python-brace-format
 msgid "Values and gains exclude holdings with no market price: {commodities}"
-msgstr ""
+msgstr "ʻAʻole i helu ʻia nā waiwai paʻa ʻaʻohe kumukūʻai mākeke i loko o nā kumukūʻai mākeke a me nā puka: {commodities}"
 
+# machine-translated, please review
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Realised gain"
-msgstr ""
+msgstr "Puka i loaʻa"
 
 #. Key term
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Unrealised gain"
 msgstr "Puka i loaʻa ʻole"
 
+# machine-translated, please review
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Realised loss"
-msgstr ""
+msgstr "Poho i loaʻa"
 
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Unrealised loss"
 msgstr "Poho i loaʻa ʻole"
 
+# machine-translated, please review
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Net gain"
-msgstr ""
+msgstr "Puka maʻemaʻe"
 
 #. Key term
 #: hledger/Hledger/Cli/Commands/Holdings.hs
@@ -637,87 +643,102 @@ msgstr "Kumukūʻai kumu o ke ana/awelika"
 msgid "Unit cost"
 msgstr "Kumukūʻai kumu o ke ana"
 
+# machine-translated, please review
 #. a note below the holdings table; {commodities} is a list of commodity symbols, like "AAPL, VTI".
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #, python-brace-format
 msgid "Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: {commodities}"
-msgstr ""
+msgstr "ʻAʻole i helu ʻia nā waiwai paʻa ʻaʻohe kumukūʻai mākeke i loko o nā huina o Huina kumukūʻai mākeke, Puka L.ʻO., Puka L.ʻO.% a me XIRR: {commodities}"
 
+# machine-translated, please review
 #. a note below the holdings table; {n} is the number of closed (fully disposed) positions.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #, python-brace-format
 msgid "RGain and XIRR totals include {n} closed position, not shown"
 msgid_plural "RGain and XIRR totals include {n} closed positions, not shown"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Ua helu ʻia i loko o nā huina o Puka L. a me XIRR he {n} kūlana pani ʻia i hōʻike ʻole ʻia"
+msgstr[1] "Ua helu ʻia i loko o nā huina o Puka L. a me XIRR he {n} kūlana pani ʻia i hōʻike ʻole ʻia"
 
+# machine-translated, please review
 #. the title of the holdings report with a report interval; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #, python-brace-format
 msgid "{holdings}, {dates}"
-msgstr ""
+msgstr "{holdings}, {dates}"
 
+# machine-translated, please review
 #. the title of the holdings report with a report interval and --change; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #, python-brace-format
 msgid "{holdings}, {dates}, gains in each period"
-msgstr ""
+msgstr "{holdings}, {dates}, nā puka o kēlā me kēia wā"
 
+# machine-translated, please review
 #. the title of the holdings report with a report interval and --cumulative; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30, {start} the report start date.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #, python-brace-format
 msgid "{holdings}, {dates}, gains since {start}"
-msgstr ""
+msgstr "{holdings}, {dates}, nā puka mai {start} mai"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Daily holdings"
-msgstr ""
+msgstr "Nā Waiwai Paʻa o ka Lā"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Weekly holdings"
-msgstr ""
+msgstr "Nā Waiwai Paʻa o ka Pule"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Biweekly holdings"
-msgstr ""
+msgstr "Nā Waiwai Paʻa o nā Pule ʻElua"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Monthly holdings"
-msgstr ""
+msgstr "Nā Waiwai Paʻa o ka Mahina"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Bimonthly holdings"
-msgstr ""
+msgstr "Nā Waiwai Paʻa o nā Mahina ʻElua"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Quarterly holdings"
-msgstr ""
+msgstr "Nā Waiwai Paʻa o ka Hapahā"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Half-yearly holdings"
-msgstr ""
+msgstr "Nā Waiwai Paʻa o ka Hapalua Makahiki"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Yearly holdings"
-msgstr ""
+msgstr "Nā Waiwai Paʻa o ka Makahiki"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Biennial holdings"
-msgstr ""
+msgstr "Nā Waiwai Paʻa o nā Makahiki ʻElua"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Periodic holdings"
-msgstr ""
+msgstr "Nā Waiwai Paʻa o ka Wā"
 
 #. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #. the browser tab title of this page.
@@ -794,18 +815,20 @@ msgstr "Lā"
 msgid "Holdings on {date}"
 msgstr "Nā waiwai paʻa ma {date}"
 
+# machine-translated, please review
 #. the holdings report's title; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
 #. the holdings page's heading; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 #, python-brace-format
 msgid "Holdings on {date}, gains in {period}"
-msgstr ""
+msgstr "Nā waiwai paʻa ma {date}, nā puka ma {period}"
 
+# machine-translated, please review
 #. follows the holdings report's closed positions note, naming the flag that shows them.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "(see -E)"
-msgstr ""
+msgstr "(e nānā i -E)"
 
 #. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
 #: hledger/Hledger/Cli/Commands/Holdings.hs
@@ -954,37 +977,44 @@ msgstr "Nā moʻokālā o ka hōʻike loaʻa a me hoʻolilo"
 msgid "All accounts"
 msgstr "Nā moʻokālā a pau"
 
+# machine-translated, please review
 #. ---- Entries for hledger-web. ----
 #: hledger-web/Hledger/Web/App.hs
 msgid "Total at cost:"
-msgstr ""
+msgstr "Huina ma ke kumukūʻai:"
 
+# machine-translated, please review
 #: hledger-web/Hledger/Web/App.hs
 msgid "The sum of every account, converted to cost. Not zero when something is unbalanced."
-msgstr ""
+msgstr "Ka huina o nā moʻokālā a pau, ma ke kumukūʻai. ʻAʻole he ʻole inā kaulike ʻole kekahi mea."
 
+# machine-translated, please review
 #: hledger-web/Hledger/Web/App.hs
 msgid "Total at value:"
-msgstr ""
+msgstr "Huina ma ke kumukūʻai mākeke:"
 
+# machine-translated, please review
 #: hledger-web/Hledger/Web/App.hs
 msgid "The sum of every account at market value. Not zero when values have changed and no entry records the gain or loss, eg unrealized investment gains."
-msgstr ""
+msgstr "Ka huina o nā moʻokālā a pau ma ke kumukūʻai mākeke. ʻAʻole he ʻole inā ua loli nā kumukūʻai a ʻaʻohe komo e kākau i ka puka a i ʻole ka poho, e laʻa me nā puka hoʻopukapuka i loaʻa ʻole."
 
+# machine-translated, please review
 #: hledger-web/Hledger/Web/App.hs
 msgid "The sum of every account. Not zero when something is unbalanced, eg conversions using @ without --infer-equity."
-msgstr ""
+msgstr "Ka huina o nā moʻokālā a pau. ʻAʻole he ʻole inā kaulike ʻole kekahi mea, e laʻa me nā hoʻololi me @ me ka ʻole o --infer-equity."
 
+# machine-translated, please review
 #. above the sidebar's accounts, the date of their balances (eg "Balances on 2024-12-31"), and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
 #, python-brace-format
 msgid "Balances on {date}"
-msgstr ""
+msgstr "Nā koena ma {date}"
 
+# machine-translated, please review
 #. above the sidebar's accounts, the date of their balances (eg "Balances on 2024-12-31"), and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
 msgid "Each account's balance at the end of this day: the end of the search's dates, or else the journal's last date"
-msgstr ""
+msgstr "Ke koena o kēlā me kēia moʻokālā i ka hopena o kēia lā: ka hopena o nā lā o ka huli, a i ʻole ka lā hope o ka puke moʻolelo"
 
 #. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
@@ -1249,30 +1279,35 @@ msgstr "Ma ka nui"
 msgid "Sort rows by their amounts, largest first (-S)"
 msgstr "Hoʻonohonoho i nā lālani ma ko lākou nui, ka mea nui loa ma mua (-S)"
 
+# machine-translated, please review
 #. the label before a report's chart layout links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Chart:"
-msgstr ""
+msgstr "Pakuhi:"
 
+# machine-translated, please review
 #. the label before a report's chart layout links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Diverging"
-msgstr ""
+msgstr "Kaʻawale"
 
+# machine-translated, please review
 #. the label before a report's chart layout links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Chart each period's amounts in one bar, above and below zero (--chart=diverging)"
-msgstr ""
+msgstr "Hōʻike i nā nui o kēlā me kēia wā ma hoʻokahi kia, ma luna a ma lalo o ka ʻole (--chart=diverging)"
 
+# machine-translated, please review
 #. the label before a report's chart layout links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Grouped"
-msgstr ""
+msgstr "Hui ʻia"
 
+# machine-translated, please review
 #. the label before a report's chart layout links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Chart each period's account types in bars side by side (--chart=grouped)"
-msgstr ""
+msgstr "Hōʻike i nā ʻano moʻokālā o kēlā me kēia wā ma nā kia ma ka ʻaoʻao o kekahi i kekahi (--chart=grouped)"
 
 #. the depth limit, in the list of options in effect; {depth} is a number, or "all" (translated separately) for no limit.
 #: hledger-web/Hledger/Web/ReportPage.hs
@@ -1280,11 +1315,12 @@ msgstr ""
 msgid "Depth {depth}"
 msgstr "Hohonu {depth}"
 
+# machine-translated, please review
 #. no depth limit, as {depth} in "Depth {depth}" in the list of options in effect.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgctxt "depth"
 msgid "all"
-msgstr ""
+msgstr "a pau"
 
 #. the label before a report's amount conversion links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
@@ -1308,10 +1344,11 @@ msgstr "Kumukūʻai mākeke"
 msgid "Percentages"
 msgstr "Nā pakeneka"
 
+# machine-translated, please review
 #. the grouped chart layout, in the list of options in effect.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Grouped chart"
-msgstr ""
+msgstr "Pakuhi hui ʻia"
 
 #. options in effect, listed on the closed options disclosure.
 #. the label before a report's extra-column toggles, and the toggles' text and tooltips.
@@ -1478,50 +1515,59 @@ msgstr "Hōʻike i ka papa helu o kēia moʻokālā"
 msgid "Show this holding's register"
 msgstr "Hōʻike i ka papa helu o kēia waiwai paʻa"
 
+# machine-translated, please review
 #. the tooltip of a period's date in the holdings page's table with an interval.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Show the holdings on this date"
-msgstr ""
+msgstr "Hōʻike i nā waiwai paʻa ma kēia lā"
 
+# machine-translated, please review
 #. the link after the holdings page's closed positions note, in parentheses.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "show them"
-msgstr ""
+msgstr "hōʻike iā lākou"
 
+# machine-translated, please review
 #. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Gains:"
-msgstr ""
+msgstr "Nā puka:"
 
+# machine-translated, please review
 #. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "In each period"
-msgstr ""
+msgstr "I kēlā me kēia wā"
 
+# machine-translated, please review
 #. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Show the gains during each period"
-msgstr ""
+msgstr "Hōʻike i nā puka i loko o kēlā me kēia wā"
 
+# machine-translated, please review
 #. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Since report start"
-msgstr ""
+msgstr "Mai ka hoʻomaka ʻana o ka hōʻike"
 
+# machine-translated, please review
 #. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Show the gains since the report's start date, up to each period's end"
-msgstr ""
+msgstr "Hōʻike i nā puka mai ka lā hoʻomaka o ka hōʻike a hiki i ka hopena o kēlā me kēia wā"
 
+# machine-translated, please review
 #. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Since acquisition"
-msgstr ""
+msgstr "Mai ke kūʻai ʻana mai"
 
+# machine-translated, please review
 #. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Show the gains since each holding was acquired, up to each period's end"
-msgstr ""
+msgstr "Hōʻike i nā puka mai ke kūʻai ʻia ʻana mai o kēlā me kēia waiwai paʻa a hiki i ka hopena o kēlā me kēia wā"
 
 #: hledger-web/Hledger/Web/Handler/JournalR.hs
 msgid "General Journal"
@@ -1690,25 +1736,29 @@ msgstr "ʻAʻole i kūpono nā laina"
 msgid "Commodity"
 msgstr "Ana"
 
+# machine-translated, please review
 #. a tooltip; c is the keyboard shortcut, which is not translated.
 #: hledger-web/Hledger/Web/Widget/Chart.hs
 msgid "Show or hide the chart (c)"
-msgstr ""
+msgstr "Hōʻike / hūnā i ka pakuhi (c)"
 
+# machine-translated, please review
 #. a small disclosure button above a report page's chart, showing or hiding it.
 #: hledger-web/Hledger/Web/Widget/Chart.hs
 msgid "Chart"
-msgstr ""
+msgstr "Pakuhi"
 
+# machine-translated, please review
 #. a tooltip; d is the keyboard shortcut, which is not translated.
 #: hledger-web/Hledger/Web/Widget/Chart.hs
 msgid "Show or hide the data (d)"
-msgstr ""
+msgstr "Hōʻike / hūnā i nā ʻikepili (d)"
 
+# machine-translated, please review
 #. a small disclosure button above a report page's data table, showing or hiding it.
 #: hledger-web/Hledger/Web/Widget/Chart.hs
 msgid "Data"
-msgstr ""
+msgstr "ʻIkepili"
 
 #. the disclosure hiding each page's rows of report controls: its text, and its tooltip.
 #: hledger-web/Hledger/Web/Widget/Common.hs
@@ -1767,10 +1817,11 @@ msgstr "Kuhi pū i nā kumukūʻai mākeke mai nā kumukūʻai o nā hana kālā
 msgid "Depth:"
 msgstr "Hohonu:"
 
+# machine-translated, please review
 #. the tooltips of a report's depth links.
 #: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Show only the total (depth 0)"
-msgstr ""
+msgstr "Hōʻike i ka huina wale nō (hohonu 0)"
 
 #. the tooltips of a report's depth links.
 #: hledger-web/Hledger/Web/Widget/Common.hs
@@ -2234,21 +2285,25 @@ msgstr "Hoʻohui i:"
 msgid "Save"
 msgstr "Mālama"
 
+# machine-translated, please review
 #: hledger-web/templates/balance-report.hamlet
 msgid "Fold the accounts one level more"
-msgstr ""
+msgstr "Pelu i nā moʻokālā i hoʻokahi pae hou aku"
 
+# machine-translated, please review
 #: hledger-web/templates/balance-report.hamlet
 msgid "Open the accounts one level more"
-msgstr ""
+msgstr "Wehe i nā moʻokālā i hoʻokahi pae hou aku"
 
+# machine-translated, please review
 #: hledger-web/templates/balance-report.hamlet
 msgid "Show or hide the balances"
-msgstr ""
+msgstr "Hōʻike / hūnā i nā koena"
 
+# machine-translated, please review
 #: hledger-web/templates/balance-report.hamlet
 msgid "Balances"
-msgstr ""
+msgstr "Nā koena"
 
 #: hledger-web/templates/balance-report.hamlet
 msgid "Show transactions affecting this account and subaccounts"
@@ -2262,17 +2317,20 @@ msgstr "Hōʻike i nā hana kālā e pili ana i kēia moʻokālā, akā ʻaʻole
 msgid "only"
 msgstr "wale nō"
 
+# machine-translated, please review
 #: hledger-web/templates/balance-report.hamlet
 msgid "Show the transactions behind this balance"
-msgstr ""
+msgstr "Hōʻike i nā hana kālā o kēia koena"
 
+# machine-translated, please review
 #: hledger-web/templates/balance-report.hamlet
 msgid "Show the transactions behind this total"
-msgstr ""
+msgstr "Hōʻike i nā hana kālā o kēia huina"
 
+# machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "Show or hide the sidebar (s)"
-msgstr ""
+msgstr "Hōʻike / hūnā i ka papa ʻaoʻao (s)"
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "hledger-web is no longer running. It exits after fifteen minutes with no browser window showing it, or when stopped. To continue, start it again and reload this page."
@@ -2331,9 +2389,10 @@ msgstr "nānā i kēia kōkua"
 msgid "go to any screen"
 msgstr "hele i kekahi pākū"
 
+# machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "go to the next or previous screen"
-msgstr ""
+msgstr "hele i ka pākū aʻe a i ʻole ka pākū ma mua"
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "add a transaction"
@@ -2343,14 +2402,16 @@ msgstr "hoʻohui i kahi hana kālā"
 msgid "toggle sidebar"
 msgstr "hōʻike / hūnā i ka papa ʻaoʻao"
 
+# machine-translated, please review
 #. in the help, what shift with a digit key does: fold or open the sidebar's account tree to that many levels.
 #: hledger-web/templates/default-layout.hamlet
 msgid "set the sidebar's account depth"
-msgstr ""
+msgstr "hoʻonohonoho i ka hohonu moʻokālā o ka papa ʻaoʻao"
 
+# machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "show or hide the sidebar's balances"
-msgstr ""
+msgstr "hōʻike / hūnā i nā koena o ka papa ʻaoʻao"
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "toggle report options"
@@ -2364,10 +2425,11 @@ msgstr "hōʻike / hūnā i ka pakuhi o ka hōʻike"
 msgid "select the chart's commodity"
 msgstr "koho i ke ana o ka pakuhi"
 
+# machine-translated, please review
 #. in the help, what the N key does: show or hide the chart's net total line, the total of its bars; N is for net.
 #: hledger-web/templates/default-layout.hamlet
 msgid "toggle the chart's net total line"
-msgstr ""
+msgstr "hōʻike / hūnā i ka laina huina maʻemaʻe o ka pakuhi"
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "toggle the report's data"
@@ -2381,10 +2443,11 @@ msgstr "hōʻike / hūnā i ka puka aniani piha"
 msgid "focus search form"
 msgstr "kau i ka palapala huli"
 
+# machine-translated, please review
 #. in the help, what the Del key does: clear the search box, showing everything again.
 #: hledger-web/templates/default-layout.hamlet
 msgid "clear the search"
-msgstr ""
+msgstr "holoi i ka huli"
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "cancel"
@@ -2530,13 +2593,15 @@ msgstr "kūlike me ka ʻāpana mea i uku ʻia o nā wehewehe"
 msgid "match note part of descriptions"
 msgstr "kūlike me ka ʻāpana manaʻo o nā wehewehe"
 
+# machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "match unsigned magnitudes, or with signed N, signed amounts. N may have a commodity symbol."
-msgstr ""
+msgstr "kūlike me nā nui me ka hōʻailona ʻole, a i ʻole, me ka N me ka hōʻailona, nā nui me ka hōʻailona. Hiki i ka N ke loaʻa ka hōʻailona ana."
 
+# machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "match report rows (accounts, periods, transactions) by their change or balance, like amt:. N may have a commodity symbol."
-msgstr ""
+msgstr "kūlike me nā lālani hōʻike (nā moʻokālā, nā wā, nā hana kālā) ma ko lākou loli a i ʻole koena, e like me amt:. Hiki i ka N ke loaʻa ka hōʻailona ana."
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "match currencies/commodities. Must match the whole symbol/name. To match dollar sign, write"
@@ -2550,9 +2615,10 @@ msgstr "kūlike me nā lepili, a i ʻole ka lepili a me ka waiwai"
 msgid "match postings' realness/virtualness"
 msgstr "kūlike me ka maoli a i ʻole ka maoli ʻole o nā laina"
 
+# machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "match any field (account, amount, comment, tag, description, code), or a date if REGEX is also a period expression"
-msgstr ""
+msgstr "kūlike me kekahi kahua (moʻokālā, ka nui, manaʻo, lepili, wehewehe, helu), a i ʻole me kekahi lā inā he ʻōlelo wā nō ʻo REGEX"
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "prepend not: to negate a search term"

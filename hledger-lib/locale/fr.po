@@ -202,10 +202,11 @@ msgstr "Revenus"
 msgid "Expenses"
 msgstr "Dépenses"
 
+# machine-translated, please review
 #. in a balance chart grouped by account type, the group of accounts with no known type.
 #: hledger/Hledger/Cli/Chart.hs
 msgid "Other"
-msgstr ""
+msgstr "Autres"
 
 #: hledger/Hledger/Cli/Chart.hs
 msgid "Balance"
@@ -224,13 +225,14 @@ msgstr "Total"
 msgid "Net:"
 msgstr "Net :"
 
+# machine-translated, please review
 #. after the accounts listed in the tooltip of a chart's "other accounts" series, how many more it combines.
 #: hledger/Hledger/Cli/Chart.hs
 #, python-brace-format
 msgid "…and {n} more"
 msgid_plural "…and {n} more"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "…et {n} de plus"
+msgstr[1] "…et {n} de plus"
 
 #: hledger/Hledger/Cli/Chart.hs
 #, python-brace-format
@@ -577,32 +579,36 @@ msgstr "Tableau périodique des flux de trésorerie"
 msgid "Cash flows"
 msgstr "Flux de trésorerie"
 
+# machine-translated, please review
 #. a note below a holdings chart with a report interval, about its starred periods; {commodities} is a list of commodity symbols, like "AAPL, VTI".
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #, python-brace-format
 msgid "Values and gains exclude holdings with no market price: {commodities}"
-msgstr ""
+msgstr "Les valeurs et les plus-values excluent les placements sans prix de marché : {commodities}"
 
+# machine-translated, please review
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Realised gain"
-msgstr ""
+msgstr "Plus-value réalisée"
 
 #. Key term
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Unrealised gain"
 msgstr "Plus-value latente"
 
+# machine-translated, please review
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Realised loss"
-msgstr ""
+msgstr "Moins-value réalisée"
 
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Unrealised loss"
 msgstr "Moins-value latente"
 
+# machine-translated, please review
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Net gain"
-msgstr ""
+msgstr "Plus-value nette"
 
 #. Key term
 #: hledger/Hledger/Cli/Commands/Holdings.hs
@@ -637,87 +643,102 @@ msgstr "Coût unitaire/moyen"
 msgid "Unit cost"
 msgstr "Coût unitaire"
 
+# machine-translated, please review
 #. a note below the holdings table; {commodities} is a list of commodity symbols, like "AAPL, VTI".
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #, python-brace-format
 msgid "Total value, UGain, UGain% and XIRR totals exclude holdings with no market price: {commodities}"
-msgstr ""
+msgstr "Les totaux de Valeur totale, PV lat., PV lat. % et TRI excluent les placements sans prix de marché : {commodities}"
 
+# machine-translated, please review
 #. a note below the holdings table; {n} is the number of closed (fully disposed) positions.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #, python-brace-format
 msgid "RGain and XIRR totals include {n} closed position, not shown"
 msgid_plural "RGain and XIRR totals include {n} closed positions, not shown"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Les totaux de PV réal. et TRI incluent {n} position soldée, non affichée"
+msgstr[1] "Les totaux de PV réal. et TRI incluent {n} positions soldées, non affichées"
 
+# machine-translated, please review
 #. the title of the holdings report with a report interval; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #, python-brace-format
 msgid "{holdings}, {dates}"
-msgstr ""
+msgstr "{holdings}, {dates}"
 
+# machine-translated, please review
 #. the title of the holdings report with a report interval and --change; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #, python-brace-format
 msgid "{holdings}, {dates}, gains in each period"
-msgstr ""
+msgstr "{holdings}, {dates}, plus-values de chaque période"
 
+# machine-translated, please review
 #. the title of the holdings report with a report interval and --cumulative; {holdings} is eg "Monthly holdings", {dates} a date range like 2026-01-31..2026-06-30, {start} the report start date.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #, python-brace-format
 msgid "{holdings}, {dates}, gains since {start}"
-msgstr ""
+msgstr "{holdings}, {dates}, plus-values depuis le {start}"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Daily holdings"
-msgstr ""
+msgstr "Portefeuille quotidien"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Weekly holdings"
-msgstr ""
+msgstr "Portefeuille hebdomadaire"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Biweekly holdings"
-msgstr ""
+msgstr "Portefeuille par quinzaine"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Monthly holdings"
-msgstr ""
+msgstr "Portefeuille mensuel"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Bimonthly holdings"
-msgstr ""
+msgstr "Portefeuille bimestriel"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Quarterly holdings"
-msgstr ""
+msgstr "Portefeuille trimestriel"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Half-yearly holdings"
-msgstr ""
+msgstr "Portefeuille semestriel"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Yearly holdings"
-msgstr ""
+msgstr "Portefeuille annuel"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Biennial holdings"
-msgstr ""
+msgstr "Portefeuille biennal"
 
+# machine-translated, please review
 #. the start of the holdings report's title, with its reporting interval. Each is a whole phrase, so put the words in the order and form your language needs.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Periodic holdings"
-msgstr ""
+msgstr "Portefeuille périodique"
 
 #. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #. the browser tab title of this page.
@@ -794,18 +815,20 @@ msgstr "Date"
 msgid "Holdings on {date}"
 msgstr "Portefeuille au {date}"
 
+# machine-translated, please review
 #. the holdings report's title; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
 #. the holdings page's heading; {date} is the report date, {period} the report period (eg 2026-11, or 2026-11-01..2026-11-14) if it has a start date.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 #, python-brace-format
 msgid "Holdings on {date}, gains in {period}"
-msgstr ""
+msgstr "Portefeuille au {date}, plus-values sur {period}"
 
+# machine-translated, please review
 #. follows the holdings report's closed positions note, naming the flag that shows them.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "(see -E)"
-msgstr ""
+msgstr "(voir -E)"
 
 #. the holdings table's column headings. The cost heading is "Unit cost", "Avg cost", or "Unit/Avg cost".
 #: hledger/Hledger/Cli/Commands/Holdings.hs
@@ -954,37 +977,44 @@ msgstr "Comptes du compte de résultat"
 msgid "All accounts"
 msgstr "Tous les comptes"
 
+# machine-translated, please review
 #. ---- Entries for hledger-web. ----
 #: hledger-web/Hledger/Web/App.hs
 msgid "Total at cost:"
-msgstr ""
+msgstr "Total au coût :"
 
+# machine-translated, please review
 #: hledger-web/Hledger/Web/App.hs
 msgid "The sum of every account, converted to cost. Not zero when something is unbalanced."
-msgstr ""
+msgstr "La somme de tous les comptes, convertie au coût. Non nulle quand quelque chose n'est pas équilibré."
 
+# machine-translated, please review
 #: hledger-web/Hledger/Web/App.hs
 msgid "Total at value:"
-msgstr ""
+msgstr "Total à la valeur de marché :"
 
+# machine-translated, please review
 #: hledger-web/Hledger/Web/App.hs
 msgid "The sum of every account at market value. Not zero when values have changed and no entry records the gain or loss, eg unrealized investment gains."
-msgstr ""
+msgstr "La somme de tous les comptes à la valeur de marché. Non nulle quand des valeurs ont changé sans qu'aucune écriture n'enregistre la plus-value ou la moins-value, par ex. des plus-values latentes sur placements."
 
+# machine-translated, please review
 #: hledger-web/Hledger/Web/App.hs
 msgid "The sum of every account. Not zero when something is unbalanced, eg conversions using @ without --infer-equity."
-msgstr ""
+msgstr "La somme de tous les comptes. Non nulle quand quelque chose n'est pas équilibré, par ex. des conversions avec @ sans --infer-equity."
 
+# machine-translated, please review
 #. above the sidebar's accounts, the date of their balances (eg "Balances on 2024-12-31"), and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
 #, python-brace-format
 msgid "Balances on {date}"
-msgstr ""
+msgstr "Soldes au {date}"
 
+# machine-translated, please review
 #. above the sidebar's accounts, the date of their balances (eg "Balances on 2024-12-31"), and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
 msgid "Each account's balance at the end of this day: the end of the search's dates, or else the journal's last date"
-msgstr ""
+msgstr "Le solde de chaque compte à la fin de ce jour : la fin des dates de la recherche, ou sinon la dernière date du journal"
 
 #. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
@@ -1249,30 +1279,35 @@ msgstr "Par montant"
 msgid "Sort rows by their amounts, largest first (-S)"
 msgstr "Trier les lignes par montant, du plus grand au plus petit (-S)"
 
+# machine-translated, please review
 #. the label before a report's chart layout links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Chart:"
-msgstr ""
+msgstr "Graphique :"
 
+# machine-translated, please review
 #. the label before a report's chart layout links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Diverging"
-msgstr ""
+msgstr "Divergent"
 
+# machine-translated, please review
 #. the label before a report's chart layout links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Chart each period's amounts in one bar, above and below zero (--chart=diverging)"
-msgstr ""
+msgstr "Représenter les montants de chaque période dans une seule barre, au-dessus et au-dessous de zéro (--chart=diverging)"
 
+# machine-translated, please review
 #. the label before a report's chart layout links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Grouped"
-msgstr ""
+msgstr "Groupé"
 
+# machine-translated, please review
 #. the label before a report's chart layout links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Chart each period's account types in bars side by side (--chart=grouped)"
-msgstr ""
+msgstr "Représenter les types de compte de chaque période dans des barres côte à côte (--chart=grouped)"
 
 #. the depth limit, in the list of options in effect; {depth} is a number, or "all" (translated separately) for no limit.
 #: hledger-web/Hledger/Web/ReportPage.hs
@@ -1280,11 +1315,12 @@ msgstr ""
 msgid "Depth {depth}"
 msgstr "Profondeur {depth}"
 
+# machine-translated, please review
 #. no depth limit, as {depth} in "Depth {depth}" in the list of options in effect.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgctxt "depth"
 msgid "all"
-msgstr ""
+msgstr "illimitée"
 
 #. the label before a report's amount conversion links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
@@ -1308,10 +1344,11 @@ msgstr "Valeur"
 msgid "Percentages"
 msgstr "Pourcentages"
 
+# machine-translated, please review
 #. the grouped chart layout, in the list of options in effect.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Grouped chart"
-msgstr ""
+msgstr "Graphique groupé"
 
 #. options in effect, listed on the closed options disclosure.
 #. the label before a report's extra-column toggles, and the toggles' text and tooltips.
@@ -1478,50 +1515,59 @@ msgstr "Afficher le registre de ce compte"
 msgid "Show this holding's register"
 msgstr "Afficher le registre de ce placement"
 
+# machine-translated, please review
 #. the tooltip of a period's date in the holdings page's table with an interval.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Show the holdings on this date"
-msgstr ""
+msgstr "Afficher le portefeuille à cette date"
 
+# machine-translated, please review
 #. the link after the holdings page's closed positions note, in parentheses.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "show them"
-msgstr ""
+msgstr "les afficher"
 
+# machine-translated, please review
 #. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Gains:"
-msgstr ""
+msgstr "Plus-values :"
 
+# machine-translated, please review
 #. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "In each period"
-msgstr ""
+msgstr "Sur chaque période"
 
+# machine-translated, please review
 #. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Show the gains during each period"
-msgstr ""
+msgstr "Afficher les plus-values de chaque période"
 
+# machine-translated, please review
 #. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Since report start"
-msgstr ""
+msgstr "Depuis le début du rapport"
 
+# machine-translated, please review
 #. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Show the gains since the report's start date, up to each period's end"
-msgstr ""
+msgstr "Afficher les plus-values depuis la date de début du rapport, jusqu'à la fin de chaque période"
 
+# machine-translated, please review
 #. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Since acquisition"
-msgstr ""
+msgstr "Depuis l'acquisition"
 
+# machine-translated, please review
 #. the label before the holdings page's gains links (with a report interval), and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Show the gains since each holding was acquired, up to each period's end"
-msgstr ""
+msgstr "Afficher les plus-values depuis l'acquisition de chaque placement, jusqu'à la fin de chaque période"
 
 #: hledger-web/Hledger/Web/Handler/JournalR.hs
 msgid "General Journal"
@@ -1690,25 +1736,29 @@ msgstr "Échec de la validation des mouvements"
 msgid "Commodity"
 msgstr "Unité"
 
+# machine-translated, please review
 #. a tooltip; c is the keyboard shortcut, which is not translated.
 #: hledger-web/Hledger/Web/Widget/Chart.hs
 msgid "Show or hide the chart (c)"
-msgstr ""
+msgstr "Afficher / masquer le graphique (c)"
 
+# machine-translated, please review
 #. a small disclosure button above a report page's chart, showing or hiding it.
 #: hledger-web/Hledger/Web/Widget/Chart.hs
 msgid "Chart"
-msgstr ""
+msgstr "Graphique"
 
+# machine-translated, please review
 #. a tooltip; d is the keyboard shortcut, which is not translated.
 #: hledger-web/Hledger/Web/Widget/Chart.hs
 msgid "Show or hide the data (d)"
-msgstr ""
+msgstr "Afficher / masquer les données (d)"
 
+# machine-translated, please review
 #. a small disclosure button above a report page's data table, showing or hiding it.
 #: hledger-web/Hledger/Web/Widget/Chart.hs
 msgid "Data"
-msgstr ""
+msgstr "Données"
 
 #. the disclosure hiding each page's rows of report controls: its text, and its tooltip.
 #: hledger-web/Hledger/Web/Widget/Common.hs
@@ -1767,10 +1817,11 @@ msgstr "Déduire aussi les prix de marché des coûts des opérations (--infer-m
 msgid "Depth:"
 msgstr "Profondeur :"
 
+# machine-translated, please review
 #. the tooltips of a report's depth links.
 #: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Show only the total (depth 0)"
-msgstr ""
+msgstr "Afficher seulement le total (profondeur 0)"
 
 #. the tooltips of a report's depth links.
 #: hledger-web/Hledger/Web/Widget/Common.hs
@@ -2234,21 +2285,25 @@ msgstr "Ajouter à :"
 msgid "Save"
 msgstr "Enregistrer"
 
+# machine-translated, please review
 #: hledger-web/templates/balance-report.hamlet
 msgid "Fold the accounts one level more"
-msgstr ""
+msgstr "Replier les comptes d'un niveau de plus"
 
+# machine-translated, please review
 #: hledger-web/templates/balance-report.hamlet
 msgid "Open the accounts one level more"
-msgstr ""
+msgstr "Déplier les comptes d'un niveau de plus"
 
+# machine-translated, please review
 #: hledger-web/templates/balance-report.hamlet
 msgid "Show or hide the balances"
-msgstr ""
+msgstr "Afficher / masquer les soldes"
 
+# machine-translated, please review
 #: hledger-web/templates/balance-report.hamlet
 msgid "Balances"
-msgstr ""
+msgstr "Soldes"
 
 #: hledger-web/templates/balance-report.hamlet
 msgid "Show transactions affecting this account and subaccounts"
@@ -2262,17 +2317,20 @@ msgstr "Afficher les opérations touchant ce compte, mais pas ses sous-comptes"
 msgid "only"
 msgstr "seul"
 
+# machine-translated, please review
 #: hledger-web/templates/balance-report.hamlet
 msgid "Show the transactions behind this balance"
-msgstr ""
+msgstr "Afficher les opérations qui composent ce solde"
 
+# machine-translated, please review
 #: hledger-web/templates/balance-report.hamlet
 msgid "Show the transactions behind this total"
-msgstr ""
+msgstr "Afficher les opérations qui composent ce total"
 
+# machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "Show or hide the sidebar (s)"
-msgstr ""
+msgstr "Afficher / masquer la barre latérale (s)"
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "hledger-web is no longer running. It exits after fifteen minutes with no browser window showing it, or when stopped. To continue, start it again and reload this page."
@@ -2331,9 +2389,10 @@ msgstr "afficher cette aide"
 msgid "go to any screen"
 msgstr "aller à n'importe quel écran"
 
+# machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "go to the next or previous screen"
-msgstr ""
+msgstr "aller à l'écran suivant ou précédent"
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "add a transaction"
@@ -2343,14 +2402,16 @@ msgstr "ajouter une opération"
 msgid "toggle sidebar"
 msgstr "afficher / masquer la barre latérale"
 
+# machine-translated, please review
 #. in the help, what shift with a digit key does: fold or open the sidebar's account tree to that many levels.
 #: hledger-web/templates/default-layout.hamlet
 msgid "set the sidebar's account depth"
-msgstr ""
+msgstr "définir la profondeur des comptes de la barre latérale"
 
+# machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "show or hide the sidebar's balances"
-msgstr ""
+msgstr "afficher / masquer les soldes de la barre latérale"
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "toggle report options"
@@ -2364,10 +2425,11 @@ msgstr "afficher / masquer le graphique du rapport"
 msgid "select the chart's commodity"
 msgstr "choisir l'unité du graphique"
 
+# machine-translated, please review
 #. in the help, what the N key does: show or hide the chart's net total line, the total of its bars; N is for net.
 #: hledger-web/templates/default-layout.hamlet
 msgid "toggle the chart's net total line"
-msgstr ""
+msgstr "afficher / masquer la ligne du total net du graphique"
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "toggle the report's data"
@@ -2381,10 +2443,11 @@ msgstr "activer / quitter le plein écran"
 msgid "focus search form"
 msgstr "aller au formulaire de recherche"
 
+# machine-translated, please review
 #. in the help, what the Del key does: clear the search box, showing everything again.
 #: hledger-web/templates/default-layout.hamlet
 msgid "clear the search"
-msgstr ""
+msgstr "effacer la recherche"
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "cancel"
@@ -2530,13 +2593,15 @@ msgstr "correspondre à la partie bénéficiaire des descriptions"
 msgid "match note part of descriptions"
 msgstr "correspondre à la partie note des descriptions"
 
+# machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "match unsigned magnitudes, or with signed N, signed amounts. N may have a commodity symbol."
-msgstr ""
+msgstr "correspondre aux montants en valeur absolue, ou, avec un N signé, aux montants signés. N peut avoir un symbole d'unité."
 
+# machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "match report rows (accounts, periods, transactions) by their change or balance, like amt:. N may have a commodity symbol."
-msgstr ""
+msgstr "correspondre aux lignes du rapport (comptes, périodes, opérations) selon leur variation ou leur solde, comme amt:. N peut avoir un symbole d'unité."
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "match currencies/commodities. Must match the whole symbol/name. To match dollar sign, write"
@@ -2550,9 +2615,10 @@ msgstr "correspondre aux étiquettes, ou à une étiquette et sa valeur"
 msgid "match postings' realness/virtualness"
 msgstr "correspondre au caractère réel/virtuel des mouvements"
 
+# machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "match any field (account, amount, comment, tag, description, code), or a date if REGEX is also a period expression"
-msgstr ""
+msgstr "correspondre à n'importe quel champ (compte, montant, commentaire, étiquette, description, code), ou à une date si REGEX est aussi une expression de période"
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "prepend not: to negate a search term"
