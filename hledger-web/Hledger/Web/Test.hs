@@ -1021,20 +1021,20 @@ hledgerWebTest = do
       bodyContains "<code>a</code> All accounts</a>"
       bodyNotContains "data-gokey=\"e\""
 
-    yit "offers the next and previous pages in the g key's menu, going round" $ do
+    yit "links the next and previous pages for the n and p keys, in the g key's menu's order, going round" $ do
       let base = defbaseurl defhost defport
       get BalanceR
       statusIs 200
       -- All accounts, the last, follows the cashflow statement (this
       -- journal has no lots, so no Holdings page), and the journal, the
       -- first, follows it
-      bodyContains ("<a href=\"" ++ base ++ "/journal\" data-gokey=\"n\"")
-      bodyContains "<code>n</code> Next report</a>"
-      bodyContains ("<a href=\"" ++ base ++ "/cashflow\" data-gokey=\"p\"")
-      bodyContains "<code>p</code> Previous report</a>"
+      bodyContains ("<a href=\"" ++ base ++ "/journal\" data-stepkey=\"n\">")
+      bodyContains ("<a href=\"" ++ base ++ "/cashflow\" data-stepkey=\"p\">")
+      -- but they are not in the menu
+      bodyNotContains "data-gokey=\"n\""
       get JournalR
       statusIs 200
-      bodyContains ("<a href=\"" ++ base ++ "/balance\" data-gokey=\"p\"")
+      bodyContains ("<a href=\"" ++ base ++ "/balance\" data-stepkey=\"p\">")
 
     yit "styles the report through the stylesheet, not inline styles" $ do
       get BalanceR

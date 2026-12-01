@@ -219,8 +219,12 @@ var keymap = [
   { keys: ['b'], at: sidebarBalancesToggle, run: function(button) { if (!button) { return false; } button.click(); } },
   { keys: ['o'], run: function() { if (fullWindowLeave()) { controlsShow(); } else { controlsToggle(); } } },
   { keys: ['a'], run: function() { addformShow(); } },
-  // n and p go to the next and previous page, as g then n or p do.
-  { keys: ['n', 'p'], run: function(_, key) { gomenuChoose(key); } },
+  // n and p go to the next and previous page, in the g menu's order.
+  { keys: ['n', 'p'], run: function(_, key) {
+      var a = document.querySelector('#pagesteps a[data-stepkey="' + key + '"]');
+      if (!a) { return false; }
+      linkFollow(a);
+    } },
   { keys: ['f'], run: fullWindowToggle },
   { keys: ['c'], at: '#main-content .report-chart', run: function(chart) { return reportPartToggle(chart, 'chart-hidden', 'showchart'); } },
   { keys: ['d'], at: '#main-content .report-chart', run: function(chart) { return reportPartToggle(chart, 'table-hidden', 'showtable'); } },

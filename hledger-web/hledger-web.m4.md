@@ -209,9 +209,8 @@ which work when you are not typing in a field:
 - `h` or `?` - show or hide the help dialog
 - `g` - go to another page: shows a menu of the pages, each with its key;
   then `j` journal, `b` balance sheet, `i` income statement, `c` cashflow statement,
-  `h` holdings (for journals using lots), `a` all accounts,
-  or `n` / `p` the next / previous page in that order, wrapping round (escape to cancel)
-- `n` / `p` - go to the next / previous page, as `g` then `n` / `p` does
+  `h` holdings (for journals using lots), `a` all accounts (escape to cancel)
+- `n` / `p` - go to the next / previous page, in the `g` menu's order, wrapping round
 - `a` - add a transaction (escape to cancel)
 - `s` - show or hide the sidebar
 - shift with `1`-`9` - fold or open the sidebar's accounts to that depth, as its − and + do

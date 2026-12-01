@@ -802,52 +802,26 @@ msgid "All accounts"
 msgstr ""
 
 #. ---- Entries for hledger-web. ----
-#. the go menu's items for the next and previous page, and their tooltips.
-#: hledger-web/Hledger/Web/App.hs
-msgid "Next report"
-msgstr ""
-
-#. the go menu's items for the next and previous page, and their tooltips.
-#: hledger-web/Hledger/Web/App.hs
-msgid "Go to the next report"
-msgstr ""
-
-#. the go menu's items for the next and previous page, and their tooltips.
-#: hledger-web/Hledger/Web/App.hs
-msgid "Previous report"
-msgstr ""
-
-#. the go menu's items for the next and previous page, and their tooltips.
-#: hledger-web/Hledger/Web/App.hs
-msgid "Go to the previous report"
-msgstr ""
-
-#. the go menu's items for the next and previous page, and their tooltips.
 #: hledger-web/Hledger/Web/App.hs
 msgid "The sum of the accounts matched by the search."
 msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
 #: hledger-web/Hledger/Web/App.hs
 msgid "Total at cost:"
 msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
 #: hledger-web/Hledger/Web/App.hs
 msgid "The sum of every account, converted to cost. Not zero when something is unbalanced."
 msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
 #: hledger-web/Hledger/Web/App.hs
 msgid "Total at value:"
 msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
 #: hledger-web/Hledger/Web/App.hs
 msgid "The sum of every account at market value. Not zero when values have changed and no entry records the gain or loss, eg unrealized investment gains."
 msgstr ""
 
-#. the go menu's items for the next and previous page, and their tooltips.
 #: hledger-web/Hledger/Web/App.hs
 msgid "The sum of every account. Not zero when something is unbalanced, eg conversions using @ without --infer-equity."
 msgstr ""
@@ -1237,7 +1211,6 @@ msgid "Show the gains since the report's start date, up to each period's end"
 msgstr ""
 
 #. ---- Entries for the hledger command line (some, like month names, also shown by hledger-ui and hledger-web). ----
-#. the go menu's items for the next and previous page, and their tooltips.
 #. the heading of the holdings table's totals row.
 #: hledger/Hledger/Cli/Commands/Holdings.hs hledger-web/Hledger/Web/App.hs hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Total:"

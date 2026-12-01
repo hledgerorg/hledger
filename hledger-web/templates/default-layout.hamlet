@@ -214,10 +214,10 @@ $if elem ViewPermission perms
       $forall (key, link, label, title) <- goItems
         <li>
           <a href=@?{link} data-gokey=#{key} title=#{title}><code>#{key}</code> #{label}
-    <ul .gomenu-steps>
-      $forall (key, link, label, title) <- goSteps
-        <li>
-          <a href=@?{link} data-gokey=#{key} title=#{title}><code>#{key}</code> #{label}
+  $# The next and previous pages, for the n and p keys.
+  <div #pagesteps hidden>
+    $forall (key, link) <- pageSteps
+      <a href=@?{link} data-stepkey=#{key}>
 
 <dialog #helpmodal tabindex=-1 aria-labelledby="helpLabel">
   <div .modal-header>

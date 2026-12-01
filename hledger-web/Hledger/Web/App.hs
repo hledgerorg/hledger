@@ -254,16 +254,13 @@ instance Yesod App where
         -- links' parameters.
         goItems :: [(Text, (Route App, [(Text, Text)]), Text, Text)]
         goItems = [ (rmGoKey i, (rmRoute i, sidebarParams), tr trs (rmLabel i), tr trs (rmTitle i)) | i <- reportMenuFor jHasLots ]
-        -- After them, g then n or p goes to the next or previous page in
-        -- the menu's order, going round; from a page not in the menu, to
-        -- the first or the last.
-        goSteps :: [(Text, (Route App, [(Text, Text)]), Text, Text)]
-        goSteps =
-          [ (key, (rmRoute i, sidebarParams), label, title)
-          | (key, step, label, title) <-
-              -- TRANSLATORS: the go menu's items for the next and previous page, and their tooltips.
-              [ ("n", 1,  tr trs "Next report",     tr trs "Go to the next report")
-              , ("p", -1, tr trs "Previous report", tr trs "Go to the previous report") ]
+        -- The pages the n and p keys go to (hledger.js): the next or
+        -- previous in the go menu's order, going round; from a page not in
+        -- the menu, the first or the last.
+        pageSteps :: [(Text, (Route App, [(Text, Text)]))]
+        pageSteps =
+          [ (key, (rmRoute i, sidebarParams))
+          | (key, step) <- [("n", 1), ("p", -1)]
           , Just i <- [goStep step] ]
         goMenu = reportMenuFor jHasLots
         goStep step = atMay goMenu $ case findIndex ((== here) . rmRoute) goMenu of
