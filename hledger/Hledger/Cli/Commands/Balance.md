@@ -8,82 +8,95 @@ budget goal performance, etc.
 
 ```flags
 Flags:
-     --sum                  calculation mode: show sum of posting amounts
-                            (default)
-     --valuechange          calculation mode: show total change of value of
-                            period-end historical balances (caused by deposits,
-                            withdrawals, market price fluctuations)
-     --gain                 calculation mode: show capital gain/loss
-                            (historical balance value minus cost basis, or
-                            transacted cost where there is none)
-     --budget[=DESCPAT]     calculation mode: show sum of posting amounts
-                            together with budget goals defined by periodic
-                            transactions. With a DESCPAT argument (must be
-                            separated by = not space),
-                            use only periodic transactions with matching
-                            description
-                            (case insensitive substring match).
-     --count                calculation mode: show the count of postings
-     --change               accumulation mode: accumulate amounts from column
-                            start to column end (in multicolumn reports,
-                            default)
-     --cumulative           accumulation mode: accumulate amounts from report
-                            start (specified by e.g. -b/--begin) to column end
-  -H --historical           accumulation mode: accumulate amounts from
-                            journal start to column end (includes postings
-                            before report start date)
-  -l --flat                 list/tree mode: show accounts as a flat list
-                            (default). Amounts exclude subaccount amounts,
-                            except where the account is depth-clipped.
-  -t --tree                 list/tree mode: show accounts as a tree. Amounts
-                            include subaccount amounts.
-     --drop=N               in list mode, omit N leading account name parts
-     --declared             include non-parent declared accounts (best used
-                            with -E)
-  -A --average              show a row average column (in multicolumn
-                            reports)
-  -T --row-total            show a row total column (in multicolumn reports)
-     --summary-only         display only row summaries (e.g. row total,
-                            average) (in multicolumn reports)
-  -N --no-total             omit the final total row
-     --no-elide             in tree mode, don't squash boring parent
-                            accounts; in list mode, also show parent accounts
-                            (usually zero, hidden without -E)
-     --full-names           in tree mode, show full account names instead of
-                            indented leaf names
-     --format=FORMATSTR     use this custom line format (in simple reports)
-  -S --sort-amount          sort by amount instead of account code/name (in
-                            flat mode). With multiple columns, sorts by the row
-                            total, or by row average if that is displayed.
-  -% --percent              express values in percentage of each column's
-                            total
-  -r --related              show the other accounts transacted with, instead
-     --invert               display all amounts with reversed sign
-     --transpose            switch rows and columns (use vertical time axis);
-                            repeat to cancel
-     --layout=ARG           how to lay out multi-commodity amounts and the
-                            overall table:
-                            'wide[,W]': commodities on same line, up to W wide
-                            'tall'    : commodities on separate lines
-                            'bare'    : commodity symbols in a separate column
-                            'tidy'    : each data field in its own column
-     --base-url=URLPREFIX   in html output, generate links to hledger-web,
-                            with this prefix. (Usually the base url shown by
-                            hledger-web; can also be relative.)
-  -O --output-format=FMT    select the output format. Supported formats:
-                            txt, html, csv, tsv, json, fods, svg.
-  -o --output-file=FILE     write output to FILE. A file extension matching
-                            one of the above formats selects that format.
-     --view                 write output to FILE, or to view.FMT in hledger's
-                            cache directory, and open it in the system's
-                            default viewer for its format (eg a web browser for
-                            html). The default format is html.
-     --chart[=SCALE]        show a chart: instead of the table (txt), above
-                            it (html), or as data (csv, tsv, json). SCALE: the
-                            amount that fills the chart (eg 1000 or 1000 USD;
-                            one per commodity), for comparable charts.
-  -w --width=N              with --chart: draw the chart N characters wide
-                            (default: the terminal width)
+     --sum                     calculation mode: show sum of posting amounts
+                               (default)
+     --valuechange             calculation mode: show total change of value
+                               of period-end historical balances (caused by
+                               deposits, withdrawals, market price
+                               fluctuations)
+     --gain                    calculation mode: show capital gain/loss
+                               (historical balance value minus cost basis, or
+                               transacted cost where there is none)
+     --budget[=DESCPAT]        calculation mode: show sum of posting amounts
+                               together with budget goals defined by periodic
+                               transactions. With a DESCPAT argument (must be
+                               separated by = not space),
+                               use only periodic transactions with matching
+                               description
+                               (case insensitive substring match).
+     --count                   calculation mode: show the count of postings
+     --change                  accumulation mode: accumulate amounts from
+                               column start to column end (in multicolumn
+                               reports, default)
+     --cumulative              accumulation mode: accumulate amounts from
+                               report start (specified by e.g. -b/--begin) to
+                               column end
+  -H --historical              accumulation mode: accumulate amounts from
+                               journal start to column end (includes postings
+                               before report start date)
+  -l --flat                    list/tree mode: show accounts as a flat list
+                               (default). Amounts exclude subaccount amounts,
+                               except where the account is depth-clipped.
+  -t --tree                    list/tree mode: show accounts as a tree.
+                               Amounts include subaccount amounts.
+     --drop=N                  in list mode, omit N leading account name
+                               parts
+     --declared                include non-parent declared accounts (best
+                               used with -E)
+  -A --average                 show a row average column (in multicolumn
+                               reports)
+  -T --row-total               show a row total column (in multicolumn
+                               reports)
+     --summary-only            display only row summaries (e.g. row total,
+                               average) (in multicolumn reports)
+  -N --no-total                omit the final total row
+     --no-elide                in tree mode, don't squash boring parent
+                               accounts; in list mode, also show parent
+                               accounts (usually zero, hidden without -E)
+     --full-names              in tree mode, show full account names instead
+                               of indented leaf names
+     --format=FORMATSTR        use this custom line format (in simple
+                               reports)
+  -S --sort-amount             sort by amount instead of account code/name
+                               (in flat mode). With multiple columns, sorts by
+                               the row total, or by row average if that is
+                               displayed.
+  -% --percent                 express values in percentage of each column's
+                               total
+  -r --related                 show the other accounts transacted with,
+                               instead
+     --invert                  display all amounts with reversed sign
+     --transpose               switch rows and columns (use vertical time
+                               axis); repeat to cancel
+     --layout=ARG              how to lay out multi-commodity amounts and the
+                               overall table:
+                               'wide[,W]': commodities on same line, up to W
+                               wide
+                               'tall'    : commodities on separate lines
+                               'bare'    : commodity symbols in a separate
+                               column
+                               'tidy'    : each data field in its own column
+     --base-url=URLPREFIX      in html output, generate links to hledger-web,
+                               with this prefix. (Usually the base url shown by
+                               hledger-web; can also be relative.)
+  -O --output-format=FMT       select the output format. Supported formats:
+                               txt, html, csv, tsv, json, fods, svg.
+  -o --output-file=FILE        write output to FILE. A file extension
+                               matching one of the above formats selects that
+                               format.
+     --view                    write output to FILE, or to view.FMT in
+                               hledger's cache directory, and open it in the
+                               system's default viewer for its format (eg a web
+                               browser for html). The default format is html.
+     --chart[=KIND,net,SCALE]  show a chart: instead of the table (txt),
+                               above it (html), or as data (csv, tsv, json).
+                               KIND: grouped (a bar per account type, side by
+                               side). net: also draw the net total (a line, or
+                               marks in text charts). SCALE: the amount that
+                               fills the chart (eg 1000 or 1000 USD; one per
+                               commodity), for comparable charts.
+  -w --width=N                 with --chart: draw the chart N characters wide
+                               (default: the terminal width)
 ```
 
 `balance` is one of hledger's oldest and most versatile commands,

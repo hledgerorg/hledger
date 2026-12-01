@@ -33,10 +33,12 @@ Flags:
                                    to match precision
                             hard - round amounts to precision (default)
                             all  - also round cost amounts to precision
-     --chart[=SCALE]        show a chart: instead of the table (txt), above
-                            it (html), or as data (csv, tsv, json). SCALE: the
-                            amount that fills the chart (eg 1000 or 1000 USD;
-                            one per commodity), for comparable charts.
+     --chart[=net,SCALE]    show a chart: instead of the table (txt), above
+                            it (html), or as data (csv, tsv, json). net: also
+                            draw the net total (a line, or marks in text
+                            charts). SCALE: the amount that fills the chart (eg
+                            1000 or 1000 USD; one per commodity), for
+                            comparable charts.
   -w --width=N              with --chart: draw the chart N characters wide
                             (default: the terminal width)
   -O --output-format=FMT    select the output format. Supported formats:

@@ -28,23 +28,50 @@ both as a rate over the chosen reporting period and as an annual rate.
 Price directives will be taken into account if you supply appropriate
 --cost or --value flags (see Value reporting).
 
-Note, in some cases this report can fail, for these reasons:
+Some special cases of IRR have no solution in the usual sense, and are
+reported as:
 
-- Error (NotBracketed): No solution for Internal Rate of Return (IRR).
-  Possible causes: IRR is huge (>1000000%), balance of investment
-  becomes negative at some point in time.
-- Error (SearchFailed): Failed to find solution for Internal Rate of
-  Return (IRR). Either search does not converge to a solution, or
-  converges too slowly.
-- Error: Cannot compute the time-weighted return for DATES (PART): the
+- 0%, when there are no cash flows, or when they all fall on the same
+  day and add up to zero (nothing is gained or lost, and no time passes)
+- -100%, when money is put in, but nothing comes out of the investment
+  or is left in it (all of it is lost). A total loss is -100% however
+  long the money was invested, even for a day. (But a partial loss
+  within one day is an error, below, since its annual rate depends on
+  how much time passes.)
+
+In some cases a rate of return can't be computed. Then its cell in the
+report shows error, the rest of the report is still shown, and the
+reasons (each with its period) are printed after it as a warning. The
+reasons can be:
+
+- No solution for Internal Rate of Return (IRR). Possible causes: IRR is
+  huge (>1000000%), balance of investment becomes negative at some point
+  in time.
+- No solution for Internal Rate of Return (IRR), because money only came
+  out of the investment in that period (or is still in it at the end),
+  and none was put in (counting its value at the start as put in), so
+  the IRR is infinite.
+- No solution for Internal Rate of Return (IRR), because all of a
+  period's cash flows (including the values at its start and end) fall
+  on the same day, so no time passes for the gain or loss to happen in.
+- Failed to find solution for Internal Rate of Return (IRR). Either
+  search does not converge to a solution, or converges too slowly.
+- Cannot compute the time-weighted return for DATES (PART): the
   investment's value at the start (...) plus deposits (...) is negative.
   Possible cause: the balance of the investment becomes negative, eg
   more is sold than is held (a short position).
+
+And in some cases the whole report can't be produced:
+
 - Error: Could not value the investment on DATE: no market price ... is
   known for COMMODITY on or before that date. A holding has no market
   price, and none of the investment's transactions on or before that
   date records a price for buying or selling it. Add a P directive for
   it, or record the price of its purchase.
+- Error: Period ... has multiple commodities: ... The investment, its
+  cash flows or its profit and loss are in more than one commodity. Use
+  --value to convert them to one (eg
+  --value=end,$ --infer-market-prices).
 
 Examples:
 
@@ -139,8 +166,12 @@ Using roi with lots
 
 If your journal records lots, each disposal transaction has a realised
 gain posting, by default to revenues:gain. Make sure --pnl matches that
-account, eg --pnl revenues:gain, so realised gains are counted as profit
-rather than as cash flows out of the investment.
+account, eg --pnl revenues:gain, so realised gains are counted as
+profit. Cash flows are measured at the investment postings' cost, which
+for lots is their cost basis, so without --pnl a sale is a withdrawal of
+its cost basis only, and its gain is not counted at all: IRR and TWR
+will understate the return (eg showing 0% for a buy and a sale at a
+profit).
 
 IRR and TWR explained
 
@@ -272,11 +303,13 @@ or in a spreadsheet:
 
 The values can be checked with hledger balance: the value at the end of
 a day D is the investment's historical balance at the end of that day,
-valued then. For example, with --value=then,$:
+valued then. For example, if you ran roi --value=then,$, check the value
+at the end of day D with:
 
 $ hledger balance --historical --value=end,$ -e D+1 INVESTMENTQUERY
 
-(where D+1 is the day after D). Holdings which have no market price are
+(where D+1 is the day after D; --value=end values at the end of the
+report period, which is day D). Holdings which have no market price are
 the exception, as roi values them at the price of their latest purchase
 or sale.
 

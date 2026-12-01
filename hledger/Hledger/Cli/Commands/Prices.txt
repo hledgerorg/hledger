@@ -31,7 +31,7 @@ a conversion, see Finding market price.
 Price amounts are always displayed with their full precision, except for
 reverse prices which are limited to 8 decimal digits.
 
-Prices can be filtered by a date:, cur: or amt: query.
+Prices can be filtered by a date:, cur:, amt: or find: query.
 
 Generally if you run this command with --infer-market-prices
 --show-reverse --show-aliases, it will show the same prices used
@@ -69,5 +69,5 @@ naturally with getprices. Only prices declared with P directives are
 counted; prices inferred with --show-reverse or --infer-market-prices
 are ignored.
 
-Queries (cur:, date:, amt:) can be used to narrow the prices that are
-summarised.
+Queries (cur:, date:, amt:, find:) can be used to narrow the prices that
+are summarised.

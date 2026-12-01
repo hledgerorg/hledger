@@ -35,10 +35,12 @@ Flags:
                             cache directory, and open it in the system's
                             default viewer for its format (eg a web browser for
                             html). The default format is html.
-     --chart[=SCALE]        show a chart: instead of the table (txt), above
-                            it (html), or as data (csv, tsv, json). SCALE: the
-                            amount that fills the chart (eg 1000 or 1000 USD;
-                            one per commodity), for comparable charts.
+     --chart[=net,SCALE]    show a chart: instead of the table (txt), above
+                            it (html), or as data (csv, tsv, json). net: also
+                            draw the net total (a line, or marks in text
+                            charts). SCALE: the amount that fills the chart (eg
+                            1000 or 1000 USD; one per commodity), for
+                            comparable charts.
 ```
 
 The register command displays matched postings, across all accounts,

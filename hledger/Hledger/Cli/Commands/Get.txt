@@ -67,7 +67,7 @@ It should download zero or more transaction data files into its current
 directory. Anything it prints (on stdout or stderr) is shown on stderr,
 as progress output. These are typically bank/brokerage CSV/TSV/SSV
 files, but could be anything that your hledger rules files can read. The
-hledger repo's bin/getdata is a stub you can start from, with commented
+hledger repo's getdata is a stub you can start from, with commented
 examples.
 
 getprices
@@ -76,7 +76,7 @@ If you want get to download historical market prices (useful for
 currency conversions, and value or gains reports), install a getprices
 script in the prices directory next to your main journal file.
 
-You can start with the hledger repo's bin/getprices, customising it if
+You can start with the hledger repo's getprices, customising it if
 needed. This script uses pricehist, so you will need to install that
 python tool also (eg with uv tool install pricehist). Some price
 providers limit the commodity pairs, history, or number of requests
