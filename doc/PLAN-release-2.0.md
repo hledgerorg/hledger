@@ -31,31 +31,36 @@ The changelogs get two views of 2.0:
 2. **1.x -> 2.0**: additional changelogs combining the whole 1.99.x series, for users upgrading from
    the last 1.x release, 1.52.4.
 
-At release time, the 1.99.1-1.99.5 changelog sections are hidden, and the 1.99.6 -> 2.0 and
-1.x -> 2.0 changelogs are provided.
+Presentation (decided Dec 1): the changelogs and relnotes.md describe stable releases only;
+the previews live in relnotes199.md.
 
-- The 1.99.1-1.99.5 release notes are kept for a while in relnotes199.md.
-- The 1.99.6 -> 2.0 and 1.x -> 2.0 changelogs and release notes both go in the usual
-  CHANGES.md and relnotes.md files; exact presentation to be decided.
+- Each CHANGES.md has `# 2.0 2026-12-01` (the 1.x -> 2.0 view, whose intro points to relnotes199.html),
+  then 1.52.4 and older. The 1.99.x sections and the 1.99.6 -> 2.0 view are removed (they're in git history).
+  This works the same on GitHub and Hackage, and needs no special cases in the tools.
+- relnotes199.md (doc/, symlinked into site/src and listed in SUMMARY.md under Release notes):
+  a "2.0 (since 1.99.6)" entry assembled from the removed changelog sections, then the 1.99.6-1.99.1 entries moved from relnotes.md.
+- relnotes.md: the 2.0 entry is generated at release by `just relnotes` from the 1.x -> 2.0 view.
+  tools/relnotes now takes a non-preview release's previous release to be the previous non-preview one,
+  so 2.0's credits are since 1.52.4 (trial run Dec 1: 20 authors).
 
 Phase 1 removals are listed, for later review, in a scratch file
 (changelog-2.0-removals.md in the session scratchpad).
 
 ## Decisions
 
-- The 2.0 changelog sections cover only the changes since 1.99.6, like the previews';
-  the 1.99.x series is rolled up separately (above).
+- The 2.0 changelog sections cover all changes since 1.52.4; the previews, and 2.0's changes since 1.99.6,
+  are only in relnotes199.md (above). (Superseded: since-1.99.6 sections in the changelogs.)
 
 ## Pre-release tasks
 
 In order.
 
 - [x] Draft changelogs from 1.99.6 (`just changelogs`, Nov 28)
-- [ ] Polish the 1.99.6 -> 2.0 changelogs
+- [x] Polish the 1.99.6 -> 2.0 changelogs
   - [x] phase 1 cleanup: hledger-web, hledger-ui, hledger, hledger-lib, project (Nov 28; to review)
   - [x] phase 2 edits (Nov 28; to review)
   - [x] phase 3 links, `just changelogs-check` passes (Nov 28)
-  - [ ] review; re-run `just changelogs` for later commits before finalising
+  - [x] review; re-run `just changelogs` for later commits; finalised Dec 1 (c4d8fa384): hash headings removed, both 2.0 headings dated
   - [x] second batch, 49dc110f..6688d535 (mostly web and charts): drafted and polished into the since-1.99.6 sections (Dec 1; to review).
         New breaking change: more than one CSV `source` rule is an error (#2862).
         Removals and merges listed in changelog-2.0-removals-2.md (session scratchpad).
@@ -84,9 +89,30 @@ In order.
   and items within each section go roughly in the order a user meets them, simplest first, with fixes after features and lot-related items last.
   tools/relnotes demotes changelog headings by two levels, so check how the third-level headings look in the release notes.
   Any later change to a "since 1.99.6" section may need making in the "since 1.52.4" section too.
-- [ ] Decide how CHANGES.md and relnotes.md present the two views
-- [ ] Move the 1.99.1-1.99.5 release notes to relnotes199.md; hide the 1.99.1-1.99.5 changelog sections (at release time)
+- [x] Decide how CHANGES.md and relnotes.md present the two views (Dec 1; see Changelogs above)
+- [x] Move the 1.99.x release notes, and the 1.99.6 -> 2.0 changes, to relnotes199.md; remove the 1.99.x changelog sections (Dec 1).
+  relnotes199's 2.0 credits (since 1.99.6) were taken Dec 1; recheck at release if more authors' commits land.
+  Still to do at release: `just relnotes` for the 2.0 entry, and update relnotes.md's intro ("A reminder of current status"), which describes the preview period.
 
 ## Release process
 
-To schedule; see doc/RELEASING.md's release script (major release steps).
+Following doc/RELEASING.md's release script (major release steps). Dec 1 progress:
+
+- [x] Phase 1: trial `just oldest`/`just ghbin` on b798b36a7 all passed (mac-x64's Nov 19 failure gone);
+  options help, command docs, manuals, anchortest; site scripts/redirects (site f6877c421, 1.99.6 snapshot dropped)
+- [x] Phase 2: `just relbranch 2.0`; rel manuals; `just manuals-site` (site 6451cb506; moved after relbranch,
+  since it needs VER-branch and the 2.0 version - fix the script's order); relnotes with summary and
+  a "hledger 2 and AI" intro (also at the top of ANNOUNCE); CREDITS; announcements; installpage and
+  preview wording removed from site pages (site 58f906c6b); ghrelnotes preface (upgrading, AI)
+- [x] `just ghbin` from 2.0-branch 30d558d27 (started ~15:00)
+- [x] cherry-picked CREDITS, relnotes, announcements/AI/README/ghrelnotes to main
+- [x] Phase 3: release builds passed; reltags; hackage upload (all four live); pushed site, 2.0-branch, tags, main;
+  `just ghrel` draft reviewed (mac-arm64 binary shows 2.0-g30d558d27), published as Latest
+- [x] Phase 4: server: `rm -rf out2/1.99.6`, `make build` (needs `bash -lc` for mdbook), caddy restarted
+  (`make caddy-validate` fails without the Cloudflare token; `caddy adapt` checks syntax);
+  unversioned manual urls now redirect to /2.0/. main: version 2.0.99 (`just devver` would have set 1.99.99),
+  manuals, changelogs
+- [ ] announce (matrix, irc, mail list, mastodon, bluesky, x, forum, pta.o)
+- [x] push main's post-release commits
+- [x] update RELEASING.md (manuals-site order, server build/caddy notes) and `devver` (now takes the release version): b74c6ce72
+- [x] commit this plan; RELEASING: jj-colocated cautions, no SUMMARY.md (summary drafted in the plan or announcements)

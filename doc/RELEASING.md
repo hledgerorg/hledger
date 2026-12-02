@@ -71,6 +71,9 @@ to avoid interfering with branch switching; RELEASING.md should be updated from 
 0. **before any step: confirm the current branch** (`git branch --show-current`) matches that step's `main:`/`rel:`/`site:` label.
    The branch can change between your checks (e.g. the maintainer switching branches outside your tool calls),
    so re-check rather than trusting an earlier check.
+   The repo is jj-colocated, and several recipes (`relbranch`, `manuals`, `devver`, `./Shake.hs ... -c`) commit with git;
+   commit your own changes with jj, switch branches with a clean working copy, and after such a recipe check for
+   stray snapshots with `jj log -r 'description(exact:"") & ~empty() & mutable() & ~@'` (abandon them once checked).
 
 ### Phase 1: prepare main
 
@@ -79,7 +82,7 @@ to avoid interfering with branch switching; RELEASING.md should be updated from 
    Leave several days for the changelogs: updating and rewriting them, the research they need, and the fixes
    and dev tasks they turn up.
 1. **(major or preview release) the day before: draft, and trial-build:** draft the relnotes summary paragraph
-   (as untracked `doc/SUMMARY.md`) and the announcements, so that release day only finalises them; and run a
+   (in the release plan, or straight into the announcements) and the announcements, so that release day only finalises them; and run a
    trial `just ghbin`, which finds build errors early and warms the CI caches, making release day's real build fast.
    A late addition (eg a new language, ~90 minutes on 1.99.6's release day) must come before the options help,
    manuals and changelog steps below; a language count appears in the changelog, the announcements, the summary
@@ -154,6 +157,7 @@ to avoid interfering with branch switching; RELEASING.md should be updated from 
    If more commits land on the branch afterwards, re-run it. (An agent in auto mode can't run it: its
    force-push to the binaries branch is blocked; the maintainer runs it.)
 1. **main: cherry-pick changelogs, relnotes, announcement, other relevant updates from relbranch** `jjui -r ::`
+   (or `jj duplicate REVS -d main`, then `jj bookmark set main -r <the last copy>`; `git cherry-pick` leaves stray jj snapshots)
    - this happens on main and doesn't affect the release branch, so it can be done while the binaries build.
 
 ### Phase 3: tag and publish ⚠
