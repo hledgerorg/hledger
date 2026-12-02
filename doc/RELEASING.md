@@ -106,8 +106,10 @@ to avoid interfering with branch switching; RELEASING.md should be updated from 
    - finish any help text changes (eg option help wording) first; a later one means rerunning this and `just manuals`,
      with another round of generated-doc commits.
 1. **main: update command docs and manuals ?** `just manuals`; check the manuals' internal links: `just anchortest`
-1. **(major release) main: update website manuals:** `just manuals-site`
-1. **(major release) main: update website scripts/redirects:** update `site/Makefile`, `site/js/site.js`, `site/hledger.org.caddy`
+1. **(major release) main: update website scripts/redirects:** make VER the current release in `site/Makefile`
+   (`CURRENT_RELEASE`, the `build` target, the end of `all`), `site/js/site.js` (`currentrelease`, the version links)
+   and `site/hledger.org.caddy` (the `/VER/*` path, the unversioned manual redirect); commit in the site repo.
+   A preview snapshot superseded by this release can go in the same commit (`git rm -r site/src/OLDVER` and its entries).
 
 ### Phase 2: prepare the release branch
 
@@ -119,6 +121,8 @@ to avoid interfering with branch switching; RELEASING.md should be updated from 
      committing/pushing.
 1. **(minor release) rel: cherry-pick new changes from main**
 1. **rel: update command docs and manuals:** `just manuals`
+1. **(major release) rel: snapshot the website manuals:** `just manuals-site` (renders them from VER-branch, with the
+   VER version, and commits them in the site repo as `site/src/VER/`; it can't run on main, whose version is still the old one)
 1. **rel: update changelogs:** `just changelogs`; edit by hand; `just changelogs-finalise`
 1. **rel: update relnotes:** `just relnotes`; edit (add summary); commit
    - (major release) show the drafted summary to the maintainer and get it confirmed before committing.
@@ -143,7 +147,7 @@ to avoid interfering with branch switching; RELEASING.md should be updated from 
 1. **(preview release) site: snapshot the manuals:** `make -C site snapshot-VER`, from the main repo's root
    (renders them from VER-branch, and commits them in the site repo as `site/src/VER/`); then add VER to
    `site/js/site.js`'s version links, `site/Makefile`'s `all` list and `site/hledger.org.caddy`'s paths, and commit.
-   (Major releases do this in phase 1, with `just manuals-site`.) Only the latest preview's snapshot is kept:
+   (Major releases do this right after the release branch's `just manuals`, with `just manuals-site`.) Only the latest preview's snapshot is kept:
    remove the previous one (`git rm -r site/src/OLDVER` and its three entries) in the same commit.
 1. **rel: make release builds:** `just ghbin` - do this last, once the release branch has all its commits, so the
    binaries are built from the commit that will be tagged. Takes 30-40 minutes; watch with `just ghbin-open`.
@@ -183,14 +187,18 @@ Everything before this phase is revisable (nothing shared beyond scratch CI bran
 
 ### Phase 4: aftermath and announce
 
-1. **(major release) main: activate website scripts/redirects:** `just site-restart`
-1. **(new manuals snapshot) site server: render and serve it:** `make build3-VER && make build`, and
-   `make caddy-reload` if the caddy config changed. (Not `make all`, which re-renders every version.)
+1. **(new manuals snapshot) site server: render and serve it:** pushing the site repo triggers its deploy webhook,
+   whose `make build` renders the current release's manuals; for another version, `make build3-VER && make build`.
+   (Not `make all`, which re-renders every version.) Over ssh, run make in a login shell, which finds mdbook in
+   root's cargo bin: `ssh HOST 'cd /srv/hledger/site && bash -lc "make build"'`.
    If a snapshot was removed, first `rm -rf out2/OLDVER` on the server, or `make build`'s sitemap step fails
    with "cp: target 'out/OLDVER': No such file or directory".
    A failed build leaves `src/SUMMARY.md` and `theme/index.hbs` rewritten, making the next build fail with
    "Duplicate file in SUMMARY.md"; restore them with `git checkout -- src/SUMMARY.md theme/index.hbs`.
-1. **(major release) main: update dev version:** `just devver`
+1. **(major release, or caddy config changed) site server: activate website scripts/redirects:** `just site-restart`.
+   `make caddy-validate` fails in an ssh shell, which lacks the service's Cloudflare token; check the syntax with
+   `caddy adapt --config /etc/caddy/Caddyfile` instead. Afterwards, check that `https://hledger.org/hledger.html` redirects to `/VER/`.
+1. **(major release) main: update dev version:** `just devver VER` (sets VER.99)
 1. **main: update manuals:** `just manuals`
 1. **main: update changelogs:** `just changelogs`; edit
 1. **announce to matrix, irc, mail list, mastodon, forum, pta.o** ⚠ (`doc/ANNOUNCE` for the mail list and forum,

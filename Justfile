@@ -1237,12 +1237,11 @@ ghrel-upload:
     gh release upload --clobber "$VER" tmp/hledger-mac-x64.tar.gz
     gh release upload --clobber "$VER" tmp/hledger-windows-x64.zip
 
-# After major release: in main, bump versions for a new dev cycle ("OLDVER.99")
-@devver:
+# After a major release VER, set main's version to VER.99 (eg 2.0 -> 2.0.99).
+@devver RELVER:
     #!/usr/bin/env bash
     set -euo pipefail
-    RELVER=$(just majorver)
-    DEVVER=$RELVER.99
+    DEVVER=$(just _versionMajorPart {{ RELVER }}).99
     just _on-main-branch
     echo "Setting versions to $DEVVER.."
     ./Shake.hs setversion "$DEVVER" -c
