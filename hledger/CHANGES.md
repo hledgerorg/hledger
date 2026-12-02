@@ -9,6 +9,10 @@
 
 User-visible changes in the hledger command line tool and library.
 
+# 2004746d
+
+
+
 # 2.0 2026-12-01
 
 All changes since hledger 1.52.4.

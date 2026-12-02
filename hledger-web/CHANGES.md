@@ -16,6 +16,10 @@ User-visible changes in hledger-web.
 See also the hledger changelog.
 
 
+# 2004746d
+
+
+
 # 2.0 2026-12-01
 
 All changes since hledger-web 1.52.4.

@@ -16,6 +16,10 @@ API/developer-ish changes in hledger-lib.
 For user-visible changes, see the hledger package changelog.
 
 
+# 2004746d
+
+
+
 # 2.0 2026-12-01
 
 All API changes since hledger-lib 1.52.4.

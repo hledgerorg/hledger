@@ -16,6 +16,10 @@ User-visible changes in hledger-ui.
 See also the hledger changelog.
 
 
+# 2004746d
+
+
+
 # 2.0 2026-12-01
 
 All changes since hledger-ui 1.52.4.

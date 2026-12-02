@@ -20,6 +20,9 @@ General changes in the hledger project.
 For package-specific changes, see the hledger package changelogs.
 
 
+# 2004746d
+
+
 # 2.0 2026-12-01
 
 All general project changes since hledger 1.52.4.
