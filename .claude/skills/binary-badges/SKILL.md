@@ -24,11 +24,9 @@ AI-assisted hledger commit); match its existing log style, e.g.
    update.
 2. **Static shields.io badges** — `https://img.shields.io/badge/LABEL-VERSION-COLOR.svg`.
    These are hand-authored and go stale. **These are the ones this skill
-   updates.** Where a distro has multiple packaged releases listed (e.g.
-   Fedora 45/44/43/42, Debian testing/stable/oldstable), check **every**
-   one, not just the newest — each track's actual version can change
-   independently between updates (a track can even jump past where it
-   was, as distros rebase testing/stable/oldstable onto newer releases).
+   updates.** As of 2026-12 they are Winget, Docker, Gentoo, the Raspberry Pi
+   binaries and Sandstorm, which repology doesn't track. Prefer a repology
+   badge wherever repology has one (see https://repology.org/project/hledger/versions).
 
 Grep for `img.shields.io/badge` within the `## Packaged binaries` section
 (stop at `## Build from source`) to enumerate exactly which lines to work on.
@@ -79,7 +77,6 @@ Once a specific distro *release* (not the distro in general) reaches its own
 end-of-life, its package version is permanently frozen — it will never gain a
 newer hledger, so there's no need to re-check it on future runs. Skip these:
 
-- **Fedora 42** — EOL 2026-05-13, frozen at hledger 1.32.3.
 - **Sandstorm** — the app is no longer updated; frozen at hledger 1.31. (Not a distro release, but the same rule applies.)
 
 When you confirm a release has newly reached EOL (e.g. its packages page
@@ -100,15 +97,14 @@ upstream that isn't listed on the page yet:
   above the current newest, in the same style (`![Alpine 3.NN](.../badge/version-for-repo/alpine_3_NN/hledger.svg)`).
 - **Fedora**: check currently supported releases (e.g.
   https://fedoraproject.org/wiki/Releases or endoflife.date/fedora) for one
-  newer than the newest `Fedora_NN` row. If found, add a new shields.io badge
-  row above the current newest and check its real version per the per-badge
-  workflow above.
+  newer than the newest `Fedora_NN` row. If found, add a new repology-badge
+  row (`fedora_NN`) above the current newest.
 - **Ubuntu**: check for a newer release (LTS or interim) than the newest
   `ubuntu_YY_MM` row, e.g. via https://wiki.ubuntu.com/Releases. If found,
   add a new repology-badge row above the current newest.
-- **Debian** doesn't need this: its three rows (testing/stable/oldstable) are
-  relative labels, not fixed version numbers, so they automatically track
-  Debian's current release ladder without adding rows.
+- **Debian**: the rows are numbered releases (`debian_14` testing, `debian_13` stable,
+  `debian_12` oldstable, with codename links). When Debian makes a new stable release,
+  add the new testing row (and its codename link), relabel the others, and retire the oldest.
 
 When a new row pushes the visible list past its usual length (these sections
 currently show ~4 visible rows each), move the row that falls off the bottom
