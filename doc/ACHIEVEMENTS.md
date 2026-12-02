@@ -21,9 +21,9 @@ Being a software maintainer means unending toil in mostly-obscurity, so you've g
 - ~~1 low regression release (no new regressions found within 3 months of major release)~~
 - ~~in top 30 github starred haskell projects~~
 - ~~in top 20 github starred haskell projects~~
-- **200 committers**
-- **2.0 release**
-- **best in class for investment tracking**
+- ~~200 committers~~
+- ~~2.0 release~~
+- ~~best in class for investment tracking~~
 - **consistently mentioned in "good Haskell apps" discussions**
 - **2 low regression releases in a row**
 - **match ledger committers**
