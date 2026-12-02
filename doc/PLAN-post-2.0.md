@@ -20,13 +20,16 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
   Done: a new What's new page (site/src/whatsnew.md) between the home banner and the relnotes, holding the AI note;
   upgrading.md reorganised and focused on upgrading, with a fuller "Staying compatible with hledger 1";
   the relnotes intro, AI.md and ghrelnotes (and the published 2.0 GitHub release) link to it.
+- [ ] update AI usage reports
 - [ ] Refresh the screenshot strip to show what's new: a built-in chart (site/src/images/charts/ has SVGs,
   eg bal-balances.svg), a holdings report, and hledger-web's report pages or dark mode.
+  Also update charts screenshots in docs.
 - [ ] Upgrade the hledger-web demo (demo.hledger.org) to 2.0.
 - [ ] Make the quick example show lot tracking: after the basic transactions, buy shares, sell some,
   and show the inferred cost basis and capital gain. Keep home-page-example.journal in sync.
 - [ ] A short terminal demo (site/src/demos/ has asciinema casts): `hledger init`, a couple of entries,
   `bal -M --chart`, then a lot sale with its gain inferred.
+- [ ] Add examples/screenshots/demos to whatsnew ?
 - [ ] home page general cleanup
 - [ ] Investigate mdbook's "search index is very large (10458009 bytes)" warning when building the site:
   every visitor who searches downloads it. Which pages dominate (relnotes, manuals snapshots?),
@@ -57,6 +60,10 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 - [ ] update the hledger UI overview
 - [ ] review/trim old intro/features/comparison docs
 - [ ] consolidate docs from joyful.com
+  - Move https://joyful.com/PTA+lot+tracking+tests (and other cross-tool PTA pages) to plaintextaccounting.org,
+    presented neutrally (tests, results, dates, tool versions); hledger-specific pages go to hledger.org or doc/.
+    Add the local tools comparison from doc/NOTE-lot-tracking-comparison.md.
+    Then update the link in site/src/whatsnew.md (Investments).
 - [ ] link all these benchmarks/overviews/comparisons in a central "PTA apps" place
 - [ ] review/update history/timeline docs
 - [ ] review/improve credits
