@@ -18,7 +18,7 @@ plain text accounting app.
 or
 'hledger ui [OPTS] [QUERYARGS]'
 
-   This manual is for hledger's terminal interface, version 1.99.  See
+   This manual is for hledger's terminal interface, version 2.0.99.  See
 also the hledger manual for common concepts and file formats.
 
    hledger is a robust, user-friendly, cross-platform set of programs
@@ -599,24 +599,24 @@ noticeable pause, during which the UI is unresponsive.
 
 Tag Table:
 Node: Top221
-Node: OPTIONS2054
-Node: MOUSE10830
-Node: KEYS11406
-Node: Navigation keys11964
-Node: Filtering keys12898
-Node: Other keys14821
-Node: SCREENS17189
-Node: Menu screen18245
-Node: Cash accounts screen18561
-Node: Balance sheet accounts screen18922
-Node: Income statement accounts screen19258
-Node: All accounts screen19643
-Node: Register screen20006
-Node: Transaction screen22449
-Node: Error screen23608
-Node: WATCH MODE24165
-Node: ENVIRONMENT25202
-Node: BUGS25601
+Node: OPTIONS2056
+Node: MOUSE10832
+Node: KEYS11408
+Node: Navigation keys11966
+Node: Filtering keys12900
+Node: Other keys14823
+Node: SCREENS17191
+Node: Menu screen18247
+Node: Cash accounts screen18563
+Node: Balance sheet accounts screen18924
+Node: Income statement accounts screen19260
+Node: All accounts screen19645
+Node: Register screen20008
+Node: Transaction screen22451
+Node: Error screen23610
+Node: WATCH MODE24167
+Node: ENVIRONMENT25204
+Node: BUGS25603
 
 End Tag Table
 

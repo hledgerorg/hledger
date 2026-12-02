@@ -18,7 +18,7 @@ plain text accounting app.
 or
 'hledger web [OPTS] [QUERY]'
 
-   This manual is for hledger's web interface, version 1.99.  See also
+   This manual is for hledger's web interface, version 2.0.99.  See also
 the hledger manual for common concepts and file formats.
 
    hledger is a robust, user-friendly, cross-platform set of programs
@@ -978,22 +978,22 @@ shortcuts, sidebar toggle and folding don't work.
 
 Tag Table:
 Node: Top223
-Node: OPTIONS2578
-Node: WEB UI15202
-Node: PERMISSIONS21326
-Node: EDITING UPLOADING DOWNLOADING22580
-Node: REPORTS23967
-Node: Options25178
-Node: Charts28324
-Node: From a report to its transactions30123
-Node: Holdings31122
-Node: URL PARAMETERS32943
-Node: RELOADING35216
-Node: JSON API35782
-Node: DEBUG OUTPUT41754
-Node: LANGUAGE42293
-Node: ENVIRONMENT43418
-Node: BUGS43652
+Node: OPTIONS2580
+Node: WEB UI15204
+Node: PERMISSIONS21328
+Node: EDITING UPLOADING DOWNLOADING22582
+Node: REPORTS23969
+Node: Options25180
+Node: Charts28326
+Node: From a report to its transactions30125
+Node: Holdings31124
+Node: URL PARAMETERS32945
+Node: RELOADING35218
+Node: JSON API35784
+Node: DEBUG OUTPUT41756
+Node: LANGUAGE42295
+Node: ENVIRONMENT43420
+Node: BUGS43654
 
 End Tag Table
 
