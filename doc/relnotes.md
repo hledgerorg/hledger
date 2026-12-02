@@ -60,39 +60,13 @@ h2, h2:last-child > h3 { margin-top:4em; }
 
 User-visible changes in the core hledger tools.
 
-hledger 2 is the current release
+hledger 2 is the current release; for a quick overview, see [What's new in hledger 2](whatsnew.md)
 (its preview releases, 1.99.1 to 1.99.6, are described in [Preview release notes](relnotes199.md)).
 If you have been using hledger 1, [upgrading to hledger 2](upgrading.md) normally requires no changes to your data.
 
-**hledger 2 and AI**
-
-An important note: hledger 2 is the first hledger developed with AI assistance. In brief:
-
-- hledger, hledger-ui and hledger-web do not use AI at runtime.
-
-- hledger developers use AI tools carefully (Level 5-6 on [this scale](https://www.visidata.org/blog/2026/ai/#self-assessed-ai-level-for-contributions)):
-  a human directs, reviews and is responsible for every change, and each commit discloses the model and approximate tokens used.
-  We don't use OpenAI, and don't accept AI-generated code in first-time contributions.
-
-- We track and report our [AI usage](https://github.com/hledgerorg/hledger/tree/main/doc/ai).
-
-- Why: AI assistance made it possible to deliver robust lot and capital gains tracking,
-  a long-needed feature that was too big for a part-time community project.
-  It has also allowed us to make hledger more secure, more correct, better tested, better documented, and much faster.
-
-- Also: an efficient, reliable tool, built once with AI's help, can save much repeated AI computation
-  by people who would otherwise ask an AI to do accounting calculations.
-  I conjecture that moving AI computation upstream can produce a net reduction in overall AI usage (see usage reports).
-
-- hledger's use of AI as a dev tool is an experiment that we can stop at any time;
-  we do not depend on AI to keep moving forward.
-
-Our [AI policy](https://hledger.org/AI.html) gives more reasoning, rules, and evolving thoughts on the many open questions
-(copyright, social and environmental costs, experience reports, discussions pro and con).
-
-If you prefer to avoid hledger 2, hledger 1 is still a great tool,
-and has had no AI-assisted development up to 1.52.1.
-(1.52.2+ contain a few small but necessary security fixes backported from hledger 2.)
+hledger 2 is the first hledger developed with AI assistance
+(it does not use AI at runtime; hledger 1 up to 1.52.1 had no AI-assisted development).
+For a summary, see [hledger 2 and AI](whatsnew.md#hledger-2-and-ai); for the details, our [AI policy](AI.md).
 
 ## 2026-12-01 hledger-2.0
 
@@ -109,8 +83,9 @@ All changes since hledger 1.52.4.
 For the 1.99.x preview releases, and 2.0's changes since the last of them (1.99.6),
 see <https://hledger.org/relnotes199.html>.
 hledger 2 is the first hledger release developed with AI assistance;
-see the <https://hledger.org/relnotes.html> intro and <https://hledger.org/AI.html>.
-For more help with upgrading, see <https://hledger.org/upgrading.html>.
+see <https://hledger.org/whatsnew.html#hledger-2-and-ai> and <https://hledger.org/AI.html>.
+For a readable overview, see <https://hledger.org/whatsnew.html>;
+for help with upgrading, see <https://hledger.org/upgrading.html>.
 
 #### Highlights
 

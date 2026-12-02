@@ -7,7 +7,7 @@ And the disruptions, costs and risks of AI will keep becoming clearer.
 
 From 2026, in the hledger 2 series (released as 2.0 in December 2026), we are exploring ethical and effective use of AI to assist hledger development.
 hledger itself does not use AI at runtime.
-For a brief summary, see the [release notes](https://hledger.org/relnotes.html) intro;
+For a brief summary, see [hledger 2 and AI](https://hledger.org/whatsnew.html#hledger-2-and-ai);
 this page gives the reasoning, the rules, and our thoughts on the open questions.
 
 If you are a hledger user who objects to any use of AI, for one reason or another: I can understand.

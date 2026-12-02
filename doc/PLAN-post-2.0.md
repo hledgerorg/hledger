@@ -3,7 +3,7 @@
 Follow-ups and ideas collected on 2.0's release day (2026-12-01), to be worked on later.
 The release itself is recorded in doc/PLAN-release-2.0.md.
 
-## hledger.org updates
+## hledger.org & home page updates
 
 The home page (site/src/index.md) has the logo and tagline, a "hledger 2 is here" banner, three screenshots,
 a rotating quote, and a quick example. Items in rough working order; the lot tracking example best explains why 2.0 matters.
@@ -15,6 +15,11 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 - [x] The tagline in all twelve languages (9f413b948 in site/): alternating English with other languages in a random order,
   for a few seconds each, with gentle fades; and not with reduced motion. The translations are machine-made;
   ga and haw especially need checking by a speaker.
+- [x] Clean up the announce / release docs flow more. Map them. Reduce duplication (Upgrading whats new.. AI notes..).
+  More gradual and readable progression from home page/announcements to the wall-of-text relnotes.
+  Done: a new What's new page (site/src/whatsnew.md) between the home banner and the relnotes, holding the AI note;
+  upgrading.md reorganised and focused on upgrading, with a fuller "Staying compatible with hledger 1";
+  the relnotes intro, AI.md and ghrelnotes (and the published 2.0 GitHub release) link to it.
 - [ ] Refresh the screenshot strip to show what's new: a built-in chart (site/src/images/charts/ has SVGs,
   eg bal-balances.svg), a holdings report, and hledger-web's report pages or dark mode.
 - [ ] Upgrade the hledger-web demo (demo.hledger.org) to 2.0.
@@ -22,15 +27,19 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
   and show the inferred cost basis and capital gain. Keep home-page-example.journal in sync.
 - [ ] A short terminal demo (site/src/demos/ has asciinema casts): `hledger init`, a couple of entries,
   `bal -M --chart`, then a lot sale with its gain inferred.
+- [ ] home page general cleanup
 - [ ] Investigate mdbook's "search index is very large (10458009 bytes)" warning when building the site:
   every visitor who searches downloads it. Which pages dominate (relnotes, manuals snapshots?),
   and can they be excluded or the index split?
 
 ## Release follow-ups
 
+- [ ] Check/update the cli quick reference and commands list
+- [ ] Monitor/share on HN
 - [ ] Packaged binaries: Homebrew, Scoop, Winget, Chocolatey, Docker, FreeBSD and Arch will pick up 2.0 on their
   own schedules; their Install page badges are red until then. Nudge maintainers where useful;
   refresh the badges with the binary-badges skill.
+- [ ] get back in stackage
 - [ ] GitHub issues and discussions saying "coming in 2.0" or "in the previews": close or relabel.
 - [ ] Watch for 2.0 install/upgrade/usage problems.
 - [ ] The release workflow's actions (dawidd6/action-download-artifact, softprops/action-gh-release)
@@ -41,5 +50,15 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 
 ## Docs
 
+- [ ] release notes rewrite pass
+- [ ] analyse the three release note renderings' readability
+- [ ] quote updates
+- [ ] update (and move ?) the PTA benchmarks
+- [ ] update the hledger UI overview
+- [ ] review/trim old intro/features/comparison docs
+- [ ] consolidate docs from joyful.com
+- [ ] link all these benchmarks/overviews/comparisons in a central "PTA apps" place
+- [ ] review/update history/timeline docs
+- [ ] review/improve credits
 - [ ] Update or rewrite hledger by example (site/src/hbe.md and the pages in SUMMARY.md's HLEDGER BY EXAMPLE section)
   for hledger 2. hbe.md still says it "describes hledger 1, but is beginning to be updated for hledger 2".
