@@ -12,8 +12,9 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
   (882f774d7 in site/). Gold-bordered, easy to remove in a few months.
 - [x] "2.0 by the numbers", inside the banner: 2-3x faster than hledger 1, 12 languages, 204 contributors,
   17k commits, 20 years of development. They count up on load (not with reduced motion).
-- [ ] The tagline in all twelve languages, cycling like the quote widget. Non-English versions would be
-  machine-made, needing a light check as with the catalogs.
+- [x] The tagline in all twelve languages (9f413b948 in site/): English for 12s, then another language for 5s,
+  in random order, with gentle fades; not with reduced motion. The translations are machine-made;
+  ga and haw especially need checking by a speaker.
 - [ ] Refresh the screenshot strip to show what's new: a built-in chart (site/src/images/charts/ has SVGs,
   eg bal-balances.svg), a holdings report, and hledger-web's report pages or dark mode.
 - [ ] Upgrade the hledger-web demo (demo.hledger.org) to 2.0.
