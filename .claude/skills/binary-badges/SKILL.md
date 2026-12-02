@@ -22,6 +22,9 @@ AI-assisted hledger commit); match its existing log style, e.g.
    These are live images that repology itself keeps up to date. **Never
    "check" or edit these** — no version/colour is embedded in the URL to
    update.
+   Each has a `?header=LABEL` parameter giving repology's own label without
+   the word "package" or "port" (eg `?header=Debian%2014`); give new rows one too.
+   Static badges' labels likewise omit "package" and "app".
 2. **Static shields.io badges** — `https://img.shields.io/badge/LABEL-VERSION-COLOR.svg`.
    These are hand-authored and go stale. **These are the ones this skill
    updates.** As of 2026-12 they are Winget, Docker, Gentoo, the Raspberry Pi
