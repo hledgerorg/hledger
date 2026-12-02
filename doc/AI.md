@@ -1,14 +1,17 @@
 # AI policy
 
-Last updated: 2026-09-21
+Last updated: 2026-12-01
 
 The productivity benefits from AI-assisted software development are becoming obvious.
 And the disruptions, costs and risks of AI will keep becoming clearer.
 
-From 2026, in the hledger 2.x series, we are exploring ethical and effective use of AI to assist hledger development.
+From 2026, in the hledger 2 series (released as 2.0 in December 2026), we are exploring ethical and effective use of AI to assist hledger development.
+hledger itself does not use AI at runtime.
+For a brief summary, see the [release notes](https://hledger.org/relnotes.html) intro;
+this page gives the reasoning, the rules, and our thoughts on the open questions.
 
 If you are a hledger user who objects to any use of AI, for one reason or another: I can understand.
-The AI-free hledger 1.x still exists, will continue to receive regression fixes, and can be revived or forked at any time.
+The AI-free hledger 1.x still exists, will continue to receive essential fixes, and can be revived or forked at any time.
 
 ## Justification for AI use in this project
 
