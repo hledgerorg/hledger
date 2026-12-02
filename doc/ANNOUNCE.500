@@ -1,9 +1,11 @@
 I and the hledger devs are delighted to announce hledger 2.0! 🌋☀️
+
 Lot tracking and capital gains, holdings report, charts, twelve UI languages,
 assert rules, new queries, easier setup and importing, custom commands,
 a much more capable hledger-web, and 2-3x more speed.
+
 Most hledger 1 journals need no changes.
-Developed with careful, measured AI assistance (see relnotes).
+Developed with careful, measured AI assistance (please see relnotes).
 
 https://hledger.org/relnotes.html
 https://hledger.org/install

@@ -112,7 +112,7 @@ Following doc/RELEASING.md's release script (major release steps). Dec 1 progres
   (`make caddy-validate` fails without the Cloudflare token; `caddy adapt` checks syntax);
   unversioned manual urls now redirect to /2.0/. main: version 2.0.99 (`just devver` would have set 1.99.99),
   manuals, changelogs
-- [ ] announce (matrix, irc, mail list, mastodon, bluesky, x, forum, pta.o)
+- [x] announced (matrix, irc, mail list, mastodon, bluesky, x, forum, pta.o)
 - [x] push main's post-release commits
 - [x] update RELEASING.md (manuals-site order, server build/caddy notes) and `devver` (now takes the release version): b74c6ce72
 - [x] commit this plan; RELEASING: jj-colocated cautions, no SUMMARY.md (summary drafted in the plan or announcements)
