@@ -24,9 +24,11 @@ Being a software maintainer means unending toil in mostly-obscurity, so you've g
 - ~~200 committers~~
 - ~~2.0 release~~
 - ~~best in class for investment tracking~~
+- ~~easy useful charts~~
 - **consistently mentioned in "good Haskell apps" discussions**
 - **2 low regression releases in a row**
 - **match ledger committers**
+- **in top 3 non-programming haskell apps**
 - **match beancount stars**
 - **match ledger stars**
 - **in top 10 github starred haskell projects**
