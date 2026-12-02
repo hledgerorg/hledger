@@ -23,7 +23,7 @@ translatable string.
 
 ## What you need
 
-- hledger 1.99.6 or newer, which can write out the file to translate
+- hledger 2 (1.99.6 or newer), which can write out the file to translate
   (check with `hledger --help | grep write-lang`). With an older
   hledger that has the `--lang` option, see
   [Without --write-lang](#without---write-lang).

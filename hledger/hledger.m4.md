@@ -9075,7 +9075,7 @@ If using version control, don't forget to `git add` the new file.
 
 # hledger 1 and hledger 2
 
-hledger 2 (the 1.99.x previews, and 2.0 when released) reads hledger 1 data,
+hledger 2 reads hledger 1 data,
 and most hledger 1 journals work unchanged.
 hledger 1 (1.52.x) continues to receive essential fixes,
 and both can be installed side by side (eg by renaming the hledger 1 executable to `hledger1`).
