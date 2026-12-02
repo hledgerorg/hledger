@@ -114,8 +114,9 @@ More examples and screenshots: <https://hledger.org/#how-to-get-started>
 
 In 2026, the `master` branch was renamed to `hledger1`,
 and work began on hledger 2.x, now in the `main` branch.
+hledger 2.0 was released in December 2026, after six 1.99.x preview releases.
 
-Some goals for 2.x:
+hledger 2's goals have been:
 
 - continue and improve 1.x's reliability
 - provide excellent lot tracking and capital gains calculation
@@ -136,13 +137,13 @@ Related:
 
 - [Thoughts on hledger 2 #2547](https://github.com/hledgerorg/hledger/issues/2547)
 - <https://hledger.org/AI.html>
-- <https://hledger.org/relnotes199.html#2026-03-28-hledger-1991>
+- [hledger 2 and AI (release notes)](https://hledger.org/relnotes.html)
 
 ## Funding
 
 hledger is brought to you by
 [Simon Michael](http://joyful.com),
-[140+ contributors](doc/CREDITS.md),
+[200+ contributors](doc/CREDITS.md),
 and the generous financial sponsors below.
 
 After enjoying some personal or organisational success with hledger,

@@ -1,6 +1,7 @@
-I'm very pleased to announce hledger 1.99.6 (2.0 preview release 6).
-This is the last preview before hledger 2.0, due next month;
-by using it, you'll help make 2.0 better!
+I and the hledger devs are delighted to announce hledger 2.0! 🌋☀️
+Thanks to everyone who tested the 1.99.x previews.
+hledger 2 is strictly better in capability and quality than hledger 1,
+and normally requires no changes to your hledger 1 data.
 
 (hledger is accounting software for both beginners and experts,
 using human-readable, version-controllable, future-proof plain text files.
@@ -8,26 +9,71 @@ It's dependable, free, fast, friendly, cross-platform, double-entry,
 multi-currency, multi-interface, multi-language, GPLv3+-licensed, and fun.
 https://hledger.org)
 
-**Highlights**
 
-- reports can be shown as charts in the terminal, as SVG images,
-  or in html pages
-- --view opens reports in your browser/viewer
-- run combines multiple reports into one html
-- amounts can be written as arithmetic expressions
-- CSV rules can use text processing functions
-- holdings supports report intervals, charts, and is faster
-- roi computes TWR more robustly
-- hledger-web is much more powerful, with charts, a holdings report,
-  a report options panel, and hledger-ui-like keyboard shortcuts
+**hledger 2 and AI**
+
+An important note: hledger 2 is the first hledger developed with AI assistance. In brief:
+
+- hledger, hledger-ui and hledger-web do not use AI at runtime.
+
+- hledger developers use AI tools carefully (Level 5-6 on this scale: https://www.visidata.org/blog/2026/ai/#self-assessed-ai-level-for-contributions):
+  a human directs, reviews and is responsible for every change, and each commit discloses the model and approximate tokens used.
+  We don't use OpenAI, and don't accept AI-generated code in first-time contributions.
+
+- We track and report our AI usage (https://github.com/hledgerorg/hledger/tree/main/doc/ai).
+
+- Why: AI assistance made it possible to deliver robust lot and capital gains tracking,
+  a long-needed feature that was too big for a part-time community project.
+  It has also allowed us to make hledger more secure, more correct, better tested, better documented, and much faster.
+
+- Also: an efficient, reliable tool, built once with AI's help, can save much repeated AI computation
+  by people who would otherwise ask an AI to do accounting calculations.
+  I conjecture that moving AI computation upstream can produce a net reduction in overall AI usage (see usage reports).
+
+- hledger's use of AI as a dev tool is an experiment that we can stop at any time;
+  we do not depend on AI to keep moving forward.
+
+Our AI policy gives more reasoning, rules, and evolving thoughts on the many open questions
+(copyright, social and environmental costs, experience reports, discussions pro and con):
+https://hledger.org/AI.html
+
+If you prefer to avoid hledger 2, hledger 1 is still a great tool,
+and has had no AI-assisted development up to 1.52.1.
+(1.52.2+ contain a few small but necessary security fixes backported from hledger 2.)
+
+
+**Highlights since hledger 1.52**
+
+- lot tracking and capital gains: cost basis, lot movements and gains
+  are tracked, checked and inferred; a new holdings report shows
+  your investments' performance
+- charts: most reports can be shown as charts in the terminal,
+  or as SVG or HTML; --view opens any report in a viewer
 - twelve UI languages: Brazilian Portuguese, Chinese, English, French,
-  German, Hawaiian, Irish, Italian, Japanese, Russian, Spanish and Ukrainian.
+  German, Hawaiian, Irish, Italian, Japanese, Russian, Spanish and Ukrainian
+- assert rules: standing rules about your data, checked like balance assertions
+- new queries: :: searches all fields; change: and balance: select
+  report rows by their amounts
+- easier setup and importing: init creates starter files, get fetches
+  data and prices, import needs no arguments; CSV rules gain merge,
+  functions, ifs tables and amount expressions
+- journal format: amount expressions, commodity and account aliases,
+  and CSV files included in journals
+- custom commands in your config file, a reorganised help,
+  an improved repl and run
+- hledger-web: more reports with charts and an options panel,
+  paged journal and register, dark mode, keyboard shortcuts,
+  security hardening
+- hledger-ui: auto-reloading by default, lot detail, assert rules
+- speed: 2-3x faster than 1.52, using up to a third less memory.
+
+If you need more detailed upgrade notes, see https://hledger.org/upgrading.html
 
 For details, see the release notes:
 
-- https://hledger.org/relnotes.html#2026-11-01-hledger-1996
-- https://github.com/hledgerorg/hledger/releases/tag/1.99.6
+- https://hledger.org/relnotes.html
 - https://hledger.org/install
+- https://github.com/hledgerorg/hledger/releases/tag/2.0
 
 
 **Release contributors**
@@ -36,62 +82,36 @@ Simon Michael,
 Arthur Cinader,
 Henning Thielemann,
 Dmitry Astapov,
+Kevin F. Konrad,
+Chunhui Ouyang,
+Juan Wajnerman,
 Martin,
+Adam Sardo,
+AidenTHu,
+Andreas Pauley,
+Caleb Maclennan,
 Daniil Iaitskov,
 Diego Depaoli,
+GuillaumedeVolpiano,
+JoeJoeflyn,
+Joshua Chapman,
+Juliano Solanho,
 Patrick van de Glind,
-Chunhui Ouyang.
+Rostislav Raykov.
 The amount expressions work was a bounty funded by James Shubin.
 
 
 **Translators wanted**
 
-Most of the new translations are machine-made and await review by native speakers.
+Most of the translations are machine-made and await review by native speakers.
 hledger --write-lang=LANG gives you the po file to edit;
 see https://hledger.org/TRANSLATING.html.
 
 
-**A reminder of current status**
-
-hledger 1 is receiving only essential fixes; the hledger 2 preview releases are
-strictly better, and normally require no changes to your hledger 1 data.
-hledger 2's goals have been:
-
-- continue and improve 1.x's reliability
-- provide excellent lot tracking and capital gains calculation
-- explore ethical use of AI as a dev tool
-- more cleanup and simplification of code, docs, process, finance
-- more speed
-- more interoperability
-- more use of jj for version management
-- easier contribution
-
-Our current AI policy is here: https://hledger.org/AI.html
-If you disagree with it, please continue enjoying hledger 1,
-and be patient while we navigate this period. In summary:
-
-- hledger, hledger-ui and hledger-web do not use AI at runtime.
-
-- hledger 1.52.1 and below had no AI-assisted development.
-  (Level 0, https://www.visidata.org/blog/2026/ai/#self-assessed-ai-level-for-contributions)
-
-- hledger 1.52.2+ contains a few small security fixes backported from 2.x
-  (Level 2-4)
-
-- hledger 2 uses careful AI-assisted development (Level 5).
-  As a result, it has become more secure, more correct, better tested, better documented,
-  and much faster.
-
-- Providing an efficient tool that AI users will use, can help reduce
-  wasteful AI computation, offsetting resource usage during development.
-  See the AI policy and usage reports for more on this:
-  https://github.com/hledgerorg/hledger/tree/main/doc/ai
-
-
 **Sponsorship**
 
-If hledger is providing value to you or your organisation, and your finances
-allow it, consider supporting this work: https://hledger.org/sponsor.html
+If hledger is providing value to you or your organisation, and you can afford it,
+consider supporting this work! https://hledger.org/sponsor.html
 
 
 Thanks for using and supporting hledger!
