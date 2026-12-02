@@ -226,7 +226,7 @@ msgstr "Итого"
 #. Key term
 #: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/CompoundBalanceCommand.hs
 msgid "Net:"
-msgstr "Итог:"
+msgstr "Чистый итог:"
 
 # machine-translated, please review
 #. after the accounts listed in the tooltip of a chart's "other accounts" series, how many more it combines.
@@ -394,11 +394,11 @@ msgstr "Изменения баланса"
 
 #: hledger/Hledger/Cli/Commands/Balance.hs
 msgid "Ending balances (cumulative)"
-msgstr "Накопленные конечные балансы"
+msgstr "Накопленные конечные остатки"
 
 #: hledger/Hledger/Cli/Commands/Balance.hs
 msgid "Ending balances (historical)"
-msgstr "Исторические конечные балансы"
+msgstr "Исторические конечные остатки"
 
 #. the budget report title, eg "Budget performance in 2024, valued at period ends:".
 #: hledger/Hledger/Cli/Commands/Balance.hs
@@ -646,7 +646,7 @@ msgstr "Стоимость"
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 #: hledger-web/Hledger/Web/Handler/HoldingsR.hs
 msgid "Avg cost"
-msgstr "Средняя стоимость"
+msgstr "Средняя стоимость приобретения"
 
 # machine-translated, please review
 #. the holdings table's cost column heading, translated where it is displayed.
@@ -1218,7 +1218,7 @@ msgstr "Показать изменение каждого баланса с н�
 #. the label before a report's accumulation mode links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Ending balances"
-msgstr "Конечные балансы"
+msgstr "Конечные остатки"
 
 #. the label before a report's accumulation mode links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
@@ -1744,7 +1744,7 @@ msgstr "отчёт о движении денежных средств - hledger
 # machine-translated, please review
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
 msgid "All the accounts this report shows have zero balances, which are hidden. Press z to show them."
-msgstr "Все счета в этом отчёте имеют нулевой баланс и скрыты. Нажмите z, чтобы показать их."
+msgstr "Все счета в этом отчёте имеющее нулевой баланс скрыты. Нажмите z, чтобы показать их."
 
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
 msgid "No accounts of the types this report shows were found. Declare account types, or use hledger's standard top-level account names. "
@@ -2659,7 +2659,7 @@ msgstr "Параметры отчёта"
 # machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "historical end balances / balance changes"
-msgstr "исторические конечные балансы / изменения балансов"
+msgstr "исторические конечные остатки / изменения балансов"
 
 # machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
