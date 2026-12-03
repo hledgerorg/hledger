@@ -1834,6 +1834,26 @@ mod ai "doc/ai/Justfile"
 # ** Misc ------------------------------------------------------------
 MISC:
 
+# # switch git repo(s) back to main (after jj actions)
+# main:
+#     -git switch main
+#     -[ ! -d site ]    || git -C site switch master
+#     -[ ! -d finance ] || git -C finance switch main
+
+# reattach git repo HEADs to the main branches when they're at the jj working-copy parent (after jj actions)
+git-main:
+    #!/usr/bin/env bash
+    attach() {  # REPODIR BRANCH
+      [ -d "$1" ] || return 0
+      if [ "$(git -C "$1" rev-parse HEAD)" = "$(git -C "$1" rev-parse "$2")" ]
+      then git -C "$1" switch "$2" -q
+      else echo "$1: $2 is not at HEAD, leaving HEAD detached (move the $2 bookmark first?)"
+      fi
+    }
+    attach . main
+    attach site master
+    attach finance main
+
 # ensure the Shake script is compiled
 Shake: # Shake.hs
     ./Shake.hs
