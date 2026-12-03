@@ -1,28 +1,91 @@
 # AI policy
 
-Last updated: 2026-12-01
+Last updated: 2026-12-03
 
 The productivity benefits from AI-assisted software development are becoming obvious.
 And the disruptions, costs and risks of AI will keep becoming clearer.
+I (SM, hledger project leader) currently feel that strict abstinence from all assistive AI use is probably not the right course, or achievable.
+This policy could change, but here is the summary of current status:
+ 
+## hledger 2 and AI
 
-From 2026, in the hledger 2 series (released as 2.0 in December 2026), we are exploring ethical and effective use of AI to assist hledger development.
-hledger itself does not use AI at runtime.
-For a brief summary, see [hledger 2 and AI](https://hledger.org/whatsnew.html#hledger-2-and-ai);
-this page gives the reasoning, the rules, and our thoughts on the open questions.
+ <!-- keep synced with whatsnew.md -->
 
-If you are a hledger user who objects to any use of AI, for one reason or another: I can understand.
-The AI-free hledger 1.x still exists, will continue to receive essential fixes, and can be revived or forked at any time.
+Since 2026, in hledger 2.x, we are exploring ethical and effective use of AI to assist hledger development.
+In brief:
 
-## Justification for AI use in this project
+- hledger, hledger-ui and hledger-web do not use AI at runtime.
+- hledger developers use AI tools carefully (Level 5-6 on [this scale](https://www.visidata.org/blog/2026/ai/#self-assessed-ai-level-for-contributions)):
+  a human directs, reviews and is responsible for every change, and each commit discloses the model and approximate tokens used.
+  We don't use OpenAI, and don't accept AI-generated code in first-time contributions.
+- We track and report our [AI usage](https://github.com/hledgerorg/hledger/tree/main/doc/ai).
+- Why: AI assistance made it possible to deliver robust lot and capital gains tracking,
+  a complex feature that was long needed but too big for a part-time community project.
+  It also allowed us to make hledger more secure, more correct, better tested, better documented, and much faster.
+- Also: an efficient, reliable tool, built once with AI's help, can save much repeated AI computation
+  by people who would otherwise ask an AI to do accounting calculations.
+  I conjecture that moving AI computation upstream can produce a
+  [net reduction](https://github.com/hledgerorg/hledger/tree/main/doc/ai#offset-scenarios) in overall AI usage.
+- hledger's use of AI as a dev tool is an experiment that we can stop at any time;
+  we do not depend on AI to keep moving forward.
+
+If you prefer to avoid hledger 2, hledger 1 is still a great tool,
+and has had no AI-assisted development up to 1.52.1.
+(hledger-web 1.52.2+ contains a few small but necessary security fixes backported from hledger 2.)
+
+The rest of this page gives more background, project rules, some notes on the unresolved issues, and collects related links.
+
+## Rules for developers
+
+Here are our current policies for AI use in hledger.
+
+1. hledger does not use AI at runtime.
+
+2. hledger 1.x (2007..2025) was developed without AI assistance.
+   New commits intended for the legacy hledger1 branch may not use AI,
+   except rarely, at maintainer's discretion, for security-related fixes
+   (disclosure is still required).
+
+3. hledger 2.x (2026..) is developed with careful AI assistance,
+   in ways that increase quality and human maintainability.
+   At any time we can stop using AI and keep moving forward.
+
+4. We require disclosure of non-trivial AI usage, including 
+   the provider, model, and a rough estimate of output tokens used,
+   in commit messages (or at least the main commit).
+   It be one line, similar to this: "AI usage: Claude Opus 5.5, ~10k output tokens."
+   (For tips on estimation/automation, see "Measuring usage" below.)
+
+5. We try to use the more principled, trustworthy, efficient tools and providers,
+   such as local LLMs, Ecosia, Anthropic.
+   We don't allow use of OpenAI models.
+
+6. We don't allow AI-generated code, tests or docs in pull requests from first-time hledger contributors.
+   Human-generated commit messages and discussion are also encouraged.
+   (We understand that some contributors are non-english speakers, who may want to use AI tools for translation.
+   We are happy to see human communication, even with imperfections.)
+
+7. The human committer is responsible for everything in their commits.
+   Review your work before submitting it.
+
+8. PRs require review by maintainers; if they are hard to review, they don't get merged, as always.
+
+9. We track, optimise, and limit our AI resource usage as a project.
+   We monitor the impacts of our AI usage, and adjust our process and policy when needed.
+
+## More thoughts
+
+### Justifications for AI use in this project
 
 - I needed it to fully design and implement robust tax lot tracking in hledger.
-  This is a feature that I have been wanting for many years, but it was just too big/intricate to tackle.
-  Use of AI tools made it possible. I think it's unlikely hledger would have ever got this feature without them.
+  This is a feature that I have been thinking about and wanting for many years, but it was just too big/intricate to tackle.
+  Use of AI tools made it possible. It's unlikely hledger would have ever got this feature without them.
 
 - Although lot tracking features exist in other free software (Beancount/Ledger/rustledger/BittyTax/rotki/RP2/..),
-  I believe this new implementation provides flexibility currently not available elsewhere
-  (privately and precisely modelling real world lot movements as required for tax reporting in the US,
-  including pre- and post-2025 US booking methods).  This will (I hope) provide value to many.
+  this new implementation provides flexibility currently not available elsewhere
+  (precisely modelling real world lot movements as required for tax reporting in the US,
+  including pre- and post-2025 US booking methods, privately and offline).
+  This can (I hope) provide value to many.
 
 - I imagine it is overall more efficient in resources and human energy,
   for developers to use AI to develop efficient deterministic software,
@@ -39,45 +102,6 @@ The AI-free hledger 1.x still exists, will continue to receive essential fixes, 
   in preparation for more sustainable versions (local LLMs, ASIC LLMs) coming soon.
 
 - It is a learning experiment that can be discontinued or even rolled back at any time.
-
-## Rules of engagement
-
-Here are our current policies for AI use in hledger.
-
-1. hledger does not use AI at runtime.
-
-2. hledger 1.x (2007..2025) was developed without AI assistance.
-   New commits intended for the legacy hledger1 branch may not use AI,
-   except rarely, at maintainer's discretion, for security-related fixes
-   (disclosure is still required).
-
-3. hledger 2.x (2026..) is developed with careful AI assistance,
-   in ways that increase quality and human maintainability.
-   At any time we can stop using AI and keep moving forward.
-
-4. We require disclosure of non-trivial AI usage, including
-   the provider, model, and a rough estimate of output tokens used.
-   Eg, in your main commit: "AI usage: Claude Opus 4.8, ~10k output tokens."
-   See also "Measuring usage" below.
-
-5. We try to use the more principled/trustworthy tools and providers,
-   such as local LLMs, Ecosia, Anthropic.
-   We don't use OpenAI models (GPT series, o-series, etc).
-
-6. First-time hledger contributors must not use any AI-generated code, tests or docs in their first merged pull request.
-   Human-generated commit messages and discussion are also encouraged.
-  (We understand that some contributors are non-english speakers, who may want to use AI tools for translation.
-   We are happy to see human communication, even with imperfections.)
-
-7. The human committer is responsible for everything in their commits.
-   Review your work before submitting it.
-
-8. PRs require review by maintainers; if they are hard to review, they don't get merged, as always.
-
-9. We track, optimise, and limit our AI resource usage as a project.
-   We monitor the impacts of AI usage, and make adjustments when needed.
-
-## More discussion / thoughts
 
 ### Can engaging with the AI phenomenon be ethical ?
 
@@ -160,12 +184,82 @@ because the cost of designing and building it outweighed the need and the availa
     - Given the times, this was a good project to motivate exploring the new tech and surrounding issues,
     and how to use it or to respond to others using it.
 
-## Measuring the hledger project's AI usage
+## Developer tips
+### AI dev notes 2026-12-02
 
-The hledger project's estimated AI usage is tracked in doc/ai/ai.journal.
-See more about this and tracking AI usage in general at [AI usage tracking](ai-usage-tracking.md).
+> I would appreciate to read how you worked on it with AI. What worked? What didn't work?
+> Did you care of code quality? If yes, how did you encourage AI to write good quality code? What tools did you use? 
+> Did you ask AI to generate large changes or a lot of small ones? Did you review everything?
 
-## Using AI tools efficiently
+From <https://discourse.haskell.org/t/well-typed-blog-not-slop-haskell-in-the-age-of-ai/15237/11>:\
+*Another data point: I just released hledger 2.0, built over the last
+year with (careful, hands-on) AI assistance for coding (and design),
+as an update of the (19 year old, unassisted) hledger 1 codebase. This
+was highly effective, and my experience of AI-assisted coding seemed
+more positive than that of many netizens. After a little instruction,
+it essentially never makes coding mistakes (at least, not without
+self-correcting) and it codes better than me. I attribute this to
+Haskell, and perhaps to starting with a
+well-structured/documented/heavily-tested codebase with established
+processes. (And, consistent supervision/course correction.)*
+
+> What worked?
+
+Claude code. Picking a sufficiently smart model for the task at hand.
+
+> What didn't work?
+
+Models below opus 5 or so for hard tasks. Can't remember much else.
+
+> Did you care of code quality?
+
+Yes, of course.
+
+> If yes, how did you encourage AI to write good quality code?
+
+Early on, I asked it to create project notes in CLAUDE.md (with /init or something).
+And I checked everything it was doing, running in Manual mode.
+I also gave it a bunch of code quality checks to run before each commit.
+Later I saved that as a skill in the repo (.claude/skills/pcc I think).
+
+There is a gradual building of confidence through working with (your particular setup) and learning how it behaves.
+While still remembering it can do something crazy any day, so various safeguards are in effect.
+(In my case: version control, daily backups, keeping tasks within the project directory, running in manual mode when unsure,
+making a plan before doing work, loads of pre-commit tests and quality checks, saved rules about things it should never do,
+keeping an eye on it as it runs, working in small steps, etc).
+
+> What tools did you use?
+
+Mainly the claude code extension in vs code, in Auto mode, and opus 5.5 (and sometimes fable)
+
+> Did you ask AI to generate large changes or a lot of small ones?
+
+Lots of small ones
+
+> Did you review everything?
+
+Yes
+
+Here are the skills I've made so far: <https://github.com/hledgerorg/hledger/tree/main/.claude/skills>
+CLAUDE.md is about 200 lines of project and codebase and workflows overview. I haven't committed it yet
+(in the beginning when trying things out I didn't want to commit any ai stuff).
+
+Basically: claude code and opus; lots of tests for it to run; and it figures out the rest.
+I think starting from a well structured, well documented, heavily tested, Haskell codebase may help quite a bit.
+I also often used it for design discussions - to help me find weaknesses in my ideas, or choose between alternatives, or even to suggest design ideas.
+Sometimes if it was slow I would work on other tasks in parallel chat sessions. But not often, as it's quickly tiring.
+
+I leaned on it most in the lots work, which (combined with PTA) has such a huge design space and surface area a human mind can't hold it all and explore all consequences.
+Once stabliised and coded, it's quite understandable for a human programmer though.
+that said, at those times I could still see the big picture, suggest good directions, and steer it in the right direction.
+It's a bit like pair programming. With asymmetric, complementary strengths.
+
+### Measuring AI usage
+
+The hledger project's estimated AI usage is tracked in [doc/ai/ai.journal](https://github.com/hledgerorg/hledger/tree/main/doc/ai)
+More about tracking AI usage in general: at [AI usage tracking](ai-usage-tracking.md).
+
+### Using AI tools efficiently
 
 Some habits that reduce token and energy use with coding agents like Claude Code,
 roughly in order of payoff (2026-12):
@@ -189,6 +283,21 @@ roughly in order of payoff (2026-12):
 
 
 ## Related
+
+A few informative AI-related links - resources, experience reports, discussions, pro and con.
+
+### Research
+- [AI 2027](https://ai-2027.com)
+- [AI 2040](https://ai-2040.com)
+- Jaron Lanier: <https://www.newyorker.com/science/annals-of-artificial-intelligence/there-is-no-ai>
+- Margaret-Anne Storey: [From Technical Debt to Cognitive and Intent Debt: Rethinking Software Health in the Age of AI](https://arxiv.org/pdf/2603.22106)
+
+### Risks
+- <https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/> (one of many)
+
+### Law
+- <https://www.congress.gov/crs-product/LSB10922>
+- <https://legallayer.substack.com/p/who-owns-the-claude-code-wrote> ([discussion](https://news.ycombinator.com/item?id=47932937))
 
 ### Discussions
 - in the hledger community
@@ -227,18 +336,6 @@ roughly in order of payoff (2026-12):
 - <https://dbushell.com/ai/> ([discussion](https://news.ycombinator.com/item?id=49537900))
 - <https://www.visidata.org/blog/2026/ai/#self-assessed-ai-level-for-contributions>
 - <https://rfd.shared.oxide.computer/rfd/0576>
-
-### Research
-- [AI 2027](https://ai-2027.com), [AI 2040](https://ai-2040.com)
-- Jaron Lanier: <https://www.newyorker.com/science/annals-of-artificial-intelligence/there-is-no-ai>
-- Margaret-Anne Storey: [From Technical Debt to Cognitive and Intent Debt: Rethinking Software Health in the Age of AI](https://arxiv.org/pdf/2603.22106)
-
-### Law
-- <https://www.congress.gov/crs-product/LSB10922>
-- <https://legallayer.substack.com/p/who-owns-the-claude-code-wrote> ([discussion](https://news.ycombinator.com/item?id=47932937))
-
-### Risks
-- <https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/> (one of many)
 
 ### Tools
 - <https://ccusage.com>
