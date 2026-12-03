@@ -3,7 +3,7 @@
 Last updated: 2026-12-03
 
 The productivity benefits from AI-assisted software development are becoming obvious.
-And the (very serious) disruptions, costs and risks of AI will keep becoming clearer.
+And the disruptions, costs and risks of AI will keep becoming clearer.
 I (SM, hledger project leader) currently feel that attempting strict abstinence from all assistive AI use is probably not the right course for this project.
 This policy could change, but here is the summary of current status:
  
