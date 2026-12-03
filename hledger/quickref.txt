@@ -2,8 +2,8 @@ HLEDGER QUICK REFERENCE
 Usage:            hledger [COMMAND] [OPTIONS] [ARGS]
 Common commands: (hledger help commands to see all)
  Entering data    add get import
- Reports          acc act areg bs comm files holdings is payees print reg tx
- Maintenance      setup check close interest stats
+ Reports          acc act areg bal bs comm files holdings is payees print reg tx
+ Maintenance      setup init check close stats
  User interfaces  ui web repl run help
 repl commands:    HLEDGERCMD !SHELLCMD echo h q C-d C-c C-z
 help topics: (hledger help -h to see all)
