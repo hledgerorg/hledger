@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Report on the "AI usage:" disclosure lines in hledger commit messages.
 
-Scans the commit history reachable from HEAD for commits containing an
-"AI usage:" disclosure line (a convention started in 2026Q2), parses each
-one, and prints the results as CSV to stdout.
+Scans the commit history reachable from HEAD, in the hledger repo and in
+the site and finance repos when they are checked out inside it, for commits
+containing an "AI usage:" disclosure line (a convention started in 2026Q2),
+parses each one, and prints the results as CSV to stdout.
 
 Disclosure lines look like:
 
@@ -22,15 +23,16 @@ CSV columns (sorted by commit timestamp, oldest commit first):
                 right-aligned in a 4-char field (eg "  30")
     summary     the commit message's first line
     notes       free-form remainder (eg parenthetical remarks)
+    repo        the repo containing the commit (hledger, site or finance)
 
 Usage: tools/aicommits
 """
 # Keep synced with doc/ai/aicommits.csv.rules
 
 
+import os
 import re
 import subprocess
-import sys
 
 # Record separator: git log -z separates commits with NUL; within each
 # commit we join fields with the unit-separator character (0x1f).
@@ -53,6 +55,10 @@ ANTHROPIC_MODEL_RE = re.compile(
 
 # Matches a context size note in a model name, eg "(1M context)", so it isn't read as a token count.
 CONTEXT_RE = re.compile(r"\(\s*[0-9.]+\s*[kKmM]\s+context\s*\)")
+
+# The repos to scan: (name, path relative to the hledger repo's top directory).
+# site and finance are separate repos, which may be checked out there.
+REPOS = [("hledger", "."), ("site", "site"), ("finance", "finance")]
 
 # Per-commit corrections, for disclosures that can't be parsed as intended.
 # bc624be48's usage was included in the previous commit's estimate.
@@ -119,14 +125,14 @@ def find_disclosure(body):
     return None
 
 
-def commits():
-    """Yield (hash, timestamp, date, author, body) for "AI usage:" commits.
+def commits(path):
+    """Yield (hash, timestamp, date, author, body) for "AI usage:" commits in the repo at path.
 
     timestamp is the commit (committer) date as a UNIX epoch int, used for
     sorting; date is the committer date as YYYY-MM-DD.
     """
     out = subprocess.run(
-        ["git", "log", "--grep=AI usage:", "--date=short", "-z",
+        ["git", "-C", path, "log", "--grep=AI usage:", "--date=short", "-z",
          "--format=%H" + US + "%ct" + US + "%cd" + US + "%an" + US + "%B"],
         capture_output=True, text=True, check=True,
     ).stdout
@@ -137,25 +143,36 @@ def commits():
         yield hash_[:9], int(ts), date, author, body
 
 
+def repos():
+    """The (name, path) of each repo to scan that is present."""
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"],
+                         capture_output=True, text=True, check=True).stdout.strip()
+    for name, rel in REPOS:
+        path = os.path.join(top, rel)
+        if rel == "." or os.path.exists(os.path.join(path, ".git")):
+            yield name, path
+
+
 def main():
     rows = []
-    for hash_, ts, date, author, body in commits():
-        line = find_disclosure(body)
-        # Skip commits where "AI usage:" only appears in the subject/text,
-        # not as an actual disclosure line naming a provider.
-        if not line or not line.startswith("AI usage:"):
-            continue
-        provider, model, kt, notes = parse_disclosure(line)
-        kt = KTOKENS_OVERRIDES.get(hash_, kt)
-        summary = body.splitlines()[0].strip() if body.strip() else ""
-        rows.append((ts, [
-            date, hash_, author, provider, model,
-            f"{kt:>4.0f}" if kt is not None else "",
-            summary, notes,
-        ]))
+    for repo, path in repos():
+        for hash_, ts, date, author, body in commits(path):
+            line = find_disclosure(body)
+            # Skip commits where "AI usage:" only appears in the subject/text,
+            # not as an actual disclosure line naming a provider.
+            if not line or not line.startswith("AI usage:"):
+                continue
+            provider, model, kt, notes = parse_disclosure(line)
+            kt = KTOKENS_OVERRIDES.get(hash_, kt)
+            summary = body.splitlines()[0].strip() if body.strip() else ""
+            rows.append((ts, [
+                date, hash_, author, provider, model,
+                f"{kt:>4.0f}" if kt is not None else "",
+                summary, notes, repo,
+            ]))
     rows.sort(key=lambda r: r[0])  # by commit timestamp, oldest commit first
 
-    print("commitdate,commit,author,provider,model,outputkt,summary,notes")
+    print("commitdate,commit,author,provider,model,outputkt,summary,notes,repo")
     for _, row in rows:
         print(",".join(csvfield(v, quote=(i == SUMMARY_COLUMN)) for i, v in enumerate(row)))
 

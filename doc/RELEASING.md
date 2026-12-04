@@ -205,6 +205,7 @@ Everything before this phase is revisable (nothing shared beyond scratch CI bran
 1. **(major release) main: update dev version:** `just devver VER` (sets VER.99)
 1. **main: update manuals:** `just manuals`
 1. **main: update changelogs:** `just changelogs`; edit
+1. **main: update AI usage reports:** see doc/ai/README.md, "Monthly update"
 1. **announce to matrix, irc, mail list, mastodon, forum, pta.o** ⚠ (`doc/ANNOUNCE` for the mail list and forum,
    `doc/ANNOUNCE.500` for mastodon, `doc/ANNOUNCE.300` for bluesky and x)
 1. **(if this release fixes a previously-embargoed security issue)**

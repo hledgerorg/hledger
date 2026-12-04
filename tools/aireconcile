@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Compare a month's local Claude Code usage with the AI usage recorded for it.
+
+For each day of the month, shows:
+    used      output tokens (kt) of this machine's Claude Code sessions in this
+              repo (including their subagents), from the session transcripts
+    recorded  kt recorded by your commits' "AI usage:" lines (in hledger, site
+              and finance, via tools/aicommits) plus your entries in
+              doc/ai/ai.journal (other than the monthly "commits |" summaries)
+    gap       used - recorded, and its running total
+    sessions  the sessions with the most usage that day (transcript id prefix)
+
+A commit often records usage from earlier days, so daily gaps are noisy;
+the month's final running total is what matters. Record a remaining gap
+as an ai.journal entry (eg "misc"), or investigate the days where it grew.
+
+"Your" commits are those whose author is git's user.name; your journal entries
+are those whose description starts with INITIALS (default "sm") then " |".
+Other contributors' usage isn't in your transcripts, so it's excluded.
+Days are local days; commits are dated by their committer date.
+
+Usage: tools/aireconcile [YYYY-MM [INITIALS]]   (default: last month)
+"""
+
+import collections
+import csv
+import glob
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+from datetime import date, datetime, timedelta
+
+TOP = subprocess.run(["git", "rev-parse", "--show-toplevel"],
+                     capture_output=True, text=True, check=True).stdout.strip()
+# Claude Code stores a project's transcripts in a directory named after its path.
+PROJECTS = os.path.expanduser("~/.claude/projects")
+PROJECT_DIRS = [os.path.join(PROJECTS, re.sub(r"[^A-Za-z0-9]", "-", os.path.join(TOP, sub).rstrip("/.")))
+                for sub in ["", "site", "finance"]]
+
+
+def month_range(arg):
+    """The first day of the month named by arg (YYYY-MM, default last month), and of the next."""
+    if arg:
+        start = datetime.strptime(arg, "%Y-%m").date()
+    else:
+        start = (date.today().replace(day=1) - timedelta(days=1)).replace(day=1)
+    end = (start + timedelta(days=32)).replace(day=1)
+    return start, end
+
+
+def used(start, end):
+    """Output kt per local day, and per day per session, of this repo's transcripts."""
+    perday = collections.Counter()
+    persession = collections.defaultdict(collections.Counter)
+    since = datetime.combine(start, datetime.min.time()).timestamp()
+    for d in PROJECT_DIRS:
+        for main in glob.glob(os.path.join(d, "*.jsonl")):
+            if os.path.getmtime(main) < since:
+                continue
+            sid = os.path.basename(main)[:8]
+            seen = set()  # a response is often logged on several lines
+            for f in [main] + glob.glob(main[:-len(".jsonl")] + "/subagents/*.jsonl"):
+                with open(f, errors="replace") as h:
+                    for line in h:
+                        try:
+                            e = json.loads(line)
+                        except ValueError:
+                            continue
+                        m = e.get("message") if isinstance(e, dict) else None
+                        if not isinstance(m, dict) or not m.get("usage") or not e.get("timestamp"):
+                            continue
+                        key = (m.get("id"), e.get("requestId"))
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                        day = datetime.fromisoformat(e["timestamp"].replace("Z", "+00:00")).astimezone().date()
+                        if start <= day < end:
+                            kt = m["usage"].get("output_tokens", 0) / 1000
+                            perday[day] += kt
+                            persession[day][sid] += kt
+    return perday, persession
+
+
+def recorded(start, end, initials):
+    """kt recorded per day by your commits and your ai.journal entries."""
+    perday = collections.Counter()
+    me = subprocess.run(["git", "config", "user.name"], capture_output=True, text=True).stdout.strip()
+    out = subprocess.run([os.path.join(TOP, "tools", "aicommits")], capture_output=True, text=True, check=True).stdout
+    for r in csv.DictReader(io.StringIO(out)):
+        day = date.fromisoformat(r["commitdate"])
+        if r["author"] == me and start <= day < end and r["outputkt"].strip():
+            perday[day] += float(r["outputkt"])
+    out = subprocess.run(
+        ["hledger", "-n", "-f", os.path.join(TOP, "doc", "ai", "ai.journal"), "reg", "ai",
+         "-b", start.isoformat(), "-e", end.isoformat(), f"desc:^{initials} \\|", "-O", "csv"],
+        capture_output=True, text=True, check=True).stdout
+    for r in csv.DictReader(io.StringIO(out)):
+        perday[date.fromisoformat(r["date"])] += float(r["amount"].split()[0])
+    return perday
+
+
+def main():
+    args = sys.argv[1:]
+    if args and args[0] in ("-h", "--help"):
+        print(__doc__)
+        return
+    start, end = month_range(args[0] if args else None)
+    initials = args[1] if len(args) > 1 else "sm"
+    use, sessions = used(start, end)
+    rec = recorded(start, end, initials)
+    print(f"{'date':10} {'used':>6} {'recorded':>8} {'gap':>6} {'running':>7}  sessions (kt)")
+    running = 0
+    for day in sorted(set(use) | set(rec)):
+        gap = use[day] - rec[day]
+        running += gap
+        top = ", ".join(f"{s} {kt:.0f}" for s, kt in sessions[day].most_common(3))
+        print(f"{day} {use[day]:6.0f} {rec[day]:8.0f} {gap:6.0f} {running:7.0f}  {top}")
+    u, r = sum(use.values()), sum(rec.values())
+    print(f"{'total':10} {u:6.0f} {r:8.0f} {u - r:6.0f}  ({r / u:.0%} recorded)" if u else "no usage found")
+
+
+if __name__ == "__main__":
+    main()

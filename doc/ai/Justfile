@@ -17,6 +17,7 @@ help:
     3. ccusagej  - update/read a temp journal caching the above (ccusage.journal)
     4. commits   - update/read a temp csv caching git ai usage messages (aicommits.csv)
     5. aij       - update/read a permanent journal of project's overall ai usage (ai.journal)
+    6. reconcile - check a month's local usage against what your commits and ai.journal record
     Notes:
     - ccusage.journal's numbers drop over time (when regenerated) as old logs get purged.
       Eg compare just ai ccusagej-monthly -Xkt -c1.kt; just ai aij-monthly -Xkt -c1.kt
@@ -116,6 +117,10 @@ ccusagej-recent *BALARGS:
 @commits-csv:
     ../../tools/aicommits > aicommits.csv
     echo "wrote doc/ai/aicommits.csv"
+
+# Monthly, after aij-import: compare a month's (default last month's) local claude code usage with your recorded AI usage, by day.
+@reconcile *ARGS:
+    ../../tools/aireconcile {{ ARGS }}
 
 # Import any new past-month summaries of commits' AI usage lines to ai.journal.
 @aij-import *IMPORTARGS:

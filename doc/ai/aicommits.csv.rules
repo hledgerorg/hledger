@@ -7,10 +7,10 @@
 source ./aicommits.csv
 
 skip 1
-fields date,hash,author,provider,model,outputkt,summary,notes
+fields date,hash,author,provider,model,outputkt,summary,notes,repo
 
 # Commit messages often contain semicolons, but descriptions can't.
-description %author | %hash %{replace(replace(%summary, "^; *", ""), ";", ",")}
+description %author | %repo %hash %{replace(replace(%summary, "^; *", ""), ";", ",")}
 comment     %notes
 account1    (ai)
 amount1     %outputkt kt
