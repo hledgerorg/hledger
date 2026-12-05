@@ -15,17 +15,22 @@ Since 2026, in hledger 2.x, we are exploring ethical and effective use of AI to 
 In brief:
 
 - hledger, hledger-ui and hledger-web do not use AI at runtime.
+
 - hledger developers use AI tools carefully (Level 5-6 on [this scale](https://www.visidata.org/blog/2026/ai/#self-assessed-ai-level-for-contributions)):
   a human directs, reviews and is responsible for every change, and each commit discloses the model and approximate tokens used.
   We don't use OpenAI, and don't accept AI-generated code in first-time contributions.
+
 - We track and report our [AI usage](https://github.com/hledgerorg/hledger/tree/main/doc/ai).
+
 - Why: AI assistance made it possible to deliver robust lot and capital gains tracking,
   a complex feature that was long [needed](whatsnew.md#investments) but too big for a part-time community project.
   It also allowed us to make hledger more secure, more correct, better tested, better documented, and much faster.
+
 - Also: an efficient, reliable tool, built once with AI's help, can save much repeated AI computation
   by people who would otherwise ask an AI to do accounting calculations.
   I conjecture that moving AI computation upstream can produce a
   [net reduction](https://github.com/hledgerorg/hledger/tree/main/doc/ai#offset-scenarios) in overall AI usage.
+
 - hledger's use of AI as a dev tool is an experiment that we can stop at any time;
   we do not depend on AI to keep moving forward.
 
