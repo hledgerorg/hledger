@@ -108,6 +108,25 @@ P 0000-01-01 kWh 0.2 dryer_hours
 P 0000-01-01 kWh 1.48 prius_miles
 P 0000-01-01 gasoline_gallons 33.7 kWh
 
+# ** Model training.
+#
+# The rates above are for inference: running the models for us. Training them costs too,
+# and since demand pays for the next model, we count a share of that (an attributional view;
+# a marginal view would say the models get trained anyway, so our share is near zero).
+# Nobody publishes this for Claude; fleet-wide splits of ML energy elsewhere suggest
+# training uses about 0.4-0.7 times as much as inference:
+#  Google 2019-2021: 2/5 training, 3/5 inference (Patterson et al. 2022, arXiv:2204.05149), ie 0.67x
+#  Meta:             30% training and development, 70% inference (Wu et al. 2022), ie 0.43x
+# We use 0.5x, applied to energy, water and CO2 alike. It's very rough: frontier models' training
+# has grown since then (arguing higher), and heavily used models spread it thinner (arguing lower).
+# Manufacturing the hardware is left out: BLOOM's embodied CO2 was about 16 g per kWh of its training
+# (11.2 t for 690 MWh, Luccioni et al. 2022, arXiv:2211.02001), only ~2% at our ~700 g/kWh.
+#
+# This rule matches the real usage (by commodity, so reports can rename the ai account)
+# and adds our training share as ai:training. It's used only with --auto (the cost reports).
+= cur:kt
+    (ai:training)                               *0.5
+
 # ** Accounts.
 
 account ai   ; type:Expense
