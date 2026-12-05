@@ -11,7 +11,6 @@ Files in this directory. The parenthesised ones are not committed.
 - (ccusage.journal)        - a snapshot of local claude code usage (from ccusage).
 - (aicommits.csv)          - a snapshot of AI usage data extracted from commits with `aicommits`.
 - aicommits.csv.rules      - for reading from aicommits.csv or `aicommits`.
-- aicommits-summary.rules  - for reading a monthly summary of the aicommits data.
 - ai.journal               - the project's permanent log of estimated AI usage.
 
 Related scripts in tools/:
@@ -23,7 +22,7 @@ Related scripts in tools/:
 
 Early each month (and at release time), a maintainer updates the reports:
 
-1. `just ai aij-import` - add last month's total of commits' AI usage lines to ai.journal.
+1. `just ai aij-import` - add last month's total of commits' AI usage lines to ai.journal's monthly entries, dated at month end.
 2. `just ai reconcile`  - compare last month's local usage with your recorded usage, day by day.
    Record any remaining gap as an ai.journal entry (copy the format of recent `sm | ...` entries),
    describing what it was for (the busiest sessions on the days where the gap grew are a good clue),
