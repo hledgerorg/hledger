@@ -125,12 +125,10 @@ ccusagej-recent *BALARGS:
 # Add any new monthly totals of commits' AI usage lines to ai.journal (--dry-run to just show them).
 aij-import *ARGS:
     #!/usr/bin/env bash
-    # Totals are for complete months, dated at month end, and go in ai.journal's monthly entries,
-    # just before its "other usage" section. Months already there are skipped.
+    # Totals are for complete months, dated at month end, and are appended to ai.journal (which is in date order).
+    # Months already there are skipped.
     set -euo pipefail
-    marker='# *** other usage not recorded in commits.'
     desc='commits | monthly total of AI usage lines in hledger, site and finance commits'
-    grep -qxF "$marker" ai.journal || { echo "ai.journal has no line: $marker" >&2; exit 1; }
     last=$(hledger -n -f ai.journal reg desc:^commits -O csv | tail -n +2 | tail -1 | cut -d, -f2 | tr -d '"')
     entries=$(../../tools/aicommits \
       | hledger -n -f csv:- --rules aicommits.csv.rules reg ai -M -e thismonth -O csv \
@@ -142,9 +140,9 @@ aij-import *ARGS:
     if [[ -z $entries ]]; then echo "no new monthly totals"; exit; fi
     printf '%s\n\n' "$entries"
     if [[ "{{ ARGS }}" == *--dry-run* ]]; then exit; fi
-    ENTRIES="$entries" awk -v m="$marker" '$0 == m { print ENVIRON["ENTRIES"]; print "" } { print }' ai.journal > .ai.journal
-    mv .ai.journal ai.journal
+    printf '\n%s\n' "$entries" >> ai.journal
     echo "added to doc/ai/ai.journal"
+    hledger -n -f ai.journal check ordereddates
 
 # Run a hledger command on ai.journal, and use hledger.conf.
 @aij *HLEDGERARGS:

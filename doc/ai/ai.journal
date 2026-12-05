@@ -113,8 +113,9 @@ P 0000-01-01 gasoline_gallons 33.7 kWh
 account ai   ; type:Expense
 
 # ** Usage data.
+# Entries are in date order: add new ones at the end.
 
-# *** 2026q1: SM's usage, from platform.claude.com. sonnet and opus.
+# *** 2026q1. Monthly totals: SM's usage, from platform.claude.com. sonnet and opus.
 # In this quarter I spent about 150h working with claude.
 
 2026-01-31
@@ -126,7 +127,10 @@ account ai   ; type:Expense
 2026-03-31
     (ai)                                        1889 kt  ; opus 4.6
 
-# *** 2026q2: SM's usage, from ccusage. Mostly opus.
+# *** 2026q2. Monthly totals: SM's usage, from ccusage. Mostly opus.
+
+2026-04-01 adamsardo | 2582
+    (ai)                                          20 kt  ; provider:openai, model:codex
 
 2026-04-30
     (ai)                                         687 kt
@@ -137,27 +141,11 @@ account ai   ; type:Expense
 2026-06-30
     (ai)                                        1300 kt
 
-# *** 2026q3 onward: all devs' usage, from commit messages. opus and fable.
+# *** 2026q3 onward. Monthly totals ("commits |"): all devs' usage, from commit messages. opus and fable.
+# Other entries: usage not recorded in commits.
 
 2026-07-31 commits | monthly total of AI usage lines in hledger, site and finance commits
     (ai)                                        1456 kt
-
-2026-08-31 commits | monthly total of AI usage lines in hledger, site and finance commits
-    (ai)                                        5115 kt
-
-2026-09-30 commits | monthly total of AI usage lines in hledger, site and finance commits
-    (ai)                                       10238 kt
-
-2026-10-31 commits | monthly total of AI usage lines in hledger, site and finance commits
-    (ai)                                        5921 kt
-
-2026-11-30 commits | monthly total of AI usage lines in hledger, site and finance commits
-    (ai)                                        3898 kt
-
-# *** other usage not recorded in commits.
-
-2026-04-01 adamsardo | 2582
-    (ai)                                          20 kt  ; provider:openai, model:codex
 
 2026-08-03 sm | research (core dev stats, github organisation, hledger username)
     (ai)                                         105 kt
@@ -176,6 +164,9 @@ account ai   ; type:Expense
 
 2026-08-28 sm | branch syncing, deps repair
     (ai)                                          35 kt
+
+2026-08-31 commits | monthly total of AI usage lines in hledger, site and finance commits
+    (ai)                                        5115 kt
 
 2026-09-04 sm | doc updates, misc
     (ai)                                          25 kt
@@ -215,6 +206,9 @@ account ai   ; type:Expense
 
 2026-09-16 sm | research
     (ai)                                          90 kt
+
+2026-09-16 sm | i18n approaches research
+    (ai)                                          11 kt
 
 2026-09-17 sm | issue analysis
     (ai)                                          10 kt
@@ -261,14 +255,20 @@ account ai   ; type:Expense
 2026-09-26 sm | jjui#751 vscode repro
     (ai)                                          14 kt
 
-2026-09-16 sm | i18n approaches research
-    (ai)                                          11 kt
-
 2026-09-28 sm | i18n PRs #2735 #2736 review and discussion
     (ai)                                          23 kt
 
+2026-09-30 commits | monthly total of AI usage lines in hledger, site and finance commits
+    (ai)                                       10238 kt
+
+2026-09-30 sm | misc: unrecorded September usage (found by reconcile)
+    (ai)                                         374 kt
+
 2026-10-01 sm | 1.99.5 release
     (ai)                                          33 kt
+
+2026-10-06 sm | exact arithmetic fixes (commits without AI usage lines)
+    (ai)                                         570 kt
 
 2026-10-12 sm | research
     (ai)                                          43 kt
@@ -291,6 +291,12 @@ account ai   ; type:Expense
 2026-10-29 sm | PR #2830 review
     (ai)                                          16 kt
 
+2026-10-31 commits | monthly total of AI usage lines in hledger, site and finance commits
+    (ai)                                        5921 kt
+
+2026-10-31 sm | misc: design discussions, PR reviews, 1.99.6 release (found by reconcile)
+    (ai)                                        1086 kt
+
 2026-11-01 sm | site: index, faq, ledger update
     (ai)                                           5 kt
 
@@ -300,14 +306,8 @@ account ai   ; type:Expense
 2026-11-18 sm | site: CSV workflows review/doc
     (ai)                                          34 kt
 
-2026-10-06 sm | exact arithmetic fixes (commits without AI usage lines)
-    (ai)                                         570 kt
-
-2026-10-31 sm | misc: design discussions, PR reviews, 1.99.6 release (found by reconcile)
-    (ai)                                        1086 kt
+2026-11-30 commits | monthly total of AI usage lines in hledger, site and finance commits
+    (ai)                                        3898 kt
 
 2026-11-30 sm | misc: 1.99.6 release, reviews, planning (found by reconcile)
     (ai)                                         550 kt
-
-2026-09-30 sm | misc: unrecorded September usage (found by reconcile)
-    (ai)                                         374 kt

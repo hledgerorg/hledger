@@ -22,9 +22,9 @@ Related scripts in tools/:
 
 Early each month (and at release time), a maintainer updates the reports:
 
-1. `just ai aij-import` - add last month's total of commits' AI usage lines to ai.journal's monthly entries, dated at month end.
+1. `just ai aij-import` - append last month's total of commits' AI usage lines to ai.journal, dated at month end.
 2. `just ai reconcile`  - compare last month's local usage with your recorded usage, day by day.
-   Record any remaining gap as an ai.journal entry (copy the format of recent `sm | ...` entries),
+   Record any remaining gap as an ai.journal entry at the end, dated at month end (copy the format of recent `sm | ...` entries),
    describing what it was for (the busiest sessions on the days where the gap grew are a good clue),
    and rerun until the total gap is about zero.
 3. `just ai readme`     - regenerate the reports below.
