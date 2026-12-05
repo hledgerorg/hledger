@@ -139,14 +139,14 @@ account ai   ; type:Expense
 
 # *** 2026q3 onward: all devs' usage, from commit messages. opus and fable.
 
-2026-07-01
-    (ai)                                        1411 kt
+2026-07-01 commits | monthly total of AI usage lines in hledger, site and finance commits
+    (ai)                                        1456 kt
 
-2026-08-01
-    (ai)                                        5035 kt
+2026-08-01 commits | monthly total of AI usage lines in hledger, site and finance commits
+    (ai)                                        5115 kt
 
-2026-09-01
-    (ai)                                        9847 kt
+2026-09-01 commits | monthly total of AI usage lines in hledger, site and finance commits
+    (ai)                                       10238 kt
 
 # *** other usage not recorded in commits.
 
@@ -285,8 +285,8 @@ account ai   ; type:Expense
 2026-10-29 sm | PR #2830 review
     (ai)                                          16 kt
 
-2026-10-01  ; TODO: date these summary entries nearer month end, and add a description
-    (ai)                                        5689 kt
+2026-10-01 commits | monthly total of AI usage lines in hledger, site and finance commits
+    (ai)                                        5921 kt
 
 2026-11-01 sm | site: index, faq, ledger update
     (ai)                                           5 kt
@@ -296,3 +296,15 @@ account ai   ; type:Expense
 
 2026-11-18 sm | site: CSV workflows review/doc
     (ai)                                          34 kt
+
+2026-11-01 commits | monthly total of AI usage lines in hledger, site and finance commits
+    (ai)                                        3898 kt
+
+2026-10-06 sm | exact arithmetic fixes (commits without AI usage lines)
+    (ai)                                         570 kt
+
+2026-10-31 sm | misc: design discussions, PR reviews, 1.99.6 release (found by reconcile)
+    (ai)                                        1086 kt
+
+2026-11-30 sm | misc: 1.99.6 release, reviews, planning (found by reconcile)
+    (ai)                                         550 kt
