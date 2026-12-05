@@ -20,11 +20,12 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
   Done: a new What's new page (site/src/whatsnew.md) between the home banner and the relnotes, holding the AI note;
   upgrading.md reorganised and focused on upgrading, with a fuller "Staying compatible with hledger 1";
   the relnotes intro, AI.md and ghrelnotes (and the published 2.0 GitHub release) link to it.
-- [ ] update AI usage reports
+- [x] update AI usage reports. Done 2026-12-04: Sep-Nov reconciled (new `just ai reconcile`; site/finance commits counted;
+  monthly entries dated at month end). Next: December's "Monthly update" (doc/ai/README.md) in early January.
+- [ ] Upgrade the hledger-web demo (demo.hledger.org) to 2.0.
 - [ ] Refresh the screenshot strip to show what's new: a built-in chart (site/src/images/charts/ has SVGs,
   eg bal-balances.svg), a holdings report, and hledger-web's report pages or dark mode.
   Also update charts screenshots in docs.
-- [ ] Upgrade the hledger-web demo (demo.hledger.org) to 2.0.
 - [ ] Make the quick example show lot tracking: after the basic transactions, buy shares, sell some,
   and show the inferred cost basis and capital gain. Keep home-page-example.journal in sync.
 - [ ] A short terminal demo (site/src/demos/ has asciinema casts): `hledger init`, a couple of entries,
@@ -37,14 +38,14 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 
 ## Release follow-ups
 
-- [ ] Check/update the cli quick reference and commands list
-- [ ] Monitor/share on HN
-- [ ] Packaged binaries: Homebrew, Scoop, Winget, Chocolatey, Docker, FreeBSD and Arch will pick up 2.0 on their
+- [x] Check/update the cli quick reference and commands list
+- [x] Monitor/share on HN
+- [x] Packaged binaries: Homebrew, Scoop, Winget, Chocolatey, Docker, FreeBSD and Arch will pick up 2.0 on their
   own schedules; their Install page badges are red until then. Nudge maintainers where useful;
   refresh the badges with the binary-badges skill.
+- [x] Watch for 2.0 install/upgrade/usage problems.
 - [ ] get back in stackage
 - [ ] GitHub issues and discussions saying "coming in 2.0" or "in the previews": close or relabel.
-- [ ] Watch for 2.0 install/upgrade/usage problems.
 - [ ] The release workflow's actions (dawidd6/action-download-artifact, softprops/action-gh-release)
   target the deprecated Node.js 20: update them.
 - [ ] Regenerate main's manuals (`just manuals`): hledger.m4.md's "hledger 1 and hledger 2" intro changed (48238a904).
@@ -53,6 +54,7 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 
 ## Docs
 
+- [x] clean up AI.md
 - [ ] release notes rewrite pass
 - [ ] analyse the three release note renderings' readability
 - [ ] quote updates
