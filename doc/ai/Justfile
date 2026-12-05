@@ -177,7 +177,7 @@ readme:
     cat > "$tmp/2" <<EOF
     In $year (Jan-$(gdate -d "$lastmonth" +%b)), the estimated resource costs of this usage were as follows.
     They include our share of training the models: a very rough estimate, half as much again as running them
-    (so running them alone is 2/3 of these figures).
+    (so 2/3 of these figures represents running cost, the other 1/3 represents training cost).
 
     - **Electricity:** about $(ytd kWh) kWh. Like $(ytd dryer_hours) hours of a tumble dryer, or $(ytd oven_hours) hours of an oven.
     - **CO2:** about $(ytd kg) kg. Like $(ytd flights) economy return flights London - New York (per passenger),

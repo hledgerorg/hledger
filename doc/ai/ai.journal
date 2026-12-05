@@ -148,11 +148,11 @@ P 0000-01-01 water_days 300 L
 
 # ** Model training.
 #
-# The rates above are for inference: running the models for us. Training them costs too,
+# The rates above are for running the models for us (inference, in the sources below). Training them costs too,
 # and since demand pays for the next model, we count a share of that (an attributional view;
 # a marginal view would say the models get trained anyway, so our share is near zero).
 # Nobody publishes this for Claude; fleet-wide splits of ML energy elsewhere suggest
-# training uses about 0.4-0.7 times as much as inference:
+# training uses about 0.4-0.7 times as much as running (inference):
 #  Google 2019-2021: 2/5 training, 3/5 inference (Patterson et al. 2022, arXiv:2204.05149), ie 0.67x
 #  Meta:             30% training and development, 70% inference (Wu et al. 2022), ie 0.43x
 # We use 0.5x, applied to energy, water and CO2 alike. It's very rough: frontier models' training
