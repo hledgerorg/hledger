@@ -20,7 +20,7 @@ In brief:
   We don't use OpenAI, and don't accept AI-generated code in first-time contributions.
 - We track and report our [AI usage](https://github.com/hledgerorg/hledger/tree/main/doc/ai).
 - Why: AI assistance made it possible to deliver robust lot and capital gains tracking,
-  a complex feature that was long needed but too big for a part-time community project.
+  a complex feature that was long [needed](whatsnew.md#investments) but too big for a part-time community project.
   It also allowed us to make hledger more secure, more correct, better tested, better documented, and much faster.
 - Also: an efficient, reliable tool, built once with AI's help, can save much repeated AI computation
   by people who would otherwise ask an AI to do accounting calculations.
@@ -118,8 +118,11 @@ It shouldn't be left only to the boosters and zealots.
 - First, I'll note that the topic of copyright comes up only when using AI to generate code (docs, content..)
 that is to be published. Much of the discussion here focusses on generated code, but let's keep in mind
 that is just one of many ways AI can be used. Allowing AI use but writing all code by hand is a possible policy.
+
 - Both in manual and automated coding, there's much grey area between clear plagiarism/theft, and fair use/independent invention.
+
 - At some point, code is like science or mathematics: not ownable, belonging to all.
+
 - "Copyright" is not a law of nature, not a consistent human law around the world, and not consistently applied,
 eg to individuals and to large corporations. It's a mechanism, that was invented to achieve certain goals in a certain context.
 The deeper goals we really care about are fairness, rule of law, innovation, stability, healthy society, etc.
@@ -162,9 +165,11 @@ I think it's more practical to keep associating authorship and responsibility wi
 It will continue to become more efficient and less costly in resources, possibly more quickly than we might expect.
 Smaller AIs running on local devices powered by solar energy, eg.
 Offsetting costly AI use with compensating actions could be helpful. (As eg Ecosia does.)
+
 - We live in a time of collapse. Are current AI use and trends sustainable ?
 Will widespread reliable energy, resources, infrastructure, stability, etc. continue to allow it ?
 No, at least not in the ways we're used to. But AI is going to remain "cheap" and widely used for a while yet.
+
 - Are the true costs of AI (capitalism+AI, really) being hidden from users ? Of course, as usual.
 We should strive for more complete accounting, transparency, and truthful discourse
 that includes all impacts on society and the planet.
@@ -175,6 +180,7 @@ Was it a shortage of time/labor or a technical problem that humans couldn't solv
 - Lots tracking in hledger was unimplemented for many years,
 because the cost of designing and building it outweighed the need and the available resources
 (part-time FOSS developer + occasional contributors). Lately,
+
     - The need has intensified. US tax reporting has become more strict and more complex,
     requiring the aid of software tools, and in the cryptocurrency era most of those are a security risk.
     - The latest AI tools (opus 4.6, claude code..) have dramatically lowered the cost.
