@@ -432,7 +432,7 @@ They include our share of training the models: a very rough estimate, half as mu
 (so 2/3 of these figures represents running cost, the other 1/3 represents training cost).
 
 - **Electricity:** about 870 kWh. Like 170 hours of a tumble dryer, or 430 hours of an oven.
-- **CO2:** about 480 kg. Like 0.62 economy return flights London - New York (per passenger),
+- **CO2:** about 480 kg. Like (one passenger's share of) 0.6 economy return flights London - New York,
   1200 miles in an average US car, or 120 quarter-pound beef burgers.
 - **Water:** about 4300 L, mostly evaporated at power stations. Like 67 average US showers,
   or 14 days of one American's household water use.
