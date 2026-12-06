@@ -6,6 +6,9 @@ set shell := ["bash", "-uc"]
 
 just := 'just -f ' + source_file()
 
+# These scripts need jq, python3, and GNU date, which on macOS is gdate (from Homebrew's coreutils).
+date := if os() == "macos" { "gdate" } else { "date" }
+
 # Show help for the AI usage scripts.
 help:
     #!/bin/bash
@@ -34,7 +37,7 @@ CCPROJECTS := '~/.claude/projects'
 # Deduplicates by message and request id, since a response is often logged on several lines (ccusage session --id doesn't do this).
 AI_OUTPUT_JQ := '[.[] | select(.message.usage) | select((.timestamp | sub("\\.[0-9]+Z$"; "Z") | fromdate) as $t | $t >= $from and $t < $to)] | unique_by([.message.id, .requestId]) | [.[].message.usage.output_tokens] | add // 0'
 
-# Show one claude code session's output tokens (kt), including its subagents; optionally only those since a time (gdate syntax). Unlike the daily numbers, not affected by other concurrent sessions.
+# Show one claude code session's output tokens (kt), including its subagents; optionally only those since a time (GNU date syntax). Unlike the daily numbers, not affected by other concurrent sessions.
 session SESSIONID SINCE='1970-01-01':
     #!/usr/bin/env bash
     set -euo pipefail
@@ -42,7 +45,7 @@ session SESSIONID SINCE='1970-01-01':
     files=({{ CCPROJECTS }}/*/{{ SESSIONID }}*.jsonl)
     if [[ ${#files[@]} -ne 1 ]]; then echo "expected one transcript matching {{ SESSIONID }}, found ${#files[@]}" >&2; exit 1; fi
     main=${files[0]}
-    from=$(gdate -d '{{ SINCE }}' +%s)
+    from=$({{ date }} -d '{{ SINCE }}' +%s)
     cat "$main" "${main%.jsonl}"/subagents/*.jsonl \
       | jq -s -r --argjson from "$from" --argjson to 9999999999 '({{ AI_OUTPUT_JQ }}) / 1000 | "\(.) kt"'
 
@@ -51,10 +54,10 @@ sessions DATE='today':
     #!/usr/bin/env bash
     set -euo pipefail
     shopt -s nullglob
-    day=$(gdate -d '{{ DATE }}' +%F)
-    from=$(gdate -d "$day" +%s)
-    to=$(gdate -d "$day +1 day" +%s)
-    for main in $(find {{ CCPROJECTS }}/ -mindepth 2 -maxdepth 2 -name '*.jsonl' -newermt "$(gdate -d @$from "+%F %T")"); do
+    day=$({{ date }} -d '{{ DATE }}' +%F)
+    from=$({{ date }} -d "$day" +%s)
+    to=$({{ date }} -d "$day +1 day" +%s)
+    for main in $(find {{ CCPROJECTS }}/ -mindepth 2 -maxdepth 2 -name '*.jsonl' -newermt "$({{ date }} -d @$from "+%F %T")"); do
       kt=$(cat "$main" "${main%.jsonl}"/subagents/*.jsonl | jq -s --argjson from "$from" --argjson to "$to" '({{ AI_OUTPUT_JQ }}) / 1000')
       [[ $kt == 0 ]] || printf "%8.1f kt  %s  %s\n" "$kt" "$(basename "$main" .jsonl)" "$(basename "$(dirname "$main")")"
     done | sort -rn | awk '{print} {t+=$1} END {printf "%8.1f kt  total\n", t}'
@@ -134,7 +137,7 @@ aij-import *ARGS:
       | hledger -n -f csv:- --rules aicommits.csv.rules reg ai -M -e thismonth -O csv \
       | tail -n +2 | tr -d '"' \
       | while IFS=, read -r _ start _ _ _ amount _; do
-          end=$(gdate -d "$start +1 month -1 day" +%F)
+          end=$({{ date }} -d "$start +1 month -1 day" +%F)
           if [[ $end > ${last:-0} ]]; then printf '%s %s\n    (ai)%47s\n\n' "$end" "$desc" "$amount"; fi
         done)
     if [[ -z $entries ]]; then echo "no new monthly totals"; exit; fi
@@ -167,15 +170,15 @@ report:
     report() { echo '```'; hledger --conf hledger.conf -f ai.journal "$@"; echo '```'; }
     { echo "Last updated: $(date +%Y-%m-%d)"; echo; report Mt --title=; } > "$tmp/1"
     # The summary is for the year of the last complete month (so in January, all of last year).
-    lastmonth=$(gdate -d "$(date +%Y-%m-01) -1 day" +%F)
+    lastmonth=$({{ date }} -d "$(date +%Y-%m-01) -1 day" +%F)
     year=${lastmonth:0:4}
     # This year's total (including training) in commodity $1, to two significant figures.
     ytd() { hledger -n -f ai.journal bal --auto -0 -b "$year" -e thismonth -X "$1" -O csv --layout=bare \
-      | tail -1 | gsed -E 's/.*,"([^"]*)"$/\1/' | tr -d , \
+      | tail -1 | sed -E 's/.*,"([^"]*)"$/\1/' | tr -d , \
       | awk '{ x = $1; if (x <= 0) { print 0; exit } e = log(x) / log(10); f = int(e); if (f > e) f--
                m = 10 ^ (f - 1); printf "%g\n", int(x / m + 0.5) * m }'; }
     cat > "$tmp/2" <<EOF
-    In $year (Jan-$(gdate -d "$lastmonth" +%b)), the estimated resource costs of this usage were as follows.
+    In $year (Jan-$({{ date }} -d "$lastmonth" +%b)), the estimated resource costs of this usage were as follows.
     They include our share of training the models: a very rough estimate, half as much again as running them
     (so 2/3 of these figures represents running cost, the other 1/3 represents training cost).
 
