@@ -27,13 +27,13 @@ Early each month (and at release time), a maintainer updates the reports:
    Record any remaining gap as an ai.journal entry at the end, dated at month end (copy the format of recent `sm | ...` entries),
    describing what it was for (the busiest sessions on the days where the gap grew are a good clue),
    and rerun until the total gap is about zero.
-3. `just ai report`     - regenerate the report in [../AI.md](../AI.md#report).
-4. Commit doc/ai and doc/AI.md as `;doc: ai usage`.
+3. `just ai report`     - regenerate the usage report in doc/AI.md.
+4. Commit doc/ai/ and doc/AI.md as `;doc: ai usage`.
 
 ## Usage report
 
-This is now in the [AI policy](https://hledger.org/AI.html#report).
+This is now in [AI](https://hledger.org/AI.html#usage-report).
 
 ## Offset scenarios
 
-This is now in the [AI policy](https://hledger.org/AI.html#offset-scenarios).
+This is now in [AI](https://hledger.org/AI.html#offset-scenarios).

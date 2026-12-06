@@ -20,7 +20,7 @@ In brief:
   a human directs, reviews and is responsible for every change, and each commit discloses the model and approximate tokens used.
   We don't use OpenAI, and don't accept AI-generated code in first-time contributions.
 
-- We track and report our [AI usage](#report).
+- We track and [report](#usage-report) our AI usage.
 
 - Why: AI assistance made it possible to deliver robust lot and capital gains tracking,
   a complex feature that was long [needed](whatsnew.md#investments) but too big for a part-time community project.
@@ -28,8 +28,8 @@ In brief:
 
 - Also: an efficient, reliable tool, built once with AI's help, can save much repeated AI computation
   by people who would otherwise ask an AI to do accounting calculations.
-  I conjecture that moving AI computation upstream can produce a
-  [net reduction](#offset-scenarios) in overall AI usage.
+  I conjecture that moving AI computation upstream can [offset](#offset-scenarios)
+  and could even reduce overall AI usage.
 
 - hledger's use of AI as a dev tool is an experiment that we can stop at any time;
   we do not depend on AI to keep moving forward.
@@ -265,12 +265,6 @@ Once stabliised and coded, it's quite understandable for a human programmer thou
 that said, at those times I could still see the big picture, suggest good directions, and steer it in the right direction.
 It's a bit like pair programming. With asymmetric, complementary strengths.
 
-### Measuring AI usage
-
-The hledger project's estimated AI usage is tracked in [doc/ai/ai.journal](https://github.com/hledgerorg/hledger/blob/main/doc/ai/ai.journal)
-and summarised in the [Report](#report) below; the scripts are described in [doc/ai](https://github.com/hledgerorg/hledger/tree/main/doc/ai).
-More about tracking AI usage in general: at [AI usage tracking](ai-usage-tracking.md).
-
 ### Using AI tools efficiently
 
 Some habits that reduce token and energy use with coding agents like Claude Code,
@@ -293,8 +287,13 @@ roughly in order of payoff (2026-12):
 8. Scale checks to the change: don't run full builds and test suites for changes that can't affect them
    (see the pcc skill); CI is the safety net.
 
+## Measuring usage
 
-## Report
+The hledger project's estimated AI usage is tracked in [doc/ai/ai.journal](https://github.com/hledgerorg/hledger/blob/main/doc/ai/ai.journal)
+and summarised in the [usage report](#usage-report) below; the scripts are described in [doc/ai](https://github.com/hledgerorg/hledger/tree/main/doc/ai).
+More about tracking AI usage in general: at [AI usage tracking](ai-usage-tracking.md).
+
+## Usage report
 
 Here is the estimated AI usage for hledger development so far (2026 onward)
 [measured](https://hledger.org/ai-usage-tracking.html) in generic output megatokens (mostly opus 5.x).

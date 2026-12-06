@@ -26,7 +26,7 @@ You can [Sponsor hledger](sponsor.md) to support and grow this project.
 
 Bounties have sometimes been offered for completing a bug fix or a new feature,
 or for finding or fixing regressions.
-Since 2026 we offer them only rarely, with clear instructions about our [AI policy](AI.md#rules-of-engagement), to avoid attracting low-quality submissions.
+Since 2026 we offer them only rarely, with clear instructions about our [AI policy](AI.md#rules-for-developers), to avoid attracting low-quality submissions.
 Here are the [open bounty issues](https://github.com/hledgerorg/hledger/issues/?q=is%3Aissue%20state%3Aopen%20label%3Abounty), if any.
 
 ## Paid review
