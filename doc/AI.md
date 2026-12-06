@@ -357,6 +357,7 @@ Most human activities should disclose details of AI computation, energy use, wat
 Like required financial statements, nutrient labels, or carcinogen warnings.
 
 Here is how we measure/estimate, record and report such costs incurred by hledger development, with notes for anyone setting up something similar.
+(Just relating to AI usage for now, which is presumed the most significant; other impacts, like running CI tests, are of interest but not included here.)
 Our scripts are in the hledger repo: `just ai help` lists them, and [doc/ai](https://github.com/hledgerorg/hledger/tree/main/doc/ai) describes them.
 
 ### Measuring
