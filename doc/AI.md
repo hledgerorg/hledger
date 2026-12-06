@@ -437,7 +437,7 @@ They include our share of training the models: a very rough estimate, half as mu
 - **Water:** about 4300 L, mostly evaporated at power stations. Like 67 average US showers,
   or 14 days of one American's household water use.
 
-These are very rough: the true figures could be a third as much, or three times as much.
+These are very rough: the true resource costs could be a third as much, or three times as much.
 <!-- end -->
 
 Here are those resource estimates broken down by month and running vs training.
