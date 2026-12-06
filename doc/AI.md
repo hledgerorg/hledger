@@ -289,49 +289,68 @@ roughly in order of payoff (2026-12):
 
 ## Measuring usage
 
-The hledger project's estimated AI usage is tracked in [doc/ai/ai.journal](https://github.com/hledgerorg/hledger/blob/main/doc/ai/ai.journal)
-and summarised in the [usage report](#usage-report) below; the scripts are described in [doc/ai](https://github.com/hledgerorg/hledger/tree/main/doc/ai).
+Rule 4 above asks for an estimate of the output tokens used in each AI-assisted commit.
+Here is how we measure, record and report them, with notes for anyone setting up something similar.
+Our scripts are in the hledger repo: `just ai help` lists them, and [doc/ai](https://github.com/hledgerorg/hledger/tree/main/doc/ai) describes them.
 
-The project's [AI policy](AI.md) requires tracking our AI usage.
+### Measuring
 
-`just ai help` in the hledger repo shows some related Justfile scripts.
+- With API pricing, the provider's usage page shows monthly totals,
+  eg Analytics > Usage at <https://platform.claude.com/usage>.
 
-### Measuring usage
+- Claude Code (with any plan) keeps transcripts on your machine, in ~/.claude/projects, which record each response's token counts.
+  - `just ai session SESSIONID [SINCE]` totals one session's output tokens (including its subagents), optionally since a given time.
+    It counts only that session, so it stays accurate when several run at once.
+    We use this to measure the work before making a commit.
+  - [ccusage](https://ccusage.com) shows daily and monthly totals across sessions.
+    (Avoid its per-session reports for this: `ccusage session --id` counts repeated log lines, about doubling the total.)
+  - Claude Code deletes transcripts after 30 days by default.
+    To be able to check a month's usage afterwards, keep them longer with the `cleanupPeriodDays` setting, eg 365.
 
-In the hledger project we have mostly used claude. Here are some ways to measure claude usage:
+- With other tools, use equivalent methods, or your best estimate. We count output tokens, which are the most significant.
 
-- If you use API pricing, count monthly output tokens from the Analytics > Usage report at
-  <https://platform.claude.com/usage>.
+### Recording in commits
 
-- If you use a monthly plan, report and log monthly usage with [ccusage](https://ccusage.com),
-  which collects data from the claude code chat logs on your machine (this works for API usage also).
-  Report and log regularly, because it sees only nonexpired chat logs, and by default they expire after 30 days.
-  You can configure claude code to retain logs longer, eg for a year or more.
+Since July 2026, each AI-assisted commit has a line like `AI usage: Claude Opus 5.5, ~12k output tokens`.
+Usage not associated with a commit (research, reviews, planning) is also recorded;
+contributors should add it to their pull request's main commit,
+maintainers add additional entries in ai.journal.
 
-### Logging usage
+Three files instruct claude to do this, and could be adapted for other projects:
 
-From the start of Q3, we log our AI usage (measured with ccusage, eg) in every AI-assisted git commit,
-with an "AI usage: ..." line in a standard format.
+- [CLAUDE.md](https://github.com/hledgerorg/hledger/blob/main/CLAUDE.md) ("Commit Conventions")
+  gives the line's format and requires it in every substantial commit.
+- The [ai-usage skill](https://github.com/hledgerorg/hledger/blob/main/.claude/skills/ai-usage/SKILL.md)
+  says how to measure (with `just ai session`), which model to name, how to record usage no commit carries,
+  and to check for unrecorded usage at the end of a session.
+- The [pcc skill](https://github.com/hledgerorg/hledger/blob/main/.claude/skills/pcc/SKILL.md),
+  a checklist run before every commit, requires the line in the commit step.
+  Before we added this (in December 2026), lines were sometimes left out: in October 2026, about a quarter of the month's usage went unrecorded.
 
-Each month I summarise the usage estimates from commit messages (in the hledger, site and finance repos) to `doc/ai/aicommits.csv`,
-using `just ai commits-csv` and `tools/aicommits`.
-And I import a new entry from there to a permanent hledger journal,
-[doc/ai/ai.journal](https://github.com/hledgerorg/hledger/blob/main/doc/ai/ai.journal)
+### Collecting
 
-Whenever there's significant usage that didn't get logged in a commit,
-we add that manually to ai.journal also.
-Each month I also compare the month's claude code usage on my machine, day by day,
-with what my commits and ai.journal entries recorded (`just ai reconcile`),
-and record any remaining gap in ai.journal, so the monthly totals stay complete.
+`tools/aicommits` extracts the lines from commits in the hledger, site and finance repos.
+Each month, `just ai aij-import` appends the last month's total to
+[doc/ai/ai.journal](https://github.com/hledgerorg/hledger/blob/main/doc/ai/ai.journal),
+an hledger journal which is the project's permanent record, alongside the entries for usage no commit carries.
 
-### Reports
+### Reconciling
 
-See [doc/ai/hledger.conf](https://github.com/hledgerorg/hledger/blob/main/doc/ai/hledger.conf)
-and [doc/ai/README.md](https://github.com/hledgerorg/hledger/tree/main/doc/ai#readme).
+Each month, a maintainer also compares the month's Claude Code usage on their machine, day by day,
+with what their commits and ai.journal entries recorded (`just ai reconcile`),
+and records any remaining gap in ai.journal, so the monthly totals stay complete.
+Compare against your own records only: other people's recorded usage can hide a gap in month-level totals.
+
+### Reporting
+
+[doc/ai/hledger.conf](https://github.com/hledgerorg/hledger/blob/main/doc/ai/hledger.conf)
+defines some hledger reports showing tokens as equivalent energy, CO2 and water, and other everyday equivalents;
+`just ai report` regenerates the [usage report](#usage-report) below from them.
+The monthly procedure is in [doc/ai/README.md](https://github.com/hledgerorg/hledger/tree/main/doc/ai#monthly-update).
 
 ## Usage report
 
-Here is the estimated AI usage for hledger development so far (2026 onward)
+Here is the hledger project's estimated AI usage so far (2026 onward)
 [measured](#measuring-usage) in generic output megatokens (mostly opus 5.x).
 
 <!-- generated by just ai report -->
