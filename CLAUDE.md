@@ -157,6 +157,7 @@ Editing docs:
 - Disclose AI assistance (doc/AI.md) with one line in each substantial commit: `AI usage: <model>, ~<N>k output tokens`,
   eg `AI usage: Claude Opus 5.5, ~12k output tokens`. Name the model actually used; for several, `Claude A/B` with one combined count.
   For a series of commits, split the total between them; never repeat it. Don't add `Co-Authored-By` lines.
+  Measure the figure, and record usage no commit carries, as the `ai-usage` skill describes.
 - Examples:
   `feat: accounts: --types shows account types (#1820)`,
   `fix: csv: balance assertion errors now cite the CSV file and line`,

@@ -65,7 +65,7 @@ Commit only if every step passed, or its problems were fixed and rechecked. Othe
 1. Write the commit message following CLAUDE.md's "Commit Conventions", including the `AI usage:` line, in a temporary file.
    If this session helped make the change, the message must have that line (unless the user said "none",
    or it's a `;doc: ai usage` commit); never drop it because the change looks small or the figure is hard to measure.
-   This is how most unrecorded usage has happened, and `just ai reconcile` finds it only later.
+   This is how most unrecorded usage has happened, and `just ai reconcile` finds it only later. Measure the figure with the `ai-usage` skill.
 2. Check it: `tools/commitlint FILE`. (An argument containing `-`, `..` or `^!` is taken as a commit range,
    so if the file's path has a `-`, cd to its directory and pass just the file name.)
 3. Commit the intended changes in the way the user prefers (their own instructions may say, eg git or jj).
