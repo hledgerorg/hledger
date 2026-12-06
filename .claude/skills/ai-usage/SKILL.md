@@ -1,13 +1,13 @@
 ---
 name: ai-usage
-description: Measure and record this session's AI usage, as hledger's AI policy (doc/AI.md) requires - the "AI usage:" line in each AI-assisted commit, an ai.journal entry for usage no commit carries, and a check at the end of a session. Use whenever committing work this session helped with, when asked how much usage there has been or what is unrecorded, and before a compaction or topic switch.
+description: Measure and record this session's AI usage, as hledger's AI policy (doc/AI.md) requires - the "AI usage:" line in each AI-assisted commit, a record of usage no commit carries, and a check at the end of a session. Use whenever committing work this session helped with, when asked how much usage there has been or what is unrecorded, and before a compaction or topic switch.
 ---
 
 # Recording AI usage
 
 hledger's AI policy (doc/AI.md, "Rules for developers") requires disclosing non-trivial AI usage.
 The project totals it in doc/ai/ai.journal and reports it in doc/AI.md, "Usage report".
-Every bit of usage should be recorded once: in a commit's `AI usage:` line, or in an ai.journal entry.
+Every bit of usage should be recorded once: in a commit's `AI usage:` line, or (for maintainers) in an ai.journal entry.
 
 ## The commit line
 
@@ -35,17 +35,26 @@ Measure; don't guess. Unmeasured guesses have run about half the real figure.
 prints this session's output tokens in kt, including its subagents, counting only entries after SINCE.
 - SESSIONID is the session's UUID: the transcript's file name in ~/.claude/projects/*/,
   also part of the scratchpad directory path in the system prompt, when there is one. It works across compactions.
-- SINCE is when this session last recorded usage, in any `gdate -d` syntax:
+- SINCE is when this session last recorded usage, in any GNU `date -d` syntax:
   for a commit, `git log -1 --format=%cI COMMIT`; omit it for the whole session.
 - Round to the nearest 1k (or 5k for large figures).
 
 It counts just this session, so it is right even when other sessions run at the same time.
+It reads the local transcripts, so it can't measure a session run elsewhere (eg Claude Code on the web);
+there, use the session's own usage display, or estimate and say so.
+It needs jq and GNU date (see doc/ai/Justfile).
 Don't use `ccusage session --id` (it counts repeated log lines, about 2x) or plain `ccusage session` (it groups by project).
 
 ## Usage with no commit
 
 Usage that no commit will carry (research, reviews, planning, abandoned work, or upstream work disclosed elsewhere)
-goes in an entry appended to doc/ai/ai.journal, copying the most recent entry's layout exactly:
+still needs recording.
+
+Contributors: add it to the `AI usage:` line of your pull request's main commit
+(only commits are counted); if there's no commit, mention it in the issue or pull request, and a maintainer will record it.
+Don't edit ai.journal; the maintainers keep it.
+
+Maintainers: append an entry to doc/ai/ai.journal, copying the most recent entry's layout exactly:
 
     2026-11-18 sm | site: CSV workflows review/doc
         (ai)                                          34 kt
@@ -60,7 +69,8 @@ Recording an entry moves the session's SINCE point, even before it is committed.
 ## End of session
 
 Before a compaction, a topic switch, or when asked "anything pending?",
-measure the usage since the last record. If it's over about 20kt and no commit will carry it, offer an ai.journal entry.
+measure the usage since the last record. If it's over about 20kt and no commit will carry it,
+offer to record it as above (in a commit line or ai.journal entry).
 
 ## Monthly
 
