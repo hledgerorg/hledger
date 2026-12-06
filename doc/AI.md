@@ -195,7 +195,68 @@ because the cost of designing and building it outweighed the need and the availa
     - Given the times, this was a good project to motivate exploring the new tech and surrounding issues,
     and how to use it or to respond to others using it.
 
-## Developer tips
+## Further reading
+
+A few informative AI-related links - resources, experience reports, discussions, pro and con.
+
+### Research
+- [AI 2027](https://ai-2027.com)
+- [AI 2040](https://ai-2040.com)
+- Jaron Lanier: <https://www.newyorker.com/science/annals-of-artificial-intelligence/there-is-no-ai>
+- Margaret-Anne Storey: [From Technical Debt to Cognitive and Intent Debt: Rethinking Software Health in the Age of AI](https://arxiv.org/pdf/2603.22106)
+
+### Risks
+- <https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/> (one of many)
+
+### Law
+- <https://www.congress.gov/crs-product/LSB10922>
+- <https://legallayer.substack.com/p/who-owns-the-claude-code-wrote> ([discussion](https://news.ycombinator.com/item?id=47932937))
+
+### Discussions
+- in the hledger community
+  - [mastodon](https://fosstodon.org/@happyborg/116312844334306281)
+  - [mail list](https://groups.google.com/g/hledger/c/S7wCGw562yE)
+  - [matrix](https://matrix.to/#/!6BCfAOV-btRKuqChph9Z_ppkIj8KttMoIL_rB4eU0Os/$Lu9jFe8JV5-uR8Mu0E9w4kv0moO2P48o64dmeO1InPs?via=asgard.chat&via=matrix.org&via=tchncs.de)
+  - [Non-AI Tools? (/r/plaintextaccounting)](https://www.reddit.com/r/plaintextaccounting/comments/1sd1iar/nonai_tools)
+- in the Haskell community
+  - <https://discourse.haskell.org/search?q=LLM>
+  - <https://www.reddit.com/r/haskell/search?q=ai+OR+llm&restrict_sr=on&sort=new&t=all>
+- elsewhere
+  - [The Closing of the Frontier](https://tanyaverma.sh/2026/04/10/closing-of-the-frontier.html) ([discussion](https://news.ycombinator.com/item?id=47742790))
+  - [The Wonders of AI: We Are Retiring Our Bug Bounty Program](https://turso.tech/blog/the-wonders-of-ai) ([discussion](https://news.ycombinator.com/item?id=48148391))
+  - <https://news.ycombinator.com/item?id=48142553> Have a Coherent AI Policy
+  - <https://github.com/rust-lang/rust-forge/pull/1040> Add an LLM policy for rust-lang/rust
+
+### Software Practitioners
+- Igor Babuschkin: <https://babuschk.in/posts/2026-01-25-life-on-claude-nine.html>
+- Andy Balaam: <https://artificialworlds.net/blog/2025/12/16/why-i-dont-use-ai/>, <https://artificialworlds.net/blog/2026/09/11/feeling-sad-about-ai/>
+- Kent Beck: <https://tidyfirst.substack.com/t/genies>, <https://www.youtube.com/watch?v=5htJ2ML7BKU> 
+- Bryan Cantrill: <https://bcantrill.dtrace.org/2026/09/05/the-revolt-of-the-reader/> on AI-assisted writing
+- Martin Fowler: <https://martinfowler.com/fragments/2026-04-02.html>
+- Donald Knuth: <https://cs.stanford.edu/~knuth/papers/claude-cycles.pdf>
+- Raffael Schneider: <https://raskell.io/articles/looking-back-on-2025>
+- <https://news.ycombinator.com/item?id=47648828> Eight years of wanting, three months of building with AI
+
+### Policies
+- [Perspectiva Kogui / An Urgent Message On Artificial Intelligence From The Kogui People](https://sonidoselva.com/perspectiva-kogui)
+- [Pope Leo XIV: Magnifica Humanitas: On Safeguarding The Human Person In The Time Of Artificial Intelligence](https://www.vatican.va/content/leo-xiv/en/encyclicals/documents/20260515-magnifica-humanitas.html)
+  ([summary](https://www.theregister.com/ai-ml/2026/05/26/pope-leo-warns-ai-boom-can-give-big-tech-and-the-people-who-run-it-too-much-power/5245883))
+- <https://sfconservancy.org/llm-gen-ai/llm-backed-generative-ai-recommendations.html>
+- <https://docs.fedoraproject.org/en-US/council/policy/ai-contribution-policy>
+- <https://github.com/stanford-cs336/assignment1-basics/blob/main/CLAUDE.md>
+- <https://ladybird.org/posts/changing-how-we-develop-ladybird/> ([discussion](https://news.ycombinator.com/item?id=48409191))
+- <https://blog.rust-lang.org/inside-rust/2026/08/05/rust-langrust-is-adopting-an-llm-policy> ([discussion](https://news.ycombinator.com/item?id=49179039))
+- <https://dbushell.com/ai/> ([discussion](https://news.ycombinator.com/item?id=49537900))
+- <https://www.visidata.org/blog/2026/ai/#self-assessed-ai-level-for-contributions>
+- <https://rfd.shared.oxide.computer/rfd/0576>
+
+### Tools
+- <https://ccusage.com>
+- <https://github.com/ratherlegit/environmental-impact-tracker>
+- <https://www.pangram.com>
+- <https://isaiprofitable.com>
+
+## hledger developer tips
 ### AI dev notes 2026-12-02
 
 > I would appreciate to read how you worked on it with AI. What worked? What didn't work?
@@ -345,12 +406,12 @@ Compare against your own records only: other people's recorded usage can hide a 
 
 [doc/ai/hledger.conf](https://github.com/hledgerorg/hledger/blob/main/doc/ai/hledger.conf)
 defines some hledger reports showing tokens as equivalent energy, CO2 and water, and other everyday equivalents;
-`just ai report` regenerates the [usage report](#usage-report) below from them.
+`just ai report` regenerates the usage report below.
 The monthly procedure is in [doc/ai/README.md](https://github.com/hledgerorg/hledger/tree/main/doc/ai#monthly-update).
 
 ## Usage report
 
-Here is the hledger project's estimated AI usage so far (2026 onward)
+Here is the hledger project's estimated AI usage to date,
 [measured](#measuring-usage) in generic output megatokens (mostly opus 5.x).
 
 <!-- generated by just ai report -->
@@ -524,63 +585,3 @@ in reality savings would start small and grow as users arrive.
 ```
 <!-- end -->
 
-## Related
-
-A few informative AI-related links - resources, experience reports, discussions, pro and con.
-
-### Research
-- [AI 2027](https://ai-2027.com)
-- [AI 2040](https://ai-2040.com)
-- Jaron Lanier: <https://www.newyorker.com/science/annals-of-artificial-intelligence/there-is-no-ai>
-- Margaret-Anne Storey: [From Technical Debt to Cognitive and Intent Debt: Rethinking Software Health in the Age of AI](https://arxiv.org/pdf/2603.22106)
-
-### Risks
-- <https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/> (one of many)
-
-### Law
-- <https://www.congress.gov/crs-product/LSB10922>
-- <https://legallayer.substack.com/p/who-owns-the-claude-code-wrote> ([discussion](https://news.ycombinator.com/item?id=47932937))
-
-### Discussions
-- in the hledger community
-  - [mastodon](https://fosstodon.org/@happyborg/116312844334306281)
-  - [mail list](https://groups.google.com/g/hledger/c/S7wCGw562yE)
-  - [matrix](https://matrix.to/#/!6BCfAOV-btRKuqChph9Z_ppkIj8KttMoIL_rB4eU0Os/$Lu9jFe8JV5-uR8Mu0E9w4kv0moO2P48o64dmeO1InPs?via=asgard.chat&via=matrix.org&via=tchncs.de)
-  - [Non-AI Tools? (/r/plaintextaccounting)](https://www.reddit.com/r/plaintextaccounting/comments/1sd1iar/nonai_tools)
-- in the Haskell community
-  - <https://discourse.haskell.org/search?q=LLM>
-  - <https://www.reddit.com/r/haskell/search?q=ai+OR+llm&restrict_sr=on&sort=new&t=all>
-- elsewhere
-  - [The Closing of the Frontier](https://tanyaverma.sh/2026/04/10/closing-of-the-frontier.html) ([discussion](https://news.ycombinator.com/item?id=47742790))
-  - [The Wonders of AI: We Are Retiring Our Bug Bounty Program](https://turso.tech/blog/the-wonders-of-ai) ([discussion](https://news.ycombinator.com/item?id=48148391))
-  - <https://news.ycombinator.com/item?id=48142553> Have a Coherent AI Policy
-  - <https://github.com/rust-lang/rust-forge/pull/1040> Add an LLM policy for rust-lang/rust
-
-### Software Practitioners
-- Igor Babuschkin: <https://babuschk.in/posts/2026-01-25-life-on-claude-nine.html>
-- Andy Balaam: <https://artificialworlds.net/blog/2025/12/16/why-i-dont-use-ai/>, <https://artificialworlds.net/blog/2026/09/11/feeling-sad-about-ai/>
-- Kent Beck: <https://tidyfirst.substack.com/t/genies>, <https://www.youtube.com/watch?v=5htJ2ML7BKU> 
-- Bryan Cantrill: <https://bcantrill.dtrace.org/2026/09/05/the-revolt-of-the-reader/> on AI-assisted writing
-- Martin Fowler: <https://martinfowler.com/fragments/2026-04-02.html>
-- Donald Knuth: <https://cs.stanford.edu/~knuth/papers/claude-cycles.pdf>
-- Raffael Schneider: <https://raskell.io/articles/looking-back-on-2025>
-- <https://news.ycombinator.com/item?id=47648828> Eight years of wanting, three months of building with AI
-
-### Policies
-- [Perspectiva Kogui / An Urgent Message On Artificial Intelligence From The Kogui People](https://sonidoselva.com/perspectiva-kogui)
-- [Pope Leo XIV: Magnifica Humanitas: On Safeguarding The Human Person In The Time Of Artificial Intelligence](https://www.vatican.va/content/leo-xiv/en/encyclicals/documents/20260515-magnifica-humanitas.html)
-  ([summary](https://www.theregister.com/ai-ml/2026/05/26/pope-leo-warns-ai-boom-can-give-big-tech-and-the-people-who-run-it-too-much-power/5245883))
-- <https://sfconservancy.org/llm-gen-ai/llm-backed-generative-ai-recommendations.html>
-- <https://docs.fedoraproject.org/en-US/council/policy/ai-contribution-policy>
-- <https://github.com/stanford-cs336/assignment1-basics/blob/main/CLAUDE.md>
-- <https://ladybird.org/posts/changing-how-we-develop-ladybird/> ([discussion](https://news.ycombinator.com/item?id=48409191))
-- <https://blog.rust-lang.org/inside-rust/2026/08/05/rust-langrust-is-adopting-an-llm-policy> ([discussion](https://news.ycombinator.com/item?id=49179039))
-- <https://dbushell.com/ai/> ([discussion](https://news.ycombinator.com/item?id=49537900))
-- <https://www.visidata.org/blog/2026/ai/#self-assessed-ai-level-for-contributions>
-- <https://rfd.shared.oxide.computer/rfd/0576>
-
-### Tools
-- <https://ccusage.com>
-- <https://github.com/ratherlegit/environmental-impact-tracker>
-- <https://www.pangram.com>
-- <https://isaiprofitable.com>
