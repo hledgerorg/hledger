@@ -354,9 +354,9 @@ Rule 4 above asks for an estimate of the output tokens used in each AI-assisted 
 Why do we care ? In the current age, measuring and transparent reporting is vital. 
 As with spending: you can't limit or change it if you don't see it.
 Most human activities should disclose details of AI computation, energy use, water use, carbon emissions, etc.
-Like financial statements, nutrient labels, or carcinogen warnings.
+Like required financial statements, nutrient labels, or carcinogen warnings.
 
-Here is how we measure, record and report usage, with notes for anyone setting up something similar.
+Here is how we measure/estimate, record and report such costs incurred by hledger development, with notes for anyone setting up something similar.
 Our scripts are in the hledger repo: `just ai help` lists them, and [doc/ai](https://github.com/hledgerorg/hledger/tree/main/doc/ai) describes them.
 
 ### Measuring
