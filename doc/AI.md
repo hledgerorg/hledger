@@ -351,7 +351,11 @@ roughly in order of payoff (2026-12):
 ## Measuring usage
 
 Rule 4 above asks for an estimate of the output tokens used in each AI-assisted commit.
-Here is how we measure, record and report them, with notes for anyone setting up something similar.
+Why do we care ? In the current age, measuring and transparent reporting is vital. 
+Like spending: you can't limit or change it if you don't see it.
+Probably every human activity going forward should provide details of AI computation, energy, water, carbon emissions.. like financial statements, nutrient labels, or carcinogen warnings..
+
+Here is how we measure, record and report usage, with notes for anyone setting up something similar.
 Our scripts are in the hledger repo: `just ai help` lists them, and [doc/ai](https://github.com/hledgerorg/hledger/tree/main/doc/ai) describes them.
 
 ### Measuring
