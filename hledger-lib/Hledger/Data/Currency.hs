@@ -190,7 +190,7 @@ cryptocurrencies =
   ,"ETC","ONDO","MORPHO","KCS","U","QNT","POL","EUTBL","ALGO","USTB"
   ,"BCAP","ATOM","ENA","NEXO","KAS","RENDER","APT","GT","WLD","ARB"
   ,"JST","STABLE","FIL","PUMP","FLR","PENGU","BDX","JUP","OUSG","VET"
-  ,"XDC","USDTB","GHO","HASH","USD0","TRUMP","BONK","NIGHT","DEXE","YLDS"
+  ,"XDC","USDTB","GHO","HASH","USD0","BONK","NIGHT","DEXE","YLDS"
   ]
 
 -- tests_Currency = testGroup "Currency" []
