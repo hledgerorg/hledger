@@ -30,7 +30,7 @@ main = do
     -- and https://hackage.haskell.org/package/hledger-lib-1.31/docs/Hledger-Query.html
     CompoundBalanceCommandSpec {
       cbcdoc     = "report1 help text",
-      cbctitle   = "Report1 Statement",
+      cbctitle   = const "Report1 Statement",
       cbcaccum   = PerPeriod,
       cbcqueries = [
 
