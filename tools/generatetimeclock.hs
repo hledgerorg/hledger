@@ -1,5 +1,5 @@
 #!/usr/bin/env stack
--- stack script --resolver nightly-2026-06-01
+-- stack script --resolver nightly-2026-12-07 --verbosity info
 {-
 generatetimeclock.hs NUMENTRIES
 

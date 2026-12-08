@@ -1,7 +1,7 @@
 #!/usr/bin/env stack
 -- stack runghc --verbosity error --package hledger --package hledger-lib --package text --package safe 
 -- (use the local hledger source)
--- -- stack script --compile --resolver nightly-2026-06-01 --verbosity info --package hledger --package text
+-- -- stack script --compile --resolver nightly-2026-12-07 --verbosity info --package hledger --package text
 -- -- (use a released hledger from stackage)
 
 -- A custom compound report - like incomestatement but with different,

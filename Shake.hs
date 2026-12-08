@@ -1,5 +1,5 @@
 #!/usr/bin/env stack
-{- stack script --resolver nightly-2026-06-01 --compile
+{- stack script --resolver nightly-2026-12-07 --compile
    --extra-include-dirs /Library/Developer/CommandLineTools/SDKs/MacOSX12.1.sdk/usr/include/ffi
    --extra-dep shake-0.19.9
    --package base-prelude

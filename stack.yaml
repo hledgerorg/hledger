@@ -8,4 +8,4 @@ packages:
 - hledger-web
 
 compiler: ghc-9.14
-resolver: nightly-2026-11-18
+resolver: nightly-2026-12-07
