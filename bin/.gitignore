@@ -26,3 +26,6 @@
 /hledger-smooth
 /hledger-swap-dates
 /hledgerprof
+hledger-example-hello
+hledger-example-read
+hledger-example-read2
