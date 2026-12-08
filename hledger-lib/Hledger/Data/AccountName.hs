@@ -113,7 +113,7 @@ equityAccountRegex     = toRegexCI' "^equity(:|$)"
 conversionAccountRegex = toRegexCI' "^equity:(trade|trades|trading|conversion)(:|$)"
 revenueAccountRegex    = toRegexCI' "^(income|revenue)s?(:|$)"
 gainAccountRegex       = toRegexCI' "^(income|revenue)s?:(capital[- ]?)?(gains?|loss(es)?)(:|$)"
-unrealisedGainAccountRegex = toRegexCI' "^equity:unreali[sz]ed([- ](capital[- ])?gains?)?(:|$)"
+unrealisedGainAccountRegex = toRegexCI' "^equity:unreali[sz]ed([- ]?(capital[- ]?)?gains?)?(:|$)"
 imbalanceAccountRegex  = toRegexCI' "^equity:imbalances?(:|$)"
 expenseAccountRegex    = toRegexCI' "^expenses?(:|$)"
 
@@ -498,6 +498,8 @@ tests_AccountName = testGroup "AccountName" [
     accountNameInferType "income:gains:realized" @?= Just Gain
     accountNameInferType "equity:unrealised-gain"  @?= Just UnrealisedGain
     accountNameInferType "equity:unrealized gains" @?= Just UnrealisedGain
+    accountNameInferType "equity:unrealisedgain"   @?= Just UnrealisedGain
+    accountNameInferType "equity:unrealizedcapitalgains" @?= Just UnrealisedGain
     accountNameInferType "equity:unrealisedfoo"    @?= Just Equity
     accountNameInferType "equity:imbalance"        @?= Just Imbalance
     accountNameInferType "equity:imbalances:x"     @?= Just Imbalance

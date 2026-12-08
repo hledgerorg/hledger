@@ -1970,6 +1970,10 @@ Tips:
 - It's a good idea to declare at least one account for each account type.
   Having some types declared and some inferred can disrupt certain reports.
 
+- Once you declare any account with a type (say `type:G`),
+  hledger stops inferring that type from the names of other accounts.
+  Inferring types from account names is only done as a fallback.
+
 - The rules for inferring types from account names are as follows (using [Regular expressions](#regular-expressions)). \
   If they don't work for you, just ignore them and declare your types with `type:` tags.
   <!-- monospace to work around https://github.com/hledgerorg/hledger/issues/1573 -->
@@ -1980,7 +1984,7 @@ Tips:
   ^assets?(:|$)                                                       | Asset
   ^(debts?|liabilit(y|ies))(:|$)                                      | Liability
   ^equity:(trad(e|ing)|conversion)s?(:|$)                             | Conversion
-  ^equity:unreali[sz]ed([- ](capital[- ])?gains?)?(:|$)               | UnrealisedGain
+  ^equity:unreali[sz]ed([- ]?(capital[- ]?)?gains?)?(:|$)              | UnrealisedGain
   ^equity:imbalances?(:|$)                                            | Imbalance
   ^equity(:|$)                                                        | Equity
   ^(income|revenue)s?:(capital[- ]?)?(gains?|loss(es)?)(:|$)          | Gain
