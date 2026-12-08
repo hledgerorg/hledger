@@ -194,7 +194,7 @@ library
     , microlens >=0.4
     , modern-uri >=0.3
     , mtl >=2.2.1
-    , open-browser >=0.5
+    , open-browser >=0.4
     , pretty
     , process
     , regex-tdfa
@@ -249,7 +249,7 @@ executable hledger
     , megaparsec >=7.0.0 && <9.8 || >=9.8.1 && <9.9
     , microlens >=0.4
     , mtl >=2.2.1
-    , open-browser >=0.5
+    , open-browser >=0.4
     , process
     , regex-tdfa
     , req
@@ -300,7 +300,7 @@ test-suite unittest
     , megaparsec >=7.0.0 && <9.8 || >=9.8.1 && <9.9
     , microlens >=0.4
     , mtl >=2.2.1
-    , open-browser >=0.5
+    , open-browser >=0.4
     , process
     , regex-tdfa
     , req
@@ -353,7 +353,7 @@ benchmark bench
     , megaparsec >=7.0.0 && <9.8 || >=9.8.1 && <9.9
     , microlens >=0.4
     , mtl >=2.2.1
-    , open-browser >=0.5
+    , open-browser >=0.4
     , process
     , regex-tdfa
     , req
