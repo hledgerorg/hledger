@@ -78,19 +78,22 @@ importcmd opts@CliOpts{rawopts_=rawopts,inputopts_=iopts} j = do
       "please specify one or more data files to import from,\n"
       ++ "or add .rules files in a rules/ directory next to the journal."
     fs -> do
-      enewjandlatestdatesforfiles <- runExceptT $ readJournalFilesAndLatestDates iopts' fs
-      case enewjandlatestdatesforfiles of
+      enewjandstates <- runExceptT $ readJournalFilesAndLatestDates iopts' fs
+      case enewjandstates of
         Left err -> error' err
-        Right (newj, latestdatesforfiles) ->
+        Right (newj, states) ->
           case sortOn tdate $ jtxns newj of
             [] -> hPrintf stderr "no new transactions found in %s\n" inputstr
 
-            newts | catchup ->
+            newts | catchup -> do
+              -- a source with dedup none keeps no state, so it can't be marked
+              forM_ [f | NoImportState f <- states] $ \f ->
+                hPrintf stderr "%s has a dedup none rule, so it can't be marked as caught up\n" (takeFileName f)
               if dryRun
                 then hPrintf stderr "would skip %d new transactions (dry run)\n\n" (length newts)
                 else do
                   hPrintf stderr "marked %s as caught up, skipping %d transactions\n\n" inputstr (length newts)
-                  saveLatestDatesForFiles latestdatesforfiles
+                  saveImportStates states
 
             newts -> do
               if dryRun
@@ -114,8 +117,8 @@ importcmd opts@CliOpts{rawopts_=rawopts,inputopts_=iopts} j = do
 
                 hPrintf stderr "imported %d new transactions from %s to %s\n" (length newts) inputstr (journalFilePath j)
 
-                -- and if we got this far, update each file's .latest file
-                saveLatestDatesForFiles latestdatesforfiles
+                -- and if we got this far, update each file's .latest or .seen file
+                saveImportStates states
 
               where
                 -- Check that the journal would still be readable with the new transactions

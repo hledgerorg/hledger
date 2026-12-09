@@ -232,6 +232,7 @@ journalDbg j@Journal{..} = chomp $ unlines $
   ,"jparseapplyyears: "          <> shw jparseapplyyears
   ,"jparsedefaultcommodity: "    <> shw jparsedefaultcommodity
   ,"jparsedecimalmark: "         <> shw jparsedecimalmark
+  ,"jparsededup: "               <> shw jparsededup
   ,"jparseparentaccounts: "      <> shw jparseparentaccounts
   ,"jparsealiases: "             <> shw jparsealiases
   ,"jparseoptaliases: "          <> shw jparseoptaliases
@@ -294,6 +295,7 @@ journalConcat j1 j2 =
     ,jparseapplyyears           = jparseapplyyears           j2
     ,jparsedefaultcommodity     = jparsedefaultcommodity     j2
     ,jparsedecimalmark          = jparsedecimalmark          j2
+    ,jparsededup                = jparsededup                j2
     ,jparseparentaccounts       = jparseparentaccounts       j2
     ,jparsealiases              = jparsealiases              j2
     ,jparseoptaliases           = jparseoptaliases           j2
@@ -387,6 +389,7 @@ nulljournal = Journal {
   ,jparseapplyyears           = []
   ,jparsedefaultcommodity     = Nothing
   ,jparsedecimalmark          = Nothing
+  ,jparsededup                = DedupByDate
   ,jparseparentaccounts       = []
   ,jparsealiases              = []
   ,jparseoptaliases           = []
