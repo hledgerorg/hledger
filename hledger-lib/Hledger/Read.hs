@@ -69,7 +69,7 @@ There are three main Journal-reading functions:
 Each of these also has an easier variant with ' suffix,
 which uses default options and has a simpler type signature.
 
-One more variant, @readJournalFilesAndLatestDates@, is like
+One more variant, @readJournalFilesAndImportStates@, is like
 readJournalFiles but exposing each file's state to save for next time
 (its latest transaction date(s), or its seen dedup keys).
 This is used by the import command.
@@ -108,7 +108,7 @@ module Hledger.Read (
   readPossibleJournalFile,
   readPossibleJournalFiles,
   readJournalFiles,
-  readJournalFilesAndLatestDates,
+  readJournalFilesAndImportStates,
 
   -- * Easy journal parsing
   readJournal',
@@ -128,7 +128,7 @@ module Hledger.Read (
   runJournalParser,
   module Hledger.Read.Common,
   module Hledger.Read.InputOptions,
-  module Hledger.Read.LatestDates,
+  module Hledger.Read.ImportState,
 
   -- * Tests
   tests_Read,
@@ -165,7 +165,7 @@ import Hledger.Data.Types
 import Hledger.Read.Common
 import Hledger.Read.InputOptions
 import Hledger.Read.JournalReader as JournalReader
-import Hledger.Read.LatestDates
+import Hledger.Read.ImportState
 import Hledger.Read.CsvReader (tests_CsvReader)
 import Hledger.Read.RulesReader (tests_RulesReader)
 import Hledger.Utils
@@ -307,16 +307,16 @@ readJournal iopts@InputOpts{strict_, _defer} mpath hdl = do
 --
 readJournalFile :: InputOpts -> PrefixedFilePath -> ExceptT String IO Journal
 readJournalFile iopts@InputOpts{new_, new_save_, _defer} prefixedfile = do
-  (j, mstate) <- readJournalFileAndLatestDates iopts prefixedfile
+  (j, mstate) <- readJournalFileAndImportState iopts prefixedfile
   when (new_ && new_save_ && not _defer) $ liftIO $ mapM_ saveImportState mstate
   return j
 
 -- The implementation of readJournalFile.
 -- With --new, it keeps only the new transactions, and also returns the file's state to save
--- for next time (its latest transaction date(s), or its seen dedup keys; see Hledger.Read.LatestDates).
+-- for next time (its latest transaction date(s), or its seen dedup keys; see Hledger.Read.ImportState).
 -- readJournalFiles uses this to update .latest/.seen files only after a successful read of all.
-readJournalFileAndLatestDates :: InputOpts -> PrefixedFilePath -> ExceptT String IO (Journal, Maybe ImportState)
-readJournalFileAndLatestDates iopts prefixedfile = do
+readJournalFileAndImportState :: InputOpts -> PrefixedFilePath -> ExceptT String IO (Journal, Maybe ImportState)
+readJournalFileAndImportState iopts prefixedfile = do
   let
     (mfmt, f) = splitReaderPrefix prefixedfile
     iopts' = iopts{mformat_=asum [mfmt, mformat_ iopts]}
@@ -384,7 +384,7 @@ readJournalFiles iopts@InputOpts{strict_, new_, new_save_, _scanfiles} prefixedf
   let iopts' = iopts{_defer=True}
   (j, states) <-
     dbg6Msg ("readJournalFiles: "++show prefixedfiles) $
-    readJournalFilesAndLatestDates iopts' prefixedfiles
+    readJournalFilesAndImportStates iopts' prefixedfiles
   when (strict_ && not _scanfiles) $ liftEither $ journalStrictChecks j
   when (new_ && new_save_) $ liftIO $ saveImportStates states
   return j
@@ -394,9 +394,9 @@ readJournalFiles iopts@InputOpts{strict_, new_, new_save_, _scanfiles} prefixedf
 -- (used by the import command).
 -- This also renumbers the transactions if needed, ensuring their tindex values are unique;
 -- that's also done elsewhere, but some code (accountTransactionsReport) needs it done sooner.
-readJournalFilesAndLatestDates :: InputOpts -> [PrefixedFilePath] -> ExceptT String IO (Journal, [ImportState])
-readJournalFilesAndLatestDates iopts pfs = do
-  (js, states) <- unzip <$> mapM (readJournalFileAndLatestDates iopts) pfs
+readJournalFilesAndImportStates :: InputOpts -> [PrefixedFilePath] -> ExceptT String IO (Journal, [ImportState])
+readJournalFilesAndImportStates iopts pfs = do
+  (js, states) <- unzip <$> mapM (readJournalFileAndImportState iopts) pfs
   mapM_ dbg1MsgIO $ commodityStyleConflicts js
   let j = combineCommodityDeclarations js $ maybe def sconcat $ nonEmpty js
   return (journalNumberAndTieTransactions j, catMaybes states)

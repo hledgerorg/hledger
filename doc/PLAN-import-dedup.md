@@ -239,7 +239,7 @@ Decided during implementation (2026-12-09):
 1. Parse the `dedup` rule (an error for any other value); compute each
    record's key during CSV conversion.
 2. Add the `.seen` state file, alongside the `.latest` code
-   (Hledger.Read.LatestDates, Hledger.Read's readJournalFileAndLatestDates);
+   (Hledger.Read.LatestDates, now Hledger.Read.ImportState, and Hledger.Read's readJournalFileAndLatestDates, now readJournalFileAndImportState);
    filter by counted keys; automatic switching both ways; `dedup none`;
    `--catchup`; `print --new`.
 3. Functional tests: late item, duplicates together and across downloads,

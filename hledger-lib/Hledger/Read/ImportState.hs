@@ -25,7 +25,7 @@ can use them without a module-graph cycle.
 
 -}
 
-module Hledger.Read.LatestDates (
+module Hledger.Read.ImportState (
   LatestDates,
   SeenKey,
   ImportState(..),
