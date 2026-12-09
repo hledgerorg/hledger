@@ -99,9 +99,9 @@ library
       Hledger.Read
       Hledger.Read.Common
       Hledger.Read.CsvReader
+      Hledger.Read.ImportState
       Hledger.Read.InputOptions
       Hledger.Read.JournalReader
-      Hledger.Read.LatestDates
       Hledger.Read.RulesReader
       Hledger.Read.TimeclockReader
       Hledger.Read.TimedotReader
