@@ -726,6 +726,7 @@ data Journal = Journal {
                                                                       --   end apply year restores (and removes) the first one.
   ,jparsedefaultcommodity   :: Maybe (CommoditySymbol,AmountStyle)    -- ^ the current default commodity and its format, specified by the most recent D directive
   ,jparsedecimalmark        :: Maybe DecimalMark                      -- ^ the character to always parse as decimal point, if set by CsvReader's decimal-mark (or a future journal directive)
+  ,jparsededup              :: DedupMethod                            -- ^ how import (or print --new) should detect new transactions in this file, set by CsvReader's dedup rule
   ,jparseparentaccounts     :: [AccountName]                          -- ^ the current stack of parent account names, specified by apply account directives
   ,jparsealiases            :: [AccountAlias]                         -- ^ the current account name aliases in effect from alias directives or alias: tags, most recent first.
                                                                       --   These are applied to account names as written, before any parent account is added (apply account); and end aliases clears them.
@@ -771,6 +772,14 @@ data Journal = Journal {
   -- NOTE: after adding new fields, eg involving account names, consider updating
   -- the Anon instance in Hleger.Cli.Anon
   } deriving (Eq, Generic)
+
+-- | How import (or print --new) detects the new transactions in a data file,
+-- as selected by a CSV rules file's dedup rule.
+data DedupMethod
+  = DedupByDate  -- ^ overlap detection: skip transactions up to the latest date seen before (the default)
+  | DedupByKey   -- ^ deduplication: skip transactions whose _uid tag (key) was seen before
+  | DedupNone    -- ^ no detection: all transactions are new
+  deriving (Eq, Generic, Show)
 
 -- | One top-level item of a journal file, recorded in file order so that
 -- the file can be reproduced (by print --export). Transactions are
@@ -938,6 +947,7 @@ instance NFData BalanceAssertion
 instance NFData Commodity
 instance NFData CostBasis
 instance NFData DateSpan
+instance NFData DedupMethod
 instance NFData DigitGroupStyle
 instance NFData EFDay
 instance NFData FastPathStats

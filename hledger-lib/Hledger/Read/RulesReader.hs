@@ -55,6 +55,7 @@ import Control.Monad.State.Strict (StateT, get, gets, modify', evalStateT)
 import Control.Monad.Trans.Class  (lift)
 import Data.Char                  (toLower, toUpper, isAsciiLower, isDigit, isSpace, isAlphaNum, ord)
 import Data.Bifunctor             (first)
+import Data.Bits (xor)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as BL
 import Data.Csv qualified as Cassava
@@ -76,6 +77,7 @@ import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as T
 import Data.Text.IO qualified as T
+import Data.Word (Word8, Word64)
 import Data.Time ( Day, TimeZone, UTCTime, LocalTime, ZonedTime(ZonedTime),
   defaultTimeLocale, getCurrentTimeZone, localDay, parseTimeM, utcToLocalTime, localTimeToUTC, zonedTimeToUTC, utctDay)
 import Safe (atMay, headDef, headMay, lastDef, lastMay, readDef, readMay)
@@ -92,6 +94,7 @@ import Text.Printf (printf)
 
 import Hledger.Data
 import Hledger.Utils
+import Hledger.Read.LatestDates (dedupKeyTagName)
 import Hledger.Read.Common (aliasesFromOpts, Reader(..), InputOpts(..), AmountParseKind(..), amountp, amountp', postingamountp, statusp, includeFileParser, journalFinalise, accountnamep, transactioncommentp, postingcommentp )
 import Hledger.Write.Csv
 
@@ -817,11 +820,13 @@ Grammar for the CSV conversion rules, more or less:
 
 RULES: RULE*
 
-RULE: ( SOURCE | ARCHIVE | FIELD-LIST | FIELD-ASSIGNMENT | CONDITIONAL-BLOCK | SKIP | TIMEZONE | NEWEST-FIRST | INTRA-DAY-REVERSED | DATE-FORMAT | DECIMAL-MARK | COMMENT | BLANK ) NEWLINE
+RULE: ( SOURCE | ARCHIVE | DEDUP | FIELD-LIST | FIELD-ASSIGNMENT | CONDITIONAL-BLOCK | SKIP | TIMEZONE | NEWEST-FIRST | INTRA-DAY-REVERSED | DATE-FORMAT | DECIMAL-MARK | COMMENT | BLANK ) NEWLINE
 
 SOURCE: source SPACE FILEPATH
 
 ARCHIVE: archive
+
+DEDUP: dedup SPACE ( date | uid SPACE FIELD-VALUE | record | none )
 
 FIELD-LIST: fields SPACE FIELD-NAME ( SPACE? , SPACE? FIELD-NAME )*
 
@@ -967,7 +972,7 @@ directivep = (do
   doff <- getOffset
   d <- choiceInState $ map (lift . string) directives
   (voff, v) <- (((char ':' >> lift (many spacenonewline)) <|> lift (some spacenonewline)) >> ((,) <$> getOffset <*> directivevalp))
-       <|> (optional (char ':') >> lift skipNonNewlineSpaces >> lift eolof >> return (0, ""))
+       <|> (optional (char ':') >> lift skipNonNewlineSpaces >> lift eolof >> return (doff, ""))
   checkDirectiveValue voff d v
   checkSingleSource doff d
   return (d, v)
@@ -980,6 +985,7 @@ directivep = (do
 -- which loaded before (eg with a trailing space after an unused balance-type).
 checkDirectiveValue :: Int -> DirectiveName -> Text -> CsvRulesParser ()
 checkDirectiveValue off d v0 = let v = T.strip v0 in case d of
+  "dedup" | Left e <- parseDedupRule v -> bad e
   _ | T.null v -> return ()  -- (an empty value is checked, if needed, where it's used)
   "decimal-mark" | not (isValidDecimalMark v) ->
     bad $ "decimal-mark's argument should be \".\" or \",\" (not \"" <> v <> "\")"
@@ -1004,10 +1010,26 @@ checkSingleSource off d = do
     ,"To read several data files, use one rules file for each"
     ,"(they can share common rules with include)."]
 
+-- | Parse a dedup rule's value: the method it selects for detecting new records,
+-- and for @dedup uid@, the template for each record's key.
+-- (@dedup record@ gives no template: the whole record is the key.)
+parseDedupRule :: Text -> Either Text (DedupMethod, Maybe FieldTemplate)
+parseDedupRule v = case (method, template) of
+  ("date",   "") -> Right (DedupByDate, Nothing)
+  ("uid",    "") -> Left "dedup uid needs a template for the key, eg: dedup uid %id"
+  ("uid",    _ ) -> Right (DedupByKey, Just template)
+  ("record", "") -> Right (DedupByKey, Nothing)
+  ("none",   "") -> Right (DedupNone, Nothing)
+  _              -> Left $ "dedup's argument should be date, uid TEMPLATE, record or none (not \"" <> T.strip v <> "\")"
+  where
+    (method, rest) = T.break isSpace $ T.strip v
+    template = T.strip rest
+
 directives :: [Text]
 directives =
   ["source"
   ,"archive"
+  ,"dedup"
   ,"encoding"
   ,"date-format"
   ,"decimal-mark"
@@ -1826,6 +1848,11 @@ readJournalFromCsv rulesfile rules csvfile csvtext sep = do
     -- let (headerlines, datalines) = identifyHeaderLines csvrecords'
     --     mfieldnames = lastMay headerlines
 
+    -- how import should detect new records, and with dedup uid, the template for their keys
+    (dedup, mkeytemplate) <- case getDirective "dedup" rules of
+      Nothing -> return (DedupByDate, Nothing)
+      Just v  -> liftEither $ first (\e -> rulesfile <> ": " <> T.unpack e) $ parseDedupRule v
+
     tzout <- liftIO getCurrentTimeZone
     mtzin <- case getDirective "timezone" rules of
               Nothing -> return Nothing
@@ -1833,11 +1860,15 @@ readJournalFromCsv rulesfile rules csvfile csvtext sep = do
                 maybe (throwError $ rulesfile <> ": could not parse time zone: " ++ T.unpack s) (return.Just) $
                 parseTimeM False defaultTimeLocale "%Z" $ T.unpack s
     let
-      -- convert CSV records to transactions, saving the CSV line numbers for error positions
+      -- convert CSV records to transactions, saving the CSV line numbers for error positions,
+      -- and with deduplication, each record's key in a hidden _uid tag
       txns = dbg7 "csv txns" $
-             [ transactionFromCsvRecord timesarezoned mtzin tzout rulesfile (mkpos l1, mkpos $ l2+1) rules r
+             [ addkey r $ transactionFromCsvRecord timesarezoned mtzin tzout rulesfile (mkpos l1, mkpos $ l2+1) rules r
              | ((l1,l2), r) <- csvrecords ]
         where
+          addkey r t
+            | dedup == DedupByKey = t{ttags = ttags t ++ [(dedupKeyTagName, csvRecordKey rules mkeytemplate r)]}
+            | otherwise           = t
           -- like journal entries, a record's position ends at the start of the line after its last line
           mkpos l = SourcePos parsecfilename (mkPos l) (mkPos 1)
           timesarezoned =
@@ -1888,7 +1919,32 @@ readJournalFromCsv rulesfile rules csvfile csvtext sep = do
                 readMay $ T.unpack $ T.takeWhile isDigit $ T.drop (length parsecfilename + 1) rest
               _ -> Nothing
 
-    return (nulljournal{jtxns=txns3}, adderrorcontext)
+    return (nulljournal{jtxns=txns3, jparsededup=dedup}, adderrorcontext)
+
+-- | A CSV record's key for deduplication: the dedup uid template rendered for it,
+-- with newlines replaced by spaces and outer whitespace removed.
+-- Or if there is no template (dedup record), or it renders empty for this record,
+-- the whole record's key: # and a hash of its fields, so that the .seen file
+-- doesn't hold a copy of the data.
+csvRecordKey :: CsvRules -> Maybe FieldTemplate -> CsvRecordGroup -> Text
+csvRecordKey rules mtemplate record
+  | T.null key = "#" <> fnv1a64Hex recordtext
+  | otherwise  = key
+  where
+    key = maybe "" (T.strip . T.map newlinetospace . renderTemplate rules record lookupfield) mtemplate
+    lookupfield = fromMaybe "" . hledgerFieldValue rules record
+    newlinetospace c = if c == '\n' || c == '\r' then ' ' else c
+    -- the record's (or merged records') field values, unambiguously separated
+    recordtext = T.intercalate "\RS" $ map (T.intercalate "\US") record
+
+-- | The 64-bit FNV-1a hash of some text's UTF-8 bytes, as 16 hex digits.
+-- A simple hash which is stable across platforms and hledger versions,
+-- so that it can be saved in .seen files.
+fnv1a64Hex :: Text -> Text
+fnv1a64Hex = T.pack . printf "%016x" . B.foldl' step 0xcbf29ce484222325 . T.encodeUtf8
+  where
+    step :: Word64 -> Word8 -> Word64
+    step h b = (h `xor` fromIntegral b) * 0x100000001b3
 
 -- | Parse special separator names TAB and SPACE, or return the first
 -- character. Return Nothing on empty string
