@@ -78,7 +78,7 @@ importcmd opts@CliOpts{rawopts_=rawopts,inputopts_=iopts} j = do
       "please specify one or more data files to import from,\n"
       ++ "or add .rules files in a rules/ directory next to the journal."
     fs -> do
-      enewjandstates <- runExceptT $ readJournalFilesAndLatestDates iopts' fs
+      enewjandstates <- runExceptT $ readJournalFilesAndImportStates iopts' fs
       case enewjandstates of
         Left err -> error' err
         Right (newj, states) ->
