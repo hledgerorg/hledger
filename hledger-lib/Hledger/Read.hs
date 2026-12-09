@@ -27,7 +27,7 @@ involves these steps:
 
 - if using -s/--strict: run additional strict checks
 
-- if running print --new: save .latest files for each input file.
+- if running print --new: save .latest or .seen files for each input file.
   (import also does this, as its final step.)
 
 == Journal merging
@@ -59,19 +59,19 @@ There are three main Journal-reading functions:
 - readJournalFile to read one file, or stdin if the file path is @-@.
   Uses the file path/file name to help select the reader,
   calls readJournal,
-  then writes .latest files if needed.
+  then writes .latest/.seen files if needed.
 
 - readJournalFiles to read multiple files.
-  Calls readJournalFile for each file (without strict checking or .latest file writing)
+  Calls readJournalFile for each file (without strict checking or .latest/.seen file writing)
   then merges the Journals into one,
-  then does strict checking and .latest file writing at the end if needed.
+  then does strict checking and .latest/.seen file writing at the end if needed.
 
 Each of these also has an easier variant with ' suffix,
 which uses default options and has a simpler type signature.
 
 One more variant, @readJournalFilesAndLatestDates@, is like
-readJournalFiles but exposing the latest transaction date
-(and how many on the same day) seen for each file.
+readJournalFiles but exposing each file's state to save for next time
+(its latest transaction date(s), or its seen dedup keys).
 This is used by the import command.
 
 -}
@@ -302,22 +302,20 @@ readJournal iopts@InputOpts{strict_, _defer} mpath hdl = do
 --
 -- If using --new, and if latest-file writing is enabled in input options,
 -- and not deferred by readJournalFiles, and after passing strict checks if enabled,
--- a .latest.FILE file will be created/updated (for the main file only, not for included files),
--- to remember the latest transaction date processed.
+-- a .latest.FILE or .seen.FILE file will be created/updated (for the main file only, not for included files),
+-- to remember the latest transaction date, or the dedup keys, processed.
 --
 readJournalFile :: InputOpts -> PrefixedFilePath -> ExceptT String IO Journal
 readJournalFile iopts@InputOpts{new_, new_save_, _defer} prefixedfile = do
-  (j, mlatestdates) <- readJournalFileAndLatestDates iopts prefixedfile
-  when (new_ && new_save_ && not _defer) $ liftIO $
-    case mlatestdates of
-      Nothing                        -> return ()
-      Just (LatestDatesForFile f ds) -> saveLatestDates ds f
+  (j, mstate) <- readJournalFileAndLatestDates iopts prefixedfile
+  when (new_ && new_save_ && not _defer) $ liftIO $ mapM_ saveImportState mstate
   return j
 
 -- The implementation of readJournalFile.
--- With --new, it also returns the latest transaction date(s) read from each file.
--- readJournalFiles uses this to update .latest files only after a successful read of all.
-readJournalFileAndLatestDates :: InputOpts -> PrefixedFilePath -> ExceptT String IO (Journal, Maybe LatestDatesForFile)
+-- With --new, it keeps only the new transactions, and also returns the file's state to save
+-- for next time (its latest transaction date(s), or its seen dedup keys; see Hledger.Read.LatestDates).
+-- readJournalFiles uses this to update .latest/.seen files only after a successful read of all.
+readJournalFileAndLatestDates :: InputOpts -> PrefixedFilePath -> ExceptT String IO (Journal, Maybe ImportState)
 readJournalFileAndLatestDates iopts prefixedfile = do
   let
     (mfmt, f) = splitReaderPrefix prefixedfile
@@ -332,10 +330,7 @@ readJournalFileAndLatestDates iopts prefixedfile = do
     -- <- T.readFile f  -- or without line ending translation, for testing
   j <- readJournal iopts' (Just f) h
   if new_ iopts
-    then do
-      ds <- liftIO $ previousLatestDates f
-      let (newj, newds) = journalFilterSinceLatestDates ds j
-      return (newj, Just $ LatestDatesForFile f newds)
+    then fmap Just <$> journalFilterNew f j
     else
       return (j, Nothing)
 
@@ -381,30 +376,30 @@ readPossibleJournalFiles iopts pfs = case pfs of
 -- to ensure they see the whole journal, and/or to avoid redundant work.
 -- (Some checks, like assertions and ordereddates, might still be doing redundant work ?)
 --
--- Writing .latest files, if enabled, is also deferred till the end,
+-- Writing .latest/.seen files, if enabled, is also deferred till the end,
 -- and is done only if strict checks pass.
 --
 readJournalFiles :: InputOpts -> [PrefixedFilePath] -> ExceptT String IO Journal
 readJournalFiles iopts@InputOpts{strict_, new_, new_save_, _scanfiles} prefixedfiles = do
   let iopts' = iopts{_defer=True}
-  (j, latestdatesforfiles) <-
+  (j, states) <-
     dbg6Msg ("readJournalFiles: "++show prefixedfiles) $
     readJournalFilesAndLatestDates iopts' prefixedfiles
   when (strict_ && not _scanfiles) $ liftEither $ journalStrictChecks j
-  when (new_ && new_save_) $ liftIO $ saveLatestDatesForFiles latestdatesforfiles
+  when (new_ && new_save_) $ liftIO $ saveImportStates states
   return j
 
 -- The implementation of readJournalFiles.
--- With --new, it also returns the latest transaction date(s) read in each file
+-- With --new, it also returns each file's state to save for next time
 -- (used by the import command).
 -- This also renumbers the transactions if needed, ensuring their tindex values are unique;
 -- that's also done elsewhere, but some code (accountTransactionsReport) needs it done sooner.
-readJournalFilesAndLatestDates :: InputOpts -> [PrefixedFilePath] -> ExceptT String IO (Journal, [LatestDatesForFile])
+readJournalFilesAndLatestDates :: InputOpts -> [PrefixedFilePath] -> ExceptT String IO (Journal, [ImportState])
 readJournalFilesAndLatestDates iopts pfs = do
-  (js, lastdates) <- unzip <$> mapM (readJournalFileAndLatestDates iopts) pfs
+  (js, states) <- unzip <$> mapM (readJournalFileAndLatestDates iopts) pfs
   mapM_ dbg1MsgIO $ commodityStyleConflicts js
   let j = combineCommodityDeclarations js $ maybe def sconcat $ nonEmpty js
-  return (journalNumberAndTieTransactions j, catMaybes lastdates)
+  return (journalNumberAndTieTransactions j, catMaybes states)
 
 -- | Set a combined journal's commodity declarations to those of its parts combined in reading order,
 -- so that a later file's declaration of a commodity adds to or overrides an earlier file's

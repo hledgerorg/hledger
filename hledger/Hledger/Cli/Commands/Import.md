@@ -81,7 +81,7 @@ Eg:
 $ hledger import bank.csv --dry-run
 ```
 
-A dry run archives no data files and updates no `.latest` files.
+A dry run archives no data files and updates no `.latest` or `.seen` files.
 With `-g`, the `get` command does a dry run too.
 But [`source`](#source) rules' data cleaning and data generating commands do run,
 since their output is needed for the preview; so these should be safe to repeat.
@@ -116,7 +116,19 @@ The main one is that it avoids re-importing transactions it has seen on previous
 This means you don't have to worry about overlapping data in successive downloads of your bank CSV;
 just download and `import` as often as you like, and only the new transactions will be imported each time.
 
-We don't call this "deduplication", as it's generally not possible to reliably detect duplicates in bank CSV.
+There is a choice of methods for this, selected by the rules file's [`dedup`](#dedup) rule:
+
+1. date-based overlap detection, which saves the latest date (and its count) in a `.latest` file (the default method)
+2. uid-based [deduplication](#deduplication), which saves all uids seen (and their counts) in a `.seen` file
+3. none, if you select the new records yourself (eg in a [`source`](#source) rule's data cleaning command)
+
+They each have strengths, and which is best depends on how your bank's data updates behave.
+A downside of 2 is that you have to preserve the full history of uids,
+otherwise you risk importing duplicates if you reimport old downloads.
+(Unlike 1, where reimporting old data is always harmless.)
+
+We don't call overlap detection "deduplication", as it doesn't recognise individual records
+(that's often not possible with bank CSV, but see [Deduplication](#deduplication) below).
 Instead, `import` remembers the latest date processed previously in each CSV file (saving it in a hidden file), and skips any records prior to that date.
 This works well for most real-world CSV, where:
 
@@ -128,7 +140,8 @@ This works well for most real-world CSV, where:
 (Occasional violations of 2-3 are often harmless; you can reduce the chance of disruption by downloading and importing more often.
 But if your bank adds items late, with dates older than items it has already shown, violating 4,
 importing more often makes it more likely that those late items will be skipped.
-With such a bank, import less often, and check for missed items when reconciling (see below).)
+With such a bank, import less often, and check for missed items when reconciling (see below);
+or if its CSV has unique ids, use [deduplication](#deduplication) instead.)
 
 Overlap detection is automatic, and shouldn't require much attention from you, except perhaps at first import (see below).
 But here's how it works:
@@ -162,14 +175,84 @@ Related:
 [CSV > Working with CSV > Deduplicating, importing](#deduplicating-importing)
 -->
 
+### Deduplication
+
+If your bank's CSV has a unique id for each record
+(or some other combination of fields which identifies a record, and stays the same between downloads),
+you can use deduplication instead of overlap detection, by adding a [`dedup uid`](#dedup) rule to the rules file. Eg:
+
+```rules
+dedup uid %id
+```
+
+Then `import` recognises the records it has seen before by their key (the rule's value, calculated for each record),
+not by their date.
+So it does not need conditions 2-4 above: it works even when the bank adds items late, or changes their order.
+(The data file name must still be stable.)
+
+Here's how it works:
+
+- For each `FILE` being imported from:
+
+  1. hledger reads a file named `.seen.FILE` in the same directory, if any.
+     This has one line for each record previously imported from FILE (or skipped by `--catchup`):
+     its date, a space, and its key.
+
+  2. hledger reads records from FILE, and calculates each one's key.
+     Records whose key was seen before are skipped.
+     Keys are counted: if a key appears N times in `.seen.FILE`, the first N records with that key are skipped,
+     and any more are new. So duplicate records, like a retried card payment,
+     are imported once for each occurrence, whether they arrive together or in later downloads.
+
+- After a successful import from all FILEs, without error and without `--dry-run`,
+  hledger adds the new records to each FILE's `.seen.FILE`.
+
+To see each record's key, you can run `hledger -f FILE tags _uid --values`.
+
+Switching between overlap detection and deduplication is automatic, in both directions.
+On the first import after adding a `dedup uid` or `dedup record` rule,
+the `.latest` file is used one last time, then replaced by a `.seen` file listing all the records in the data.
+On the first import after removing it (or changing it to `dedup date`),
+the latest date in the `.seen` file, and its number of records, are used,
+then the `.seen` file is replaced by a `.latest` file.
+
+But changing the key (eg the `dedup uid` rule's fields, or switching between `uid` and `record`)
+changes all the keys, so all the records will look new.
+After such a change, run `import --catchup` (after checking with a dry run that nothing new is in the data).
+
+Some things to be aware of:
+
+- `.seen.FILE` must stay complete. Records whose lines are missing (deleted, or lost by restoring an older copy)
+  will be imported again if they reappear in the data, eg if you import an old or longer download.
+  (Overlap detection does not have this weakness: it skips everything before the latest date, whatever data it is given.)
+  You can delete old lines, eg those older than a year, if no later download will include records from those dates.
+  A dry run shows any re-import before it happens.
+
+- `.seen.FILE` is more sensitive than `.latest.FILE`: it shows the dates and ids of all the records imported,
+  so treat it like your data files.
+  (Whole-record keys are saved as a hash, but a hash can still confirm a guessed record.)
+
+- If the bank changes an item's id between downloads (or with whole-record keys, any of its fields),
+  it will be imported twice.
+
+- If the bank reuses ids over time, include the date in the key: `dedup uid %date %id`.
+
+- If you remove a `dedup uid` or `dedup record` rule, and then run an hledger version which doesn't support `dedup`
+  (before running a newer one), it will find no `.latest` file and will import everything.
+  A dry run shows this.
+
+If you select the new records yourself, eg with a data cleaning command, use `dedup none`.
+Then `import` imports all records each time, and saves no state file.
+
 ### First import
 
-The first time you import from a file, when no corresponding .latest file has been created yet,
+The first time you import from a file, when no corresponding .latest (or .seen) file has been created yet,
 all of the records will be imported.
 
 But perhaps you have been entering the data manually, so you know that all of these transactions are already recorded in the journal.
 In this case you can run `hledger import --catchup` once.
 This will create a .latest file containing the latest CSV record date, so that none of those records will be re-imported.
+(With [deduplication](#deduplication), it creates a .seen file listing all the records.)
 
 Or, if you know that some but not all of the transactions are in the journal, you can create the .latest file yourself.
 Eg, let's say you previously recorded foobank transactions up to 2024-10-31 in the journal.
@@ -248,7 +331,7 @@ But see below:
 A few unusual workflows which you should generally avoid:
 
 - Don't import from one input file to different journals.
-  The imports' overlap detection would overwrite the same `.latest.FILE` state file.
+  The imports' overlap detection or deduplication would overwrite the same `.latest.FILE` or `.seen.FILE` state file.
   (In effect, the journals would compete for the new records.)
 
 - Don't import from multiple data files on the same day, reusing the same rules file for all, with `archive` enabled.
@@ -257,12 +340,13 @@ A few unusual workflows which you should generally avoid:
 - Don't do argument-less `hledger import` to more than one journal in the same directory.
   That would read from the same files in `rules/`, potentially disrupting both overlap detection and archiving.
 
-#### Deduplication
+#### Identical records
 
-Here are two kinds of "deduplication" which `import` does not handle
+Here are two kinds of "deduplication" which `import` does not do
 (and should not, because these can happen legitimately in financial data):
 
 - Two or more of the new CSV records are identical, and generate identical new journal entries.
+  (They are all imported. [Deduplication](#deduplication) counts identical records, rather than discarding them.)
 - A new CSV record generates a journal entry identical to one(s) already in the journal.
 
 #### Varying file name

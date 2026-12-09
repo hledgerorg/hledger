@@ -1,0 +1,102 @@
+# * import with a dedup rule: uid-based deduplication, and dedup none
+# Each test works in a temporary directory, with a CSV file d.csv,
+# its rules file d.csv.rules, and an empty journal j.
+
+# ** 1. With dedup uid, records are imported by key, and duplicate records
+# are imported once for each occurrence. Each record's date and key is saved in .seen.FILE.
+$ d=$(mktemp -d); cd $d; touch j; printf '%s\n' 'skip 1' 'fields date,id,description,amount' 'account1 a' 'dedup uid %id' >d.csv.rules; printf '%s\n' date,id,desc,amount 2026-12-10,A1,one,1 2026-12-12,A2,two,2 2026-12-12,A2,two,2 >d.csv; hledger -f j import d.csv 2>&1 | sed 's/ to .*//'; ls -A; cat .seen.d.csv; rm -rf $d
+imported 3 new transactions from d.csv
+.seen.d.csv
+d.csv
+d.csv.rules
+j
+2026-12-10 A1
+2026-12-12 A2
+2026-12-12 A2
+
+# ** 2. A late item, dated before items already imported, is imported;
+# so is a further occurrence of a duplicate record. Importing the same data again imports nothing.
+$ d=$(mktemp -d); cd $d; touch j; printf '%s\n' 'skip 1' 'fields date,id,description,amount' 'account1 a' 'dedup uid %id' >d.csv.rules; printf '%s\n' date,id,desc,amount 2026-12-10,A1,one,1 2026-12-12,A2,two,2 >d.csv; hledger -f j import d.csv 2>/dev/null; printf '%s\n' date,id,desc,amount 2026-12-09,A0,late,9 2026-12-10,A1,one,1 2026-12-12,A2,two,2 2026-12-12,A2,two,2 >d.csv; hledger -f j import d.csv 2>&1 | sed 's/ to .*//'; hledger -f j import d.csv 2>&1; hledger -f j reg a; rm -rf $d
+imported 2 new transactions from d.csv
+no new transactions found in d.csv
+2026-12-09 late                 a                                9             9
+2026-12-10 one                  a                                1            10
+2026-12-12 two                  a                                2            12
+2026-12-12 two                  a                                2            14
+
+# ** 3. A record whose dedup uid key is empty, and every record with dedup record,
+# is keyed by a hash of the whole record.
+$ d=$(mktemp -d); cd $d; touch j; printf '%s\n' 'skip 1' 'fields date,id,description,amount' 'account1 a' 'dedup uid %id' >d.csv.rules; printf '%s\n' date,id,desc,amount 2026-12-10,,one,1 2026-12-11,A2,two,2 >d.csv; hledger -f j import d.csv 2>/dev/null; cat .seen.d.csv; sed -i.bak 's/dedup uid %id/dedup record/' d.csv.rules; rm .seen.d.csv; hledger -f j import --catchup d.csv 2>/dev/null; cat .seen.d.csv; rm -rf $d
+2026-12-10 #567146f1715ebc91
+2026-12-11 A2
+2026-12-10 #567146f1715ebc91
+2026-12-11 #45bf01d7a8676278
+
+# ** 4. A dry run with dedup uid saves no .seen file.
+$ d=$(mktemp -d); cd $d; touch j; printf '%s\n' 'skip 1' 'fields date,id,description,amount' 'account1 a' 'dedup uid %id' >d.csv.rules; printf '%s\n' date,id,desc,amount 2026-12-10,A1,one,1 >d.csv; hledger -f j import --dry-run d.csv >/dev/null 2>&1; ls -A; rm -rf $d
+d.csv
+d.csv.rules
+j
+
+# ** 5. --catchup with dedup uid records all records as seen, importing nothing.
+$ d=$(mktemp -d); cd $d; touch j; printf '%s\n' 'skip 1' 'fields date,id,description,amount' 'account1 a' 'dedup uid %id' >d.csv.rules; printf '%s\n' date,id,desc,amount 2026-12-10,A1,one,1 2026-12-11,A2,two,2 >d.csv; hledger -f j import --catchup d.csv 2>&1; cat .seen.d.csv j; rm -rf $d
+marked d.csv as caught up, skipping 2 transactions
+
+2026-12-10 A1
+2026-12-11 A2
+
+# ** 6. With dedup none, all records are imported every time, and no state file is saved.
+# --catchup says it can't mark such a file.
+$ d=$(mktemp -d); cd $d; touch j; printf '%s\n' 'skip 1' 'fields date,id,description,amount' 'account1 a' 'dedup none' >d.csv.rules; printf '%s\n' date,id,desc,amount 2026-12-10,A1,one,1 >d.csv; hledger -f j import d.csv 2>&1 | sed 's/ to .*//'; hledger -f j import d.csv 2>&1 | sed 's/ to .*//'; hledger -f j import --catchup d.csv 2>&1; ls -A; rm -rf $d
+imported 1 new transactions from d.csv
+imported 1 new transactions from d.csv
+d.csv has a dedup none rule, so it can't be marked as caught up
+marked d.csv as caught up, skipping 1 transactions
+
+d.csv
+d.csv.rules
+j
+
+# ** 7. Switching from overlap detection to dedup uid: the .latest file is used once,
+# then replaced by a .seen file listing all records in the data.
+$ d=$(mktemp -d); cd $d; touch j; printf '%s\n' 'skip 1' 'fields date,id,description,amount' 'account1 a' >d.csv.rules; printf '%s\n' date,id,desc,amount 2026-12-10,A1,one,1 >d.csv; hledger -f j import d.csv 2>/dev/null; echo 'dedup uid %id' >>d.csv.rules; printf '%s\n' date,id,desc,amount 2026-12-10,A1,one,1 2026-12-11,A2,two,2 >d.csv; hledger -f j import d.csv 2>&1 | sed 's/ to .*//'; ls -A; cat .seen.d.csv; rm -rf $d
+imported 1 new transactions from d.csv
+.seen.d.csv
+d.csv
+d.csv.rules
+j
+2026-12-10 A1
+2026-12-11 A2
+
+# ** 8. Switching from dedup uid back to overlap detection (dedup date, or no dedup rule):
+# the latest date in the .seen file, and its number of records, are used,
+# then the .seen file is replaced by a .latest file.
+$ d=$(mktemp -d); cd $d; touch j; printf '%s\n' 'skip 1' 'fields date,id,description,amount' 'account1 a' 'dedup uid %id' >d.csv.rules; printf '%s\n' date,id,desc,amount 2026-12-10,A1,one,1 2026-12-11,A2,two,2 >d.csv; hledger -f j import d.csv 2>/dev/null; sed -i.bak 's/dedup uid %id/dedup date/' d.csv.rules; rm d.csv.rules.bak; printf '%s\n' date,id,desc,amount 2026-12-11,A2,two,2 2026-12-12,A3,three,3 >d.csv; hledger -f j import d.csv 2>&1 | sed 's/ to .*//'; ls -A; cat .latest.d.csv; rm -rf $d
+imported 1 new transactions from d.csv
+.latest.d.csv
+d.csv
+d.csv.rules
+j
+2026-12-12
+
+# ** 9. print --new also uses deduplication.
+$ d=$(mktemp -d); cd $d; printf '%s\n' 'skip 1' 'fields date,id,description,amount' 'account1 a' 'dedup uid %id' >d.csv.rules; printf '%s\n' date,id,desc,amount 2026-12-10,A1,one,1 >d.csv; hledger -f d.csv print --new; printf '%s\n' date,id,desc,amount 2026-12-09,A0,late,9 2026-12-10,A1,one,1 >d.csv; hledger -f d.csv print --new; rm -rf $d
+2026-12-10 one
+    a                                              1
+    income:unknown                                -1
+
+2026-12-09 late
+    a                                              9
+    income:unknown                                -9
+
+>=
+
+# ** 10. A dedup rule with an invalid value is an error.
+$ d=$(mktemp -d); trap 'rm -rf $d' EXIT; cd $d; printf '%s\n' 'skip 1' 'fields date,id,description,amount' 'account1 a' 'dedup uid' >d.csv.rules; printf '%s\n' date,id,desc,amount 2026-12-10,A1,one,1 >d.csv; hledger -f d.csv print
+>2 /dedup uid needs a template for the key, eg: dedup uid %id/
+>=1
+
+# ** 11. An invalid line in a .seen file is an error.
+$ d=$(mktemp -d); trap 'rm -rf $d' EXIT; cd $d; printf '%s\n' 'skip 1' 'fields date,id,description,amount' 'account1 a' 'dedup uid %id' >d.csv.rules; printf '%s\n' date,id,desc,amount 2026-12-10,A1,one,1 >d.csv; echo 2026-12-10 >.seen.d.csv; hledger -f d.csv print --new
+>2 /.seen.d.csv:1: invalid line, should be a date, a space, and a key: "2026-12-10"/
+>=1

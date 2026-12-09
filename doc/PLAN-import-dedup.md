@@ -1,6 +1,6 @@
 # Plan: uid-based deduplication for import
 
-Status: design agreed in discussion (2026-12-09), not started.
+Status: implemented on the import-dedup branch (2026-12-09), steps 1-4 done.
 
 ## Background
 
@@ -215,6 +215,24 @@ Confirmed 2026-12-09.
    the convention for internal tags (not shown by `print` by default).
 
 `print --new` gets the same behaviour as `import`.
+
+Decided during implementation (2026-12-09):
+
+- The hash is 64-bit FNV-1a over the UTF-8 record fields (joined with
+  the ASCII unit and record separators), written as 16 hex digits.
+  No new dependency; the test suite pins example values.
+- The `_uid` tag is added on every read with `dedup uid`/`record`, not
+  only by import, so `hledger -f FILE tags _uid --values` shows the keys.
+- The method reaches the import filter in a new Journal parse-state
+  field, `jparsededup` (the tags alone can't say it: a download with no
+  records has none, and would look like `dedup date`).
+- With overlap detection, when no record is on or after the latest
+  date, the previous latest dates are saved again (before, nothing was
+  saved). Otherwise switching from `.seen` with such a download would
+  delete `.seen` and save no `.latest`.
+- `--catchup` with `dedup none` says the file can't be marked.
+- The `dedup` rule is top-level only (an error inside `if`, like other
+  top-level rules).
 
 ## Steps
 

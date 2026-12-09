@@ -3434,6 +3434,7 @@ The following kinds of rule can appear in the rules file, in any order.
 |-------------------------------------------------|------------------------------------------------------------------------------------------|
 | [**`source`**](#source)                         | optionally declare which file to read data from                                          |
 | [**`archive`**](#archive)                       | optionally enable an archive of imported files                                           |
+| [**`dedup`**](#dedup)                           | select how import detects new records: by date (default), by key, or not at all          |
 | [**`separator`**](#separator)                   | declare the field separator, instead of relying on file extension                        |
 | [**`encoding`**](#encoding)                     | optionally declare which text encoding the data has                                      |
 | [**`skip`**](#skip)                             | skip header line(s) at start of file, or (inside an if rule) the current record(s)       |
@@ -3571,6 +3572,37 @@ troubleshooting your CSV rules,
 regenerating entries with improved rules,
 checking for variations in your bank's CSV,
 etc.
+
+### `dedup`
+
+```rules
+dedup date|uid TEMPLATE|record|none
+```
+
+This selects how the [import](#import) command (and `print --new`) detects the new records in the data,
+avoiding re-importing records it has seen before:
+
+- `dedup date` - by [overlap detection](#overlap-detection): skip the records up to the latest date seen before.
+  This is the default, used when there is no `dedup` rule.
+
+- `dedup uid TEMPLATE` - by [deduplication](#deduplication): skip the records whose key was seen before.
+  Each record's key is TEMPLATE, rendered like a [field assignment](#field-assignment)'s value.
+  Eg `dedup uid %id`, if the CSV has a unique id field named `id`.
+  If the bank reuses ids over time, include the date: `dedup uid %date %id`.
+  If there is no id, the fields which identify a record and don't change between downloads can work,
+  eg `dedup uid %date %amount %description`
+  (but not a running balance, or a status which changes from pending to posted).
+  Line breaks in a key are replaced by spaces, and its outer whitespace is removed.
+  If a record's key is empty, its whole record is used instead, as with `dedup record`.
+
+- `dedup record` - by deduplication, with each whole record as its key.
+  This needs no configuration, but any change to a record between downloads makes it look new.
+  Whole-record keys are saved as a hash, so that the state file doesn't hold a copy of your data.
+
+- `dedup none` - don't detect new records: import all of them, every time, and save no state.
+  This is for when you select the new records yourself, eg in a [`source`](#source) rule's data cleaning command.
+
+The `dedup` rule can't be used inside an [`if` rule](#if).
 
 ### File Extension
 
@@ -4786,7 +4818,8 @@ The [import](#import) command will (a) detect the new
 transactions, and (b) append just those transactions to your main
 journal. It is idempotent, so you don't have to remember how many
 times you ran it or with which version of the CSV.
-(It keeps state in a hidden `.latest.FILE.csv` file.)
+(It keeps state in a hidden `.latest.FILE.csv` file,
+or with a [`dedup`](#dedup) rule, a `.seen.FILE.csv` file.)
 This is the easiest way to import CSV data. Eg:
 
 ```cli
@@ -4796,7 +4829,8 @@ $ hledger import *.csv [--dry]
 ```
 
 This method works for most CSV files.
-(Where records have a stable chronological order, and new records appear only at the new end.)
+(Where records have a stable chronological order, and new records appear only at the new end.
+If not, but the records have unique ids, use a [`dedup uid`](#dedup) rule.)
 
 A number of other tools and workflows, hledger-specific and otherwise,
 exist for converting, deduplicating, classifying and managing CSV
