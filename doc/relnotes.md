@@ -189,6 +189,11 @@ New errors you might see:
   `-I` or `--ignore-lots` disables this.
   (Lot tracking)
 
+- `import` now checks the journal with the new entries added, and if eg a balance assertion would fail, it shows the error and imports nothing.
+  `import --dry-run` still shows the entries, but then reports the error and exits non-zero.
+  `-I` skips the balance assertions, if needed.
+  (Data import, [#2869])
+
 #### Running hledger
 
 ##### Command line
