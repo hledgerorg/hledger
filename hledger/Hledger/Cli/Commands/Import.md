@@ -212,6 +212,9 @@ To see each record's key, you can run `hledger -f FILE tags _uid --values`.
 Switching between overlap detection and deduplication is automatic, in both directions.
 On the first import after adding a `dedup uid` or `dedup record` rule,
 the `.latest` file is used one last time, then replaced by a `.seen` file listing all the records in the data.
+So, that first import, or a dry run, shows the same new records as overlap detection would.
+(If you suspect overlap detection was missing some, eg records that were inserted into the data late,
+compare the data (`hledger -f FILE print`) with your journal before switching, and add any missing items by hand.)
 On the first import after removing it (or changing it to `dedup date`),
 the latest date in the `.seen` file, and its number of records, are used,
 then the `.seen` file is replaced by a `.latest` file.
