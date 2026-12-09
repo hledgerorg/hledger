@@ -125,7 +125,10 @@ This works well for most real-world CSV, where:
 3. the order of same-date items is stable across imports
 4. the newest items have the newest dates
 
-(Occasional violations of 2-4 are often harmless; you can reduce the chance of disruption by downloading and importing more often.)
+(Occasional violations of 2-3 are often harmless; you can reduce the chance of disruption by downloading and importing more often.
+But if your bank adds items late, with dates older than items it has already shown, violating 4,
+importing more often makes it more likely that those late items will be skipped.
+With such a bank, import less often, and check for missed items when reconciling (see below).)
 
 Overlap detection is automatic, and shouldn't require much attention from you, except perhaps at first import (see below).
 But here's how it works:
@@ -152,6 +155,7 @@ If this goes wrong, it's relatively easy to repair:
 - You can manually update or remove the .latest file, or use `import --catchup FILE`.
 - Download and import more often, eg twice a week, at least while you are learning.
   It's easier to review and troubleshoot when there are fewer transactions.
+  (But not if your bank adds items late; see above.)
 
 <!--
 Related: 
