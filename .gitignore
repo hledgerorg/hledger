@@ -29,6 +29,7 @@ stylish-haskell.yaml
 /.apl.history
 /.beads.AGENTS.md
 /.gitattributes
+/out/
 
 # haskell stuff
 *.dyn_hi

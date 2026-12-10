@@ -1,4 +1,4 @@
-FROM haskell:9.12.2 AS dev
+FROM haskell:9.14.1 AS dev
 
 RUN mkdir /root/hledger
 WORKDIR /root/hledger
@@ -18,6 +18,10 @@ RUN stack install --dependencies-only
 # Actually compile sources
 COPY . .
 RUN stack install
+
+# The binaries alone, for export with --output.
+FROM scratch AS binaries
+COPY --from=dev /root/.local/bin/hledger* /
 
 FROM debian:stable-slim
 
