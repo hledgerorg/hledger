@@ -2438,6 +2438,88 @@ $  ./csvtest.sh
 )*It should be a date in YYYY-MM-DD format/
 >=1
 
+# ** 129. A field matcher can test a date's day of month, or a range of days, which wraps past the month end
+# if the first is greater. The field's value is read with the date-format rule.
+<
+01/30/2025,a,1
+02/02/2025,b,1
+02/03/2025,c,1
+03/15/2025,d,1
+RULES
+fields date, description, amount
+date-format %m/%d/%Y
+account1 assets
+if %date day 29..2
+ account2 month-end
+if ! %date day 15
+ code not15
+$  ./csvtest.sh
+>
+2025-01-30 (not15) a
+    assets                                         1
+    month-end                                     -1
+
+2025-02-02 (not15) b
+    assets                                         1
+    month-end                                     -1
+
+2025-02-03 (not15) c
+    assets                                         1
+    income:unknown                                -1
+
+2025-03-15 d
+    assets                                         1
+    income:unknown                                -1
+
+>=
+
+# ** 130. A day of month test with an invalid day or range is an error.
+<
+2025-01-01,a,1
+RULES
+fields date, description, amount
+if %date day 29-2
+ account2 month-end
+$  ./csvtest.sh
+>2 /rules:2:10:(.|
+)*It should be a day of month \(1 to 31\)/
+>=1
+
+# ** 131. A field matcher can also test a date's month, or a range of months, which wraps past the year end
+# if the first is greater. With a day test, this can identify an annual transaction whose date varies.
+<
+2024-12-15,a,1
+2025-03-14,b,1
+2025-03-20,c,1
+2025-06-14,d,1
+RULES
+fields date, description, amount
+account1 assets
+if %date month 11..2
+ account2 winter
+if %date month 3
+& %date day 13..17
+ account2 renewal
+$  ./csvtest.sh
+>
+2024-12-15 a
+    assets                                         1
+    winter                                        -1
+
+2025-03-14 b
+    assets                                         1
+    renewal                                       -1
+
+2025-03-20 c
+    assets                                         1
+    income:unknown                                -1
+
+2025-06-14 d
+    assets                                         1
+    income:unknown                                -1
+
+>=
+
 # ** .
 #<
 #$  ./csvtest.sh

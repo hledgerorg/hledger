@@ -47,7 +47,7 @@ import Control.Applicative (Applicative(..))
 import Control.Concurrent (forkIO)
 import Control.DeepSeq (deepseq)
 import Control.Exception.Safe (catchAny, tryIO)
-import Control.Monad (guard, unless, void, when)
+import Control.Monad (guard, mfilter, unless, void, when)
 import Control.Monad.Except       (ExceptT(..), liftEither, throwError, withExceptT)
 import Control.Monad.Fail qualified as Fail
 import Control.Monad.IO.Class     (MonadIO, liftIO)
@@ -78,7 +78,7 @@ import Data.Text qualified as T
 import Data.Text.Encoding qualified as T
 import Data.Text.IO qualified as T
 import Data.Word (Word8, Word64)
-import Data.Time ( Day, TimeZone, UTCTime, LocalTime, ZonedTime(ZonedTime), fromGregorian, utc,
+import Data.Time ( Day, TimeZone, UTCTime, LocalTime, ZonedTime(ZonedTime), fromGregorian, toGregorian, utc,
   defaultTimeLocale, getCurrentTimeZone, localDay, parseTimeM, utcToLocalTime, localTimeToUTC, zonedTimeToUTC, utctDay)
 import Safe (atMay, headDef, headMay, lastDef, lastMay, readDef, readMay)
 import System.Directory (canonicalizePath, createDirectoryIfMissing, doesDirectoryExist, doesFileExist, getHomeDirectory, getModificationTime, listDirectory, removeFile)
@@ -749,7 +749,29 @@ data Matcher =
   | FieldComparison MatcherPrefix CsvFieldReference ComparisonOp ComparisonValue
                                                                 -- ^ match if the referenced CSV field's value, read as a number or date
                                                                 --   like this value, compares with it like this
+  | FieldDatePart MatcherPrefix CsvFieldReference DatePart Int Int
+                                                                -- ^ match if the referenced CSV field's value, read as a date, has a day of month
+                                                                --   or month in this range (inclusive; wrapping around if the first is greater)
   deriving (Show, Eq)
+
+-- | A part of a date which a field matcher can test.
+data DatePart = DayOfMonthPart | MonthPart
+  deriving (Show, Eq)
+
+-- | A date part's keyword in a field matcher, and its highest value.
+datePartKeyword :: DatePart -> Text
+datePartKeyword DayOfMonthPart = "day"
+datePartKeyword MonthPart      = "month"
+
+datePartMax :: DatePart -> Int
+datePartMax DayOfMonthPart = 31
+datePartMax MonthPart      = 12
+
+-- | Get a part of a date.
+datePartOf :: DatePart -> Day -> Int
+datePartOf part d = let (_, m, dom) = toGregorian d in case part of
+  DayOfMonthPart -> dom
+  MonthPart      -> m
 
 -- | A comparison operator in a field matcher: <, <=, >, >= or =.
 data ComparisonOp = Lt | LtEq | Gt | GtEq | Eq
@@ -775,17 +797,20 @@ matcherPrefix :: Matcher -> MatcherPrefix
 matcherPrefix (RecordMatcher prefix _) = prefix
 matcherPrefix (FieldMatcher prefix _ _) = prefix
 matcherPrefix (FieldComparison prefix _ _ _) = prefix
+matcherPrefix (FieldDatePart prefix _ _ _ _) = prefix
 
 matcherSetPrefix :: MatcherPrefix -> Matcher -> Matcher
 matcherSetPrefix p (RecordMatcher _ r)  = RecordMatcher p r
 matcherSetPrefix p (FieldMatcher _ f r) = FieldMatcher p f r
 matcherSetPrefix p (FieldComparison _ f op v) = FieldComparison p f op v
+matcherSetPrefix p (FieldDatePart _ f dp a b) = FieldDatePart p f dp a b
 
 -- | The CSV field a matcher tests, if it tests just one.
 matcherFieldRef :: Matcher -> Maybe CsvFieldReference
 matcherFieldRef (RecordMatcher _ _) = Nothing
 matcherFieldRef (FieldMatcher _ f _) = Just f
 matcherFieldRef (FieldComparison _ f _ _) = Just f
+matcherFieldRef (FieldDatePart _ f _ _ _) = Just f
 
 dbgShowMatcher (RecordMatcher Or r)  = show $ reString r
 dbgShowMatcher (RecordMatcher p r)  = unwords [dbgShowMatcherPrefix p, show $ reString r]
@@ -793,6 +818,8 @@ dbgShowMatcher (FieldMatcher Or f r) = unwords [T.unpack f, show $ reString r]
 dbgShowMatcher (FieldMatcher p f r) = unwords [dbgShowMatcherPrefix p, T.unpack f, show $ reString r]
 dbgShowMatcher (FieldComparison Or f op v) = unwords [T.unpack f, show op, show v]
 dbgShowMatcher (FieldComparison p f op v) = unwords [dbgShowMatcherPrefix p, T.unpack f, show op, show v]
+dbgShowMatcher (FieldDatePart Or f dp a b) = unwords [T.unpack f, T.unpack $ datePartKeyword dp, show a <> ".." <> show b]
+dbgShowMatcher (FieldDatePart p f dp a b) = unwords [dbgShowMatcherPrefix p, T.unpack f, T.unpack $ datePartKeyword dp, show a <> ".." <> show b]
 
 -- | A conditional block: a set of CSV record matchers, and a sequence
 -- of rules which will be enabled only if one or more of the matchers
@@ -1420,7 +1447,7 @@ conditionaltablep = do
 
 
 -- A single matcher, on one line: an optional prefix (&, !..), then either a field matcher
--- (a csv field reference followed by a comparison or pattern), or a whole-record matcher (a pattern).
+-- (a csv field reference followed by a comparison, a day or month test, or a pattern), or a whole-record matcher (a pattern).
 -- Something that looks a bit like a field matcher but isn't one (eg, % not followed by a field name,
 -- or a field reference with nothing after it) is a whole-record pattern, to not break legacy rules.
 matcherp' :: CsvRulesParser () -> CsvRulesParser Matcher
@@ -1431,6 +1458,7 @@ matcherp' end = do
   case mf of
     Nothing -> RecordMatcher p <$> regexp end                                <?> "record matcher"
     Just f  -> (uncurry (FieldComparison p f) <$> comparisonp end)
+               <|> ((\(dp, a, b) -> FieldDatePart p f dp a b) <$> datePartp end)
                <|> (FieldMatcher p f <$> regexp end)                         <?> "field matcher"
 
 matcherp :: CsvRulesParser Matcher
@@ -1476,6 +1504,37 @@ comparisonp end = do
         Just '-'         -> NumberValue (negate n)
         Nothing | n /= 0 -> MagnitudeValue n
         _                -> NumberValue n
+
+-- | A day of month or month test, which can follow the field reference in a field matcher:
+-- the word "day" or "month", and a day of month (1 to 31) or month (1 to 12), or a range of them,
+-- eg @day 15@, @day 29..2@ or @month 11..2@.
+-- Once the word and a digit are seen, anything but a valid value or range is an error,
+-- rather than being tried as a pattern (so a pattern like @day pass@ is still a pattern).
+datePartp :: CsvRulesParser () -> CsvRulesParser (DatePart, Int, Int)
+datePartp end = do
+  lift $ dbgparse 8 "trying datePartp"
+  off <- getOffset
+  dp <- try $ choice [dp <$ string (datePartKeyword dp) | dp <- [DayOfMonthPart, MonthPart]]
+    <* lift skipNonNewlineSpaces1 <* lookAhead (void digitChar)
+  let valuep = do
+        ds <- some digitChar
+        maybe (Fail.fail "date part") return $ mfilter (\v -> v >= 1 && v <= datePartMax dp) $ readMay ds
+  mr <- optional $ try $ do
+    a <- valuep
+    b <- fromMaybe a <$> optional (string ".." >> valuep)
+    lift skipNonNewlineSpaces >> matcherendp end
+    return (a, b)
+  case mr of
+    Just (a, b) -> return (dp, a, b)
+    Nothing     -> customFailure $ parseErrorAt off $ unlines $ case dp of
+      DayOfMonthPart ->
+        ["in a field matcher, a pattern beginning with \"day\" and a number is a day of month test, and this one is not valid."
+        ,"It should be a day of month (1 to 31), eg: day 15"
+        ,"or a range of days, eg: day 10..14, or day 29..2 (wrapping past the month end)"]
+      MonthPart ->
+        ["in a field matcher, a pattern beginning with \"month\" and a number is a month test, and this one is not valid."
+        ,"It should be a month (1 to 12), eg: month 3"
+        ,"or a range of months, eg: month 4..6, or month 11..2 (wrapping past the year end)"]
 
 -- | The end of a matcher's text: the given end parser, or (not consumed) a && beginning another matcher.
 matcherendp :: CsvRulesParser () -> CsvRulesParser ()
@@ -1620,6 +1679,12 @@ isBlockActive rules record CB{..} = any (all matcherMatches) $ groupedMatchers c
         NumberValue n    -> (\a -> compareWith op (aquantity a) n)       <$> csvFieldAmount rules record csvfieldref
         MagnitudeValue n -> (\a -> compareWith op (abs $ aquantity a) n) <$> csvFieldAmount rules record csvfieldref
         DateValue d      -> (\fd -> compareWith op fd d)                 <$> csvFieldDate   rules record csvfieldref
+      -- likewise a value which can't be read as a date
+      FieldDatePart prefix csvfieldref dp a b -> maybeNegate prefix $ maybe False (inRange . datePartOf dp) $
+        csvFieldDate rules record csvfieldref
+        where
+          inRange v | a <= b    = a <= v && v <= b
+                    | otherwise = v >= a || v <= b
       where match p v = regexMatchText (dbg7 "regex" p) (dbg7 "value" v)
 
     -- | Group matchers into associative pairs based on prefix, e.g.:
@@ -1741,6 +1806,7 @@ getMatchGroups _ record (RecordMatcher _ regex) =
 getMatchGroups rules record (FieldMatcher _ fieldref regex) =
   regexMatchTextGroups regex $ fromMaybe "" $ replaceCsvFieldReference rules record fieldref
 getMatchGroups _ _ FieldComparison{} = []
+getMatchGroups _ _ FieldDatePart{} = []
 
 -- | Read the value of a referenced CSV field as an amount, the way the amount field is read
 -- (using the decimal-mark rule, with parentheses or a double minus meaning negative,
@@ -2787,6 +2853,22 @@ tests_RulesReader = testGroup "RulesReader" [
       assertBool "" $ all (isLeft . parseWithState' defrules matcherp)
         ["%amount > 1,000\n", "%amount > $5\n", "%description <b>\n"
         ,"%date < 2025/01/31\n", "%date < 2025-1-31\n", "%date < 2025-02-30\n"]
+
+   ,testCase "fieldmatcherp.days" $
+      parseWithState' defrules (many matcherp) "%date day 15\n& %date day 29..2\n"
+        @?= (Right [FieldDatePart Or "%date" DayOfMonthPart 15 15, FieldDatePart And "%date" DayOfMonthPart 29 2])
+
+   ,testCase "fieldmatcherp.months" $
+      parseWithState' defrules (many matcherp) "%date month 3\n& %date month 11..2\n"
+        @?= (Right [FieldDatePart Or "%date" MonthPart 3 3, FieldDatePart And "%date" MonthPart 11 2])
+
+   ,testCase "fieldmatcherp.days-not-a-number" $
+      parseWithState' defrules matcherp "%description day pass\n" @?= (Right $ FieldMatcher Or "%description" $ toRegexCI' "day pass")
+
+   ,testCase "fieldmatcherp.days-bad" $
+      assertBool "" $ all (isLeft . parseWithState' defrules matcherp)
+        ["%date day 0\n", "%date day 32\n", "%date day 29-2\n", "%date day 29..\n", "%date day 1 2\n"
+        ,"%date month 0\n", "%date month 13\n", "%date month 11-2\n"]
    ]
 
 
