@@ -2,12 +2,17 @@
 
 Build slim container with binaries only:
 ```
-./build.sh
+./build.sh [--platform <arch>]
+```
+
+Build binaries only and export to `./out` (requires `buildx`):
+```
+./build-export-binaries.sh [--platform <arch>]
 ```
 
 Build container suitable for development:
 ```
-./build-dev.sh
+./build-dev.sh [--platform <arch>]
 ```
 
 Run hledger-web in the container:
