@@ -4496,6 +4496,41 @@ The pattern is, as usual in hledger, a POSIX extended regular expression
 that also supports GNU word boundaries (`\b`, `\B`, `\<`, `\>`) and nothing else.
 For more details and tips, see [Regular expressions in CSV rules](#regular-expressions-in-csv-rules) below.
 
+A field matcher can also [compare the field's amount](#amount-comparisons), eg `%amount > 0`.
+
+### Amount comparisons
+
+In a field matcher, a comparison operator (`<`, `<=`, `>`, `>=` or `=`) and a number, in place of the pattern,
+compares the field's value numerically. Eg:
+
+```rules
+if %amount < 0
+ account2 expenses:unknown
+
+if %amount = 0
+ skip
+
+if %amount >= 1000
+& %description transfer
+ comment large transfer
+```
+
+- Write the number plainly: an optional `+` or `-` sign, digits, and optionally a decimal part,
+  with no digit group marks or commodity symbol, eg `1000` or `-12.50`.
+  If you write a decimal mark here it must be a period.
+- As with [`amt:` queries](#amt-query), a number without a sign is compared with the size of the field's value, ignoring its sign:
+  `%amount = 3.99` matches 3.99 and -3.99, and `%amount > 100` matches 150 and -150.
+  This keeps rules working with data sources that show signs differently.
+  A number with a `+` or `-` sign, or a zero, is compared with the signed value:
+  `%amount < 0` matches only negative values, and `%amount > +100` matches 150 but not -150.
+- The field's value is read like the [amount field](#setting-amounts):
+  using the [`decimal-mark`](#decimal-mark) rule if any,
+  with parentheses or a double minus sign meaning negative,
+  and ignoring any commodity symbol.
+  A value which can't be read as an amount (eg an empty value) never matches (so with `!` it always matches).
+- A field matcher pattern beginning with `<`, `>` or `=` is always an amount comparison.
+  To match text beginning with one of those characters, write the character in brackets, eg `%description [<]b>`.
+
 ### Multiple matchers
 
 When an `if` rule has multiple matchers, each on its own line,
@@ -4544,9 +4579,8 @@ Here are some examples that might be useful in CSV rules:
 - Is it non-empty ? `if %foo .`
 - Does it contain non-whitespace ? `if %foo [^ ]`
 
-Testing the value of numeric fields is a little harder.
-You can't use hledger queries like `amt:0` or `amt:>10` in CSV rules.
-But you can often achieve the same thing with a regular expression.
+To test the value of a numeric field, an [amount comparison](#amount-comparisons) like `if %foo > 0` is usually easiest.
+But you can also use a regular expression, eg for values that can't be read as an amount.
 
 Note the content and layout of number fields in CSV varies,
 and can change over time (eg if you switch data providers).
