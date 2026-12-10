@@ -61,7 +61,7 @@ import Data.ByteString.Lazy qualified as BL
 import Data.Csv qualified as Cassava
 import Data.Csv.Parser.Megaparsec qualified as CassavaMegaparsec
 import Data.Encoding (encodingFromStringExplicit, DynEncoding)
-import Data.Either (fromRight)
+import Data.Either (fromRight, isLeft)
 import Data.Functor ((<&>))
 import Data.Graph (SCC(..), stronglyConnComp)
 import Data.List (elemIndex, find, nub, sort, sortOn, isInfixOf, isPrefixOf)
@@ -94,6 +94,7 @@ import Text.Printf (printf)
 
 import Hledger.Data
 import Hledger.Utils
+import Hledger.Query (OrdPlus(..), Query(Amt), matchesAmount)
 import Hledger.Read.ImportState (dedupKeyTagName)
 import Hledger.Read.Common (aliasesFromOpts, Reader(..), InputOpts(..), AmountParseKind(..), amountp, amountp', postingamountp, statusp, includeFileParser, journalFinalise, accountnamep, transactioncommentp, postingcommentp )
 import Hledger.Write.Csv
@@ -746,20 +747,32 @@ dbgShowMatcherPrefix AndNot = "&& !"
 data Matcher =
     RecordMatcher MatcherPrefix Regexp                          -- ^ match if this regexp matches the overall CSV record
   | FieldMatcher MatcherPrefix CsvFieldReference Regexp         -- ^ match if this regexp matches the referenced CSV field's value
+  | FieldComparison MatcherPrefix CsvFieldReference Query       -- ^ match if the referenced CSV field's value, read as an amount,
+                                                                --   matches this amt: query (a signed numeric comparison)
   deriving (Show, Eq)
 
 matcherPrefix :: Matcher -> MatcherPrefix
 matcherPrefix (RecordMatcher prefix _) = prefix
 matcherPrefix (FieldMatcher prefix _ _) = prefix
+matcherPrefix (FieldComparison prefix _ _) = prefix
 
 matcherSetPrefix :: MatcherPrefix -> Matcher -> Matcher
 matcherSetPrefix p (RecordMatcher _ r)  = RecordMatcher p r
 matcherSetPrefix p (FieldMatcher _ f r) = FieldMatcher p f r
+matcherSetPrefix p (FieldComparison _ f q) = FieldComparison p f q
+
+-- | The CSV field a matcher tests, if it tests just one.
+matcherFieldRef :: Matcher -> Maybe CsvFieldReference
+matcherFieldRef (RecordMatcher _ _) = Nothing
+matcherFieldRef (FieldMatcher _ f _) = Just f
+matcherFieldRef (FieldComparison _ f _) = Just f
 
 dbgShowMatcher (RecordMatcher Or r)  = show $ reString r
 dbgShowMatcher (RecordMatcher p r)  = unwords [dbgShowMatcherPrefix p, show $ reString r]
 dbgShowMatcher (FieldMatcher Or f r) = unwords [T.unpack f, show $ reString r]
 dbgShowMatcher (FieldMatcher p f r) = unwords [dbgShowMatcherPrefix p, T.unpack f, show $ reString r]
+dbgShowMatcher (FieldComparison Or f q) = unwords [T.unpack f, show q]
+dbgShowMatcher (FieldComparison p f q) = unwords [dbgShowMatcherPrefix p, T.unpack f, show q]
 
 -- | A conditional block: a set of CSV record matchers, and a sequence
 -- of rules which will be enabled only if one or more of the matchers
@@ -1313,7 +1326,9 @@ conditionalblockp = do
   -- one or more matchers, one per line; with comment lines possibly interspersed.
   -- A matcher on the same line as "if" may begin with a comment character;
   -- on later lines, such lines are comments.
-  let matcherlinep = try $ skipMany (try commentlinep) >> matcherp
+  -- (Once a non-comment, non-indented, non-blank line is seen, it must be a matcher,
+  -- so that errors in matchers are reported.)
+  let matcherlinep = try (skipMany (try commentlinep) >> lookAhead (void $ lift nonspace)) >> matcherp
   moff <- getOffset
   ms <- if onifline
         then (:) <$> matcherp <*> many matcherlinep
@@ -1384,50 +1399,56 @@ conditionaltablep = do
         values n = show n <> " values"
 
 
--- A single matcher, on one line.
--- This tries to parse first as a field matcher, then if that fails, as a whole-record matcher;
--- the goal was to not break legacy whole-record patterns that happened to look a bit like a field matcher
--- (eg, beginning with %, possibly preceded by & or !), or at least not to raise an error.
+-- A single matcher, on one line: an optional prefix (&, !..), then either a field matcher
+-- (a csv field reference followed by a comparison or pattern), or a whole-record matcher (a pattern).
+-- Something that looks a bit like a field matcher but isn't one (eg, % not followed by a field name,
+-- or a field reference with nothing after it) is a whole-record pattern, to not break legacy rules.
 matcherp' :: CsvRulesParser () -> CsvRulesParser Matcher
-matcherp' end = try (fieldmatcherp end) <|> recordmatcherp end
+matcherp' end = do
+  lift $ dbgparse 8 "trying matcherp"
+  p <- matcherprefixp
+  mf <- optional $ try $ csvfieldreferencep <* lift skipNonNewlineSpaces <* notFollowedBy (matcherendp end)
+  case mf of
+    Nothing -> RecordMatcher p <$> regexp end                                <?> "record matcher"
+    Just f  -> (FieldComparison p f <$> comparisonp end)
+               <|> (FieldMatcher p f <$> regexp end)                         <?> "field matcher"
 
 matcherp :: CsvRulesParser Matcher
 matcherp = matcherp' (lift eolof)
 
--- A single whole-record matcher.
--- A pattern on the whole line, not beginning with a csv field reference.
-recordmatcherp :: CsvRulesParser () -> CsvRulesParser Matcher
-recordmatcherp end = do
-  lift $ dbgparse 8 "trying recordmatcherp"
-  -- pos <- currentPos
-  -- _  <- optional (matchoperatorp >> lift skipNonNewlineSpaces >> optional newline)
-  p <- matcherprefixp
-  r <- regexp end
-  return $ RecordMatcher p r
-  -- when (null ps) $
-  --   Fail.fail "start of record matcher found, but no patterns afterward\n(patterns should not be indented)"
-  <?> "record matcher"
-
--- | A single matcher for a specific field. A csv field reference
--- (like %date or %1), and a pattern on the rest of the line,
--- optionally space-separated. Eg:
--- %description chez jacques
-fieldmatcherp :: CsvRulesParser () -> CsvRulesParser Matcher
-fieldmatcherp end = do
-  lift $ dbgparse 8 "trying fieldmatcher"
-  -- An optional fieldname (default: "all")
-  -- f <- fromMaybe "all" `fmap` (optional $ do
-  --        f' <- fieldnamep
-  --        lift skipNonNewlineSpaces
-  --        return f')
-  p <- matcherprefixp
-  f <- csvfieldreferencep <* lift skipNonNewlineSpaces
-  -- optional operator.. just ~ (case insensitive infix regex) for now
-  -- _op <- fromMaybe "~" <$> optional matchoperatorp
+-- | A numeric comparison, which can follow the field reference in a field matcher:
+-- a comparison operator (<, <=, >, >=, =) and a plain number (an optional sign, digits,
+-- and optionally a period and more digits), eg @> 0@ or @<= -100.50@.
+-- Returns the equivalent amt: query. As with amt:, a number with a sign, or a zero,
+-- is compared with the signed value; an unsigned non-zero number with its magnitude.
+-- Once the operator is seen, anything but a plain number after it is an error,
+-- rather than being tried as a pattern.
+comparisonp :: CsvRulesParser () -> CsvRulesParser Query
+comparisonp end = do
+  lift $ dbgparse 8 "trying comparisonp"
+  off <- getOffset
+  (op, absop) <- choice
+    [(LtEq, AbsLtEq) <$ string "<=", (Lt, AbsLt) <$ char '<', (GtEq, AbsGtEq) <$ string ">=", (Gt, AbsGt) <$ char '>', (Eq, AbsEq) <$ char '=']
   lift skipNonNewlineSpaces
-  r <- regexp end
-  return $ FieldMatcher p f r
-  <?> "field matcher"
+  mn <- optional $ try $ plainnumberp <* lift skipNonNewlineSpaces <* matcherendp end
+  case mn of
+    Just (signed, n) -> return $ Amt (if signed || n == 0 then op else absop) n Nothing
+    Nothing -> customFailure $ parseErrorAt off $ unlines
+      ["in a field matcher, a pattern beginning with <, > or = is a numeric comparison, and this one's number is not valid."
+      ,"Write it plainly, with an optional sign, no digit group marks, and period as decimal mark, eg: > -1000.50"
+      ,"(Or to match a leading <, > or = as text, write it in brackets, eg: [<])"]
+  where
+    -- a plain number, and whether it was written with a sign
+    plainnumberp :: CsvRulesParser (Bool, Quantity)
+    plainnumberp = do
+      msign <- optional $ oneOf ['+','-']
+      (digits, _) <- P.match $ some digitChar >> optional (char '.' >> some digitChar)
+      n <- maybe (Fail.fail "number") return $ readMay $ T.unpack digits
+      return (isJust msign, if msign == Just '-' then negate n else n)
+
+-- | The end of a matcher's text: the given end parser, or (not consumed) a && beginning another matcher.
+matcherendp :: CsvRulesParser () -> CsvRulesParser ()
+matcherendp end = lookAhead (void $ string "&&") <|> end
 
 matcherprefixp :: CsvRulesParser MatcherPrefix
 matcherprefixp = do
@@ -1438,35 +1459,24 @@ matcherprefixp = do
   <|> (char '!' >> lift skipNonNewlineSpaces >> return Not)
   <|> return Or
 
+-- | A matcher's CSV field reference, eg %date, %1 or %"csv date".
+-- An unquoted name ends before a comparison operator, so %amount<0 is a comparison like %amount < 0.
 csvfieldreferencep :: CsvRulesParser CsvFieldReference
 csvfieldreferencep = do
   lift $ dbgparse 8 "trying csvfieldreferencep"
   char '%'
-  T.cons '%' . textQuoteIfNeeded <$> fieldnamep
+  T.cons '%' . textQuoteIfNeeded <$> (quotedfieldnamep <|> takeWhile1P Nothing (`notElem` (" \t\n,;#~<>=" :: [Char])))
     -- XXX this parses any generic field name, which may not actually be a valid CSV field name [#2289]
 
 -- A single regular expression
 regexp :: CsvRulesParser () -> CsvRulesParser Regexp
 regexp end = do
   lift $ dbgparse 8 "trying regexp"
-  -- notFollowedBy matchoperatorp
   c <- lift nonspace
-  cs <- anySingle `manyTill` (double_ampersand <|> end)
+  cs <- anySingle `manyTill` matcherendp end
   case toRegexCI . T.strip . T.pack $ c:cs of
        Left x -> Fail.fail $ "CSV parser: " ++ x
        Right x -> return x
-  where
-    double_ampersand = lookAhead . void $ string "&&"
-
--- -- A match operator, indicating the type of match to perform.
--- -- Currently just ~ meaning case insensitive infix regex match.
--- matchoperatorp :: CsvRulesParser String
--- matchoperatorp = fmap T.unpack $ choiceInState $ map string
---   ["~"
---   -- ,"!~"
---   -- ,"="
---   -- ,"!="
---   ]
 
 _RULES_LOOKUP__________________________________________ = undefined
 
@@ -1574,6 +1584,9 @@ isBlockActive rules record CB{..} = any (all matcherMatches) $ groupedMatchers c
         -- (warn msg "") where msg = "if "<>T.unpack csvfieldref<>": this should be a name declared with 'fields', or %NUM"
         --  #2289: we'd like to warn the user when an unknown CSV field is being referenced,
         --  but it's useful to ignore it for easier reuse of rules files.
+      -- a value which can't be read as an amount (eg an empty one) doesn't match
+      FieldComparison prefix csvfieldref q -> maybeNegate prefix $
+        maybe False (matchesAmount q) $ csvFieldAmount rules record csvfieldref
       where match p v = regexMatchText (dbg7 "regex" p) (dbg7 "value" v)
 
     -- | Group matchers into associative pairs based on prefix, e.g.:
@@ -1694,6 +1707,15 @@ getMatchGroups _ record (RecordMatcher _ regex) =
   regexMatchTextGroups regex $ recordAsApproximateText record  -- groups might be wrong
 getMatchGroups rules record (FieldMatcher _ fieldref regex) =
   regexMatchTextGroups regex $ fromMaybe "" $ replaceCsvFieldReference rules record fieldref
+getMatchGroups _ _ FieldComparison{} = []
+
+-- | Read the value of a referenced CSV field as an amount, the way the amount field is read
+-- (using the decimal-mark rule, with parentheses or a double minus meaning negative,
+-- and allowing a commodity symbol), if it is a simple amount (not an expression).
+csvFieldAmount :: CsvRules -> CsvRecordGroup -> CsvFieldReference -> Maybe Amount
+csvFieldAmount rules record fieldref = do
+  v <- replaceCsvFieldReference rules record fieldref
+  either (const Nothing) Just $ runCsvAmountParser rules Nothing amountp $ simplifySign v
 
 -- | Replace something that looks like a reference to a csv field ("%date", "%1",
 -- or "%(date)") with that field's value. If it doesn't look like a field reference,
@@ -1837,7 +1859,7 @@ readJournalFromCsv rulesfile rules csvfile csvtext sep = do
     let mergeblockrowrefs =
           [ ref | b <- rconditionalblocks rules
           , any ((=="merge").faName) $ cbAssignments b
-          , FieldMatcher _ ref _ <- cbMatchers b
+          , Just ref <- map matcherFieldRef $ cbMatchers b
           , isJust $ splitRowSuffix $ T.dropAround (`elem` ("%()"::String)) ref ]
     unless (null mergeblockrowrefs) $ warnIO $
       rulesfile <> ": an if block containing a merge rule matches on a later row's field ("
@@ -2701,8 +2723,24 @@ tests_RulesReader = testGroup "RulesReader" [
    ,testCase "fieldmatcherp.starts-with-&&-!" $
       parseWithState' defrules matcherp "&& ! %description A A\n" @?= (Right $ FieldMatcher AndNot "%description" $ toRegexCI' "A A")
 
-   -- ,testCase "fieldmatcherp with operator" $
-   --    parseWithState' defrules matcherp "%description ~ A A\n" @?= (Right $ FieldMatcher "%description" "A A")
+   ,testCase "fieldmatcherp.comparison" $
+      parseWithState' defrules matcherp "%amount > 0\n" @?= (Right $ FieldComparison Or "%amount" $ Amt Gt 0 Nothing)
+
+   ,testCase "fieldmatcherp.comparison-explicit-plus" $
+      parseWithState' defrules matcherp "%amount > +10\n" @?= (Right $ FieldComparison Or "%amount" $ Amt Gt 10 Nothing)
+
+   ,testCase "fieldmatcherp.comparison-signed-decimal" $
+      parseWithState' defrules matcherp "& %amount<=-100.5\n" @?= (Right $ FieldComparison And "%amount" $ Amt LtEq (-100.5) Nothing)
+
+   ,testCase "fieldmatcherp.comparison-then-&&" $
+      parseWithState' defrules (many matcherp) "%amount >= 10 && %description A\n"
+        @?= (Right [FieldComparison Or "%amount" $ Amt AbsGtEq 10 Nothing, FieldMatcher And "%description" $ toRegexCI' "A"])
+
+   ,testCase "fieldmatcherp.comparison-escaped" $
+      parseWithState' defrules matcherp "%description [<]b>\n" @?= (Right $ FieldMatcher Or "%description" $ toRegexCI' "[<]b>")
+
+   ,testCase "fieldmatcherp.comparison-bad-number" $
+      assertBool "" $ all (isLeft . parseWithState' defrules matcherp) ["%amount > 1,000\n", "%amount > $5\n", "%description <b>\n"]
    ]
 
 

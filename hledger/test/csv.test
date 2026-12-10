@@ -2285,6 +2285,114 @@ $  ./csvtest.sh
 )*only one source rule is allowed/
 >=1
 
+# ** 123. A field matcher can compare a field's value numerically. The value is read like the
+# amount field (parentheses mean negative, a commodity symbol is ignored); one that isn't a number doesn't match.
+<
+2026-01-01,a,10.50
+2026-01-02,b,(200)
+2026-01-03,c,0
+2026-01-04,d,"$1,500.00"
+2026-01-05,e,n/a
+RULES
+fields date, description, amt
+amount %amt
+if %amt ^n/a$
+ amount 0
+account1 assets
+if %amt > 0
+ account2 positive
+if %amt < 0
+ account2 negative
+if %amt = 0
+ code zero
+if %amt >= 1000.5 && %description d
+ comment big d
+$  ./csvtest.sh
+>
+2026-01-01 a
+    assets                                        10.50
+    positive                                     -10.50
+
+2026-01-02 b
+    assets                                      -200
+    negative                                     200
+
+2026-01-03 (zero) c
+    assets                                         0
+    expenses:unknown                               0
+
+2026-01-04 d  ; big d
+    assets                                    $1,500.00
+    positive                                 $-1,500.00
+
+2026-01-05 e
+    assets                                         0
+    expenses:unknown                               0
+
+>=
+
+# ** 124. As with amt:, an unsigned non-zero number is compared with the value's magnitude, ignoring its sign;
+# a number with a sign, or zero, is compared with the signed value.
+# Comparisons work in ifs tables, and with !. The field's value is read with the decimal-mark rule.
+<
+2026-01-01;a;50,5
+2026-01-02;b;-1.150,0
+2026-01-03;c;150,0
+2026-01-04;d;-50,5
+RULES
+separator ;
+decimal-mark ,
+fields date, description, amount
+account1 assets
+ifs      | account2
+%amount = 50.5 | fifty
+%amount > 100  | big
+! %amount > -100 | below-100
+$  ./csvtest.sh
+>
+2026-01-01 a
+    assets                                        50,5
+    fifty                                        -50,5
+
+2026-01-02 b
+    assets                                    -1.150,0
+    below-100                                  1.150,0
+
+2026-01-03 c
+    assets                                       150,0
+    big                                         -150,0
+
+2026-01-04 d
+    assets                                       -50,5
+    fifty                                         50,5
+
+>=
+
+# ** 125. A comparison's number must be plain, with period as decimal mark; otherwise it's an error.
+<
+2026-01-01,a,"1,000"
+RULES
+fields date, description, amount
+account1 assets
+if %amount > 1,000
+ account2 big
+$  ./csvtest.sh
+>2 /rules:3:12:(.|
+)*numeric comparison, and this one's number is not valid/
+>=1
+
+# ** 126. So is a pattern beginning with a comparison operator, in an if block's later lines or an ifs table.
+<
+2026-01-01,a,1
+RULES
+fields date, description, amount
+ifs | account2
+%description <b> | html
+$  ./csvtest.sh
+>2 /rules:3:14:(.|
+)*numeric comparison/
+>=1
+
 # ** .
 #<
 #$  ./csvtest.sh
