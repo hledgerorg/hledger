@@ -4496,7 +4496,8 @@ The pattern is, as usual in hledger, a POSIX extended regular expression
 that also supports GNU word boundaries (`\b`, `\B`, `\<`, `\>`) and nothing else.
 For more details and tips, see [Regular expressions in CSV rules](#regular-expressions-in-csv-rules) below.
 
-A field matcher can also [compare the field's number or date](#comparisons), eg `%amount > 0` or `%date < 2025-01-01`.
+A field matcher can also [compare the field's number or date](#comparisons), eg `%amount > 0` or `%date < 2025-01-01`,
+or [test a date's day of month or month](#day-and-month-tests), eg `%date day 29..2`.
 
 ### Comparisons
 
@@ -4539,6 +4540,39 @@ if %date < 2025-01-01
   If a comparison never matches, check that the field's values are in the expected format.
 - A field matcher pattern beginning with `<`, `>` or `=` is always a comparison.
   To match text beginning with one of those characters, write the character in brackets, eg `%description [<]b>`.
+
+### Day and month tests
+
+In a field matcher, the word `day` and a day of month (1 to 31), or the word `month` and a month (1 to 12),
+or a range of these, in place of the pattern, tests the day of month or month of the field's date.
+This helps identify recurring transactions whose dates vary by a few days. Eg:
+
+```rules
+# a monthly charge, near the end or start of the month
+if APPLE.COM/BILL
+& %amount = 3.99
+& %date day 29..2
+ account2 expenses:equipment
+
+# a yearly renewal, around March 15th
+if DOMAIN RENEWAL
+& %date month 3
+& %date day 13..17
+ account2 expenses:web
+```
+
+- `day 15` matches the 15th of any month; `day 10..14` matches the 10th to the 14th.
+  Likewise `month 3` matches March, and `month 4..6` matches April to June.
+- A range whose first value is greater than its second wraps around:
+  `day 29..2` matches the 29th, 30th, 31st, 1st and 2nd, and `month 11..2` matches November to February.
+- Days a month doesn't have don't occur in it: in February, `day 29..2` matches only the 1st and 2nd
+  (use `day 28..2` to include February 28th).
+- The field's value is read as a date, as for [comparisons](#comparisons),
+  so this works however the CSV writes its dates, if the `date-format` rule matches them.
+  A value which can't be read as a date never matches (so with `!` it always matches).
+- A field matcher pattern beginning with `day` or `month` and a number is always a day or month test,
+  and an invalid value or range is an error.
+  Other patterns beginning with those words, like `%description day pass`, are regular expressions as usual.
 
 ### Multiple matchers
 
