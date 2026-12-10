@@ -78,7 +78,7 @@ import Data.Text qualified as T
 import Data.Text.Encoding qualified as T
 import Data.Text.IO qualified as T
 import Data.Word (Word8, Word64)
-import Data.Time ( Day, TimeZone, UTCTime, LocalTime, ZonedTime(ZonedTime),
+import Data.Time ( Day, TimeZone, UTCTime, LocalTime, ZonedTime(ZonedTime), fromGregorian, utc,
   defaultTimeLocale, getCurrentTimeZone, localDay, parseTimeM, utcToLocalTime, localTimeToUTC, zonedTimeToUTC, utctDay)
 import Safe (atMay, headDef, headMay, lastDef, lastMay, readDef, readMay)
 import System.Directory (canonicalizePath, createDirectoryIfMissing, doesDirectoryExist, doesFileExist, getHomeDirectory, getModificationTime, listDirectory, removeFile)
@@ -94,7 +94,6 @@ import Text.Printf (printf)
 
 import Hledger.Data
 import Hledger.Utils
-import Hledger.Query (OrdPlus(..), Query(Amt), matchesAmount)
 import Hledger.Read.ImportState (dedupKeyTagName)
 import Hledger.Read.Common (aliasesFromOpts, Reader(..), InputOpts(..), AmountParseKind(..), amountp, amountp', postingamountp, statusp, includeFileParser, journalFinalise, accountnamep, transactioncommentp, postingcommentp )
 import Hledger.Write.Csv
@@ -747,32 +746,53 @@ dbgShowMatcherPrefix AndNot = "&& !"
 data Matcher =
     RecordMatcher MatcherPrefix Regexp                          -- ^ match if this regexp matches the overall CSV record
   | FieldMatcher MatcherPrefix CsvFieldReference Regexp         -- ^ match if this regexp matches the referenced CSV field's value
-  | FieldComparison MatcherPrefix CsvFieldReference Query       -- ^ match if the referenced CSV field's value, read as an amount,
-                                                                --   matches this amt: query (a signed numeric comparison)
+  | FieldComparison MatcherPrefix CsvFieldReference ComparisonOp ComparisonValue
+                                                                -- ^ match if the referenced CSV field's value, read as a number or date
+                                                                --   like this value, compares with it like this
   deriving (Show, Eq)
+
+-- | A comparison operator in a field matcher: <, <=, >, >= or =.
+data ComparisonOp = Lt | LtEq | Gt | GtEq | Eq
+  deriving (Show, Eq)
+
+-- | The value in a field matcher's comparison, which also says how to read the field's value.
+data ComparisonValue =
+    NumberValue Quantity     -- ^ compare the field's value read as an amount (its signed number)
+  | MagnitudeValue Quantity  -- ^ compare the field's value read as an amount (its number, ignoring sign)
+  | DateValue Day            -- ^ compare the field's value read as a date
+  deriving (Show, Eq)
+
+-- | Compare two values with a comparison operator.
+compareWith :: Ord a => ComparisonOp -> a -> a -> Bool
+compareWith op a b = case op of
+  Lt   -> a <  b
+  LtEq -> a <= b
+  Gt   -> a >  b
+  GtEq -> a >= b
+  Eq   -> a == b
 
 matcherPrefix :: Matcher -> MatcherPrefix
 matcherPrefix (RecordMatcher prefix _) = prefix
 matcherPrefix (FieldMatcher prefix _ _) = prefix
-matcherPrefix (FieldComparison prefix _ _) = prefix
+matcherPrefix (FieldComparison prefix _ _ _) = prefix
 
 matcherSetPrefix :: MatcherPrefix -> Matcher -> Matcher
 matcherSetPrefix p (RecordMatcher _ r)  = RecordMatcher p r
 matcherSetPrefix p (FieldMatcher _ f r) = FieldMatcher p f r
-matcherSetPrefix p (FieldComparison _ f q) = FieldComparison p f q
+matcherSetPrefix p (FieldComparison _ f op v) = FieldComparison p f op v
 
 -- | The CSV field a matcher tests, if it tests just one.
 matcherFieldRef :: Matcher -> Maybe CsvFieldReference
 matcherFieldRef (RecordMatcher _ _) = Nothing
 matcherFieldRef (FieldMatcher _ f _) = Just f
-matcherFieldRef (FieldComparison _ f _) = Just f
+matcherFieldRef (FieldComparison _ f _ _) = Just f
 
 dbgShowMatcher (RecordMatcher Or r)  = show $ reString r
 dbgShowMatcher (RecordMatcher p r)  = unwords [dbgShowMatcherPrefix p, show $ reString r]
 dbgShowMatcher (FieldMatcher Or f r) = unwords [T.unpack f, show $ reString r]
 dbgShowMatcher (FieldMatcher p f r) = unwords [dbgShowMatcherPrefix p, T.unpack f, show $ reString r]
-dbgShowMatcher (FieldComparison Or f q) = unwords [T.unpack f, show q]
-dbgShowMatcher (FieldComparison p f q) = unwords [dbgShowMatcherPrefix p, T.unpack f, show q]
+dbgShowMatcher (FieldComparison Or f op v) = unwords [T.unpack f, show op, show v]
+dbgShowMatcher (FieldComparison p f op v) = unwords [dbgShowMatcherPrefix p, T.unpack f, show op, show v]
 
 -- | A conditional block: a set of CSV record matchers, and a sequence
 -- of rules which will be enabled only if one or more of the matchers
@@ -1410,41 +1430,52 @@ matcherp' end = do
   mf <- optional $ try $ csvfieldreferencep <* lift skipNonNewlineSpaces <* notFollowedBy (matcherendp end)
   case mf of
     Nothing -> RecordMatcher p <$> regexp end                                <?> "record matcher"
-    Just f  -> (FieldComparison p f <$> comparisonp end)
+    Just f  -> (uncurry (FieldComparison p f) <$> comparisonp end)
                <|> (FieldMatcher p f <$> regexp end)                         <?> "field matcher"
 
 matcherp :: CsvRulesParser Matcher
 matcherp = matcherp' (lift eolof)
 
--- | A numeric comparison, which can follow the field reference in a field matcher:
--- a comparison operator (<, <=, >, >=, =) and a plain number (an optional sign, digits,
--- and optionally a period and more digits), eg @> 0@ or @<= -100.50@.
--- Returns the equivalent amt: query. As with amt:, a number with a sign, or a zero,
--- is compared with the signed value; an unsigned non-zero number with its magnitude.
--- Once the operator is seen, anything but a plain number after it is an error,
+-- | A comparison, which can follow the field reference in a field matcher:
+-- a comparison operator (<, <=, >, >=, =) and either a date in YYYY-MM-DD format,
+-- or a plain number (an optional sign, digits, and optionally a period and more digits),
+-- eg @< 2025-01-31@ or @<= -100.50@.
+-- As with amt: queries, a number with a sign, or a zero, is compared with the signed value;
+-- an unsigned non-zero number is compared with its magnitude.
+-- Once the operator is seen, anything but a valid date or number after it is an error,
 -- rather than being tried as a pattern.
-comparisonp :: CsvRulesParser () -> CsvRulesParser Query
+comparisonp :: CsvRulesParser () -> CsvRulesParser (ComparisonOp, ComparisonValue)
 comparisonp end = do
   lift $ dbgparse 8 "trying comparisonp"
   off <- getOffset
-  (op, absop) <- choice
-    [(LtEq, AbsLtEq) <$ string "<=", (Lt, AbsLt) <$ char '<', (GtEq, AbsGtEq) <$ string ">=", (Gt, AbsGt) <$ char '>', (Eq, AbsEq) <$ char '=']
+  op <- choice [LtEq <$ string "<=", Lt <$ char '<', GtEq <$ string ">=", Gt <$ char '>', Eq <$ char '=']
   lift skipNonNewlineSpaces
-  mn <- optional $ try $ plainnumberp <* lift skipNonNewlineSpaces <* matcherendp end
-  case mn of
-    Just (signed, n) -> return $ Amt (if signed || n == 0 then op else absop) n Nothing
+  mv <- optional $ try $ valuep <* lift skipNonNewlineSpaces <* matcherendp end
+  case mv of
+    Just v  -> return (op, v)
     Nothing -> customFailure $ parseErrorAt off $ unlines
-      ["in a field matcher, a pattern beginning with <, > or = is a numeric comparison, and this one's number is not valid."
-      ,"Write it plainly, with an optional sign, no digit group marks, and period as decimal mark, eg: > -1000.50"
+      ["in a field matcher, a pattern beginning with <, > or = is a comparison, and this one's value is not valid."
+      ,"It should be a date in YYYY-MM-DD format, eg: < 2025-01-31"
+      ,"or a plain number, with an optional sign, no digit group marks, and period as decimal mark, eg: > -1000.50"
       ,"(Or to match a leading <, > or = as text, write it in brackets, eg: [<])"]
   where
-    -- a plain number, and whether it was written with a sign
-    plainnumberp :: CsvRulesParser (Bool, Quantity)
+    valuep = (DateValue <$> try isodatep) <|> plainnumberp
+
+    -- exactly YYYY-MM-DD, and a valid date
+    isodatep :: CsvRulesParser Day
+    isodatep = do
+      (s, _) <- P.match $ count 4 digitChar >> char '-' >> count 2 digitChar >> char '-' >> count 2 digitChar
+      maybe (Fail.fail "date") return $ parseTimeM False defaultTimeLocale "%Y-%m-%d" $ T.unpack s
+
+    plainnumberp :: CsvRulesParser ComparisonValue
     plainnumberp = do
       msign <- optional $ oneOf ['+','-']
       (digits, _) <- P.match $ some digitChar >> optional (char '.' >> some digitChar)
       n <- maybe (Fail.fail "number") return $ readMay $ T.unpack digits
-      return (isJust msign, if msign == Just '-' then negate n else n)
+      return $ case msign of
+        Just '-'         -> NumberValue (negate n)
+        Nothing | n /= 0 -> MagnitudeValue n
+        _                -> NumberValue n
 
 -- | The end of a matcher's text: the given end parser, or (not consumed) a && beginning another matcher.
 matcherendp :: CsvRulesParser () -> CsvRulesParser ()
@@ -1584,9 +1615,11 @@ isBlockActive rules record CB{..} = any (all matcherMatches) $ groupedMatchers c
         -- (warn msg "") where msg = "if "<>T.unpack csvfieldref<>": this should be a name declared with 'fields', or %NUM"
         --  #2289: we'd like to warn the user when an unknown CSV field is being referenced,
         --  but it's useful to ignore it for easier reuse of rules files.
-      -- a value which can't be read as an amount (eg an empty one) doesn't match
-      FieldComparison prefix csvfieldref q -> maybeNegate prefix $
-        maybe False (matchesAmount q) $ csvFieldAmount rules record csvfieldref
+      -- a value which can't be read as a number or date (eg an empty one) doesn't match
+      FieldComparison prefix csvfieldref op v -> maybeNegate prefix $ fromMaybe False $ case v of
+        NumberValue n    -> (\a -> compareWith op (aquantity a) n)       <$> csvFieldAmount rules record csvfieldref
+        MagnitudeValue n -> (\a -> compareWith op (abs $ aquantity a) n) <$> csvFieldAmount rules record csvfieldref
+        DateValue d      -> (\fd -> compareWith op fd d)                 <$> csvFieldDate   rules record csvfieldref
       where match p v = regexMatchText (dbg7 "regex" p) (dbg7 "value" v)
 
     -- | Group matchers into associative pairs based on prefix, e.g.:
@@ -1716,6 +1749,14 @@ csvFieldAmount :: CsvRules -> CsvRecordGroup -> CsvFieldReference -> Maybe Amoun
 csvFieldAmount rules record fieldref = do
   v <- replaceCsvFieldReference rules record fieldref
   either (const Nothing) Just $ runCsvAmountParser rules Nothing amountp $ simplifySign v
+
+-- | Read the value of a referenced CSV field as a date, the way the date field is read
+-- (using the date-format rule, or the simple date formats), if possible.
+-- This is the date as written, with no time zone conversion.
+csvFieldDate :: CsvRules -> CsvRecordGroup -> CsvFieldReference -> Maybe Day
+csvFieldDate rules record fieldref = do
+  v <- replaceCsvFieldReference rules record fieldref
+  parseDateWithCustomOrDefaultFormats False Nothing utc (csvRule rules "date-format") v
 
 -- | Replace something that looks like a reference to a csv field ("%date", "%1",
 -- or "%(date)") with that field's value. If it doesn't look like a field reference,
@@ -2724,23 +2765,28 @@ tests_RulesReader = testGroup "RulesReader" [
       parseWithState' defrules matcherp "&& ! %description A A\n" @?= (Right $ FieldMatcher AndNot "%description" $ toRegexCI' "A A")
 
    ,testCase "fieldmatcherp.comparison" $
-      parseWithState' defrules matcherp "%amount > 0\n" @?= (Right $ FieldComparison Or "%amount" $ Amt Gt 0 Nothing)
+      parseWithState' defrules matcherp "%amount > 0\n" @?= (Right $ FieldComparison Or "%amount" Gt $ NumberValue 0)
 
    ,testCase "fieldmatcherp.comparison-explicit-plus" $
-      parseWithState' defrules matcherp "%amount > +10\n" @?= (Right $ FieldComparison Or "%amount" $ Amt Gt 10 Nothing)
+      parseWithState' defrules matcherp "%amount > +10\n" @?= (Right $ FieldComparison Or "%amount" Gt $ NumberValue 10)
 
    ,testCase "fieldmatcherp.comparison-signed-decimal" $
-      parseWithState' defrules matcherp "& %amount<=-100.5\n" @?= (Right $ FieldComparison And "%amount" $ Amt LtEq (-100.5) Nothing)
+      parseWithState' defrules matcherp "& %amount<=-100.5\n" @?= (Right $ FieldComparison And "%amount" LtEq $ NumberValue (-100.5))
 
    ,testCase "fieldmatcherp.comparison-then-&&" $
       parseWithState' defrules (many matcherp) "%amount >= 10 && %description A\n"
-        @?= (Right [FieldComparison Or "%amount" $ Amt AbsGtEq 10 Nothing, FieldMatcher And "%description" $ toRegexCI' "A"])
+        @?= (Right [FieldComparison Or "%amount" GtEq $ MagnitudeValue 10, FieldMatcher And "%description" $ toRegexCI' "A"])
+
+   ,testCase "fieldmatcherp.comparison-date" $
+      parseWithState' defrules matcherp "%date < 2025-01-31\n" @?= (Right $ FieldComparison Or "%date" Lt $ DateValue $ fromGregorian 2025 1 31)
 
    ,testCase "fieldmatcherp.comparison-escaped" $
       parseWithState' defrules matcherp "%description [<]b>\n" @?= (Right $ FieldMatcher Or "%description" $ toRegexCI' "[<]b>")
 
-   ,testCase "fieldmatcherp.comparison-bad-number" $
-      assertBool "" $ all (isLeft . parseWithState' defrules matcherp) ["%amount > 1,000\n", "%amount > $5\n", "%description <b>\n"]
+   ,testCase "fieldmatcherp.comparison-bad-value" $
+      assertBool "" $ all (isLeft . parseWithState' defrules matcherp)
+        ["%amount > 1,000\n", "%amount > $5\n", "%description <b>\n"
+        ,"%date < 2025/01/31\n", "%date < 2025-1-31\n", "%date < 2025-02-30\n"]
    ]
 
 
