@@ -122,11 +122,11 @@ ccusagej-recent *BALARGS:
     echo "wrote doc/ai/aicommits.csv"
 
 # Monthly, after aij-import: compare a month's (default last month's) local claude code usage with your recorded AI usage, by day.
-@reconcile *ARGS:
+@aij-reconcile *ARGS:
     ../../tools/aireconcile {{ ARGS }}
 
 # Add any new monthly totals of commits' AI usage lines to ai.journal (--dry-run to just show them).
-aij-import *ARGS:
+aij-import-commits *ARGS:
     #!/usr/bin/env bash
     # Totals are for complete months, dated at month end, and are appended to ai.journal (which is in date order).
     # Months already there are skipped.
@@ -172,8 +172,8 @@ report:
     # The summary is for the year of the last complete month (so in January, all of last year).
     lastmonth=$({{ date }} -d "$(date +%Y-%m-01) -1 day" +%F)
     year=${lastmonth:0:4}
-    # This year's total (including training) in commodity $1, to two significant figures.
-    ytd() { hledger -n -f ai.journal bal --auto -0 -b "$year" -e thismonth -X "$1" -O csv --layout=bare \
+    # Year-to-date total (including training) in commodity $1, to two significant figures.
+    ytd() { hledger -n -f ai.journal bal --auto -0 -b "$year" -X "$1" -O csv --layout=bare \
       | tail -1 | sed -E 's/.*,"([^"]*)"$/\1/' | tr -d , \
       | awk '{ x = $1; if (x <= 0) { print 0; exit } e = log(x) / log(10); f = int(e); if (f > e) f--
                m = 10 ^ (f - 1); printf "%g\n", int(x / m + 0.5) * m }'; }
@@ -191,7 +191,7 @@ report:
     These are very rough: the true figures could be a third as much, or three times as much.
     EOF
     report costs > "$tmp/3"
-    report forecasts -e thismonth > "$tmp/4"
+    report forecasts > "$tmp/4"
     # (For HTML tables instead, use -O html and remove their stylesheets:
     # sed -e '/^<style>/,/^<\/style>/d' -e '/^<link rel="stylesheet"/d')
     awk -v dir="$tmp" '
