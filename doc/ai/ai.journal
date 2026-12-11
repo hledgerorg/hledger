@@ -371,3 +371,6 @@ account ai   ; type:Expense
 
 2026-12-07 sm | tools, hledger-report1 fix, #2875 follow-up
     (ai)                                          19 kt
+
+2026-12-10 sm | issue research: #2883 merge by proposal
+    (ai)                                          17 kt
