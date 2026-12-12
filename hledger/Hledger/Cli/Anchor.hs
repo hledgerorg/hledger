@@ -32,14 +32,12 @@ module Hledger.Cli.Anchor (
 import Data.Text qualified as Text
 import Data.Text (Text)
 import Data.Time (Day)
-import Data.Maybe (fromMaybe)
 
 import Text.URI qualified as Uri
 import Text.URI.QQ qualified as UriQQ
 
 import Hledger.Write.Spreadsheet qualified as Spr
 import Hledger.Write.Spreadsheet (headerCell)
-import Hledger.Utils.IO (error')
 import Hledger.Utils.Text (quoteForQuery)
 import Hledger.Data.Dates (showDateSpan, showDateSpanFull, showDateSpanForQuery, showDate, nulldatespan)
 import Hledger.Data.Types (DateSpan(..))
@@ -123,13 +121,14 @@ registerQueryUrl params query =
     Uri.render $
     [UriQQ.uri|register|] {
         Uri.uriQuery =
-            [Uri.QueryParam [UriQQ.queryKey|q|] (queryValue q) | not $ Text.null q]
-            ++ [Uri.QueryParam (queryKey k) (queryValue v) | (k, v) <- params]
+            [Uri.QueryParam [UriQQ.queryKey|q|] (Uri.mkQueryValue q)
+                | not $ Text.null q]
+            ++
+            [Uri.QueryParam (Uri.mkQueryKey k) (Uri.mkQueryValue v)
+                | (k, v) <- params]
     }
   where
     q = Text.unwords $ map quoteForQuery $ filter (not . Text.null) query
-    queryKey   = fromMaybe (error' "register URI query construction failed") . Uri.mkQueryKey
-    queryValue = fromMaybe (error' "register URI query construction failed") . Uri.mkQueryValue
 
 {- |
 >>> composeAnchor Nothing ["date:2024"]

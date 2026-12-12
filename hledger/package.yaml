@@ -235,7 +235,7 @@ library:
   - hashable >=1.2.4
   - pretty
   - blaze-html
-  - modern-uri >=0.3
+  - modern-uri >=1.0
 
 executables:
   hledger:
