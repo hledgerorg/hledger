@@ -128,8 +128,6 @@ statementPage here tabtitle spec mequity = do
             accumParams = paramSettings accumParam (cbcaccum spec) accum
             valParams = valueParams roptsOrig rpValue
             listParams  = paramSettings listParam (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
-            totalParams = [("total", "1") | row_total_ ropts]
-            avgParams   = [("avg", "1") | average_ ropts]
             chartParams = paramSettings chartParam Diverging rpChartLayout
             inferParams = [("infer", "1") | infer_prices_ ropts, not (infer_prices_ roptsOrig)]
             date2Params = [("date2", "1") | date2_ ropts, not (date2_ roptsOrig)]
@@ -138,8 +136,9 @@ statementPage here tabtitle spec mequity = do
             equityParams = [("equity", "1") | mequity == Just True]
             pageParams =
               dbg1 "statement pageParams" $
-              equityParams ++ intervalParams ++ accumParams ++ valParams ++ listParams ++
-              totalParams ++ avgParams ++ urlArgGroupLast ropts ++
+              equityParams ++
+              intervalParams ++ accumParams ++ valParams ++ listParams ++
+              urlArgGroup ropts ++
               inferParams ++ date2Params ++ emptyParams ++
               lotsParams ++ chartParams ++ depthParams q
             qParams = [("q", qparam) | not (T.null qparam)]

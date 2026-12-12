@@ -93,8 +93,6 @@ getBalanceR = do
             accumParams = paramSettings accumParam PerPeriod accum
             valParams = valueParams roptsOrig rpValue
             listParams  = paramSettings listParam (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
-            totalParams = [("total", "1") | row_total_ ropts]
-            avgParams   = [("avg", "1") | average_ ropts]
             chartParams = paramSettings chartParam Diverging rpChartLayout
             inferParams = [("infer", "1") | infer_prices_ ropts, not (infer_prices_ roptsOrig)]
             date2Params = [("date2", "1") | date2_ ropts, not (date2_ roptsOrig)]
@@ -103,8 +101,9 @@ getBalanceR = do
             pageParams =
               dbg1 "balance pageParams" $
               intervalParams ++ accumParams ++ valParams ++ listParams ++
-              totalParams ++ avgParams ++ urlArgGroupLast ropts ++
-              inferParams ++ date2Params ++ emptyParams ++ lotsParams ++ chartParams ++ depthParams q
+              urlArgGroup ropts ++
+              inferParams ++ date2Params ++ emptyParams ++
+              lotsParams ++ chartParams ++ depthParams q
             qParams = [("q", qparam) | not (T.null qparam)]
             -- The figures' registers convert amounts as the report does. One
             -- showing them as recorded must say so when the register's
