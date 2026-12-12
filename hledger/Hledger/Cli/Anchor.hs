@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP                  #-}
 {-# LANGUAGE OverloadedStrings    #-}
 {-# LANGUAGE QuasiQuotes          #-}
 {-|
@@ -32,14 +33,18 @@ module Hledger.Cli.Anchor (
 import Data.Text qualified as Text
 import Data.Text (Text)
 import Data.Time (Day)
+#if !MIN_VERSION_modern_uri(1,0,0)
 import Data.Maybe (fromMaybe)
+#endif
 
 import Text.URI qualified as Uri
 import Text.URI.QQ qualified as UriQQ
 
 import Hledger.Write.Spreadsheet qualified as Spr
 import Hledger.Write.Spreadsheet (headerCell)
+#if !MIN_VERSION_modern_uri(1,0,0)
 import Hledger.Utils.IO (error')
+#endif
 import Hledger.Utils.Text (quoteForQuery)
 import Hledger.Data.Dates (showDateSpan, showDateSpanFull, showDateSpanForQuery, showDate, nulldatespan)
 import Hledger.Data.Types (DateSpan(..))
@@ -128,8 +133,16 @@ registerQueryUrl params query =
     }
   where
     q = Text.unwords $ map quoteForQuery $ filter (not . Text.null) query
+    -- modern-uri 1.0's smart constructors accept any text and can't fail.
+    -- Older versions' reject only an empty key, which our keys never are.
+    -- When we require GHC 9.10+, we can require modern-uri 1.0 and drop this CPP.
+#if MIN_VERSION_modern_uri(1,0,0)
+    queryKey   = Uri.mkQueryKey
+    queryValue = Uri.mkQueryValue
+#else
     queryKey   = fromMaybe (error' "register URI query construction failed") . Uri.mkQueryKey
     queryValue = fromMaybe (error' "register URI query construction failed") . Uri.mkQueryValue
+#endif
 
 {- |
 >>> composeAnchor Nothing ["date:2024"]
