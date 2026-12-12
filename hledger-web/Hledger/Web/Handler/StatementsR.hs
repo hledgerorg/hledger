@@ -127,20 +127,16 @@ statementPage here tabtitle spec mequity = do
             intervalParams = [p | p@(k, _) <- params, k `elem` ["interval", "hinterval"]]
             accumParams = paramSettings accumParam (cbcaccum spec) accum
             valParams = valueParams roptsOrig rpValue
-            listParams  = paramSettings listParam (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
             chartParams = paramSettings chartParam Diverging rpChartLayout
-            inferParams = [("infer", "1") | infer_prices_ ropts, not (infer_prices_ roptsOrig)]
-            date2Params = [("date2", "1") | date2_ ropts, not (date2_ roptsOrig)]
             emptyParams = [("empty", if hideEmpty then "0" else "1") | hideEmpty /= empty_ roptsOrig]
             lotsParams  = [("lots", "1") | lotsShown]
             equityParams = [("equity", "1") | mequity == Just True]
             pageParams =
               dbg1 "statement pageParams" $
               equityParams ++
-              intervalParams ++ accumParams ++ valParams ++ listParams ++
-              urlArgGroup ropts ++
-              inferParams ++ date2Params ++ emptyParams ++
-              lotsParams ++ chartParams ++ depthParams q
+              intervalParams ++ accumParams ++ valParams ++
+              urlArgGroup roptsOrig ropts ++
+              emptyParams ++ lotsParams ++ chartParams ++ depthParams q
             qParams = [("q", qparam) | not (T.null qparam)]
             -- The figures' registers convert amounts as the report does. One
             -- showing them as recorded must say so when the register's
