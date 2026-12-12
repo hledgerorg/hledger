@@ -1094,8 +1094,9 @@ $ hledger -f- holdings -e 2026-03-01 --tree -O csv
 
 # ** 58. The html output's register links name labeled lot subaccounts
 # whole, url-encoded, in the account parameter.
+# (modern-uri 1.0 writes the hex digits in upper case, older versions in lower case.)
 $ hledger -f- bal --lots -O html --base-url https://h | tr '<' '\n' | grep -F 0001 | head -1
-a href="https://h/register?account=assets:broker:%7b2026-01-01,+%220001%22,+$10.00%7d" title="Show transactions affecting this account and subaccounts">assets:broker:{2026-01-01, &quot;0001&quot;, $10.00}
+> /^a href="https:\/\/h\/register\?account=assets:broker:%7[bB]2026-01-01,\+%220001%22,\+\$10\.00%7[dD]" title="Show transactions affecting this account and subaccounts">assets:broker:\{2026-01-01, &quot;0001&quot;, \$10\.00\}$/
 
 <
 account investments  ; type:A

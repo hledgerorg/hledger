@@ -168,6 +168,20 @@ bodyContainsInOrder needles = withResponse $ \res -> go (TL.toStrict $ TLE.decod
       (_, rest) | T.null rest -> failing $ "the page lacks " ++ T.unpack n ++ ", or has it before the texts preceding it here"
                 | otherwise   -> go (T.drop (T.length n) rest) ns
 
+-- | Assert that the current page contains, or lacks, this text, ignoring case.
+-- For links with percent-encoded characters, whose hex digits modern-uri 1.0
+-- writes in upper case and older versions in lower case.
+bodyContainsCI, bodyNotContainsCI :: T.Text -> YesodExample App ()
+bodyContainsCI    = bodyHasCI True
+bodyNotContainsCI = bodyHasCI False
+
+bodyHasCI :: Bool -> T.Text -> YesodExample App ()
+bodyHasCI want needle = withResponse $ \res ->
+  let html = T.toLower $ TL.toStrict $ TLE.decodeUtf8 $ simpleBody res
+  in if T.toLower needle `T.isInfixOf` html == want
+     then return ()
+     else failing $ "the page " ++ (if want then "lacks " else "has ") ++ T.unpack needle ++ " (ignoring case)"
+
 -- | The nonce in the current response's Content-Security-Policy, failing the
 -- test if the header or the nonce is missing.
 cspNonce :: YesodExample App T.Text
@@ -1573,8 +1587,8 @@ hledgerWebTest = do
       statusIs 200
       -- assets' subaccounts are clipped to depth 2 in the table, leaving
       -- assets:bank with its subaccounts' total
-      bodyContains "<tr><td class=\"account indent-0 depth-2\"><a href=\"register?q=depth:assets%3d2&amp;account=assets:bank&amp;list=tree&amp;depth=all\""
-      bodyNotContains "href=\"register?q=depth:assets%3d2&amp;account=assets:bank:checking"
+      bodyContainsCI "<tr><td class=\"account indent-0 depth-2\"><a href=\"register?q=depth:assets%3d2&amp;account=assets:bank&amp;list=tree&amp;depth=all\""
+      bodyNotContainsCI "href=\"register?q=depth:assets%3d2&amp;account=assets:bank:checking"
       -- but not in the sidebar, which always lists every account
       bodyContains "data-acct=\"assets:bank:checking\""
 

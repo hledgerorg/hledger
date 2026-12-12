@@ -139,7 +139,7 @@ dependencies:
 - open-browser >=0.4   # used only on Windows (Win32 API); 0.5 fixed other platforms
 - process
 - regex-tdfa
-- req
+- req <4.1
 - safe >=0.3.20
 - split >=0.1
 - math-functions >=0.3.3.0
@@ -235,7 +235,7 @@ library:
   - hashable >=1.2.4
   - pretty
   - blaze-html
-  - modern-uri >=0.3
+  - modern-uri >=0.3 && <1.1   # 1.0 needs GHC 9.10+; Anchor.hs supports both with CPP
 
 executables:
   hledger:
