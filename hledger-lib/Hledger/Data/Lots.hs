@@ -146,7 +146,7 @@ import Hledger.Data.AccountType (LotDirection(..), accountTypeLotDirection, isAs
 import Hledger.Data.Amount (AmountFormat(..), mixed, maPlus, mixedAmountStripCosts, amountRoundedQuantity, amountSetPrecisionMin, amountSetQuantity, amountsRaw, divideAmountAndUpdatePrecision, isNegativeAmount, maNegate, maSum, mapMixedAmount, mixedAmount, mixedAmountCost, mixedAmountIsZero, mixedAmountLooksZero, multiplyQuantities, nullmixedamt, noCostFmt, oneLineNoCostFmt, showAmountWith, showAmountsDistinctly, showMixedAmountOneLine, showMixedAmountsDistinctly)
 import Hledger.Data.Errors (makeAccountTagErrorExcerpt, makeCommodityTagErrorExcerpt, makePostingErrorExcerptByIndex, makeTransactionErrorExcerpt, transactionFindPostingIndex)
 import Hledger.Data.Journal (journalAccountLotsTags, journalAccountType, journalAccountUsesNoLots, journalBaseGainAccount, journalCommodityLotsMethod, journalCommodityStylesWith, journalCommodityUsesLots, journalInheritedAccountTags, journalLotfulCommodities, journalMapPostings, journalMapTransactions, journalPostings, journalTieTransactions, parseReductionMethod)
-import Hledger.Data.Posting (costPostingTagName, generatedPostingTagName, hasAmount, isReal, isVirtual, lotParentAssertionTagName, lotsplitPostingTagName, nullposting, originalPosting, postingAddHiddenAndMaybeVisibleTag, postingRemoveHiddenAndVisibleTag, postingDate, postingHasTag, postingStripCosts, feesplitPostingTagName)
+import Hledger.Data.Posting (generatedPostingTagName, hasAmount, isReal, isVirtual, lotParentAssertionTagName, lotsplitPostingTagName, nullposting, originalPosting, postingAddHiddenAndMaybeVisibleTag, postingCostIsRedundant, postingRemoveHiddenAndVisibleTag, postingDate, postingHasTag, postingStripCosts, feesplitPostingTagName)
 import Hledger.Data.Transaction (transactionCommodityStyles, txnTieKnot)
 import Hledger.Data.Types
 import Hledger.Utils (dbg5, dbg5With)
@@ -1354,8 +1354,8 @@ transactionTagGainPostings tagamountless verbosetags lookupAccountType commodity
         residual = foldMap balancingAmount noncandidates
         -- as the balancer counts it: at cost, unless the cost is represented by conversion postings
         balancingAmount p
-          | postingHasTag costPostingTagName p = mixedAmountStripCosts (pamount p)
-          | otherwise                          = mixedAmountCost (pamount p)
+          | postingCostIsRedundant p = mixedAmountStripCosts (pamount p)
+          | otherwise                = mixedAmountCost (pamount p)
         nonzeroresidual = filter ((/= 0) . aquantity) (amountsRaw residual)
         -- The residual is a lot commodity net closed (sold; or bought, to
         -- cover a short) and one other commodity net received (or paid).
@@ -1804,7 +1804,7 @@ isSetAsideGainPosting t = \p -> isGainPosting p && not hascostpostings  -- parti
 -- | Does this transaction have a posting tagged as a cost posting,
 -- ie one whose cost is represented by equity conversion postings ?
 transactionHasCostPostings :: Transaction -> Bool
-transactionHasCostPostings = any (postingHasTag costPostingTagName) . tpostings
+transactionHasCostPostings = any postingCostIsRedundant . tpostings
 
 -- | Does this posting carry a cost basis annotation that was copied into it
 -- by the transaction balancer, rather than written by the user ?

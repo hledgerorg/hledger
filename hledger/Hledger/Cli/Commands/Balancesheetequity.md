@@ -134,6 +134,8 @@ To help with this, it shows two calculated rows in Equity:
   So a valued report balances as it would at cost, and shows how much of the net worth is unrealised gain (or loss).
   This is shown in your declared [UnrealisedGain](#account-types) (`U`) account, or `equity:unrealised gain`.
   (It's not shown with `--value=then`, which values each posting on its own date.)
+  Costs represented by [equity conversion postings](#equity-conversion-postings) (written, or added by `--infer-equity`) need no offset:
+  there, the conversion accounts show the unrealised gain.
 
 If the total is still not zero, you may have unbalanced commodity conversions
 (see [`--infer-equity`](#inferring-equity-conversion-postings)),

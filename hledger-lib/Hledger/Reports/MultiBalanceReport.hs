@@ -195,11 +195,14 @@ compoundBalanceReportWith rspec' j priceoracle subreportspecs = cbr
     cbr = CompoundPeriodicReport "" (maybeDayPartitionToDateSpans colspans) subreports overalltotals
 
 
--- | For each posting selected by the predicate which has a cost or cost basis,
+-- | For each posting selected by the predicate which has a cost or cost basis used to balance its transaction,
 -- add an unrealised gain posting to its transaction: a copy of it, in the unrealised gain account,
 -- with its cost minus its amount. Valued like the others, these offset the difference
 -- that valuation makes (the unrealised gain), so a valued balance sheet with equity
 -- balances as it would at cost.
+-- A posting whose cost is redundant (represented by equity conversion postings) needs no offset:
+-- its transaction balances in each commodity, so stays balanced when valued,
+-- and the valued conversion postings show the unrealised gain.
 journalAddUnrealisedGainPostings :: (Posting -> Bool) -> Journal -> Journal
 journalAddUnrealisedGainPostings select j = j{jtxns = map addGainPostings $ jtxns j}
   where
@@ -208,8 +211,8 @@ journalAddUnrealisedGainPostings select j = j{jtxns = map addGainPostings $ jtxn
       [] -> t
       gps -> txnTieKnot t{tpostings = tpostings t ++ gps}
     gainPosting p
-      | maIsZero amt = Nothing
-      | otherwise    = Just p{paccount=gainacct, pamount=amt, pbalanceassertion=Nothing, poriginal=Nothing}
+      | postingCostIsRedundant p || maIsZero amt = Nothing
+      | otherwise = Just p{paccount=gainacct, pamount=amt, pbalanceassertion=Nothing, poriginal=Nothing}
       where amt = mixedAmountStripCosts $ mixedAmountCostBasis (pamount p) `maMinus` pamount p
 
 -- | For each posting to a revenue or expense account, add a copy of it in the retained earnings account,

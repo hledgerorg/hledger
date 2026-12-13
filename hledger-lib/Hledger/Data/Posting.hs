@@ -63,6 +63,7 @@ module Hledger.Data.Posting (
   lotsplitPostingTagName,
   lotParentAssertionTagName,
   postingHasTag,
+  postingCostIsRedundant,
   costPostingTagName,
   conversionPostingTagName,
   imbalancePostingTagName,
@@ -146,6 +147,12 @@ lotParentAssertionTagName   = "_lot-parent-assertion"   -- a synthetic zero-amou
 -- | True if the posting has a tag with the given name (hidden or visible).
 postingHasTag :: TagName -> Posting -> Bool
 postingHasTag name p = any ((==name) . fst) (ptags p)
+
+-- | Is this posting's cost represented by nearby equity conversion postings (it's tagged as a cost posting) ?
+-- Then its cost is redundant, and is ignored when balancing the transaction:
+-- the transaction balances in each commodity separately.
+postingCostIsRedundant :: Posting -> Bool
+postingCostIsRedundant = postingHasTag costPostingTagName
 
 instance HasAmounts BalanceAssertion where
   styleAmounts styles ba@BalanceAssertion{baamount} = ba{baamount=styleAmounts styles baamount}
@@ -885,7 +892,7 @@ postingsAddInferredEquityPostings verbosetags equityAcct ps@(p:_)
   where
     costfulamounts = concatMap postingCostfulAmounts ps
     postingCostfulAmounts q
-      | costPostingTagName `elem` map fst (ptags q) = []
+      | postingCostIsRedundant q = []
       | otherwise = filter (isJust . acost) . amountsRaw $ pamount q
     tagIfCostful q
       | null (postingCostfulAmounts q) = q

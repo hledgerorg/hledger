@@ -262,3 +262,43 @@ Balance Sheet With Equity 2026-01-06
                           ||    800 EUR 
 ==========================++============
  Net:                     ||          0 
+
+# ** 8. With conversion postings (here inferred), a transaction balances in each commodity, so stays balanced when valued:
+# the conversion accounts show the unrealised gain, and there is no unrealised gain row.
+<
+2019-01-01 opening
+    assets:cash               1000 EUR
+    equity:opening
+
+2019-01-10 buy
+    assets:shares             10 ETF @ 11 EUR
+    assets:cash
+
+P 2019-02-01 ETF 13 EUR
+
+$ hledger -f - bse -V --infer-equity
+Balance Sheet With Equity 2019-02-01, valued at period ends
+
+                               || 2019-02-01 
+===============================++============
+ Assets                        ||            
+-------------------------------++------------
+ assets:cash                   ||    890 EUR 
+ assets:shares                 ||    130 EUR 
+-------------------------------++------------
+                               ||   1020 EUR 
+===============================++============
+ Liabilities                   ||            
+-------------------------------++------------
+-------------------------------++------------
+                               ||          0 
+===============================++============
+ Equity                        ||            
+-------------------------------++------------
+ equity:conversion:ETF-EUR:ETF ||    130 EUR 
+ equity:conversion:ETF-EUR:EUR ||   -110 EUR 
+ equity:opening                ||   1000 EUR 
+-------------------------------++------------
+                               ||   1020 EUR 
+===============================++============
+ Net:                          ||          0 
