@@ -1119,7 +1119,8 @@ spaceandamountormissingp =
 -- COST/SELLPRICE can be @ UNITAMT, @@ TOTALAMT, (@) UNITAMT, or (@@) TOTALAMT. The () are ignored.
 -- COSTBASIS    is one or more of {LOTCOST}, [LOTDATE], (LOTNOTE), in any order, with LOTCOST defaulting to COST.
 -- COSTBASISSEL is one or more of {LOTCOST}, [LOTDATE], (LOTNOTE), in any order.
--- {LOTCOST} can be {UNITAMT}, {{TOTALAMT}}, {=UNITAMT}, or {{=TOTALAMT}}. The = is ignored.
+-- {LOTCOST} can be {UNITAMT} or {{TOTALAMT}}.
+-- Ledger's fixated forms ({=UNITAMT}, {{=TOTALAMT}}, @ =UNITAMT, @@ =TOTALAMT) are rejected.
 -- VALUATIONEXPR can be ((VALUE AMOUNT)) or ((VALUE FUNCTION)).
 --
 -- @
@@ -1553,6 +1554,8 @@ costp baseAmt =
   when parenthesised $ void $ char ')'
 
   lift skipNonNewlineSpaces
+  fixated <- (== Just '=') <$> lift peekChar
+  when fixated fixatedCostError
   priceAmount <- showCalculatedFully <$> amountexprp OrdinaryAmount -- <?> "unpriced amount (specifying a price)"
 
   let amtsign' = signum $ aquantity baseAmt
@@ -1569,6 +1572,16 @@ costp baseAmt =
       | amountInternalPrecision a > amountDisplayPrecision a =
           amountSetPrecisionMin (amountDisplayPrecision a) $ amountSetFullPrecisionUpTo Nothing a
       | otherwise = a
+
+-- | Reject Ledger's fixated costs ({=AMT}, {{=AMT}}, @ =AMT, @@ =AMT), at the =.
+-- hledger doesn't support this (fixating a lot-specific price and ignoring market prices),
+-- and accepting the = would silently give different reports from Ledger's (#2854).
+fixatedCostError :: JournalParser m a
+fixatedCostError = do
+  off <- getOffset
+  customFailure $ parseErrorAt off $
+    "fixated costs ({=AMT}, @ =AMT) are not supported; use an ordinary cost (@ AMT) or cost basis ({AMT}),"
+    <> " or for a fixed value, a separate commodity with a single P price"
 
 -- | A valuation function or value can be written in double parentheses after an amount.
 valuationexprp :: JournalParser m ()
@@ -1601,7 +1614,8 @@ balanceassertionp = do
 
 -- Parse lot cost in curly braces.
 -- Accepts either:
---   Ledger-style:  {UNITCOST} or {{TOTALCOST}} or {=FIXEDUNITCOST} or {{=FIXEDTOTALCOST}} or {}
+--   Ledger-style:  {UNITCOST} or {{TOTALCOST}} or {}
+--                  (Ledger's fixated {=UNITCOST} and {{=TOTALCOST}} are rejected, see fixatedCostError)
 --   Consolidated:  {DATE, "LABEL", COST} or {{DATE, "LABEL", TOTALCOST}}
 --                  with all fields optional and in DLC order
 -- If total cost syntax {{}} is used, the parsed cost is converted to unit cost
@@ -1617,11 +1631,12 @@ lotcostp postingqty =
   lift skipNonNewlineSpaces
   -- Peek to decide: consolidated vs ledger
   -- consolidated starts with date (digit), label ("), or empty }
-  -- ledger starts with =, amount, or empty }
+  -- ledger starts with an amount, or empty }
+  -- (or =, Ledger's fixated cost, which is rejected)
   c <- lookAhead anySingle
   cb <- case c of
     '}' -> pure (CostBasis Nothing Nothing Nothing)
-    '=' -> ledgerCost
+    '=' -> fixatedCostError
     '"' -> consolidatedNoDate
     _   -> tryDateOrLedger
   -- A comma, quote or digit here means another part follows the cost,
@@ -1685,8 +1700,6 @@ lotcostp postingqty =
       pure lbl
 
     ledgerCost = do
-      _fixed <- fmap isJust $ optional $ char '='
-      lift skipNonNewlineSpaces
       ma <- optional $ simpleamountp OrdinaryAmount
       lift skipNonNewlineSpaces
       pure $ CostBasis Nothing Nothing ma

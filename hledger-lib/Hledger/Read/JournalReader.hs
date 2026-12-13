@@ -2098,9 +2098,11 @@ tests_JournalReader = testGroup "JournalReader" [
     ,testCase "quoted commodity symbol with digits" $ assertParse (postingp Nothing) "  a  1 \"DE123\"\n"
 
     ,testCase "only lot price" $ assertParse (postingp Nothing) "  a  1A {1B}\n"
-    ,testCase "fixed lot price" $ assertParse (postingp Nothing) "  a  1A {=1B}\n"
+    ,testCase "fixated lot price not allowed" $ assertParseError (postingp Nothing) "  a  1A {=1B}\n" "fixated costs"
     ,testCase "total lot price" $ assertParse (postingp Nothing) "  a  1A {{1B}}\n"
-    ,testCase "fixed total lot price, and spaces" $ assertParse (postingp Nothing) "  a  1A {{  =  1B }}\n"
+    ,testCase "fixated total lot price, with spaces, not allowed" $ assertParseError (postingp Nothing) "  a  1A {{  =  1B }}\n" "fixated costs"
+    ,testCase "fixated cost not allowed" $ assertParseError (postingp Nothing) "  a  1A @ =1B\n" "fixated costs"
+    ,testCase "fixated total cost not allowed" $ assertParseError (postingp Nothing) "  a  1A @@ =1B\n" "fixated costs"
     ,testCase "lot price before transaction price" $ assertParse (postingp Nothing) "  a  1A {1B} @ 1B\n"
     ,testCase "lot price after transaction price" $ assertParse (postingp Nothing) "  a  1A @ 1B {1B}\n"
     ,testCase "lot price after balance assertion not allowed" $ assertParseError (postingp Nothing) "  a  1A @ 1B = 1A {1B}\n" "unexpected '{'"
