@@ -25,3 +25,7 @@ $ hledger -f- stats
 # ** 4. With -o, all of the output, including the title, goes to the file.
 $ hledger -f- stats --title=T -o stats.txt </dev/null; grep -cE '^T$|^Runtime stats' stats.txt; rm -f stats.txt
 2
+
+# ** 5. The runtime stats show elapsed time, txns/s, input MB/s, and (with memory stats available) MB used.
+$ hledger -f- stats </dev/null +RTS -T -RTS
+> /Runtime stats       : [0-9.]+ s elapsed, [0-9]+ txns\/s, [0-9.]+ MB\/s, [0-9]+ MB used$/

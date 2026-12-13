@@ -17,8 +17,9 @@ It also shows some performance statistics:
 
 - how long the program ran for
 - the number of transactions processed per second
-- the peak live memory in use by the program to do its work
-- the peak allocated memory as seen by the program
+- the megabytes of input processed per second
+  (this depends less on the data's shape, eg for a journal with many market prices)
+- the most system memory the program used (when available)
 
 By default, the output is reasonably discreet; 
 it reveals the main file name, your activity level, and the speed of your machine.
@@ -48,12 +49,12 @@ Accounts            : 1000 (depth 10)
 Commodities         : 26
 Base currency       : B
 Market prices       : 1000
-Runtime stats       : 0.12 s elapsed, 8266 txns/s, 4 MB live, 16 MB alloc
+Runtime stats       : 0.04 s elapsed, 28458 txns/s, 4.5 MB/s, 10 MB used
 ```
 
 ```cli
 $ hledger stats -q -f examples/10ktxns-1kaccts.journal
-1.50.99-g0835a2485-20251119, mac-aarch64	10ktxns-1kaccts.journal	0.66 s elapsed	15244 txns/s	28 MB live	86 MB alloc
+2.0.99-g130a619db-20261212, mac-aarch64	10ktxns-1kaccts.journal	0.12 s elapsed	82723 txns/s	13.4 MB/s	55 MB used
 ```
 
 This command supports

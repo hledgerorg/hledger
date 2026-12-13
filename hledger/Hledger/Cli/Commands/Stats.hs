@@ -22,6 +22,7 @@ import Data.List.Extra (nubSort)
 import Data.Maybe (fromMaybe)
 import Data.HashSet qualified as HS
 import Data.Text qualified as T
+import Data.Text.Foreign qualified as TF
 import Data.Text.Lazy qualified as TL
 import Data.Time.Calendar (Day, addDays, diffDays)
 import Data.Time.Clock.POSIX (getPOSIXTime)
@@ -74,22 +75,26 @@ stats opts@CliOpts{rawopts_=rawopts, reportspec_=rspec, progstarttime_} j = do
   -- the last line - overall performance stats, with memory info if available,
   -- in human-friendly or machine-friendly format
   -- normal:
-  --  Runtime stats       : 0.14 s elapsed, 7606 txns/s
-  --  Runtime stats       : 0.14 s elapsed, 7606 txns/s, 6 MB live, 18 MB alloc
+  --  Runtime stats       : 0.14 s elapsed, 7606 txns/s, 1.2 MB/s
+  --  Runtime stats       : 0.14 s elapsed, 7606 txns/s, 1.2 MB/s, 18 MB used
   -- oneline:
   --  SHORTVERSION(<SPC><TAB>VALUE[<SPC>DESC])+
-  --  1.50.99<SPC><TAB>hledger 1.50.99-g0835a2485-20251119, mac-aarch64<SPC><TAB>2025.journal<SPC><TAB>1.99 s elapsed<SPC><TAB>524 txns/s
-  --  1.50.99<SPC><TAB>hledger 1.50.99-g0835a2485-20251119, mac-aarch64<SPC><TAB>2025.journal<SPC><TAB>1.99 s elapsed<SPC><TAB>524 txns/s<SPC><TAB>788 MB live<SPC><TAB>2172 MB alloc
+  --  1.50.99<SPC><TAB>hledger 1.50.99-g0835a2485-20251119, mac-aarch64<SPC><TAB>2025.journal<SPC><TAB>1.99 s elapsed<SPC><TAB>524 txns/s<SPC><TAB>2.1 MB/s
+  --  1.50.99<SPC><TAB>hledger 1.50.99-g0835a2485-20251119, mac-aarch64<SPC><TAB>2025.journal<SPC><TAB>1.99 s elapsed<SPC><TAB>524 txns/s<SPC><TAB>2.1 MB/s<SPC><TAB>2172 MB used
   -- 
+  -- MB/s is the size of all the files read, per second; unlike txns/s, it depends little on what they contain.
+  -- MB used is the most memory the program held from the operating system at once, which is close to its peak
+  -- memory use as seen by the system. (The peak live data, max_live_bytes, is usually around half of that,
+  -- because of the garbage collector's working space; developers can see it with +RTS -s.)
   rtsstats <- getRTSStatsEnabled
-  (maxlivemb, maxinusemb) <- if rtsstats
+  maxinusemb <- if rtsstats
   then do
     -- do one last garbage collection; probably little effect, hopefully little wasted time
     performMajorGC
     RTSStats{..} <- getRTSStats
-    return (toMegabytes max_live_bytes, toMegabytes max_mem_in_use_bytes)
+    return $ toMegabytes max_mem_in_use_bytes
   else
-    return (0,0)
+    return 0
   -- Measure the run time as late as possible, so that it includes reading the journal,
   -- computing the stats above, and the memory measurement; only writing the output
   -- and exiting are left out, so it should agree closely with `time hledger stats`.
@@ -99,16 +104,16 @@ stats opts@CliOpts{rawopts_=rawopts, reportspec_=rspec, progstarttime_} j = do
       | oneline   = (lstrip $ versionStringWith gitInfo False "" packageversion <> "\t", "\t")
       | otherwise = (printf "%-*s: " labelwidth ("Runtime stats" :: String), ", ")
     dt = t - progstarttime_
+    inputmb = toMegabytes $ sum [TF.lengthWord8 jftext | JournalFile{jftext} <- jfiles j]
     ss =
       [ takeFileName $ journalFilePath j | oneline ]
       <> [
        printf "%.2f s elapsed" (realToFrac dt :: Float)
       ,printf "%.0f txns/s" (fromIntegral tnum / realToFrac dt :: Float)
+      ,printf "%.1f MB/s" (inputmb / realToFrac dt)
       ]
       <> if rtsstats then [
-       printf "%0.0f MB live" maxlivemb
-      ,printf "%0.0f MB alloc" maxinusemb
-      -- printf "%0.0f MB avg live" (toMegabytes $ fromIntegral cumulative_live_bytes / fromIntegral major_gcs)
+       printf "%0.0f MB used" maxinusemb
       ]
       else [
        "(add +RTS -T -RTS for more)"
