@@ -2389,7 +2389,13 @@ processAcquirePosting styles j needsLabels txnDate t lotState idx p = do
             -- the running pool cost is a derived state — surfaced via bal -B
             -- and visible on disposal postings (where the user wrote `{}`
             -- and the system fills in the lot's stored cost).
-            postingAmt  = if cbInferred then lotAmt{acostbasis = Just filledCb} else lotAmt
+            -- It also shows any generated label (with the date, which a label needs),
+            -- so that print -x defines the lot ids its disposals and transfers refer to.
+            -- An implicit date (the transaction's) is otherwise left implicit.
+            cbShown     = if cbInferred then filledCb else cb
+            shownCb     = cbShown{cbLabel = lotLabel''
+                                 ,cbDate  = cbDate cbShown <|> (date <$ lotLabel'')}
+            postingAmt  = lotAmt{acostbasis = Just shownCb}
 
         let hasExplicitLotAcct = baseAcct /= paccount p
             expectedAcct = baseAcct <> ":" <> lotName

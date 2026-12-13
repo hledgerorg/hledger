@@ -794,11 +794,11 @@ commodity ABC ; lots:
 $ hledger -f- print -x
 2020-03-08 one
     assets:cash                                 $-10
-    assets:broker1                                 2 ABC {$5} @@ $10
+    assets:broker1                                 2 ABC {2020-03-08, "0001", $5} @@ $10
 
 2020-03-08 two
     assets:cash                                 $-10
-    assets:broker1                                 3 ABC {$3.33333333} @@ $10
+    assets:broker1                                 3 ABC {2020-03-08, "0002", $3.33333333} @@ $10
 
 2020-04-04 three
     assets:broker1                                -5 ABC {2020-03-08}
