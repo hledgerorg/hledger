@@ -63,8 +63,8 @@ stats opts@CliOpts{rawopts_=rawopts, reportspec_=rspec, progstarttime_} j = do
     q = _rsQuery rspec
     l = ledgerFromJournal q j
     intervalspans = snd $ reportSpanBothDates j rspec
-    ismultiperiod = length intervalspans > 1
     periods = maybeDayPartitionToDateSpans intervalspans
+    ismultiperiod = length periods > 1
     -- The span for counting each period's market prices: the period, but open-ended
     -- at the start of the first and the end of the last where the requested span is,
     -- so that all prices are counted when no period is requested.
@@ -132,7 +132,6 @@ stats opts@CliOpts{rawopts_=rawopts, reportspec_=rspec, progstarttime_} j = do
   writeOutputWithTitle opts $ T.pack $
     out1
     <> (if oneline && debugLevel>0 then tabstops else "")
-    <> (if ismultiperiod then "\n" else "")
     <> out2
 
 toMegabytes n = realToFrac n / 1000000 ::Float  -- SI preferred definition, 10^6

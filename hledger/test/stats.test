@@ -57,3 +57,11 @@ P 2026-02-01 EUR $1.20
 
 $ hledger -f- stats -p 2026-01
 > /Market prices       : 1 \(1 commodity\)/
+
+# ** 8. With several report periods, one blank line separates each period, and the runtime stats.
+<
+2026-01-01
+    (a)    1
+
+$ hledger -f- stats -M -p 2026-01..2026-03 | grep -c '^$'
+2
