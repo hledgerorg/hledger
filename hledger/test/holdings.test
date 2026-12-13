@@ -1692,3 +1692,15 @@ P 2026-12-01 ASIANPAINT 3251.65 INR
 $ hledger -f- holdings -e 2026-12-11 -O csv | cut -d, -f6,8,11
 "unitcost","totalcost","ugain"
 "INR 3268.00","INR 42484.00","INR -212.55"
+
+# ** 98. The totals row shows units with their commodity's display style, like the rows.
+<
+commodity AAA 1.00
+
+2026-01-01
+    assets:a        AAA 13 {$10}
+    equity:opening-balances
+
+$ hledger -f- holdings -e 2026-02-01 -B | grep -o 'AAA [0-9.]*'
+AAA 13.00
+AAA 13.00

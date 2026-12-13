@@ -1306,7 +1306,7 @@ flatHoldingsReportAt mkeeplot HoldingsReportOpts{hroLots=showlots, hroRounding=r
     -- unknown, and those of the given commodities (see htUnpriced).
     totalsExcluding :: [CommoditySymbol] -> HoldingsTotals
     totalsExcluding excl0 = HoldingsTotals
-      { htUnits    = case totunits of [u] -> Just u; _ -> Nothing
+      { htUnits    = case totunits of [u] -> Just (styleAmounts styles u); _ -> Nothing  -- styled like the rows' units
       , htAvgCost  = case (totunits, sumAmounts totcosts) of
           ([u], [c]) -> Just $ avgcost u c
           _          -> Nothing
@@ -1349,7 +1349,7 @@ flatHoldingsReportAt mkeeplot HoldingsReportOpts{hroLots=showlots, hroRounding=r
     -- the whole portfolio's value.
     accountTotalsExcluding :: [CommoditySymbol] -> AccountName -> HoldingsTotals
     accountTotalsExcluding excl0 acct = HoldingsTotals
-      { htUnits    = case units of [u] -> Just u; _ -> Nothing
+      { htUnits    = case units of [u] -> Just (styleAmounts styles u); _ -> Nothing  -- styled like the rows' units
       , htAvgCost  = case (units, sumAmounts costs) of
           ([u], [c]) -> Just $ avgcost u c
           _          -> Nothing
