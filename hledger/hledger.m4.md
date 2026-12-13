@@ -7431,6 +7431,9 @@ $ hledger print
 A final account name part enclosed in `{` and `}` is reserved for lot subaccounts,
 and it must be a valid lot subaccount name (unless using `-I` or `--ignore-lots`).
 Lot subaccount names must be complete, including all cost basis parts - date, label if any, and cost.
+hledger shows the cost in lot names, and in cost basis annotations, without digit group marks (eg `{2026-01-15, $1500}`), so that they can be read back unambiguously.
+Digit group marks written in a lot name are still accepted, and an ambiguous number like `$1,500`
+is read using the commodity's declared display style, as elsewhere (see [Decimal marks](#decimal-marks)).
 
 When [strictly checking account names](#account-error-checking), lot subaccounts are ignored -
 you only need to declare the base account (eg `assets:stocks`), not the lot subaccounts.

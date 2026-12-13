@@ -338,9 +338,12 @@ isLotOutflow dir a = aquantity a * lotDirectionSign dir < 0
 
 -- | Render a lot name in the consolidated hledger format for use as a subaccount name.
 -- Format: @{YYYY-MM-DD, COST}@ or @{YYYY-MM-DD, \"LABEL\", COST}@.
--- The cost amount is rendered using its own intrinsic style. Callers that want
--- the journal's canonical commodity styles applied (eg when building a lot
--- subaccount name) should pre-style the 'CostBasis' with 'styleLotCbCost'.
+-- The cost amount is rendered using its own intrinsic style, but without digit
+-- group marks, so that the name can be read back unambiguously without knowing
+-- the commodity's style: with no digit group marks, a lone mark is always the
+-- decimal mark (#2882). Callers that want the journal's canonical commodity
+-- styles applied (eg when building a lot subaccount name) should pre-style the
+-- 'CostBasis' with 'styleLotCbCost'.
 showLotName :: CostBasis -> T.Text
 showLotName CostBasis{cbDate, cbLabel, cbCost} =
   "{" <> T.intercalate ", " parts <> "}"
@@ -350,7 +353,7 @@ showLotName CostBasis{cbDate, cbLabel, cbCost} =
       , fmap (\l -> "\"" <> l <> "\"") cbLabel
       -- Show a zero cost with its commodity symbol (eg $0), not as a bare 0:
       -- the name is the lot's basis of record, and must round-trip faithfully.
-      , fmap (T.pack . showAmountWith noCostFmt{displayZeroCommodity=True}) cbCost
+      , fmap (T.pack . showAmountWith noCostFmt{displayZeroCommodity=True, displayDigitGroups=False}) cbCost
       ]
 
 -- | Apply the journal's canonical commodity styles to a 'CostBasis's cost

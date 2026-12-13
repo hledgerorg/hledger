@@ -263,12 +263,12 @@ $ hledger -f- print -O ledger -I
 >=
 
 # ** 19. The cost amount inside a lot subaccount name uses the journal's
-# canonical commodity style (decimal mark, digit-group separators, commodity
-# position), so lot subaccount names look consistent regardless of how each
-# cost was written. The original decimal precision is preserved — only the
-# style fields, not the displayed precision, come from the commodity directive.
-# Here the $1,000.00 directive adds digit-group commas, so $1500 is shown as
-# $1,500 in the subaccount name (no decimals added since the user wrote none).
+# canonical commodity style (decimal mark, commodity position), so lot
+# subaccount names look consistent regardless of how each cost was written.
+# The original decimal precision is preserved - only the style fields, not the
+# displayed precision, come from the commodity directive. Digit group marks are
+# never shown, so that the name can be read back unambiguously (#2882): here
+# $1500 is shown as $1500 in the subaccount name, not $1,500.
 <
 commodity $1,000.00
 commodity AAPL  ; lots:
@@ -279,7 +279,50 @@ commodity AAPL  ; lots:
 
 $ hledger -f- print -x --lots
 2026-01-01 buy
-    assets:investment:{2026-01-01, $1,500}        10 AAPL {2026-01-01, $1500} @ $1,500.
+    assets:investment:{2026-01-01, $1500}         10 AAPL {2026-01-01, $1500} @ $1,500.
     assets:cash                             $-15,000.
+
+>=
+
+# ** 20. A lot subaccount name written with digit group marks (as shown by
+# hledger 2.0) is still read, using the commodity directive to read an
+# ambiguous number (INR 3,268 is 3268, not 3.268), and is shown without them. (#2882)
+<
+commodity INR 1,000.0000
+
+2022-02-21
+    assets:equity:{2022-02-21, INR 3,268}    ASIANPAINT 13
+    equity:opening-balances
+
+$ hledger -f- bal --lots assets
+       ASIANPAINT 13  assets:equity:{2022-02-21, INR 3268}
+--------------------
+       ASIANPAINT 13  
+
+# ** 21. print --lots output can be read back, even without the commodity directive. (#2882)
+<
+2022-02-21
+    assets:equity:{2022-02-21, INR 3268}  ASIANPAINT 13 {INR 3268}
+    equity:opening-balances
+
+$ hledger -f- print -x
+2022-02-21
+    assets:equity                      ASIANPAINT 13 {2022-02-21, INR 3268}
+    equity:opening-balances           ASIANPAINT -13
+
+>=
+
+# ** 22. print -O ledger also shows lot costs without digit group marks. (#2882)
+<
+commodity $1,000.00
+
+2026-01-01 buy
+    assets:investment    10 AAPL {2026-01-01, $1,500.00}
+    assets:cash
+
+$ hledger -f- print -O ledger
+2026-01-01 buy
+    assets:investment                             10 AAPL [2026-01-01] {$1500.00}
+    assets:cash
 
 >=

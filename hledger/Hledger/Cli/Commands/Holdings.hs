@@ -908,13 +908,14 @@ flatHoldingsReportAt mkeeplot HoldingsReportOpts{hroLots=showlots, hroRounding=r
     -- The cost gets its commodity's display style, including display
     -- precision (lot names can have more precision, eg from inferred
     -- per-unit costs), so derived amounts (Unit cost, Cost) are displayed
-    -- with the standard display precision.
+    -- with the standard display precision. That style also says how to read
+    -- the cost, if the name has digit group marks (as before #2882).
     lotBasis :: AccountName -> Maybe CostBasis
     lotBasis acct = do
       name <- lotSubaccountName acct
       cb <- either (const Nothing) Just $ parseLotName parseAmt name
       Just cb{cbCost = styleAmounts styles <$> cbCost cb}
-      where parseAmt = either (const Nothing) Just . parseamount
+      where parseAmt = either (const Nothing) Just . parseamountWithStyles styles
 
     -- Amounts are displayed normalised to their commodity's display
     -- precision by default; hroRounding can choose another rounding strategy.
