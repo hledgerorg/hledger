@@ -146,7 +146,7 @@ dependencies:
 - tabular >=0.2
 - tasty >=1.2.3
 - temporary
-- text >=1.2.4.1
+- text >=2.0  # for Data.Text.Foreign.lengthWord8
 - text-ansi >=0.2.1
 - time >=1.5
 - timeit

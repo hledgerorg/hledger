@@ -204,7 +204,7 @@ library
     , tabular >=0.2
     , tasty >=1.2.3
     , temporary
-    , text >=1.2.4.1
+    , text >=2.0
     , text-ansi >=0.2.1
     , time >=1.5
     , timeit
@@ -258,7 +258,7 @@ executable hledger
     , tabular >=0.2
     , tasty >=1.2.3
     , temporary
-    , text >=1.2.4.1
+    , text >=2.0
     , text-ansi >=0.2.1
     , time >=1.5
     , timeit
@@ -309,7 +309,7 @@ test-suite unittest
     , tabular >=0.2
     , tasty >=1.2.3
     , temporary
-    , text >=1.2.4.1
+    , text >=2.0
     , text-ansi >=0.2.1
     , time >=1.5
     , timeit
@@ -362,7 +362,7 @@ benchmark bench
     , tabular >=0.2
     , tasty >=1.2.3
     , temporary
-    , text >=1.2.4.1
+    , text >=2.0
     , text-ansi >=0.2.1
     , time >=1.5
     , timeit
