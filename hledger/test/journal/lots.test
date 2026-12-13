@@ -326,3 +326,42 @@ $ hledger -f- print -O ledger
     assets:cash
 
 >=
+
+# ** 23. A decimal-mark directive also applies to a lot subaccount name's cost:
+# here 1.500 EUR is 1500, and is shown without its digit group mark. (#2882)
+<
+decimal-mark ,
+
+2026-01-15
+    assets:broker:{2026-01-15, 1.500 EUR}    2 AAA
+    equity:opening-balances
+
+$ hledger -f- bal --lots assets
+               2 AAA  assets:broker:{2026-01-15, 1500 EUR}
+--------------------
+               2 AAA  
+
+# ** 24. With a decimal-mark directive, print --lots output from hledger 2.0
+# (with digit group marks in lot names) can be read back. (#2882)
+<
+decimal-mark .
+
+2022-02-21
+    assets:equity:{2022-02-21, INR 3,268}  ASIANPAINT 13 {INR 3268}
+    equity:opening-balances
+
+$ hledger -f- print -x
+2022-02-21
+    assets:equity                      ASIANPAINT 13 {2022-02-21, INR 3268}
+    equity:opening-balances           ASIANPAINT -13
+
+>=
+
+# ** 25. Each file's decimal-mark applies to the lot subaccount names in it,
+# here . in the parent file and , in the included file. (#2882)
+$ hledger -f lots-decimal-mark.j bal --lots assets
+               2 AAA  assets:broker:{2026-01-15, 1500 EUR}
+       ASIANPAINT 13  assets:equity:{2022-02-21, INR 3268}
+--------------------
+               2 AAA
+       ASIANPAINT 13  
