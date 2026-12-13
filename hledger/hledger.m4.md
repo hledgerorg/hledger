@@ -6273,7 +6273,8 @@ Eg if the second amount above is written as 16607.690 CHF, the balancing precisi
 ## Accumulated imbalances
 
 Accepted imbalances are not corrected; they stay in the data, and add up.
-So reports which convert amounts at cost, like `balance -B` or `balancesheetequity -B`,
+So reports which convert amounts at cost, like `balance -B` or `balancesheetequity -B`
+(or `balancesheetequity -V`, whose unrealised gain is calculated from costs),
 may show a small non-zero total where you would expect zero.
 Eg after three of the currency exchange entries above, `hledger bal -B` shows a total of -0.01 CHF.
 Typically this is a few cents, but each entry can contribute up to half a unit in its last decimal place.

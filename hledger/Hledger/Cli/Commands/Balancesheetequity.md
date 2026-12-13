@@ -137,9 +137,13 @@ To help with this, it shows two calculated rows in Equity:
   Costs represented by [equity conversion postings](#equity-conversion-postings) (written, or added by `--infer-equity`) need no offset:
   there, the conversion accounts show the unrealised gain.
 
-If the total is still not zero, you may have unbalanced commodity conversions
-(see [`--infer-equity`](#inferring-equity-conversion-postings)),
-or postings to accounts with no account type (see [`accounts --types`](#accounts)).
+If the total is still not zero:
+
+- Without valuation, transactions balanced by a [cost](#costs) (eg a purchase of shares) leave their commodities unbalanced.
+  Show cost with `-B`, or market value with `-V`, or add [equity conversion postings](#inferring-equity-conversion-postings) with `--infer-equity`.
+- A small amount left over, with `-B` or `-V`, can be the accumulated rounding of costs that don't quite match the amounts paid
+  (see [Accumulated imbalances](#accumulated-imbalances)).
+- Or you may have postings to accounts with no account type (see [`accounts --types`](#accounts)).
 
 If you track multiple entities in the journal - eg account names like `revenues:business:*` and `revenues:personal:*` -
 the calculated rows combine all entities, and don't have the entity in their account names,
