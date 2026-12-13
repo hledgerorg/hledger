@@ -29,3 +29,31 @@ $ hledger -f- stats --title=T -o stats.txt </dev/null; grep -cE '^T$|^Runtime st
 # ** 5. The runtime stats show elapsed time, txns/s, input MB/s, and (with memory stats available) MB used.
 $ hledger -f- stats </dev/null +RTS -T -RTS
 > /Runtime stats       : [0-9.]+ s elapsed, [0-9]+ txns\/s, [0-9.]+ MB\/s, [0-9]+ MB used$/
+
+# ** 6. Market prices are counted, with the commodities they price, within the report period.
+# With no period, all are counted, including those outside the transactions' dates.
+# Even with -v, those commodities aren't listed, since there could be thousands.
+<
+P 2025-12-01 EUR $1.05
+P 2026-01-01 EUR $1.10
+P 2026-02-01 GBP $1.30
+P 2026-02-01 EUR $1.20
+
+2026-01-01
+    (a)    1 EUR
+
+$ hledger -f- stats -v
+> /Market prices       : 4 \(2 commodities\)$/
+
+# ** 7. With a period, only the prices in it are counted.
+<
+P 2025-12-01 EUR $1.05
+P 2026-01-01 EUR $1.10
+P 2026-02-01 GBP $1.30
+P 2026-02-01 EUR $1.20
+
+2026-01-01
+    (a)    1 EUR
+
+$ hledger -f- stats -p 2026-01
+> /Market prices       : 1 \(1 commodity\)/
