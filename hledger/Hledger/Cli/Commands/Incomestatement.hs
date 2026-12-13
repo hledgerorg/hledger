@@ -46,6 +46,7 @@ incomestatementSpec = CompoundBalanceCommandSpec {
      ,cbcsubreporttransform=fmap maNegate
      ,cbcsubreportincreasestotal=True
      ,cbcsubreportunrealisedgain=False
+     ,cbcsubreportretainedearnings=False
      }
     ,CBCSubreportSpec{
       cbcsubreporttitle=i18n "Expenses"
@@ -54,6 +55,7 @@ incomestatementSpec = CompoundBalanceCommandSpec {
      ,cbcsubreporttransform=id
      ,cbcsubreportincreasestotal=False
      ,cbcsubreportunrealisedgain=False
+     ,cbcsubreportretainedearnings=False
      }
     ],
   cbcaccum     = PerPeriod

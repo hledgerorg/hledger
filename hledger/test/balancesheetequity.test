@@ -32,14 +32,14 @@ Balance Sheet With Equity 2019-02-01, valued at period ends
  Equity                 ||            
 ------------------------++------------
  equity:opening         ||   1000 EUR 
- equity:unrealised-gain ||     20 EUR 
+ equity:unrealised gain ||     20 EUR 
 ------------------------++------------
                         ||   1020 EUR 
 ========================++============
  Net:                   ||          0 
 
 # ** 2. After a lot disposal, the row shows only the gain on the units still held.
-# (The realised gain is in revenues, so it is the net until closed to equity.)
+# The realised gain is in revenues, so it is shown as retained earnings.
 <
 commodity ETF ; lots:
 
@@ -63,28 +63,29 @@ P 2019-03-20 ETF 12 EUR
 $ hledger -f - bse -V
 Balance Sheet With Equity 2019-03-20, valued at period ends
 
-                        || 2019-03-20 
-========================++============
- Assets                 ||            
-------------------------++------------
- assets:cash            ||    960 EUR 
- assets:shares          ||     60 EUR 
-------------------------++------------
-                        ||   1020 EUR 
-========================++============
- Liabilities            ||            
-------------------------++------------
-------------------------++------------
-                        ||          0 
-========================++============
- Equity                 ||            
-------------------------++------------
- equity:opening         ||   1000 EUR 
- equity:unrealised-gain ||      5 EUR 
-------------------------++------------
-                        ||   1005 EUR 
-========================++============
- Net:                   ||     15 EUR 
+                          || 2019-03-20 
+==========================++============
+ Assets                   ||            
+--------------------------++------------
+ assets:cash              ||    960 EUR 
+ assets:shares            ||     60 EUR 
+--------------------------++------------
+                          ||   1020 EUR 
+==========================++============
+ Liabilities              ||            
+--------------------------++------------
+--------------------------++------------
+                          ||          0 
+==========================++============
+ Equity                   ||            
+--------------------------++------------
+ equity:opening           ||   1000 EUR 
+ equity:retained earnings ||     15 EUR 
+ equity:unrealised gain   ||      5 EUR 
+--------------------------++------------
+                          ||   1020 EUR 
+==========================++============
+ Net:                     ||          0 
 
 # ** 3. A declared UnrealisedGain account is used.
 <
@@ -147,3 +148,67 @@ Balance Sheet With Equity 2019-01-10
                 ||   1000 EUR 
 ================++============
  Net:           ||  -1000 EUR 
+
+# ** 5. Revenues and expenses not yet retained are shown as retained earnings, so the report balances.
+<
+2019-01-01 opening
+    equity:opening           -1000 EUR
+    assets:cash
+
+2019-01-05
+    income:salary             -300 EUR
+    assets:cash
+
+2019-01-06
+    assets:cash               -100 EUR
+    expenses:food
+
+$ hledger -f - bse -N equity
+Balance Sheet With Equity 2019-01-06
+
+                          || 2019-01-06 
+==========================++============
+ Assets                   ||            
+--------------------------++------------
+==========================++============
+ Liabilities              ||            
+--------------------------++------------
+==========================++============
+ Equity                   ||            
+--------------------------++------------
+ equity:opening           ||   1000 EUR 
+ equity:retained earnings ||    200 EUR 
+
+# ** 6. After a close --retain, only later earnings are added to the retained earnings row.
+<
+2019-01-01 opening
+    equity:opening           -1000 EUR
+    assets:cash
+
+2019-01-05
+    income:salary             -300 EUR
+    assets:cash
+
+2019-01-31 retain earnings
+    income:salary              300 EUR
+    equity:retained earnings
+
+2019-02-05
+    income:salary             -50 EUR
+    assets:cash
+
+$ hledger -f - bse -N equity
+Balance Sheet With Equity 2019-02-05
+
+                          || 2019-02-05 
+==========================++============
+ Assets                   ||            
+--------------------------++------------
+==========================++============
+ Liabilities              ||            
+--------------------------++------------
+==========================++============
+ Equity                   ||            
+--------------------------++------------
+ equity:opening           ||   1000 EUR 
+ equity:retained earnings ||    350 EUR 

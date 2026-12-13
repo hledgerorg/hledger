@@ -122,15 +122,22 @@ It is similar to `hledger balance -H assets liabilities equity`,
 but with smarter account detection, and liabilities/equity displayed with
 their sign flipped.
 
-This report is the easiest way to see if the [accounting equation] (A+L+E = 0) is satisfied
-(after you have done a [`close --retain`](#close---retain) to merge revenues and expenses with equity,
-and perhaps added [`--infer-equity`](#inferring-equity-conversion-postings) to balance your commodity conversions).
+This report is the easiest way to see if the [accounting equation] (A+L+E = 0) is satisfied.
+To help with this, it shows two calculated rows in Equity:
 
-When showing market value (`-V`, `-X`, or `--value=end`, `now` or a date), it also shows an unrealised gain row in Equity:
-the market value of amounts with a cost, minus that cost, which is the difference valuation makes.
-So a valued report balances as it would at cost, and shows how much of the net worth is unrealised gain (or loss).
-The row's account is your declared [UnrealisedGain](#account-types) (`U`) account, or `equity:unrealised-gain`.
-(It's not shown with `--value=then`, which values each posting on its own date.)
+- **Retained earnings:** revenues and expenses not yet moved to equity by a [`close --retain`](#close---retain),
+  as if they had been. This is shown in `equity:retained earnings`, together with anything already retained there.
+  (If you retain to a different account, with `--close-acct`, the not yet retained part still appears in `equity:retained earnings`.)
+
+- **Unrealised gain:** when showing market value (`-V`, `-X`, or `--value=end`, `now` or a date),
+  the market value of amounts with a cost, minus that cost, which is the difference valuation makes.
+  So a valued report balances as it would at cost, and shows how much of the net worth is unrealised gain (or loss).
+  This is shown in your declared [UnrealisedGain](#account-types) (`U`) account, or `equity:unrealised gain`.
+  (It's not shown with `--value=then`, which values each posting on its own date.)
+
+If the total is still not zero, you may have unbalanced commodity conversions
+(see [`--infer-equity`](#inferring-equity-conversion-postings)),
+or postings to accounts with no account type (see [`accounts --types`](#accounts)).
 
 This command also supports the
 [output destination](hledger.html#output-destination) and

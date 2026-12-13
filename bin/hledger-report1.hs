@@ -41,6 +41,7 @@ main = do
           ,cbcsubreporttransform=fmap maNegate
           ,cbcsubreportincreasestotal=True
           ,cbcsubreportunrealisedgain=False
+          ,cbcsubreportretainedearnings=False
           }
 
         ,CBCSubreportSpec{
@@ -50,6 +51,7 @@ main = do
           ,cbcsubreporttransform=id
           ,cbcsubreportincreasestotal=False
           ,cbcsubreportunrealisedgain=False
+          ,cbcsubreportretainedearnings=False
           }
 
         ,CBCSubreportSpec{
@@ -59,6 +61,7 @@ main = do
           ,cbcsubreporttransform=id
           ,cbcsubreportincreasestotal=False
           ,cbcsubreportunrealisedgain=False
+          ,cbcsubreportretainedearnings=False
           }
         ]
 

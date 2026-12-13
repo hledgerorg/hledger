@@ -1953,7 +1953,7 @@ account assets:bank        ; type: C
 account assets:cash        ; type: C
 
 account equity:conversion       ; type: V
-account equity:unrealised-gain  ; type: U
+account equity:unrealised gain  ; type: U
 
 account revenues:gain           ; type: G
 ```
@@ -7784,7 +7784,7 @@ While the position is open, `bs -B` shows the liability at cost ($1000), offsett
 `bs -V` shows it at market value ($900), so the net worth includes the unrealised gain;
 `bal --gain` shows that gain ($100); and `holdings` shows negative units and cost
 (but no XIRR, which is not meaningful for a short position).
-After covering, the realised gain is in `revenues:gain`, and `bse` balances.
+After covering, the realised gain is in `revenues:gain`, and `bse` balances, showing it as retained earnings.
 
 Everything else is as for lots in asset accounts: cost basis annotations and lot subaccounts,
 lot selectors and cost basis methods, generated or user-written gain postings, and `lots: NONE` to opt out.
@@ -7942,7 +7942,7 @@ account revenues:capital gain   ; type: G
 ```
 
 (There is also an **`UnrealisedGain`** (**`U`**) account type, a subtype of Equity,
-for accounts like `equity:unrealised-gain`. hledger does not generate postings to these,
+for accounts like `equity:unrealised gain`. hledger does not generate postings to these,
 but a valued [balancesheetequity](#balancesheetequity) report shows the unrealised gain in one.)
 
 Why do we post both gains and losses to a revenue account ?

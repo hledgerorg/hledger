@@ -126,8 +126,8 @@ but traditionally at the end of each accounting period, businesses consolidate t
 This is called "retaining earnings", or "closing the books".
  
 In personal accounting, there's not much reason to do this, and most people don't.
-(One reason to do it is to help the `balancesheetequity` report show a zero total,
-demonstrating that the accounting equation (A-L=E) is satisfied.)
+(The `balancesheetequity` report shows any revenues and expenses not yet retained as retained earnings,
+so it demonstrates the accounting equation either way.)
 
 ### close customisation
 

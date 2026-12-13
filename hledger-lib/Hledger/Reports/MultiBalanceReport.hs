@@ -137,16 +137,18 @@ compoundBalanceReportWith rspec' j priceoracle subreportspecs = cbr
     (reportspan, colspans) = dbg5 "compoundBalanceReportWith reportSpan" $ reportSpan j rspec'
     rspec = dbg3 "compoundBalanceReportWith rspec" $ makeReportQuery rspec' reportspan
 
-    -- Get postings, including any unrealised gain postings
+    -- Get postings, including any retained earnings and unrealised gain postings.
+    -- Retained earnings postings are added first, so that theirs get unrealised gain postings too.
     ps = dbg5 "compoundBalanceReportWith ps" $ getPostings rspec j' priceoracle reportspan
-    j' | unrealisedgains = journalAddUnrealisedGainPostings inreport j
-       | otherwise       = j
+    j' = (if unrealisedgains  then journalAddUnrealisedGainPostings inreport else id)
+       $ (if retainedearnings then journalAddRetainedEarningsPostings else id) j
       where
+        ropts = _rsReportOpts rspec
+        summing = balancecalc_ ropts == CalcChange
+        retainedearnings = any cbcsubreportretainedearnings subreportspecs && summing
         -- Valuing balances (not each posting at its own date), and summing amounts
-        unrealisedgains = any cbcsubreportunrealisedgain subreportspecs
-                          && valuingbalances && balancecalc_ ropts == CalcChange
+        unrealisedgains = any cbcsubreportunrealisedgain subreportspecs && valuingbalances && summing
           where
-            ropts = _rsReportOpts rspec
             valuingbalances = case value_ ropts of
               Nothing         -> False
               Just (AtThen _) -> False
@@ -209,6 +211,17 @@ journalAddUnrealisedGainPostings select j = j{jtxns = map addGainPostings $ jtxn
       | maIsZero amt = Nothing
       | otherwise    = Just p{paccount=gainacct, pamount=amt, pbalanceassertion=Nothing, poriginal=Nothing}
       where amt = mixedAmountStripCosts $ mixedAmountCostBasis (pamount p) `maMinus` pamount p
+
+-- | For each posting to a revenue or expense account, add a copy of it in the retained earnings account,
+-- as if revenues and expenses had been closed to equity (close --retain), so a balance sheet with equity balances.
+journalAddRetainedEarningsPostings :: Journal -> Journal
+journalAddRetainedEarningsPostings j = j{jtxns = map addRetainedPostings $ jtxns j}
+  where
+    isRevenueOrExpense p = any (\t -> isRevenueType t || isExpenseType t) $ journalAccountType j (paccount p)
+    addRetainedPostings t = case filter isRevenueOrExpense $ tpostings t of
+      []   -> t
+      rxps -> txnTieKnot t{tpostings = tpostings t ++ map retained rxps}
+    retained p = p{paccount=defaultRetainedEarningsAccount, pbalanceassertion=Nothing, poriginal=Nothing}
 
 -- | Remove any date queries and insert queries from the report span.
 -- The user's query expanded to the report span

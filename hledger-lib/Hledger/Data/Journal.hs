@@ -136,6 +136,7 @@ module Hledger.Data.Journal (
   journalGainAccounts,
   -- * Unrealised gain accounts
   defaultUnrealisedGainAccount,
+  defaultRetainedEarningsAccount,
   journalUnrealisedGainAccount,
   -- * Misc
   nulljournal,
@@ -1052,7 +1053,7 @@ journalGainAccounts :: Journal -> [AccountName]
 journalGainAccounts = M.keys . M.filter (==Gain) . jaccounttypes
 
 -- | The account name to use for the unrealised gain row of valued balance sheets with equity
--- (see journalAccountForType; the default is equity:unrealised-gain).
+-- (see journalAccountForType; the default is equity:unrealised gain).
 journalUnrealisedGainAccount :: Journal -> AccountName
 journalUnrealisedGainAccount = journalAccountForType defaultUnrealisedGainAccount UnrealisedGain
 

@@ -32,7 +32,7 @@ defopendesc   = "opening balances"
 defretaindesc = "retain earnings"
 
 defcloseacct  = "equity:opening/closing balances"
-defretainacct = "equity:retained earnings"
+defretainacct = defaultRetainedEarningsAccount
 
 closemode = hledgerCommandMode
   $(embedFileRelative "Hledger/Cli/Commands/Close.txt")

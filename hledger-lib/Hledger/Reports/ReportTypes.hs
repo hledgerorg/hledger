@@ -211,6 +211,8 @@ data CBCSubreportSpec a = CBCSubreportSpec
   , cbcsubreportunrealisedgain :: Bool                      -- ^ Whether, in a valued report, to add unrealised gain postings,
                                                             --   offsetting the valuation of all the report's postings,
                                                             --   for this subreport to show (in an equity subreport).
+  , cbcsubreportretainedearnings :: Bool                    -- ^ Whether to add retained earnings postings, mirroring all revenue and
+                                                            --   expense postings, for this subreport to show (in an equity subreport).
   }
 
 

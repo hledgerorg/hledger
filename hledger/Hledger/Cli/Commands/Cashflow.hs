@@ -50,6 +50,7 @@ cashflowSpec = CompoundBalanceCommandSpec {
      ,cbcsubreporttransform=id
      ,cbcsubreportincreasestotal=True
      ,cbcsubreportunrealisedgain=False
+     ,cbcsubreportretainedearnings=False
      }
     ],
   cbcaccum     = PerPeriod

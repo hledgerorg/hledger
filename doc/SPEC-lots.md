@@ -906,7 +906,7 @@ It is also inferred from conventional English account names
 (see the regex table under
 [Account types](https://hledger.org/hledger.html#account-types) in the user manual).
 For example `revenues:gain` and `income:capital-gains` are detected automatically.
-(The UnrealisedGain/U type, eg `equity:unrealised-gain`, still exists for
+(The UnrealisedGain/U type, eg `equity:unrealised gain`, still exists for
 users' own accounts, but hledger generates no postings to it.)
 
 Declaring and using this account type is not strictly required,

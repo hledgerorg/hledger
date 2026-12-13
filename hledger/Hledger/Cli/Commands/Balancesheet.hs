@@ -46,6 +46,7 @@ balancesheetSpec = CompoundBalanceCommandSpec {
      ,cbcsubreporttransform=id
      ,cbcsubreportincreasestotal=True
      ,cbcsubreportunrealisedgain=False
+     ,cbcsubreportretainedearnings=False
      }
     ,CBCSubreportSpec{
       cbcsubreporttitle=i18n "Liabilities"
@@ -54,6 +55,7 @@ balancesheetSpec = CompoundBalanceCommandSpec {
      ,cbcsubreporttransform=fmap maNegate
      ,cbcsubreportincreasestotal=False
      ,cbcsubreportunrealisedgain=False
+     ,cbcsubreportretainedearnings=False
      }
     ],
   cbcaccum     = Historical
