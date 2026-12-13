@@ -221,9 +221,9 @@ transactionCheckBalanced BalancingOpts{commodity_styles_=_mglobalstyles, txn_bal
 -- not when the entry has conversion postings, see isSetAsideGainPosting).
 postingBalancingAmountWith :: (Posting -> Bool) -> Posting -> MixedAmount
 postingBalancingAmountWith setaside p
-  | costPostingTagName `elem` map fst (ptags p) = mixedAmountStripCosts $ pamount p
-  | setaside p                                  = nullmixedamt
-  | otherwise                                   = mixedAmountCost $ pamount p
+  | postingCostIsRedundant p = mixedAmountStripCosts $ pamount p
+  | setaside p               = nullmixedamt
+  | otherwise                = mixedAmountCost $ pamount p
 
 -- | The sum of all of this transaction's postings, converted to cost as when balancing it,
 -- including any unbalanced virtual postings. For a balanced transaction this is zero
@@ -484,8 +484,8 @@ transactionInferBalancingAmount styles _atypes t@Transaction{tpostings=ps}
     -- A posting's amount at cost, unless its cost is represented by equity
     -- conversion postings, in which case the cost is ignored (as in transactionCheckBalanced).
     balancingamount p
-      | costPostingTagName `elem` map fst (ptags p) = mixedAmountStripCosts $ pamount p
-      | otherwise                                   = mixedAmountCost $ pamount p
+      | postingCostIsRedundant p = mixedAmountStripCosts $ pamount p
+      | otherwise                = mixedAmountCost $ pamount p
 
     inferamount :: Posting -> (Posting, Maybe MixedAmount)
     inferamount p | setaside p = (p, Nothing)
