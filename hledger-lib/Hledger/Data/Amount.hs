@@ -910,7 +910,9 @@ showAmountCostBasisB afmt amt = case acostbasis amt of
       parts = catMaybes
         [ fmap (wbFromText . T.pack . show) cbDate
         , fmap (\l -> wbFromText ("\"" <> l <> "\"")) cbLabel
-        , fmap (showAmountB afmt) cbCost
+        -- Like lot subaccount names, show the cost without digit group marks,
+        -- so it can be read back unambiguously, and the two look the same (#2882).
+        , fmap (showAmountB afmt{displayDigitGroups=False}) cbCost
         ]
       separator = WideBuilder (TB.fromString ", ") 2
       contents = mconcat $ intersperse separator parts
@@ -931,7 +933,8 @@ showAmountCostBasisLedgerB afmt amt = case acostbasis amt of
     where
       lotcost = case cbCost of
         Nothing -> mempty
-        Just a  -> WideBuilder (TB.fromString " {") 2 <> showAmountB afmt a <> WideBuilder (TB.singleton '}') 1
+        -- without digit group marks, as in hledger's lot syntax (#2882)
+        Just a  -> WideBuilder (TB.fromString " {") 2 <> showAmountB afmt{displayDigitGroups=False} a <> WideBuilder (TB.singleton '}') 1
       lotdate = case cbDate of
         Nothing -> mempty
         Just d  -> WideBuilder (TB.fromString " [") 2 <> wbFromText (T.pack $ show d) <> WideBuilder (TB.singleton ']') 1

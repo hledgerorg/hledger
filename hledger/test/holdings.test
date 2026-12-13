@@ -1677,3 +1677,18 @@ $ hledger -f- holdings -M -b 2026-01-01 -e 2026-04-01 -O csv | cut -d, -f1,11
 "2026-01-31",""
 "2026-02-28","BBB"
 "2026-03-31",""
+
+# ** 97. A lot's cost is read correctly from its subaccount name when the cost
+# commodity's style has digit group marks (it was misread as INR 3.268). (#2882)
+<
+commodity INR 1,000.00
+
+P 2026-12-01 ASIANPAINT 3251.65 INR
+
+2022-02-21
+    assets:equity        ASIANPAINT 13 {{INR 42484.00}}
+    equity:opening-balances
+
+$ hledger -f- holdings -e 2026-12-11 -O csv | cut -d, -f6,8,11
+"unitcost","totalcost","ugain"
+"INR 3268.00","INR 42484.00","INR -212.55"

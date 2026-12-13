@@ -585,9 +585,10 @@ journalInferBasisFromAccountNames lenient j = do
   txns' <- mapM processTransaction (jtxns j)
   Right j{jtxns = txns'}
   where
-    parseAmt s = case parseamount s of
-      Right a  -> Just a
-      Left _   -> Nothing
+    -- Read the cost like other amounts in the journal: a commodity directive
+    -- says which mark is the decimal mark, when the number is ambiguous (#2882).
+    parseAmt = either (const Nothing) Just . parseamountWithStyles declaredstyles
+    declaredstyles = M.mapMaybe cformat $ jdeclaredcommodities j
 
     processTransaction t = do
       ps' <- mapM processPosting (tpostings t)

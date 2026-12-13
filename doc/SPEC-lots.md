@@ -218,6 +218,14 @@ This is similar to Beancount's lot syntax, except it requires DLC order (date, l
 The fixed order is what makes parsing unambiguous: dates and labels have rigid shapes, but a cost can contain commas (decimal or digit group marks), spaces (digit group marks) and quoted commodity symbols, so it must come last, extending to the closing brace.
 Parts written out of order (eg `{$50, "note"}`) are rejected with an error mentioning the required order.
 
+When hledger renders a lot name, the cost is shown in its commodity's display style (decimal mark, symbol position)
+but never with digit group marks, eg `{2026-01-15, $1500}`, not `{2026-01-15, $1,500}` (#2882).
+Cost basis annotations (`10 AAPL {2026-01-15, $1500}`) are shown the same way, so they match the lot subaccount names;
+so are the lot costs in `print -O ledger`'s Ledger lot syntax (`10 AAPL [2026-01-15] {$1500}`).
+Without digit group marks, a lone mark is always the decimal mark, so a rendered lot name can be read back correctly
+without knowing the commodity's style (eg from `print --lots` output, or a file with no commodity directives).
+hledger 2.0 showed digit group marks; names written that way are still read, for backward compatibility.
+
 Partial lot names are also used; these have some or all of the parts missing.
 {} is a lot name/cost basis annotation with all parts missing.
 
@@ -253,6 +261,9 @@ Instead, parts are identified by **peeling known-format prefixes** in DLC order:
    cost amount, and it is left in place.
 
 3. **Cost**: whatever remains is passed to the amount parser as a single string.
+   An ambiguous number (one mark followed by three digits, eg `$1,500`) is read
+   using the commodity's declared display style, like other amounts in the journal
+   (in the holdings report, using the full journal commodity styles, which names were rendered with).
 
 This approach handles all combinations of commas in dates, labels, commodity
 symbols, and decimal amounts without ambiguity.
