@@ -18,8 +18,7 @@ where
 import Control.Exception (evaluate)
 import Data.Default (def)
 import Data.List (intercalate, sort)
-import Data.List.Extra (nubSort)
-import Data.Maybe (fromMaybe)
+import Data.Maybe (fromMaybe, isNothing)
 import Data.HashSet qualified as HS
 import Data.Text qualified as T
 import Data.Text.Foreign qualified as TF
@@ -65,7 +64,15 @@ stats opts@CliOpts{rawopts_=rawopts, reportspec_=rspec, progstarttime_} j = do
     l = ledgerFromJournal q j
     intervalspans = snd $ reportSpanBothDates j rspec
     ismultiperiod = length intervalspans > 1
-    (txts, tnums) = unzip . map (showLedgerStats verbose l today) $ maybeDayPartitionToDateSpans intervalspans
+    periods = maybeDayPartitionToDateSpans intervalspans
+    -- The span for counting each period's market prices: the period, but open-ended
+    -- at the start of the first and the end of the last where the requested span is,
+    -- so that all prices are counted when no period is requested.
+    DateSpan reqstart reqend = queryDateSpan' q
+    lastperiod = length periods - 1
+    pricespan i (DateSpan s e) = DateSpan (if i == 0 && isNothing reqstart then Nothing else s)
+                                          (if i == lastperiod && isNothing reqend then Nothing else e)
+    (txts, tnums) = unzip $ zipWith (\i spn -> showLedgerStats verbose l today spn (pricespan i spn)) [0 :: Int ..] periods
     out1 = if oneline then "" else (if ismultiperiod then id else init) $ unlines txts
   -- Ensure the stats have been computed (even when not printed, in one-line mode),
   -- so that the run time measured below includes computing them.
@@ -135,10 +142,11 @@ labelwidth :: Int
 labelwidth = 20  -- adjust to suit labels
 
 -- | Generate multiline stats output, possibly verbose,
--- for the given ledger and date period and current date.
+-- for the given ledger and date period and current date,
+-- counting the market prices in the given price span.
 -- Also return the number of transactions in the period.
-showLedgerStats :: Bool -> Ledger -> Day -> DateSpan -> (String, Int)
-showLedgerStats verbose l today spn =
+showLedgerStats :: Bool -> Ledger -> Day -> DateSpan -> DateSpan -> (String, Int)
+showLedgerStats verbose l today spn pricespn =
     (unlines $ map (TL.unpack . renderRow def{tableBorders=False, borderSpaces=False} . showRow) stts
     ,tnum)
   where
@@ -158,7 +166,7 @@ showLedgerStats verbose l today spn =
       ,("Accounts", printf "%d (depth %d)" acctnum acctdepth)
       ,("Commodities",   printf "%s%s" (show $ length cs)        (if verbose then " (" <> T.intercalate ", " cs <> ")" else ""))
       ,("Base currency",  basecurrency)
-      ,("Market prices", printf "%s%s" (show $ length mktprices) (if verbose then " (" <> T.intercalate ", " mktpricecommodities <> ")" else ""))
+      ,("Market prices", showmktprices)
     -- Txns this month     : %(monthtxns)s (last month in the same period: %(lastmonthtxns)s)
     -- Unmarked txns      : %(unmarked)s
     -- Days since reconciliation   : %(reconcileelapsed)s
@@ -206,5 +214,11 @@ showLedgerStats verbose l today spn =
          acctnum = length as
          acctdepth | null as = 0
                    | otherwise = maximum $ map accountNameLevel as
-         mktprices = jpricedirectives j
-         mktpricecommodities = nubSort $ map pdcommodity mktprices
+         -- The market prices in the price span, and the commodities they price.
+         mktprices = filter (spanContainsDate pricespn . pddate) $ jpricedirectives j
+         -- (Not listed with --verbose, since there could be thousands.)
+         showmktprices
+           | null mktprices = "0"
+           | otherwise = printf "%d (%d %s)" (length mktprices) ncs
+                           (if ncs == 1 then "commodity" else "commodities" :: String)
+           where ncs = HS.size $ HS.fromList $ map pdcommodity mktprices

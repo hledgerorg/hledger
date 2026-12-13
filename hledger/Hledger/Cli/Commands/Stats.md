@@ -27,6 +27,12 @@ it reveals the main file name, your activity level, and the speed of your machin
 With `-v/--verbose`, more details are shown:
 the full paths of all files, and the names of the commodities you work with.
 
+"Commodities" counts the commodities used in the period's transactions.
+"Market prices" counts the P directives in the period, and the commodities they give prices for
+(which can be many more, eg with a downloaded price feed).
+Where the requested period is open-ended, prices before or after the transactions are counted too,
+so with no period, all of them are.
+
 With `-q/--oneline`, only one line of output is shown, in a machine-friendly
 tab-separated format: the program version, the main journal file name,
 and the performance stats,
@@ -48,7 +54,7 @@ Payees/descriptions : 1000
 Accounts            : 1000 (depth 10)
 Commodities         : 26
 Base currency       : B
-Market prices       : 1000
+Market prices       : 1000 (1 commodity)
 Runtime stats       : 0.04 s elapsed, 28458 txns/s, 4.5 MB/s, 10 MB used
 ```
 
