@@ -111,6 +111,7 @@ module Hledger.Read.Common (
   isDigitSeparatorChar,
   parseamount,
   parseamountWithStyles,
+  lotNameWithoutDigitGroups,
   parseamount',
   parsemixedamount,
   parsemixedamount',
@@ -147,7 +148,7 @@ module Hledger.Read.Common (
 where
 
 --- ** imports
-import Control.Monad (foldM, forM_, liftM2, when, unless, (>=>), (<=<))
+import Control.Monad (foldM, forM_, guard, liftM2, when, unless, (>=>), (<=<))
 import Control.Monad.Fail qualified as Fail (fail)
 import Control.Exception (evaluate)
 import Control.Exception.Safe (tryIO)
@@ -585,7 +586,8 @@ journalInferBasisFromAccountNames lenient j = do
   txns' <- mapM processTransaction (jtxns j)
   Right j{jtxns = txns'}
   where
-    -- Read the cost like other amounts in the journal: a commodity directive
+    -- Lot names from the journal and CSV readers have been read in context, and rewritten without
+    -- digit group marks (see lotNameWithoutDigitGroups). For any others, a commodity directive
     -- says which mark is the decimal mark, when the number is ambiguous (#2882).
     parseAmt = either (const Nothing) Just . parseamountWithStyles declaredstyles
     declaredstyles = M.mapMaybe cformat $ jdeclaredcommodities j
@@ -1497,6 +1499,26 @@ parseamountWithStyles styles s = runParser (evalStateT (amountp <* eof) j) "" (T
   where
     j = nulljournal{jdeclaredcommodities = M.mapWithKey commodity styles}
     commodity c st = Commodity{csymbol=c, cformat=Just st, ccomment="", ctags=[], caliases=[], csourcepos=initialPos ""}
+
+-- | If this account name ends with a lot subaccount whose cost has digit group marks
+-- (as hledger 2.0 showed them, eg @{2026-01-15, INR 3,268}@), rewrite the cost without them
+-- (@{2026-01-15, INR 3268}@), the way hledger shows lot names (#2882).
+-- Given the parse state, the cost is read like other amounts, using the decimal-mark and
+-- commodity directives in effect at this point; later, the lot name is read without them,
+-- and without digit group marks it can only be read one way.
+-- (The default commodity is not applied, as it isn't later either.)
+-- A lot name that can't be read here is left unchanged, for the lot checks to report.
+-- Used by the journal reader (postingp, and its fast path scanSimplePosting) and the CSV reader.
+lotNameWithoutDigitGroups :: Journal -> AccountName -> AccountName
+lotNameWithoutDigitGroups j acct = fromMaybe acct $ do
+  name <- lotSubaccountName acct  -- usually Nothing, found cheaply
+  cb <- either (const Nothing) Just $ parseLotName parseAmt name
+  c <- cbCost cb
+  guard $ isJust $ asdigitgroups $ astyle c
+  Just $ lotBaseAccount acct <> ":" <> showLotName cb
+  where
+    parseAmt s = either (const Nothing) Just $
+      runParser (evalStateT (amountp <* eof) j{jparsedefaultcommodity=Nothing}) "" (T.pack s)
 
 -- | Parse a single-commodity amount from a string, or get an error.
 parseamount' :: String -> Amount

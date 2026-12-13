@@ -2520,6 +2520,23 @@ $  ./csvtest.sh
 
 >=
 
+# ** 132. The decimal-mark rule also applies to the cost in a lot subaccount name:
+# here 1.500 EUR is 1500. (#2882)
+<
+2026-01-15,1.500
+RULES
+fields date, cost
+decimal-mark ,
+account1 assets:b:{%date, %cost EUR}
+amount1 2 AAA
+account2 equity:x
+$  ./csvtest.sh
+2026-01-15
+    assets:b                                       2 AAA {2026-01-15, 1500 EUR}
+    equity:x
+
+>=
+
 # ** .
 #<
 #$  ./csvtest.sh

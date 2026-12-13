@@ -262,8 +262,12 @@ Instead, parts are identified by **peeling known-format prefixes** in DLC order:
 
 3. **Cost**: whatever remains is passed to the amount parser as a single string.
    An ambiguous number (one mark followed by three digits, eg `$1,500`) is read
-   using the commodity's declared display style, like other amounts in the journal
-   (in the holdings report, using the full journal commodity styles, which names were rendered with).
+   like other amounts in the journal, using the `decimal-mark` and `commodity` directives
+   in effect at that point. To make this possible, the journal parser reads a lot subaccount name
+   whose cost has digit group marks as it parses the posting, and rewrites the name without them
+   (eg `{2026-01-15, $1,500}` becomes `{2026-01-15, $1500}`); the later stages then see only
+   unambiguous names. The CSV reader does the same, using the `decimal-mark` rule.
+   In the holdings report, lot names are read using the journal commodity styles they were rendered with.
 
 This approach handles all combinations of commas in dates, labels, commodity
 symbols, and decimal amounts without ambiguity.

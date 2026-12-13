@@ -1708,7 +1708,7 @@ scanSimplePosting j year lineoffset modifyacct line commentlines = do
   let dates = concatMap snd tagsanddates
   -- as modifiedaccountnamep and postingp do (an alias error declines, to be reported there)
   full <- either (const $ Left "account alias error") Right $ modifyacct name
-  Right SimplePosting{spStatus=status, spAccount=textUnbracket full, spRealness=accountNamePostingType full, spAmount=mamt, spAssertion=massertion
+  Right SimplePosting{spStatus=status, spAccount=lotNameWithoutDigitGroups j $ textUnbracket full, spRealness=accountNamePostingType full, spAmount=mamt, spAssertion=massertion
                      ,spComment=commentText msameline commentlines, spTags=concatMap fst tagsanddates
                      ,spDate=lookup "date" dates, spDate2=lookup "date2" dates}
 
@@ -1941,7 +1941,8 @@ postingphelper isPostingRule mTransactionYear = do
       return status
     account <- modifiedaccountnamep True
     let preal = accountNamePostingType account
-    account' <- shareText $ textUnbracket account
+    j <- get
+    account' <- shareText $ lotNameWithoutDigitGroups j $ textUnbracket account
     lift skipNonNewlineSpaces
     mult <- if isPostingRule then multiplierp else pure False
     -- an auto posting rule's *AMT multiplier can't be an expression; other posting amounts can (#2648)

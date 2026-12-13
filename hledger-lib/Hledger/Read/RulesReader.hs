@@ -95,7 +95,7 @@ import Text.Printf (printf)
 import Hledger.Data
 import Hledger.Utils
 import Hledger.Read.ImportState (dedupKeyTagName)
-import Hledger.Read.Common (aliasesFromOpts, Reader(..), InputOpts(..), AmountParseKind(..), amountp, amountp', postingamountp, statusp, includeFileParser, journalFinalise, accountnamep, transactioncommentp, postingcommentp )
+import Hledger.Read.Common (aliasesFromOpts, lotNameWithoutDigitGroups, Reader(..), InputOpts(..), AmountParseKind(..), amountp, amountp', postingamountp, statusp, includeFileParser, journalFinalise, accountnamep, transactioncommentp, postingcommentp )
 import Hledger.Write.Csv
 
 --- ** doctest setup
@@ -2316,7 +2316,8 @@ transactionFromCsvRecord timesarezoned mtzin tzout rulesfile sourcepospair rules
                       fromMaybe False (mamount >>= isNegativeMixedAmount) = unknownIncomeAccount
                     | otherwise = acct
          ,let p = nullposting{pdate             = mdate
-                             ,paccount          = accountNameWithoutPostingType acct'
+                             -- read a lot subaccount name's cost with the decimal-mark rule (#2882)
+                             ,paccount          = lotNameWithoutDigitGroups nulljournal{jparsedecimalmark=parseDecimalMark rules} $ accountNameWithoutPostingType acct'
                              ,pamount           = fromMaybe missingmixedamt mamount
                              ,ptransaction      = Just t
                              ,pbalanceassertion = mkBalanceAssertion errpfx rules record (fst sourcepospair) <$> mbalance
