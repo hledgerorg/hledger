@@ -212,3 +212,53 @@ Balance Sheet With Equity 2019-02-05
 --------------------------++------------
  equity:opening           ||   1000 EUR 
  equity:retained earnings ||    350 EUR 
+
+# ** 7. The calculated rows carry their source postings' tags, so a tag query can scope a balanced report.
+<
+account assets:js      ; entity: js
+account equity:js      ; entity: js
+account revenues:js    ; entity: js
+account assets:sm      ; entity: sm
+account equity:sm      ; entity: sm
+account expenses:sm    ; entity: sm
+
+2026-01-01
+    equity:sm:opening     -1000 EUR
+    assets:sm:bank
+
+2026-01-01
+    equity:js:opening     -500 EUR
+    assets:js:bank
+
+2026-01-05
+    revenues:js:sales     -300 EUR
+    assets:js:bank
+
+2026-01-06
+    assets:sm:bank         -40 EUR
+    expenses:sm:food
+
+$ hledger -f - bse tag:entity=js
+Balance Sheet With Equity 2026-01-06
+
+                          || 2026-01-06 
+==========================++============
+ Assets                   ||            
+--------------------------++------------
+ assets:js:bank           ||    800 EUR 
+--------------------------++------------
+                          ||    800 EUR 
+==========================++============
+ Liabilities              ||            
+--------------------------++------------
+--------------------------++------------
+                          ||          0 
+==========================++============
+ Equity                   ||            
+--------------------------++------------
+ equity:js:opening        ||    500 EUR 
+ equity:retained earnings ||    300 EUR 
+--------------------------++------------
+                          ||    800 EUR 
+==========================++============
+ Net:                     ||          0 

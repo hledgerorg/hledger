@@ -139,6 +139,15 @@ If the total is still not zero, you may have unbalanced commodity conversions
 (see [`--infer-equity`](#inferring-equity-conversion-postings)),
 or postings to accounts with no account type (see [`accounts --types`](#accounts)).
 
+If you track multiple entities in the journal - eg account names like `revenues:business:*` and `revenues:personal:*` -
+the calculated rows combine all entities, and don't have the entity in their account names,
+so an account query like `hledger bse business` would leave them out.
+Instead, tag each entity's level 2 accounts
+(eg `account revenues:business  ; entity:business`; subaccounts inherit the tag),
+and filter by that tag, eg `hledger bse -V tag:entity=business`.
+(The postings used to calculate retained earnings and unrealised gain inherit the tags of
+the postings they were derived from, even though the account name is different.)
+
 This command also supports the
 [output destination](hledger.html#output-destination) and
 [output format](hledger.html#output-format) options
