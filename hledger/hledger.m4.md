@@ -8113,6 +8113,7 @@ Some finer points, for reference.
 Internally, each lot is identified by its cost basis date plus an optional label.
 Lots of a commodity acquired on the same date (even in different accounts) must have unique labels to help identify them.
 If you don't provide these, hledger adds sequential labels automatically (`"0001"`, `"0002"`, ..).
+`print -x` shows these on the acquiring postings, as well as on later postings referring to those lots.
 Labels are used for sorting, so if you write your own, make them sortable.
 
 Automatic labels depend on which transactions hledger reads, so the same lot can get a different label when files are combined
