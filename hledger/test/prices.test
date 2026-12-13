@@ -199,3 +199,22 @@ P 2026-02-01 EUR $1.20
 
 $ hledger -f- prices '::\$1.1'
 P 2026-01-01 EUR $1.10
+
+# ** 16. --summary shows each commodity's declared prices, date range, and weekday coverage.
+# A second price on the same date, or a price on a weekend, adds no coverage.
+<
+P 2026-01-05 EUR $1.10
+P 2026-01-06 EUR $1.11
+P 2026-01-06 EUR $1.12
+P 2026-01-10 EUR $1.13
+P 2026-01-12 EUR $1.14
+P 2026-01-07 GBP $1.30
+
+2026-01-01
+  (a)  1 JPY
+
+$ hledger -f- prices --summary
+Commodity  Prices  Earliest    Latest      Period  Coverage
+EUR             5  2026-01-05  2026-01-12      8d       50%
+GBP             1  2026-01-07  2026-01-07
+JPY             0  -           -

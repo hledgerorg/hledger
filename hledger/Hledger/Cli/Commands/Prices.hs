@@ -9,6 +9,7 @@ module Hledger.Cli.Commands.Prices (
 where
 
 import Data.List
+import Data.Map.Strict qualified as M
 import Data.Set qualified as S
 import Data.Text qualified as T
 import Data.Time.Calendar (Day, DayOfWeek(..), dayOfWeek)
@@ -134,16 +135,17 @@ data PriceStats = PriceStats
   , psDays      :: S.Set Day   -- distinct price dates
   }
 
--- | Stats for one ISO commodity code, gathered from raw P directives.
+-- | The dates of the raw P directives for each ISO commodity code, gathered in one pass.
 -- Symbol variants (eg "$" / "USD") are grouped together via 'toCurrencyCode'.
-priceStatsFor :: [PriceDirective] -> CurrencyCode -> PriceStats
-priceStatsFor pds c =
-  let xs  = filter ((== c) . toCurrencyCode . pdcommodity) pds
-      dset = S.fromList (map pddate xs)
-  in PriceStats c (length xs)
-       (fst <$> S.minView dset)
-       (fst <$> S.maxView dset)
-       dset
+priceDatesByCode :: [PriceDirective] -> M.Map CurrencyCode [Day]
+priceDatesByCode pds = M.fromListWith (++) [(toCurrencyCode $ pdcommodity pd, [pddate pd]) | pd <- pds]
+
+-- | Stats for one ISO commodity code, from its price dates.
+priceStatsFor :: M.Map CurrencyCode [Day] -> CurrencyCode -> PriceStats
+priceStatsFor datesbycode c =
+  let ds   = M.findWithDefault [] c datesbycode
+      dset = S.fromList ds
+  in PriceStats c (length ds) (S.lookupMin dset) (S.lookupMax dset) dset
 
 isWeekday :: Day -> Bool
 isWeekday d = case dayOfWeek d of
@@ -176,7 +178,7 @@ periodAndCoverage ps@PriceStats{psEarliest=Just s, psLatest=Just e}
     nDays     = length days
     weekdays  = filter isWeekday days
     nWeekdays = length weekdays
-    nCovered  = length (filter (`S.member` psDays ps) weekdays)
+    nCovered  = length (filter isWeekday $ S.toList $ psDays ps)  -- all are within s..e
     pct | nWeekdays == 0 = 0
         | otherwise      =
             fromIntegral nCovered / fromIntegral nWeekdays * 100 :: Double
@@ -194,10 +196,11 @@ pricesSummary j q pds =
     -- Just the cur: terms of the query; non-cur terms become Any so
     -- they don't reject every commodity.
     symq    = filterQuery queryIsCur q
-    codes   = sort . nub . filter (/= base) . filter (matchesCommodity symq)
+    codes   = S.toAscList . S.fromList . filter (/= base) . filter (matchesCommodity symq)
               . map toCurrencyCode
               $ journalCommoditiesUsed j
-    rows    = map (statsRow . priceStatsFor pds) codes
+    datesbycode = priceDatesByCode pds
+    rows    = map (statsRow . priceStatsFor datesbycode) codes
     header  = ["Commodity", "Prices", "Earliest", "Latest", "Period", "Coverage"]
     aligns  = [AlignL, AlignR, AlignL, AlignL, AlignR, AlignR]
   in renderColumns aligns (header : rows)
@@ -225,15 +228,14 @@ renderColumns aligns rs =
       renderRow r = T.stripEnd (T.intercalate "  " (zipWith3 pad aligns widths r))
   in T.unlines (map renderRow rs)
 
--- XXX performance
 -- | Append any new price directives (with different from commodity,
 -- to commodity, or date) from the second list to the first.
 -- (Does not remove redundant prices from the first; just avoids adding more.)
 mergePriceDirectives :: [PriceDirective] -> [PriceDirective] -> [PriceDirective]
 mergePriceDirectives pds1 pds2 =
-  pds1 ++ [ pd | pd <- pds2 , pdid pd `notElem` pds1ids ]
+  pds1 ++ [ pd | pd <- pds2 , not $ S.member (pdid pd) pds1ids ]
   where
-    pds1ids = map pdid pds1
+    pds1ids = S.fromList $ map pdid pds1
     pdid PriceDirective{pddate,pdcommodity,pdamount} = (pddate, pdcommodity, acommodity pdamount)
 
 -- | Convert a market price directive to a corresponding one in the
