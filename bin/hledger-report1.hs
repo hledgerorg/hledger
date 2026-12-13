@@ -40,6 +40,7 @@ main = do
           ,cbcsubreportoptions=(\ropts -> ropts{normalbalance_=Just NormallyNegative})
           ,cbcsubreporttransform=fmap maNegate
           ,cbcsubreportincreasestotal=True
+          ,cbcsubreportunrealisedgain=False
           }
 
         ,CBCSubreportSpec{
@@ -48,6 +49,7 @@ main = do
           ,cbcsubreportoptions=(\ropts -> ropts{normalbalance_=Just NormallyPositive})
           ,cbcsubreporttransform=id
           ,cbcsubreportincreasestotal=False
+          ,cbcsubreportunrealisedgain=False
           }
 
         ,CBCSubreportSpec{
@@ -56,6 +58,7 @@ main = do
           ,cbcsubreportoptions=(\ropts -> ropts{normalbalance_=Just NormallyPositive})
           ,cbcsubreporttransform=id
           ,cbcsubreportincreasestotal=False
+          ,cbcsubreportunrealisedgain=False
           }
         ]
 

@@ -49,6 +49,7 @@ cashflowSpec = CompoundBalanceCommandSpec {
      ,cbcsubreportoptions=(\ropts -> ropts{normalbalance_= Just NormallyPositive})
      ,cbcsubreporttransform=id
      ,cbcsubreportincreasestotal=True
+     ,cbcsubreportunrealisedgain=False
      }
     ],
   cbcaccum     = PerPeriod

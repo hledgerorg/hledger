@@ -46,6 +46,7 @@ balancesheetequitySpec = CompoundBalanceCommandSpec {
      ,cbcsubreportoptions=(\ropts -> ropts{normalbalance_=Just NormallyPositive})
      ,cbcsubreporttransform=id
      ,cbcsubreportincreasestotal=True
+     ,cbcsubreportunrealisedgain=False
      }
     ,CBCSubreportSpec{
       cbcsubreporttitle=i18n "Liabilities"
@@ -53,6 +54,7 @@ balancesheetequitySpec = CompoundBalanceCommandSpec {
      ,cbcsubreportoptions=(\ropts -> ropts{normalbalance_=Just NormallyNegative})
      ,cbcsubreporttransform=fmap maNegate
      ,cbcsubreportincreasestotal=False
+     ,cbcsubreportunrealisedgain=False
      }
     ,CBCSubreportSpec{
       cbcsubreporttitle=i18n "Equity"
@@ -60,6 +62,7 @@ balancesheetequitySpec = CompoundBalanceCommandSpec {
      ,cbcsubreportoptions=(\ropts -> ropts{normalbalance_=Just NormallyNegative})
      ,cbcsubreporttransform=fmap maNegate
      ,cbcsubreportincreasestotal=False
+     ,cbcsubreportunrealisedgain=True
      }
     ],
   cbcaccum     = Historical

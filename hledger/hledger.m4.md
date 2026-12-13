@@ -7938,7 +7938,8 @@ account revenues:capital gain   ; type: G
 ```
 
 (There is also an **`UnrealisedGain`** (**`U`**) account type, a subtype of Equity,
-for accounts like `equity:unrealised-gain`; hledger does not currently generate postings to these.)
+for accounts like `equity:unrealised-gain`. hledger does not generate postings to these,
+but a valued [balancesheetequity](#balancesheetequity) report shows the unrealised gain in one.)
 
 Why do we post both gains and losses to a revenue account ?
 It's more convenient than using separate revenue and expense accounts, and the sign keeps things correct.
@@ -8103,6 +8104,9 @@ from price movements and from buying and selling.)
 alongside the negated cost.
 Realised and unrealised gains don't overlap: the gain on units sold is realised, the gain on units held is unrealised,
 and together they are the total gain on the investment so far (here, $100 + $350).
+
+A valued balance sheet with equity (`bse -V`) shows the unrealised gain as a row in Equity,
+so that it balances as it would at cost (see [balancesheetequity](#balancesheetequity)).
 
 ## Lot details
 

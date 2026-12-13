@@ -134,6 +134,9 @@ module Hledger.Data.Journal (
   defaultGainAccount,
   journalBaseGainAccount,
   journalGainAccounts,
+  -- * Unrealised gain accounts
+  defaultUnrealisedGainAccount,
+  journalUnrealisedGainAccount,
   -- * Misc
   nulljournal,
   journalConcat,
@@ -1047,6 +1050,11 @@ journalBaseGainAccount = journalAccountForType defaultGainAccount Gain
 -- | All the accounts in this journal which are declared or inferred as G/Gain type, alphabetically.
 journalGainAccounts :: Journal -> [AccountName]
 journalGainAccounts = M.keys . M.filter (==Gain) . jaccounttypes
+
+-- | The account name to use for the unrealised gain row of valued balance sheets with equity
+-- (see journalAccountForType; the default is equity:unrealised-gain).
+journalUnrealisedGainAccount :: Journal -> AccountName
+journalUnrealisedGainAccount = journalAccountForType defaultUnrealisedGainAccount UnrealisedGain
 
 
 -- Various kinds of filtering on journals. We do it differently depending

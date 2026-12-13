@@ -1,0 +1,149 @@
+# * balancesheetequity command
+# ** 1. When valuing, an unrealised gain row in Equity offsets the difference valuation makes to costed amounts,
+# so the report balances (#1019).
+<
+2019-01-01 opening
+    assets:cash               1000 EUR
+    equity:opening
+
+2019-01-10 buy
+    assets:shares             10 ETF @ 11 EUR
+    assets:cash
+
+P 2019-02-01 ETF 13 EUR
+
+$ hledger -f - bse -V
+Balance Sheet With Equity 2019-02-01, valued at period ends
+
+                        || 2019-02-01 
+========================++============
+ Assets                 ||            
+------------------------++------------
+ assets:cash            ||    890 EUR 
+ assets:shares          ||    130 EUR 
+------------------------++------------
+                        ||   1020 EUR 
+========================++============
+ Liabilities            ||            
+------------------------++------------
+------------------------++------------
+                        ||          0 
+========================++============
+ Equity                 ||            
+------------------------++------------
+ equity:opening         ||   1000 EUR 
+ equity:unrealised-gain ||     20 EUR 
+------------------------++------------
+                        ||   1020 EUR 
+========================++============
+ Net:                   ||          0 
+
+# ** 2. After a lot disposal, the row shows only the gain on the units still held.
+# (The realised gain is in revenues, so it is the net until closed to equity.)
+<
+commodity ETF ; lots:
+
+2019-01-01 opening
+    assets:cash               1000 EUR
+    equity:opening
+
+2019-01-10 buy
+    assets:shares             10 ETF @ 11 EUR
+    assets:cash
+
+P 2019-02-01 ETF 13 EUR
+
+2019-03-05 sell half
+    assets:shares             -5 ETF @ 14 EUR
+    assets:cash               70 EUR
+    revenues:gain
+
+P 2019-03-20 ETF 12 EUR
+
+$ hledger -f - bse -V
+Balance Sheet With Equity 2019-03-20, valued at period ends
+
+                        || 2019-03-20 
+========================++============
+ Assets                 ||            
+------------------------++------------
+ assets:cash            ||    960 EUR 
+ assets:shares          ||     60 EUR 
+------------------------++------------
+                        ||   1020 EUR 
+========================++============
+ Liabilities            ||            
+------------------------++------------
+------------------------++------------
+                        ||          0 
+========================++============
+ Equity                 ||            
+------------------------++------------
+ equity:opening         ||   1000 EUR 
+ equity:unrealised-gain ||      5 EUR 
+------------------------++------------
+                        ||   1005 EUR 
+========================++============
+ Net:                   ||     15 EUR 
+
+# ** 3. A declared UnrealisedGain account is used.
+<
+account equity:gains:unrealised  ; type: U
+
+2019-01-10 buy
+    assets:shares             10 ETF @ 11 EUR
+    equity:opening
+
+P 2019-02-01 ETF 13 EUR
+
+$ hledger -f - bse -V -N
+Balance Sheet With Equity 2019-02-01, valued at period ends
+
+                         || 2019-02-01 
+=========================++============
+ Assets                  ||            
+-------------------------++------------
+ assets:shares           ||    130 EUR 
+=========================++============
+ Liabilities             ||            
+-------------------------++------------
+=========================++============
+ Equity                  ||            
+-------------------------++------------
+ equity:gains:unrealised ||     20 EUR 
+ equity:opening          ||    110 EUR 
+
+# ** 4. Without valuation, there is no unrealised gain row.
+<
+2019-01-01 opening
+    assets:cash               1000 EUR
+    equity:opening
+
+2019-01-10 buy
+    assets:shares             10 ETF @ 11 EUR
+    assets:cash
+
+P 2019-02-01 ETF 13 EUR
+
+$ hledger -f - bse equity
+Balance Sheet With Equity 2019-01-10
+
+                || 2019-01-10 
+================++============
+ Assets         ||            
+----------------++------------
+----------------++------------
+                ||          0 
+================++============
+ Liabilities    ||            
+----------------++------------
+----------------++------------
+                ||          0 
+================++============
+ Equity         ||            
+----------------++------------
+ equity:opening ||   1000 EUR 
+----------------++------------
+                ||   1000 EUR 
+================++============
+ Net:           ||  -1000 EUR 

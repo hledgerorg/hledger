@@ -50,7 +50,7 @@ import Data.List (foldl')
 #endif
 import Data.List.NonEmpty (NonEmpty((:|)))
 import Data.Map qualified as M
-import Data.Maybe (fromMaybe, isJust)
+import Data.Maybe (fromMaybe, isJust, mapMaybe)
 import Data.Ord (Down(..))
 import Data.Semigroup (sconcat)
 import Data.These (these)
@@ -137,8 +137,21 @@ compoundBalanceReportWith rspec' j priceoracle subreportspecs = cbr
     (reportspan, colspans) = dbg5 "compoundBalanceReportWith reportSpan" $ reportSpan j rspec'
     rspec = dbg3 "compoundBalanceReportWith rspec" $ makeReportQuery rspec' reportspan
 
-    -- Get postings
-    ps = dbg5 "compoundBalanceReportWith ps" $ getPostings rspec j priceoracle reportspan
+    -- Get postings, including any unrealised gain postings
+    ps = dbg5 "compoundBalanceReportWith ps" $ getPostings rspec j' priceoracle reportspan
+    j' | unrealisedgains = journalAddUnrealisedGainPostings inreport j
+       | otherwise       = j
+      where
+        -- Valuing balances (not each posting at its own date), and summing amounts
+        unrealisedgains = any cbcsubreportunrealisedgain subreportspecs
+                          && valuingbalances && balancecalc_ ropts == CalcChange
+          where
+            ropts = _rsReportOpts rspec
+            valuingbalances = case value_ ropts of
+              Nothing         -> False
+              Just (AtThen _) -> False
+              Just _          -> True
+        inreport p = any (\s -> matchesPostingExtra (journalAccountType j) (cbcsubreportquery s) p) subreportspecs
 
     subreports = map generateSubreport subreportspecs
       where
@@ -154,14 +167,14 @@ compoundBalanceReportWith rspec' j priceoracle subreportspecs = cbr
             -- XXX in non-thorough way, consider updateReportSpec ?
             rspecsub = rspec{_rsReportOpts=ropts, _rsQuery=And [cbcsubreportquery, _rsQuery rspec]}
             -- Match and postings for the subreport
-            subreportps = countSign $ filter (matchesPostingExtra (journalAccountType j) cbcsubreportquery) ps
+            subreportps = countSign $ filter (matchesPostingExtra (journalAccountType j') cbcsubreportquery) ps
             -- With --count, a normally negative subreport counts each posting as -1,
             -- so that its display negation shows positive counts.
             countSign
               | counting && normalbalance_ ropts == Just NormallyNegative = map postingNegateMainAmount
               | otherwise = id
             -- Account representing this subreport
-            acct = generateMultiBalanceAccount rspecsub j priceoracle colspans subreportps
+            acct = generateMultiBalanceAccount rspecsub j' priceoracle colspans subreportps
 
     -- Sum the subreport totals by column. Handle these cases:
     -- - no subreports
@@ -179,6 +192,23 @@ compoundBalanceReportWith rspec' j priceoracle subreportspecs = cbr
 
     cbr = CompoundPeriodicReport "" (maybeDayPartitionToDateSpans colspans) subreports overalltotals
 
+
+-- | For each posting selected by the predicate which has a cost or cost basis,
+-- add an unrealised gain posting to its transaction: a copy of it, in the unrealised gain account,
+-- with its cost minus its amount. Valued like the others, these offset the difference
+-- that valuation makes (the unrealised gain), so a valued balance sheet with equity
+-- balances as it would at cost.
+journalAddUnrealisedGainPostings :: (Posting -> Bool) -> Journal -> Journal
+journalAddUnrealisedGainPostings select j = j{jtxns = map addGainPostings $ jtxns j}
+  where
+    gainacct = journalUnrealisedGainAccount j
+    addGainPostings t = case mapMaybe gainPosting $ filter select $ tpostings t of
+      [] -> t
+      gps -> txnTieKnot t{tpostings = tpostings t ++ gps}
+    gainPosting p
+      | maIsZero amt = Nothing
+      | otherwise    = Just p{paccount=gainacct, pamount=amt, pbalanceassertion=Nothing, poriginal=Nothing}
+      where amt = mixedAmountStripCosts $ mixedAmountCostBasis (pamount p) `maMinus` pamount p
 
 -- | Remove any date queries and insert queries from the report span.
 -- The user's query expanded to the report span

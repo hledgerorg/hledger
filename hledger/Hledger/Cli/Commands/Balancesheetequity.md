@@ -126,6 +126,12 @@ This report is the easiest way to see if the [accounting equation] (A+L+E = 0) i
 (after you have done a [`close --retain`](#close---retain) to merge revenues and expenses with equity,
 and perhaps added [`--infer-equity`](#inferring-equity-conversion-postings) to balance your commodity conversions).
 
+When showing market value (`-V`, `-X`, or `--value=end`, `now` or a date), it also shows an unrealised gain row in Equity:
+the market value of amounts with a cost, minus that cost, which is the difference valuation makes.
+So a valued report balances as it would at cost, and shows how much of the net worth is unrealised gain (or loss).
+The row's account is your declared [UnrealisedGain](#account-types) (`U`) account, or `equity:unrealised-gain`.
+(It's not shown with `--value=then`, which values each posting on its own date.)
+
 This command also supports the
 [output destination](hledger.html#output-destination) and
 [output format](hledger.html#output-format) options

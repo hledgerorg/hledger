@@ -45,6 +45,7 @@ incomestatementSpec = CompoundBalanceCommandSpec {
      ,cbcsubreportoptions=(\ropts -> ropts{normalbalance_=Just NormallyNegative})
      ,cbcsubreporttransform=fmap maNegate
      ,cbcsubreportincreasestotal=True
+     ,cbcsubreportunrealisedgain=False
      }
     ,CBCSubreportSpec{
       cbcsubreporttitle=i18n "Expenses"
@@ -52,6 +53,7 @@ incomestatementSpec = CompoundBalanceCommandSpec {
      ,cbcsubreportoptions=(\ropts -> ropts{normalbalance_=Just NormallyPositive})
      ,cbcsubreporttransform=id
      ,cbcsubreportincreasestotal=False
+     ,cbcsubreportunrealisedgain=False
      }
     ],
   cbcaccum     = PerPeriod

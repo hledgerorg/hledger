@@ -208,6 +208,9 @@ data CBCSubreportSpec a = CBCSubreportSpec
   , cbcsubreportincreasestotal :: Bool                      -- ^ Whether the subreport and overall report total are of the same sign (e.g. Assets are normally
                                                             --   positive in a balance sheet report, as is the overall total. Liabilities are normally of the
                                                             --   opposite sign.)
+  , cbcsubreportunrealisedgain :: Bool                      -- ^ Whether, in a valued report, to add unrealised gain postings,
+                                                            --   offsetting the valuation of all the report's postings,
+                                                            --   for this subreport to show (in an equity subreport).
   }
 
 
