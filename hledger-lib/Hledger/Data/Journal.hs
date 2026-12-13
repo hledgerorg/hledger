@@ -475,7 +475,7 @@ addAssertDirective :: AssertDirective -> Journal -> Journal
 addAssertDirective ad j = j { jasserts = ad : jasserts j }
 
 addPriceDirective :: PriceDirective -> Journal -> Journal
-addPriceDirective h j@Journal{jpricedirectives=hs} = let hs' = h : hs in hs' `seq` j { jpricedirectives = hs' }  -- XXX #999 keep sorted
+addPriceDirective h j@Journal{jpricedirectives=hs} = let hs' = h : hs in h `seq` hs' `seq` j { jpricedirectives = hs' }  -- XXX #999 keep sorted
 
 -- | Get the transaction with this index (its 1-based position in the input stream), if any.
 journalTransactionAt :: Journal -> Integer -> Maybe Transaction

@@ -239,7 +239,7 @@ parse iopts f = parseAndFinaliseJournal journalp' iopts f
 --
 journalp :: MonadIO m => InputOpts -> ErroringJournalParser m ParsedJournal
 journalp iopts = do
-  many $ addJournalItemP iopts
+  skipMany $ addJournalItemP iopts
   eof
   modify' $ \j -> j{jparsepos = Nothing, jparseamountstyles = mempty, jparsetexts = mempty}  -- drop parse-time state that is only meaningful during parsing
   get
@@ -1428,9 +1428,10 @@ fasttransactionp = do
       startpos <- getSourcePos'
       -- share the account names, symbols and styles with identical earlier ones, as postingp does
       ps <- mapM (internPosting startpos) $ stPostings stxn
-      -- consume the scanned text; megaparsec computes source positions from the offset on demand,
-      -- so updating the input and the offset is all that is needed
-      updateParserState $ \st -> st{stateInput = T.drop consumed s, stateOffset = stateOffset st + consumed}
+      -- consume the scanned text. With takeP, megaparsec knows that input was consumed, and drops
+      -- the error hints accumulated so far; updating the parser state directly looked like an
+      -- empty success, so hints piled up as thunks through the whole parse.
+      void $ takeP Nothing consumed
       endpos <- getSourcePos'
       -- the same value transactionp builds; the index and preceding comment are filled in
       -- later, as for any transaction
@@ -1478,7 +1479,7 @@ fastmarketpricedirectivep = do
       sym' <- shareText sym
       amt' <- internSimpleAmount amt
       -- consume the scanned text, as in fasttransactionp
-      updateParserState $ \st -> st{stateInput = T.drop consumed s, stateOffset = stateOffset st + consumed}
+      void $ takeP Nothing consumed
       return $ Right $ PriceDirective pos date sym' amt'
 
 -- | Recognise a simple market price directive (see fastmarketpricedirectivep) at the start of

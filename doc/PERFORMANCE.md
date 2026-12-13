@@ -424,7 +424,8 @@ a normal run leaves unevaluated is charged too, eg inferred market prices, which
 uses, appear as a cost of every command. Garbage collection pauses are charged to whichever
 stage is running. This is the best tool for judging an optimisation, together with the plain
 run's total time: the forcing itself is costly (about fifteen timed stages, each traversing the
-whole journal twice, roughly triple the run), and the figures are wall clock, with about 3% noise.
+whole journal twice, roughly triple the run, or more for a very large journal: 6x with millions
+of price directives), and the figures are wall clock, with about 3% noise.
 After parsing each file, it also reports what share of the transactions and price directives
 the journal parser's fast path handled, and why it declined the others (see Parsing, below),
 which shows what keeps a particular journal off the fast path. (Transactions from CSV,
@@ -612,6 +613,16 @@ The details:
   piled up through the whole parse. Making these strict cut garbage collection copying by a quarter.
   Likewise, strict fields only evaluate to the outermost constructor: a `!(Maybe Char)` field
   can still hold an unevaluated Char, keeping parser data alive.
+- The fast path must consume its text in a way megaparsec counts as consumption (`takeP`).
+  It used to update the parser state directly, which megaparsec saw as a success consuming nothing,
+  so the error hints of every item were kept, as thunks, through the whole parse.
+  Fixing that, together with `skipMany` rather than `many` for the journal's items (whose list of
+  `()` results was kept to the end) and strict price directives, cut peak memory use by 18% and
+  run time by 16% on the 100k journal, and roughly halved memory use on journals with millions of
+  price directives (5.9M prices and 8k transactions: 16.2s and 9.2 GB to 10.5s and 4.9 GB).
+  The thunks kept each other alive, so each fix alone gained little.
+  A heap census by source location (`-hi`, see Tips) found it: megaparsec's `accHints` was the
+  largest item.
 - Balance assertions: the first one in a journal makes the balancer do its second pass over all
   postings (0.14s and 316 MB at 100k, about 0.7µs and 1.6 KB per posting); each further ordinary
   assertion costs under 1µs to check; inclusive assertions (`=*`) fold over all accounts per check
