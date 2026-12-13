@@ -742,3 +742,21 @@ commodity AAPL ; lots:
 $ hledger -f- check
 >2 /lot name parts must be in this order \(if present\): \{DATE, "LABEL", COST\}: \{\$50, "lot 1"\}/
 >=1
+
+# ** 35. Ledger's fixated lot cost {=COST} is rejected, since the fixation can't be honoured (#2854).
+<
+2026-01-01 buy
+    assets:a    10 AAPL {=$50}
+    assets:checking
+$ hledger -f- check
+>2 /fixated costs \(\{=AMT\}, @ =AMT\) are not supported/
+>=1
+
+# ** 36. Likewise the fixated cost @ =COST.
+<
+2026-01-01 buy
+    assets:a    10 AAPL @ =$50
+    assets:checking
+$ hledger -f- check
+>2 /fixated costs \(\{=AMT\}, @ =AMT\) are not supported/
+>=1

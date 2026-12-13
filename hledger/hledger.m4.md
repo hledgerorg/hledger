@@ -3361,9 +3361,10 @@ In Ledger, these annotations after an amount help specify or select a lot's [cos
 `{LOTUNITCOST}` or `{{{{LOTTOTALCOST}}}}`, `[LOTDATE]`, and/or `(LOTNOTE)`.
 hledger will read these, as an alternative to its own [cost basis syntax](#cost-basis).
 
-We also read Ledger's [fixed price][ledger: fixing lot prices] syntax,
-`{=LOTUNITCOST}` or `{{{{=LOTTOTALCOST}}}}`,
-treating it as equivalent to `{LOTUNITCOST}` or `{{{{LOTTOTALCOST}}}}`.
+Ledger's [fixed price][ledger: fixing lot prices] syntax,
+`{=LOTUNITCOST}`, `{{{{=LOTTOTALCOST}}}}`, `@ =UNITCOST` or `@@ =TOTALCOST`, is not supported, and gives a parse error.
+Use an ordinary cost (`@ UNITCOST`) or cost basis (`{LOTUNITCOST}`) instead;
+or for a value that doesn't follow market prices, a separate commodity with a single P price.
 
 [ledger: fixing lot prices]:        https://www.ledger-cli.org/3.0/doc/ledger3.html#Fixing-Lot-Prices
 [ledger: virtual posting costs]:    https://www.ledger-cli.org/3.0/doc/ledger3.html#Virtual-posting-costs
