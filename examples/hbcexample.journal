@@ -15,8 +15,8 @@ commodity ITOT   ; lots:
 commodity VEA    ; lots:
 commodity VHT    ; lots:
 commodity GLD    ; lots:
-commodity VBMPX  ; lots:
-commodity RGAGX  ; lots:
+commodity 1.000 VBMPX  ; lots:
+commodity 1.000 RGAGX  ; lots:
 
 ;; Birth: 1992-05-12
 ;; Dates: 2024-01-01 - 2026-10-12

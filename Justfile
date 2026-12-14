@@ -609,6 +609,18 @@ CHARTS_FILE := env('CHARTS_FILE', 'examples/hbcexample.journal')
           && echo "$f.svg $f.png" || echo "failed: $name"; \
     done 3< <(just _charts-list "$hl" "$CHARTS_FILE")
 
+# Save the screenshots for hledger.org's home page and charts page in DIR (eg site/src/images), using the current build and CHARTS_FILE
+@screenshots DIR:
+    # The terminal screens are drawn by tools/termshot.py (hledger-ui's run in tmux), the rest by tools/screenshots.js
+    # (in Playwright, set up as for the browser tests, see hledger-web/test/browser/README.md). Reports showing "today" use today's date.
+    hl=$({{ STACK }} exec -- which hledger); ui=$({{ STACK }} exec -- which hledger-ui); web=$({{ STACK }} exec -- which hledger-web); \
+    j=$(realpath "$CHARTS_FILE"); tmp=$(mktemp -d); mkdir -p '{{ DIR }}'; \
+    LEDGER_FILE=$j python3 tools/termshot.py --cols 100 --prompt 'hledger holdings -t --drop=2' -o $tmp/cli.svg -- $hl -n holdings -t --drop=2 --color=always && \
+    python3 tools/termshot.py --tui --cols 64 --rows 18 --title hledger-ui -o $tmp/ui.svg -- $ui -n --theme=dark --bs -t -V --depth=3 -f $j && \
+    NODE_PATH=$PWD/hledger-web/test/browser/node_modules node tools/screenshots.js $web $j '{{ DIR }}' $tmp/cli.svg $tmp/ui.svg && \
+    $hl -n -f $j is -M -p 2026 cur:USD --chart -o '{{ DIR }}'/charts-hledger.svg && echo '{{ DIR }}'/charts-hledger.svg; \
+    rm -rf $tmp
+
 # list the chart commands, with LASTYEAR and LASTMONTH filled in from FILE's last transaction (using the given HLEDGER)
 @_charts-list HLEDGER FILE:
     last=$({{ HLEDGER }} -f '{{ FILE }}' tx </dev/null | tail -1 | cut -c1-7); \
