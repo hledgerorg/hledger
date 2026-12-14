@@ -41,7 +41,7 @@ import Hledger.Data.JournalChecks.Ordereddates
 import Hledger.Data.JournalChecks.Uniqueleafnames
 import Hledger.Data.Posting (defaultDecimalMarkColumn, isVirtual, postingDate, postingHasTag, transactionAllTags, conversionPostingTagName, costPostingTagName, imbalancePostingTagName, postingAsLines, generatedPostingTagName, generatedTransactionTagName, modifiedTransactionTagName, feesplitPostingTagName, lotsplitPostingTagName, lotParentAssertionTagName, atcostDisposalTagName, AmountCols(..))
 import Hledger.Data.Types
-import Hledger.Data.Amount (amountIsZero, amountsRaw, defaultFmt, missingamt)
+import Hledger.Data.Amount (amountIsZero, amountsRaw, defaultFmt, missingamt, quoteCommoditySymbolIfNeeded)
 import Hledger.Data.Transaction (transactionPayee, showTransactionLineFirstPart, partitionAndCheckConversionPostings)
 import Data.Time (diffDays)
 import Hledger.Utils
@@ -164,7 +164,16 @@ journalCheckCommodities j = do
       case firstUndeclaredOf (priceDirectiveCommoditiesUsed pd) of
         Nothing   -> Right ()
         Just comm -> Left $ printf errmsg f l ex (show comm) comm comm
-          where (f,l,_mcols,ex) = makePriceDirectiveErrorExcerpt pd Nothing
+          where
+            (f,l,_mcols,ex) = makePriceDirectiveErrorExcerpt pd (Just finderrcols)
+            -- Mark the undeclared commodity in the rendered directive (see showPriceDirective):
+            -- the priced commodity's symbol, or else the whole price amount.
+            finderrcols pd' txt
+              | comm == pdcommodity pd' = Just (symstart, Just symend)
+              | otherwise               = Just (symend + 2, Just $ T.length txt)
+              where
+                symstart = T.length ("P " <> showDate (pddate pd')) + 2
+                symend   = symstart + T.length (quoteCommoditySymbolIfNeeded $ pdcommodity pd') - 1
 
     checkPostingCommodities p =
       case firstUndeclaredOf (postingCommoditiesUsed p) of

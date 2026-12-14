@@ -170,6 +170,7 @@ Click error names to see an example. The table headings mean:
 | [balanced](#balanced)                                 | ✓          | ✓    | -      | ✓       | ✓        |
 | [basis](#basis)                                       | ✓          | ✓    | ✓      | ✓✓      | ✓        |
 | [commodities](#commodities)                           | ✓          | ✓    | ✓      | ✓✓      | ✓        |
+| [commodities-price](#commodities-price)               | ✓          | ✓    | ✓      | ✓✓      | ✓        |
 | [lots-gain](#lots-gain)                               | ✓          | ✓    | -      | ✓       | ✓        |
 | [lots-name](#lots-name)                               | ✓          | ✓    | ✓      | ✓✓      | ✓        |
 | [lots-nolots](#lots-nolots)                           | ✓          | ✓    | -      | ✓       | ✓        |
@@ -210,7 +211,7 @@ Click error names to see an example. The table headings mean:
 
 
 <!-- GENERATED: -->
-hledger 1.99-ge98f75d87-20261118 error messages:
+hledger 2.0.99-g9d5f6e7bb-20261214 error messages:
 
 ### accounts
 ```
@@ -296,6 +297,21 @@ Options:
   - drop @ or @@ so transacted cost is inferred from the basis
   - use {{TotalCost}} or write the per-unit basis at higher precision
   - if the difference is real (gift, NSO, RSU, etc.), fund it via a separate posting
+```
+
+
+### commodities-price
+```
+hledger: Error: /path/to/commodities-price.j:5:
+5 | P 2022-01-01 A $1
+  |              ^
+
+Strict commodity checking is enabled, and
+commodity "A" has not been declared.
+Consider adding a commodity directive. Examples:
+
+commodity A1000.00
+commodity 1.000,00 A
 ```
 
 
@@ -798,7 +814,7 @@ To use it, make these declarations agree; or use a different alias in one of the
 hledger: Error: /path/to/confargs.conf:2:
 2 | --pretty "unclosed
 this config file line has an unmatched quote (' or ").
-(hledger 1.99 could not read this config file. To run without it, add -n.)
+(hledger 2.0.99 could not read this config file. To run without it, add -n.)
 ```
 
 
@@ -810,7 +826,7 @@ hledger: Error: /path/to/confparse.conf:2:7:
   |       ^
 unexpected newline
 expecting ']'
-(hledger 1.99 could not read this config file. To run without it, add -n.)
+(hledger 2.0.99 could not read this config file. To run without it, add -n.)
 ```
 
 
