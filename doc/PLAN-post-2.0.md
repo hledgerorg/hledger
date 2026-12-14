@@ -22,19 +22,18 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
   the relnotes intro, AI.md and ghrelnotes (and the published 2.0 GitHub release) link to it.
 - [x] update AI usage reports. Done 2026-12-04: Sep-Nov reconciled (new `just ai reconcile`; site/finance commits counted;
   monthly entries dated at month end). Next: December's "Monthly update" (doc/ai/README.md) in early January.
-- [ ] Upgrade the hledger-web demo (demo.hledger.org) to 2.0.
-- [ ] Refresh the screenshot strip to show what's new: a built-in chart (site/src/images/charts/ has SVGs,
-  eg bal-balances.svg), a holdings report, and hledger-web's report pages or dark mode.
-  Also update charts screenshots in docs.
+- [x] Upgrade the hledger-web demo (demo.hledger.org) to 2.0.
+- [x] Refresh the screenshot strip to show what's new: holdings in the CLI, a built-in chart, hledger-ui, hledger-web light and dark;
+  and the charts page's screenshots and example page. Done 2026-12-14: made by `just screenshots site/src/images`
+  (tools/termshot.py, tools/screenshots.js); the charts demo page by `just chartsdemo-page`. Keys s/f/t/h added site-wide.
+  Left: web.md's hledger-web screenshots are from 2020 (see the UI overview item).
+- [x] Investigate/fix mdbook's "search index is very large (10458009 bytes)" warning when building the site.
 - [ ] Make the quick example show lot tracking: after the basic transactions, buy shares, sell some,
   and show the inferred cost basis and capital gain. Keep home-page-example.journal in sync.
 - [ ] A short terminal demo (site/src/demos/ has asciinema casts): `hledger init`, a couple of entries,
   `bal -M --chart`, then a lot sale with its gain inferred.
 - [ ] Add examples/screenshots/demos to whatsnew ?
 - [ ] home page general cleanup
-- [ ] Investigate mdbook's "search index is very large (10458009 bytes)" warning when building the site:
-  every visitor who searches downloads it. Which pages dominate (relnotes, manuals snapshots?),
-  and can they be excluded or the index split?
 
 ## Release follow-ups
 
