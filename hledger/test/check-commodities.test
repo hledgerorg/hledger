@@ -59,3 +59,14 @@ P 2024-01-02 X 1000,5EUR
 $ hledger -f- check commodities
 >2 /P 2024-01-02 X 1000,5EUR/
 >=1
+
+# ** 8. On a price directive, the undeclared commodity is marked: here, the price amount's.
+<
+commodity X
+
+P 2024-01-02 X 1,5 EUR
+$ hledger -f- check commodities
+>2 /3 \| P 2024-01-02 X 1,5 EUR
+  \|                \^\^\^\^\^\^\^
+/
+>=1

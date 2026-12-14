@@ -103,18 +103,19 @@ decorateExcerpt l mcols txt =
       where  marginw = length (show l) + 1
 
 -- | Given a problem price directive,
--- and maybe a function to calculate the error region's column(s) (currently ignored):
+-- and maybe a function to calculate the error region's column(s) in its rendered text:
 -- generate a megaparsec-style error message with highlighted excerpt.
 -- Returns the source file path, line number, column(s) if known, and the rendered excerpt,
 -- or as much of these as possible.
 -- Columns will be accurate for the rendered error message, not for the original journal entry.
 makePriceDirectiveErrorExcerpt :: PriceDirective -> Maybe (PriceDirective -> Text -> Maybe (Int, Maybe Int)) -> (FilePath, Int, Maybe (Int, Maybe Int), Text)
-makePriceDirectiveErrorExcerpt pd _finderrorcolumns = (file, line, merrcols, excerpt)
+makePriceDirectiveErrorExcerpt pd mfinderrorcolumns = (file, line, merrcols, excerpt)
   where
     SourcePos file pos _ = pdsourcepos pd
     line = unPos pos
-    merrcols = Nothing
-    excerpt = decorateExcerpt line merrcols $ showPriceDirective pd <> "\n"
+    pdtxt = showPriceDirective pd
+    merrcols = mfinderrorcolumns >>= \finderrorcolumns -> finderrorcolumns pd pdtxt
+    excerpt = decorateExcerpt line merrcols $ pdtxt <> "\n"
 
 -- | Given a problem transaction and a function calculating the best
 -- column(s) for marking the error region:
