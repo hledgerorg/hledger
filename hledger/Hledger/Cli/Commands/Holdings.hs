@@ -54,7 +54,7 @@ import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, maybeToList)
 import Data.Ord (Down(..), comparing)
 import Data.Text qualified as T
 import Data.Text.Lazy qualified as TL
-import Data.Time.Calendar (Day, addDays, diffDays)
+import Data.Time.Calendar (Day, addDays, addGregorianYearsClip, diffDays)
 import System.Console.ANSI (Color(..), ColorIntensity(..))
 import System.Console.CmdArgs.Explicit (flagNone, flagReq)
 import Safe (headMay)
@@ -717,6 +717,9 @@ holdingsPeriodGains start startrpt rpt = rpt
 -- like roi's IRR (see xirr for the special cases, eg -100% when nothing
 -- is left of the money invested). Nothing if it has no solution (eg an
 -- infinite rate) or can not be solved.
+-- Nothing also when the cashflows span less than a year: annualising
+-- a shorter period's return extrapolates it, often to a huge, meaningless
+-- rate (and performance reporting standards, like GIPS, don't do it).
 -- Not for a short position, whose flows are a long position's with the
 -- signs reversed: the rate solving those is the same, so it would report
 -- a winning short as a loss. A short is recognised by a negative final
@@ -726,9 +729,11 @@ holdingsXirr :: Day -> [(Day, Amount)] -> Amount -> Maybe Double
 holdingsXirr reportdate flows finalv = do
   guard $ not $ null flows
   guard $ all ((== acommodity finalv) . acommodity . snd) flows
-  let earliest = aquantity $ snd $ minimumBy (comparing fst) flows
+  let (firstdate, firstamt) = minimumBy (comparing fst) flows
+      earliest = aquantity firstamt
       isshort = aquantity finalv < 0 || (aquantity finalv == 0 && earliest > 0)
   guard $ not isshort
+  guard $ reportdate >= addGregorianYearsClip 1 firstdate
   either (const Nothing) Just $ xirr reportdate $ (reportdate, aquantity finalv) : [(d, aquantity a) | (d, a) <- flows]
 
 -- | The flat holdings report with its gain columns covering each
@@ -1602,9 +1607,11 @@ holdings opts@CliOpts{rawopts_=rawopts, reportspec_=rspec@ReportSpec{_rsReportOp
     -- The Units, Avg cost and Unit price columns are shown only when some period has a single commodity
     -- (they are blank otherwise); Weight is always 100%, and Date and Age don't apply.
     showunits = any (isJust . htUnits . snd . snd) ptotals
+    -- XIRR is shown only when some period has one (a period shorter than a year has none).
+    hasxirr = any (isJust . htXirr . snd . snd) ptotals
     pcolheadings = [h | (h, shown) <- zip allpcolheadings pcolshown, shown]
     allpcolheadings = [tr "Units", tr "Avg cost", tr "Unit price", tr "Total cost", tr "Total value", tr "UGain", tr "UGain%", tr "RGain", tr "XIRR"]
-    pcolshown = replicate 3 showunits ++ replicate 6 True
+    pcolshown = replicate 3 showunits ++ replicate 5 True ++ [hasxirr]
     -- a period's cells: those of the totals row's cells which make sense over time, and its unit price
     periodcells c (styles, tot) = [ps | (ps, shown) <- zip (take 2 cells ++ [price] ++ drop 2 cells) pcolshown, shown]
       where

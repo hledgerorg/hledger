@@ -7333,32 +7333,32 @@ units held, per-unit and total cost and value, realised and unrealised gain, and
 To see all of these, add at least one market price declaration, eg:
 
 ```journal
-P 2026-03-31 AAPL $72
+P 2027-01-15 AAPL $72
 ```
 
 Then:
 
 ```cli
-$ hledger holdings -e 2026-04-01
-Holdings on 2026-03-31
+$ hledger holdings -e 2027-01-16
+Holdings on 2027-01-15
 
-               ||       Date  Age   Units  Avg cost  Unit price  Total cost  Total value  Weight  UGain  UGain%  RGain     XIRR 
+               ||       Date   Age   Units  Avg cost  Unit price  Total cost  Total value  Weight  UGain  UGain%  RGain    XIRR 
 ===============++===============================================================================================================
- assets:stocks || 2026-01-15  75d  5 AAPL       $50         $72        $250         $360  100.0%   $110   44.0%   $100  1865.3% 
+ assets:stocks || 2026-01-15  1.0y  5 AAPL       $50         $72        $250         $360  100.0%   $110   44.0%   $100  121.4% 
 ---------------++---------------------------------------------------------------------------------------------------------------
-               ||                  5 AAPL       $50                    $250         $360  100.0%   $110   44.0%   $100  1865.3% 
+               ||                   5 AAPL       $50                    $250         $360  100.0%   $110   44.0%   $100  121.4% 
 ```
 
 You can add `--lots` to see the individual lots (this works with all reports):
 ```cli
-$ hledger holdings -e 2026-04-01 --lots
-Holdings on 2026-03-31
+$ hledger holdings -e 2027-01-16 --lots
+Holdings on 2027-01-15
 
-                                 ||       Date  Age   Units  Unit cost  Unit price  Total cost  Total value  Weight  UGain  UGain%  RGain     XIRR 
+                                 ||       Date   Age   Units  Unit cost  Unit price  Total cost  Total value  Weight  UGain  UGain%  RGain    XIRR 
 =================================++================================================================================================================
- assets:stocks:{2026-01-15, $50} || 2026-01-15  75d  5 AAPL        $50         $72        $250         $360  100.0%   $110   44.0%   $100  1865.3% 
+ assets:stocks:{2026-01-15, $50} || 2026-01-15  1.0y  5 AAPL        $50         $72        $250         $360  100.0%   $110   44.0%   $100  121.4% 
 ---------------------------------++----------------------------------------------------------------------------------------------------------------
-                                 ||                  5 AAPL        $50                    $250         $360  100.0%   $110   44.0%   $100  1865.3% 
+                                 ||                   5 AAPL        $50                    $250         $360  100.0%   $110   44.0%   $100  121.4% 
 ```
 
 [XIRR]: https://en.wikipedia.org/wiki/Internal_rate_of_return

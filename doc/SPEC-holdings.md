@@ -132,7 +132,13 @@ Notes:
   acquisition like its UGain and Age; a transfer's two flows still cancel
   in the totals. Blank when
   unpriced, when cashflow commodities differ from the value commodity
-  (eg under -X), or when unsolvable.
+  (eg under -X), or when unsolvable; and when the cashflows (from the
+  earliest, which with a start date may be the opening value) span less
+  than a year to the report date, since annualising a shorter period's
+  return extrapolates it, often to a huge rate (as GIPS also forbids).
+  (Until 2026-12, short periods were annualised: eg 1865% for a 44% gain
+  in 75 days.) Periodic reports omit the XIRR column from their tables
+  (not csv/tsv/json) when no period has one.
   The final cashflow is the displayed Total value, treated as received at the
   report date (even if `--value` priced it at a different date) -
   consistent with the Total value and UGain columns.
