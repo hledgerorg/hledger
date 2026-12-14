@@ -155,7 +155,7 @@ statementPage here tabtitle spec mequity = do
             relink = map (map (labelAllAccounts (trc trs "accounts" "All") . addLinkParams registerParams))
             headinglink = urlrender here . headingParams qparam params
             CompoundBalanceReportParts{cbrpLeadingHeaders, cbrpDataHeaders, cbrpSections, cbrpNetRows} =
-              compoundBalanceReportAsSpreadsheetParts oneLineNoCostFmt "account" roptsR (cbcqueries spec) cbr
+              compoundBalanceReportAsSpreadsheetParts oneLineNoCostFmt "account" j roptsR (cbcqueries spec) cbr
             -- The heading row with the classes the stylesheet aligns the
             -- columns by, and this page's column headings and links.
             withClass c cell = cell{Spr.cellClass = Spr.Class c}
@@ -168,7 +168,7 @@ statementPage here tabtitle spec mequity = do
             allBodies
               | fold_depth_ ropts == Just 0
               , CompoundBalanceReportParts{cbrpSections = clippedSections} <-
-                  compoundBalanceReportAsSpreadsheetParts oneLineNoCostFmt "account" roptsR (cbcqueries spec) cbrClipped
+                  compoundBalanceReportAsSpreadsheetParts oneLineNoCostFmt "account" j roptsR (cbcqueries spec) cbrClipped
               = [Just $ relink b | (_, b, _) <- clippedSections] ++ repeat Nothing
               | otherwise = repeat Nothing
             sections =

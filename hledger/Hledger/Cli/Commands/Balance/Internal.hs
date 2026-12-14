@@ -14,8 +14,8 @@ import Text.Tabular.AsciiWide (Header(..), Properties(..), Table(..), concatTabl
 
 import Hledger.Utils.I18n qualified as I18n
 import Hledger
-import Hledger.Cli.Anchor (LinkOpts(..), valueParam, dateTerm, removeDates, withLink, setAccountAnchorWith,
-  dateSpanCellWith, totalDateSpanCell, headerDateSpanCell, renderPeriodHeading, amountPhrase)
+import Hledger.Cli.Anchor (LinkOpts(..), valueParam, dateTerm, removeDates, removeInacct, withLink, setAccountAnchorWith,
+  composeAnchorWith, linkParams, dateSpanCellWith, queryDateSpanCellWith, totalDateSpanCell, headerDateSpanCell, renderPeriodHeading, amountPhrase)
 import Hledger.Write.Spreadsheet (rawTableContent, headerCell,
             addHeaderBorders, addRowSpanHeader,
             cellFromMixedAmount, cellsFromMixedAmount)
@@ -283,13 +283,21 @@ multiBalanceRowAsCellBuilders bopts ropts@ReportOpts{..} colspans allCommodities
 
 -- | Render the Spreadsheet table rows (CSV, ODS, HTML) for a MultiBalanceReport.
 -- Returns the heading rows, 0 or more body rows, and the totals row if enabled.
+-- | Which register a balance report row links to: its account's (usually),
+-- or, for a row whose figures include postings the report added (see
+-- 'compoundBalanceReport'), the register of a query selecting them all,
+-- or none, for a row whose figures are not sums of postings.
+data RowRegister = AccountRegister | QueryRegister [Text] | NoRegister
+
 balanceSubReportAsSpreadsheetParts ::
     AmountFormat -> ReportOpts ->
+    -- | which register a row links to, given its account and whether its figures include subaccounts
+    (AccountName -> Bool -> RowRegister) ->
     [CommoditySymbol] -> MultiBalanceReport ->
     ([[Ods.Cell Ods.NumLines Text]],
      [[Ods.Cell Ods.NumLines Text]],
      [[Ods.Cell Ods.NumLines Text]])
-balanceSubReportAsSpreadsheetParts fmt opts@ReportOpts{..}
+balanceSubReportAsSpreadsheetParts fmt opts@ReportOpts{..} rowRegister
   allCommodities (PeriodicReport colspans items tr) =
     (allHeaders, concatMap fullRowAsTexts items, totalrows)
   where
@@ -322,22 +330,30 @@ balanceSubReportAsSpreadsheetParts fmt opts@ReportOpts{..}
     -- An account's link covers the span its row sums: the columns', which
     -- can be wider than the span asked for. When none was asked for, the
     -- register is left unrestricted, as the report is.
-    rowquery =
-        [t | requestedSpan, t <- dateTerm date2_ $ spansSpan colspans] ++ removeDates querystring_
+    rowquery = rowquery' querystring_
+    rowquery' q =
+        [t | requestedSpan, t <- dateTerm date2_ $ spansSpan colspans] ++ removeDates q
       where
         requestedSpan = period_ /= PeriodAll || any isDateTerm querystring_
         isDateTerm t = "date:" `T.isPrefixOf` t || "date2:" `T.isPrefixOf` t
     fullRowAsTexts row =
         addRowSpanHeader anchorCell $
         map (map (fmap wbToText)) $
-        multiBalanceRowAsCellBuilders fmt opts colspans allCommodities Value
-            (dateSpanCellWith lo period_titles_ balance_base_url_ querystring_ acctName) row
+        multiBalanceRowAsCellBuilders fmt opts colspans allCommodities Value spanCell row
       where acctName = prrFullName row
             lo = rowLinkOpts opts colspans shownParents acctName
-            anchorCell =
-              setAccountAnchorWith lo balance_base_url_ rowquery acctName $
+            nameCell =
               (\c -> c{Ods.cellClass = treeAccountClass opts (prrIndent row) acctName}) $
               accountCell $ renderPeriodicAcct opts nbsp row
+            (spanCell, anchorCell) = case rowRegister acctName (loIncludesSubs lo) of
+              AccountRegister ->
+                ( dateSpanCellWith lo period_titles_ balance_base_url_ querystring_ acctName
+                , setAccountAnchorWith lo balance_base_url_ rowquery acctName nameCell )
+              QueryRegister q ->
+                ( queryDateSpanCellWith lo period_titles_ balance_base_url_ q
+                , withLink (composeAnchorWith (linkParams lo) balance_base_url_ $ removeInacct $ rowquery' q)
+                    "Show the transactions that make up this row" nameCell )
+              NoRegister -> (Ods.defaultCell . renderPeriodHeading period_titles_, nameCell)
     totalrows =
       if no_total_
         then []

@@ -1968,10 +1968,28 @@ hledgerWebTest = do
       bodyContains ">Equity</th>"
       bodyContains "<span class=\"options-summary\">Equity shown · Depth all</span>"
       bodyContains "/balancesheet?equity=1&amp;interval=none&amp;depth=all&amp;accum=change\""
-      bodyContains "href=\"register?q=type:E+date:2025-01-01..2025-02-07&amp;accum=historical&amp;interval=none&amp;depth=all\""
+      bodyContains "href=\"register?q=type:ERX+date:2025-01-01..2025-02-07&amp;accum=historical&amp;interval=none&amp;depth=all\""
       get IncomestatementR
       statusIs 200
       bodyNotContains "report-links equity"
+
+    -- Its retained earnings row sums the revenues and expenses not yet retained,
+    -- so its register is theirs (and any retained earnings postings').
+    yit "links the balance sheet's retained earnings to the revenues and expenses" $ do
+      getWhole BalancesheetR [("equity", "1")]
+      statusIs 200
+      bodyContains "href=\"register?q=date:2025-01-01..2025-02-07+&#39;expr:type:RX+or+(type:E+and+acct:%22%5eequity:retained+earnings(:%7c$)%22)&#39;&amp;accum=historical&amp;interval=none&amp;depth=all\""
+      request $ do
+        setMethod "GET"
+        setUrl RegisterR
+        addGetParam "q" "date:2025-01-01..2025-02-07 'expr:type:RX or (type:E and acct:\"^equity:retained earnings(:|$)\")'"
+        addGetParam "accum" "historical"
+      statusIs 200
+      -- the revenues and expenses, ending on the row's figure (negated, as equity is shown)
+      bodyContains "<td class=\"description\">pay</td>"
+      bodyContains "<td class=\"description\">snack</td>"
+      bodyNotContains "<td class=\"description\">opening</td>"
+      bodyContains "<span class=\"negative amount\">-89</span>"
 
     -- The choice is remembered, for this hledger-web, in a cookie the
     -- server sets when the equity parameter is given.

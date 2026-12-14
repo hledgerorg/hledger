@@ -24,6 +24,7 @@ module Hledger.Cli.Anchor (
     dateCell,
     dateSpanCell,
     dateSpanCellWith,
+    queryDateSpanCellWith,
     totalDateSpanCell,
     headerDateSpanCell,
     renderPeriodHeading,
@@ -223,6 +224,18 @@ dateSpanCellWith lo ph base query acct spn =
         (composeAnchorWith (accountParams (loIncludesSubs lo) acct ++ linkParams lo) base $
             dateTerm (loDate2 lo) (linkSpan lo spn) ++ removeDates (removeInacct query))
         "Show transactions affecting this account in this period" $
+    Spr.defaultCell $ renderPeriodHeading ph spn
+
+-- | A cell showing a period in a row whose figures are not one account's,
+-- linking to the register of the given query for that period.
+queryDateSpanCellWith ::
+    (Spr.Lines border) =>
+    LinkOpts -> PeriodTitles -> Maybe Text -> [Text] -> DateSpan -> Spr.Cell border Text
+queryDateSpanCellWith lo ph base query spn =
+    withLink
+        (composeAnchorWith (linkParams lo) base $
+            dateTerm (loDate2 lo) (linkSpan lo spn) ++ removeDates (removeInacct query))
+        "Show the transactions that make up this row in this period" $
     Spr.defaultCell $ renderPeriodHeading ph spn
 
 dateSpanCell ::

@@ -328,3 +328,35 @@ $ hledger -f- bse -V -e 2018-04 | grep Net
 # ** 11.
 $ hledger -f- bse -V --infer-equity -e 2018-04 | grep Net
  Net:                        ||          0 
+
+# ** 12. With --base-url, each figure links to the register of the postings it sums:
+# retained earnings to the revenues and expenses (and its own postings), the Equity
+# total to equity, revenues and expenses, and a non-zero Net (here, from an untyped account) to all of those.
+<
+2025-01-05 pay
+    assets:bank         100
+    income:salary
+
+2025-02-05 lunch
+    expenses:food        10
+    assets:bank
+
+2025-02-06 untyped
+    assets:bank           1
+    misc
+$ hledger -f- bse -O html --base-url=. | grep -o 'href="[^"]*"' | grep 'RX'
+href="./register?q=&#39;expr:type:RX+or+(type:E+and+acct:%22%5eequity:retained+earnings(:%7c$)%22)&#39;&amp;accum=historical"
+href="./register?q=date:2025-01-05..2025-02-07+&#39;expr:type:RX+or+(type:E+and+acct:%22%5eequity:retained+earnings(:%7c$)%22)&#39;&amp;accum=historical"
+href="./register?q=type:ERX+date:2025-01-05..2025-02-07&amp;accum=historical"
+href="./register?q=type:ALERX+date:2025-01-05..2025-02-07&amp;accum=historical"
+
+# ** 13. Valued, the unrealised gain, coming from valuation rather than postings, has no register,
+# and neither do the Equity total and Net which include it.
+<
+2025-01-01 buy
+    assets:stock       10 AAPL @ $10
+    assets:bank
+
+P 2025-02-01 AAPL $20
+$ hledger -f- bse -V -O html --base-url=. | grep -o 'equity:unrealised gain</[a-z]*>\|type:[A-Z]*E[A-Z]*[&+]'
+equity:unrealised gain</td>

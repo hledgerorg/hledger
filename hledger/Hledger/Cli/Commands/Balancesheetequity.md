@@ -137,6 +137,11 @@ To help with this, it shows two calculated rows in Equity:
   Costs represented by [equity conversion postings](#equity-conversion-postings) (written, or added by `--infer-equity`) need no offset:
   there, the conversion accounts show the unrealised gain.
 
+In hledger-web, and in HTML output with `--base-url`, figures link to the register of the postings they sum.
+So retained earnings figures link to the revenues and expenses (and anything already retained),
+and the Equity total and Net link to registers including those too.
+Unrealised gain figures come from valuation, not postings, so they have no register, and nor do the totals including them.
+
 If the total is still not zero:
 
 - Without valuation, transactions balanced by a [cost](#costs) (eg a purchase of shares) leave their commodities unbalanced.

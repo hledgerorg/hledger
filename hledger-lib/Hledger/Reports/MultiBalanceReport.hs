@@ -21,6 +21,9 @@ module Hledger.Reports.MultiBalanceReport (
 
   compoundBalanceReport,
   compoundBalanceReportWith,
+  compoundBalanceAddsRetainedEarnings,
+  compoundBalanceAddsUnrealisedGains,
+  retainedEarningsAccount,
 
   -- * Helper functions
   makeReportQuery,
@@ -140,19 +143,10 @@ compoundBalanceReportWith rspec' j priceoracle subreportspecs = cbr
     -- Get postings, including any retained earnings and unrealised gain postings.
     -- Retained earnings postings are added first, so that theirs get unrealised gain postings too.
     ps = dbg5 "compoundBalanceReportWith ps" $ getPostings rspec j' priceoracle reportspan
-    j' = (if unrealisedgains  then journalAddUnrealisedGainPostings inreport else id)
-       $ (if retainedearnings then journalAddRetainedEarningsPostings else id) j
+    j' = (if compoundBalanceAddsUnrealisedGains ropts subreportspecs then journalAddUnrealisedGainPostings inreport else id)
+       $ (if compoundBalanceAddsRetainedEarnings ropts subreportspecs then journalAddRetainedEarningsPostings else id) j
       where
         ropts = _rsReportOpts rspec
-        summing = balancecalc_ ropts == CalcChange
-        retainedearnings = any cbcsubreportretainedearnings subreportspecs && summing
-        -- Valuing balances (not each posting at its own date), and summing amounts
-        unrealisedgains = any cbcsubreportunrealisedgain subreportspecs && valuingbalances && summing
-          where
-            valuingbalances = case value_ ropts of
-              Nothing         -> False
-              Just (AtThen _) -> False
-              Just _          -> True
         inreport p = any (\s -> matchesPostingExtra (journalAccountType j) (cbcsubreportquery s) p) subreportspecs
 
     subreports = map generateSubreport subreportspecs
@@ -215,6 +209,29 @@ journalAddUnrealisedGainPostings select j = j{jtxns = map addGainPostings $ jtxn
       | otherwise = Just p{paccount=gainacct, pamount=amt, pbalanceassertion=Nothing, poriginal=Nothing}
       where amt = mixedAmountStripCosts $ mixedAmountCostBasis (pamount p) `maMinus` pamount p
 
+-- | Does a compound balance report with these options and sections add retained earnings postings
+-- (see 'journalAddRetainedEarningsPostings') ? When a section asks for them, and amounts are summed.
+compoundBalanceAddsRetainedEarnings :: ReportOpts -> [CBCSubreportSpec a] -> Bool
+compoundBalanceAddsRetainedEarnings ropts specs =
+  any cbcsubreportretainedearnings specs && balancecalc_ ropts == CalcChange
+
+-- | Does a compound balance report with these options and sections add unrealised gain postings
+-- (see 'journalAddUnrealisedGainPostings') ? When a section asks for them, and amounts are summed,
+-- and balances are valued (not each posting at its own date).
+compoundBalanceAddsUnrealisedGains :: ReportOpts -> [CBCSubreportSpec a] -> Bool
+compoundBalanceAddsUnrealisedGains ropts specs =
+  any cbcsubreportunrealisedgain specs && valuingbalances && balancecalc_ ropts == CalcChange
+  where
+    valuingbalances = case value_ ropts of
+      Nothing         -> False
+      Just (AtThen _) -> False
+      Just _          -> True
+
+-- | The account in which a compound balance report shows retained earnings
+-- (not yet configurable: close --retain's default destination).
+retainedEarningsAccount :: AccountName
+retainedEarningsAccount = defaultRetainedEarningsAccount
+
 -- | For each posting to a revenue or expense account, add a copy of it in the retained earnings account,
 -- as if revenues and expenses had been closed to equity (close --retain), so a balance sheet with equity balances.
 journalAddRetainedEarningsPostings :: Journal -> Journal
@@ -224,7 +241,7 @@ journalAddRetainedEarningsPostings j = j{jtxns = map addRetainedPostings $ jtxns
     addRetainedPostings t = case filter isRevenueOrExpense $ tpostings t of
       []   -> t
       rxps -> txnTieKnot t{tpostings = tpostings t ++ map retained rxps}
-    retained p = p{paccount=defaultRetainedEarningsAccount, pbalanceassertion=Nothing, poriginal=Nothing}
+    retained p = p{paccount=retainedEarningsAccount, pbalanceassertion=Nothing, poriginal=Nothing}
 
 -- | Remove any date queries and insert queries from the report span.
 -- The user's query expanded to the report span

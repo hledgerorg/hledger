@@ -791,7 +791,7 @@ multiBalanceReportAsSpreadsheetParts ::
      [[Ods.Cell Ods.NumLines Text]],
      [[Ods.Cell Ods.NumLines Text]])
 multiBalanceReportAsSpreadsheetParts fmt opts mbr =
-  balanceSubReportAsSpreadsheetParts fmt opts
+  balanceSubReportAsSpreadsheetParts fmt opts (\_ _ -> AccountRegister)
     (allCommoditiesFromPeriodicReport $ prRows mbr) mbr
 
 

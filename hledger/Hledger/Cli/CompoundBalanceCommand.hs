@@ -177,13 +177,13 @@ compoundBalanceCommand spec@CompoundBalanceCommandSpec{..} opts@CliOpts{reportsp
     -- render appropriately
     render = case outputFormatFromOpts opts of
       "txt"  -> compoundBalanceReportAsText ropts'
-      "csv"  -> printCSV . compoundBalanceReportAsCsv ropts' cbcqueries
-      "tsv"  -> printTSV . compoundBalanceReportAsCsv ropts' cbcqueries
-      "html" -> (<>"\n") . htmlAsLazyText . compoundBalanceReportAsHtml ropts' cbcqueries
+      "csv"  -> printCSV . compoundBalanceReportAsCsv j ropts' cbcqueries
+      "tsv"  -> printTSV . compoundBalanceReportAsCsv j ropts' cbcqueries
+      "html" -> (<>"\n") . htmlAsLazyText . compoundBalanceReportAsHtml j ropts' cbcqueries
       "fods" -> printFods IO.localeEncoding .
                 fmap (second NonEmpty.toList) . uncurry Map.singleton .
                 compoundBalanceReportAsSpreadsheet
-                    oneLineNoCostFmt "Account" (Just "") ropts' cbcqueries
+                    oneLineNoCostFmt "Account" (Just "") j ropts' cbcqueries
       "json" -> toJsonText
       x      -> error' $ unsupportedOutputFormatError x
 
@@ -370,12 +370,12 @@ compoundBalanceReportAsText ropts (CompoundPeriodicReport title _colspans subrep
 -- subreport title row, and an overall title row, one headings row, and an
 -- optional overall totals row is added.
 compoundBalanceReportAsCsv ::
-  ReportOpts -> [CBCSubreportSpec DisplayName] -> CompoundPeriodicReport DisplayName MixedAmount -> CSV
-compoundBalanceReportAsCsv ropts specs cbr =
+  Journal -> ReportOpts -> [CBCSubreportSpec DisplayName] -> CompoundPeriodicReport DisplayName MixedAmount -> CSV
+compoundBalanceReportAsCsv j ropts specs cbr =
     let spreadsheet =
             snd $ snd $
             compoundBalanceReportAsSpreadsheet
-                machineFmt "Account" Nothing ropts specs cbr
+                machineFmt "Account" Nothing j ropts specs cbr
         title = cbrTitle cbr
         titleRows | T.null title = []
                   | otherwise =
@@ -386,11 +386,11 @@ compoundBalanceReportAsCsv ropts specs cbr =
 
 -- | Render a compound balance report as HTML.
 compoundBalanceReportAsHtml ::
-  ReportOpts -> [CBCSubreportSpec DisplayName] -> CompoundPeriodicReport DisplayName MixedAmount -> Html
-compoundBalanceReportAsHtml ropts specs cbr =
+  Journal -> ReportOpts -> [CBCSubreportSpec DisplayName] -> CompoundPeriodicReport DisplayName MixedAmount -> Html
+compoundBalanceReportAsHtml j ropts specs cbr =
   let (title, (_fixed, cells)) =
           compoundBalanceReportAsSpreadsheet
-              oneLineNoCostFmt "" (Just nbsp) ropts specs cbr
+              oneLineNoCostFmt "" (Just nbsp) j ropts specs cbr
   in do
     -- the builtin styles, then the optional user stylesheet so it can override them
     H.style $ preEscapedToHtml $ stylesheet $
@@ -410,11 +410,11 @@ compoundBalanceReportAsHtml ropts specs cbr =
 -- for whitespace if wanted, then the net total rows.
 compoundBalanceReportAsSpreadsheet ::
   AmountFormat -> T.Text -> Maybe T.Text ->
-  ReportOpts -> [CBCSubreportSpec DisplayName] -> CompoundPeriodicReport DisplayName MixedAmount ->
+  Journal -> ReportOpts -> [CBCSubreportSpec DisplayName] -> CompoundPeriodicReport DisplayName MixedAmount ->
   (T.Text, ((Int, Int), NonEmpty [Spr.Cell Spr.NumLines T.Text]))
-compoundBalanceReportAsSpreadsheet fmt accountLabel maybeBlank ropts specs cbr =
+compoundBalanceReportAsSpreadsheet fmt accountLabel maybeBlank j ropts specs cbr =
   let
-    CompoundBalanceReportParts{..} = compoundBalanceReportAsSpreadsheetParts fmt accountLabel ropts specs cbr
+    CompoundBalanceReportParts{..} = compoundBalanceReportAsSpreadsheetParts fmt accountLabel j ropts specs cbr
     dataHeaders = map Spr.cellContent cbrpDataHeaders
     headerrow =
       cbrpLeadingHeaders ++
@@ -476,9 +476,9 @@ data CompoundBalanceReportParts = CompoundBalanceReportParts {
 -- of its account types.
 compoundBalanceReportAsSpreadsheetParts ::
   AmountFormat -> T.Text ->
-  ReportOpts -> [CBCSubreportSpec DisplayName] -> CompoundPeriodicReport DisplayName MixedAmount ->
+  Journal -> ReportOpts -> [CBCSubreportSpec DisplayName] -> CompoundPeriodicReport DisplayName MixedAmount ->
   CompoundBalanceReportParts
-compoundBalanceReportAsSpreadsheetParts fmt accountLabel ropts specs cbr =
+compoundBalanceReportAsSpreadsheetParts fmt accountLabel j ropts specs cbr =
   CompoundBalanceReportParts {
     cbrpLeadingHeaders = leadingHeaders,
     cbrpDataHeaders = dataHeaderCells,
@@ -512,6 +512,15 @@ compoundBalanceReportAsSpreadsheetParts fmt accountLabel ropts specs cbr =
     typeCodes q = case q of
       Type ts -> Just $ T.concat $ map (T.pack . show) ts
       _       -> Nothing
+    -- When the report adds retained earnings postings (see compoundBalanceReport),
+    -- the section showing them sums revenues and expenses too, as do its totals;
+    -- when it adds unrealised gain postings, from valuation, the section showing
+    -- them and the net have totals that no register reproduces.
+    addsRetained = compoundBalanceAddsRetainedEarnings ropts specs
+    addsGains = compoundBalanceAddsUnrealisedGains ropts specs
+    retainsIn spec = addsRetained && cbcsubreportretainedearnings spec
+    gainsIn spec = addsGains && cbcsubreportunrealisedgain spec
+    sectionCodes spec = (<> (if retainsIn spec then "RX" else "")) <$> typeCodes (cbcsubreportquery spec)
     typeTerm = fmap ("type:" <>) . typeCodes
     -- Is a section shown with its figures negated, as normally negative
     -- accounts are ?
@@ -525,22 +534,37 @@ compoundBalanceReportAsSpreadsheetParts fmt accountLabel ropts specs cbr =
       where
         sropts = cbcsubreportoptions spec ropts
         sectionterm = typeTerm $ cbcsubreportquery spec
+        totalsterm = guard (not $ gainsIn spec) >> ("type:" <>) <$> sectionCodes spec
         (_, bodyrows, _) =
           balanceSubReportAsSpreadsheetParts fmt
             sropts{no_total_ = True, querystring_ = maybeToList sectionterm ++ querystring_ sropts}
-            allCommodities mbr
+            rowRegister allCommodities mbr
         totalsrows
           | no_total_ ropts = []
           | otherwise =
-              linkedWhen sectionterm $
-              multiBalanceTotalsRows fmt sropts (reportLinkOpts sropts (prDates mbr)) (maybeToList sectionterm)
+              linkedWhen totalsterm $
+              multiBalanceTotalsRows fmt sropts (reportLinkOpts sropts (prDates mbr)) (maybeToList totalsterm)
                   allCommodities (prDates mbr) totalRowHeadingSpreadsheet (prTotals mbr)
+        -- A row whose figures include the added postings: the unrealised gain
+        -- account's (or a parent's) has no register; the retained earnings
+        -- account's (or a parent's) has that of its own postings in this section
+        -- and of the revenues and expenses.
+        rowRegister acct includesSubs
+          | gainsIn spec, holds (journalUnrealisedGainAccount j) = NoRegister
+          | retainsIn spec, holds retainedEarningsAccount =
+              maybe NoRegister (\t -> QueryRegister $ retainedTerm t : querystring_ sropts) sectionterm
+          | otherwise = AccountRegister
+          where
+            holds a = acct == a || acct == "..." || (includesSubs && acct `isAccountNamePrefixOf` a)
+            retainedTerm t
+              | acct == "..." = "expr:type:RX or " <> t
+              | otherwise = "expr:type:RX or (" <> t <> " and acct:\"^" <> escapeName acct <> (if includesSubs then "(:|$)" else "$") <> "\")"
 
     -- The net total's register is that of all the sections' account
     -- types. It shows the net with the opposite sign when a section's
     -- negation is not undone by subtracting it, as an income statement's
     -- revenues are added negated.
-    netterm = fmap (("type:" <>) . T.concat) $ traverse (typeCodes . cbcsubreportquery) specs
+    netterm = guard (not addsGains) >> fmap (("type:" <>) . T.concat) (traverse sectionCodes specs)
     netnegated = any (\spec -> negated spec /= not (cbcsubreportincreasestotal spec)) specs
     netrows =
       if no_total_ ropts || length subreports == 1 then []
