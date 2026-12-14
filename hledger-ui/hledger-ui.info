@@ -548,7 +548,7 @@ File: hledger-ui.info,  Node: WATCH MODE,  Next: ENVIRONMENT,  Prev: SCREENS,  U
 ************
 
 hledger-ui immediately shows the effect of any file changes, reloading
-automatically.  (This is enabled by default since 1.99.5.)
+automatically.  (This is enabled by default since 2.0.)
 
    If you don't want this - eg because your data is very large or
 constantly changing, or because file notifications don't work well on
@@ -615,8 +615,8 @@ Node: Register screen20008
 Node: Transaction screen22451
 Node: Error screen23610
 Node: WATCH MODE24167
-Node: ENVIRONMENT25204
-Node: BUGS25603
+Node: ENVIRONMENT25201
+Node: BUGS25600
 
 End Tag Table
 

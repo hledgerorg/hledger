@@ -576,7 +576,7 @@ a separate config file with \f[CR]\-\-conf\f[R].
 In a config file you can also define command aliases: your own custom
 commands, which expand to a longer command line (similar to git\(aqs
 aliases).
-(Since 1.99.4.)
+(Since 2.0.)
 Eg:
 .IP
 .EX
@@ -673,7 +673,7 @@ containing a \f[CR]hledger.conf\f[R] file.
 .IP "7." 3
 If hledger reports an error in a config file which should be fine, you
 might be running an older hledger version.
-(Since 1.99.6, config file errors show the hledger version; with older
+(Since 2.0, config file errors show the hledger version; with older
 versions, check which hledger executables are in your PATH.)
 .IP "8." 3
 A config file with errors doesn\(aqt stop help flags like
@@ -1476,8 +1476,8 @@ Eg:
 $ hledger import bank.csv \-\-dry\-run
 .EE
 .PP
-A dry run archives no data files and updates no \f[CR].latest\f[R]
-files.
+A dry run archives no data files and updates no \f[CR].latest\f[R] or
+\f[CR].seen\f[R] files.
 With \f[CR]\-g\f[R], the \f[CR]get\f[R] command does a dry run too.
 But \f[CR]source\f[R] rules\(aq data cleaning and data generating
 commands do run, since their output is needed for the preview; so these
@@ -1518,8 +1518,27 @@ successive downloads of your bank CSV; just download and
 \f[CR]import\f[R] as often as you like, and only the new transactions
 will be imported each time.
 .PP
-We don\(aqt call this \(dqdeduplication\(dq, as it\(aqs generally not
-possible to reliably detect duplicates in bank CSV.
+There is a choice of methods for this, selected by the rules file\(aqs
+\f[CR]dedup\f[R] rule:
+.IP "1." 3
+date\-based overlap detection, which saves the latest date (and its
+count) in a \f[CR].latest\f[R] file (the default method)
+.IP "2." 3
+uid\-based deduplication, which saves all uids seen (and their counts)
+in a \f[CR].seen\f[R] file
+.IP "3." 3
+none, if you select the new records yourself (eg in a \f[CR]source\f[R]
+rule\(aqs data cleaning command)
+.PP
+They each have strengths, and which is best depends on how your
+bank\(aqs data updates behave.
+A downside of 2 is that you have to preserve the full history of uids,
+otherwise you risk importing duplicates if you reimport old downloads.
+(Unlike 1, where reimporting old data is always harmless.)
+.PP
+We don\(aqt call overlap detection \(dqdeduplication\(dq, as it
+doesn\(aqt recognise individual records (that\(aqs often not possible
+with bank CSV, but see Deduplication below).
 Instead, \f[CR]import\f[R] remembers the latest date processed
 previously in each CSV file (saving it in a hidden file), and skips any
 records prior to that date.
@@ -1533,8 +1552,14 @@ the order of same\-date items is stable across imports
 .IP "4." 3
 the newest items have the newest dates
 .PP
-(Occasional violations of 2\-4 are often harmless; you can reduce the
-chance of disruption by downloading and importing more often.)
+(Occasional violations of 2\-3 are often harmless; you can reduce the
+chance of disruption by downloading and importing more often.
+But if your bank adds items late, with dates older than items it has
+already shown, violating 4, importing more often makes it more likely
+that those late items will be skipped.
+With such a bank, import less often, and check for missed items when
+reconciling (see below); or if its CSV has unique ids, use deduplication
+instead.)
 .PP
 Overlap detection is automatic, and shouldn\(aqt require much attention
 from you, except perhaps at first import (see below).
@@ -1581,15 +1606,117 @@ Download and import more often, eg twice a week, at least while you are
 learning.
 It\(aqs easier to review and troubleshoot when there are fewer
 transactions.
+(But not if your bank adds items late; see above.)
+.SS Deduplication
+If your bank\(aqs CSV has a unique id for each record (or some other
+combination of fields which identifies a record, and stays the same
+between downloads), you can use deduplication instead of overlap
+detection, by adding a \f[CR]dedup uid\f[R] rule to the rules file.
+Eg:
+.IP
+.EX
+dedup uid %id
+.EE
+.PP
+Then \f[CR]import\f[R] recognises the records it has seen before by
+their key (the rule\(aqs value, calculated for each record), not by
+their date.
+So it does not need conditions 2\-4 above: it works even when the bank
+adds items late, or changes their order.
+(The data file name must still be stable.)
+.PP
+Here\(aqs how it works:
+.IP \(bu 2
+For each \f[CR]FILE\f[R] being imported from:
+.RS 2
+.IP "1." 3
+hledger reads a file named \f[CR].seen.FILE\f[R] in the same directory,
+if any.
+This has one line for each record previously imported from FILE (or
+skipped by \f[CR]\-\-catchup\f[R]): its date, a space, and its key.
+.IP "2." 3
+hledger reads records from FILE, and calculates each one\(aqs key.
+Records whose key was seen before are skipped.
+Keys are counted: if a key appears N times in \f[CR].seen.FILE\f[R], the
+first N records with that key are skipped, and any more are new.
+So duplicate records, like a retried card payment, are imported once for
+each occurrence, whether they arrive together or in later downloads.
+.RE
+.IP \(bu 2
+After a successful import from all FILEs, without error and without
+\f[CR]\-\-dry\-run\f[R], hledger adds the new records to each FILE\(aqs
+\f[CR].seen.FILE\f[R].
+.PP
+To see each record\(aqs key, you can run
+\f[CR]hledger \-f FILE tags _uid \-\-values\f[R].
+.PP
+Switching between overlap detection and deduplication is automatic, in
+both directions.
+On the first import after adding a \f[CR]dedup uid\f[R] or
+\f[CR]dedup record\f[R] rule, the \f[CR].latest\f[R] file is used one
+last time, then replaced by a \f[CR].seen\f[R] file listing all the
+records in the data.
+So, that first import, or a dry run, shows the same new records as
+overlap detection would.
+(If you suspect overlap detection was missing some, eg records that were
+inserted into the data late, compare the data
+(\f[CR]hledger \-f FILE print\f[R]) with your journal before switching,
+and add any missing items by hand.)
+On the first import after removing it (or changing it to
+\f[CR]dedup date\f[R]), the latest date in the \f[CR].seen\f[R] file,
+and its number of records, are used, then the \f[CR].seen\f[R] file is
+replaced by a \f[CR].latest\f[R] file.
+.PP
+But changing the key (eg the \f[CR]dedup uid\f[R] rule\(aqs fields, or
+switching between \f[CR]uid\f[R] and \f[CR]record\f[R]) changes all the
+keys, so all the records will look new.
+After such a change, run \f[CR]import \-\-catchup\f[R] (after checking
+with a dry run that nothing new is in the data).
+.PP
+Some things to be aware of:
+.IP \(bu 2
+\f[CR].seen.FILE\f[R] must stay complete.
+Records whose lines are missing (deleted, or lost by restoring an older
+copy) will be imported again if they reappear in the data, eg if you
+import an old or longer download.
+(Overlap detection does not have this weakness: it skips everything
+before the latest date, whatever data it is given.)
+You can delete old lines, eg those older than a year, if no later
+download will include records from those dates.
+A dry run shows any re\-import before it happens.
+.IP \(bu 2
+\f[CR].seen.FILE\f[R] is more sensitive than \f[CR].latest.FILE\f[R]: it
+shows the dates and ids of all the records imported, so treat it like
+your data files.
+(Whole\-record keys are saved as a hash, but a hash can still confirm a
+guessed record.)
+.IP \(bu 2
+If the bank changes an item\(aqs id between downloads (or with
+whole\-record keys, any of its fields), it will be imported twice.
+.IP \(bu 2
+If the bank reuses ids over time, include the date in the key:
+\f[CR]dedup uid %date %id\f[R].
+.IP \(bu 2
+If you remove a \f[CR]dedup uid\f[R] or \f[CR]dedup record\f[R] rule,
+and then run an hledger version which doesn\(aqt support
+\f[CR]dedup\f[R] (before running a newer one), it will find no
+\f[CR].latest\f[R] file and will import everything.
+A dry run shows this.
+.PP
+If you select the new records yourself, eg with a data cleaning command,
+use \f[CR]dedup none\f[R].
+Then \f[CR]import\f[R] imports all records each time, and saves no state
+file.
 .SS First import
-The first time you import from a file, when no corresponding .latest
-file has been created yet, all of the records will be imported.
+The first time you import from a file, when no corresponding .latest (or
+\&.seen) file has been created yet, all of the records will be imported.
 .PP
 But perhaps you have been entering the data manually, so you know that
 all of these transactions are already recorded in the journal.
 In this case you can run \f[CR]hledger import \-\-catchup\f[R] once.
 This will create a .latest file containing the latest CSV record date,
 so that none of those records will be re\-imported.
+(With deduplication, it creates a .seen file listing all the records.)
 .PP
 Or, if you know that some but not all of the transactions are in the
 journal, you can create the .latest file yourself.
@@ -1682,8 +1809,8 @@ But see below:
 A few unusual workflows which you should generally avoid:
 .IP \(bu 2
 Don\(aqt import from one input file to different journals.
-The imports\(aq overlap detection would overwrite the same
-\f[CR].latest.FILE\f[R] state file.
+The imports\(aq overlap detection or deduplication would overwrite the
+same \f[CR].latest.FILE\f[R] or \f[CR].seen.FILE\f[R] state file.
 (In effect, the journals would compete for the new records.)
 .IP \(bu 2
 Don\(aqt import from multiple data files on the same day, reusing the
@@ -1695,13 +1822,15 @@ Don\(aqt do argument\-less \f[CR]hledger import\f[R] to more than one
 journal in the same directory.
 That would read from the same files in \f[CR]rules/\f[R], potentially
 disrupting both overlap detection and archiving.
-.SS Deduplication
+.SS Identical records
 Here are two kinds of \(dqdeduplication\(dq which \f[CR]import\f[R] does
-not handle (and should not, because these can happen legitimately in
+not do (and should not, because these can happen legitimately in
 financial data):
 .IP \(bu 2
 Two or more of the new CSV records are identical, and generate identical
 new journal entries.
+(They are all imported.
+Deduplication counts identical records, rather than discarding them.)
 .IP \(bu 2
 A new CSV record generates a journal entry identical to one(s) already
 in the journal.
@@ -3971,9 +4100,65 @@ smarter account detection, and liabilities/equity displayed with their
 sign flipped.
 .PP
 This report is the easiest way to see if the accounting equation (A+L+E
-= 0) is satisfied (after you have done a \f[CR]close \-\-retain\f[R] to
-merge revenues and expenses with equity, and perhaps added
-\f[CR]\-\-infer\-equity\f[R] to balance your commodity conversions).
+= 0) is satisfied.
+To help with this, it shows two calculated rows in Equity:
+.IP \(bu 2
+\f[B]Retained earnings:\f[R] revenues and expenses not yet moved to
+equity by a \f[CR]close \-\-retain\f[R], as if they had been.
+This is shown in \f[CR]equity:retained earnings\f[R], together with
+anything already retained there.
+(If you retain to a different account, with \f[CR]\-\-close\-acct\f[R],
+the not yet retained part still appears in
+\f[CR]equity:retained earnings\f[R].)
+.IP \(bu 2
+\f[B]Unrealised gain:\f[R] when showing market value (\f[CR]\-V\f[R],
+\f[CR]\-X\f[R], or \f[CR]\-\-value=end\f[R], \f[CR]now\f[R] or a date),
+the market value of amounts with a cost, minus that cost, which is the
+difference valuation makes.
+So a valued report balances as it would at cost, and shows how much of
+the net worth is unrealised gain (or loss).
+This is shown in your declared UnrealisedGain (\f[CR]U\f[R]) account, or
+\f[CR]equity:unrealised gain\f[R].
+(It\(aqs not shown with \f[CR]\-\-value=then\f[R], which values each
+posting on its own date.)
+Costs represented by equity conversion postings (written, or added by
+\f[CR]\-\-infer\-equity\f[R]) need no offset: there, the conversion
+accounts show the unrealised gain.
+.PP
+In hledger\-web, and in HTML output with \f[CR]\-\-base\-url\f[R],
+figures link to the register of the postings they sum.
+So retained earnings figures link to the revenues and expenses (and
+anything already retained), and the Equity total and Net link to
+registers including those too.
+Unrealised gain figures come from valuation, not postings, so they have
+no register, and nor do the totals including them.
+.PP
+If the total is still not zero:
+.IP \(bu 2
+Without valuation, transactions balanced by a cost (eg a purchase of
+shares) leave their commodities unbalanced.
+Show cost with \f[CR]\-B\f[R], or market value with \f[CR]\-V\f[R], or
+add equity conversion postings with \f[CR]\-\-infer\-equity\f[R].
+.IP \(bu 2
+A small amount left over, with \f[CR]\-B\f[R] or \f[CR]\-V\f[R], can be
+the accumulated rounding of costs that don\(aqt quite match the amounts
+paid (see Accumulated imbalances).
+.IP \(bu 2
+Or you may have postings to accounts with no account type (see
+\f[CR]accounts \-\-types\f[R]).
+.PP
+If you track multiple entities in the journal \- eg account names like
+\f[CR]revenues:business:*\f[R] and \f[CR]revenues:personal:*\f[R] \- the
+calculated rows combine all entities, and don\(aqt have the entity in
+their account names, so an account query like
+\f[CR]hledger bse business\f[R] would leave them out.
+Instead, tag each entity\(aqs level 2 accounts (eg
+\f[CR]account revenues:business  ; entity:business\f[R]; subaccounts
+inherit the tag), and filter by that tag, eg
+\f[CR]hledger bse \-V tag:entity=business\f[R].
+(The postings used to calculate retained earnings and unrealised gain
+inherit the tags of the postings they were derived from, even though the
+account name is different.)
 .PP
 This command also supports the output destination and output format
 options The output formats supported are \f[CR]txt\f[R], \f[CR]csv\f[R],
@@ -6069,15 +6254,24 @@ how long the program ran for
 .IP \(bu 2
 the number of transactions processed per second
 .IP \(bu 2
-the peak live memory in use by the program to do its work
+the megabytes of input processed per second (this depends less on the
+data\(aqs shape, eg for a journal with many market prices)
 .IP \(bu 2
-the peak allocated memory as seen by the program
+the most system memory the program used (when available)
 .PP
 By default, the output is reasonably discreet; it reveals the main file
 name, your activity level, and the speed of your machine.
 .PP
 With \f[CR]\-v/\-\-verbose\f[R], more details are shown: the full paths
 of all files, and the names of the commodities you work with.
+.PP
+\(dqCommodities\(dq counts the commodities used in the period\(aqs
+transactions.
+\(dqMarket prices\(dq counts the P directives in the period, and the
+commodities they give prices for (which can be many more, eg with a
+downloaded price feed).
+Where the requested period is open\-ended, prices before or after the
+transactions are counted too, so with no period, all of them are.
 .PP
 With \f[CR]\-q/\-\-oneline\f[R], only one line of output is shown, in a
 machine\-friendly tab\-separated format: the program version, the main
@@ -6100,13 +6294,13 @@ Payees/descriptions : 1000
 Accounts            : 1000 (depth 10)
 Commodities         : 26
 Base currency       : B
-Market prices       : 1000
-Runtime stats       : 0.12 s elapsed, 8266 txns/s, 4 MB live, 16 MB alloc
+Market prices       : 1000 (1 commodity)
+Runtime stats       : 0.04 s elapsed, 28458 txns/s, 4.5 MB/s, 10 MB used
 .EE
 .IP
 .EX
 $ hledger stats \-q \-f examples/10ktxns\-1kaccts.journal
-1.50.99\-g0835a2485\-20251119, mac\-aarch64    10ktxns\-1kaccts.journal 0.66 s elapsed  15244 txns/s    28 MB live  86 MB alloc
+2.0.99\-g130a619db\-20261212, mac\-aarch64 10ktxns\-1kaccts.journal 0.12 s elapsed  82723 txns/s    13.4 MB/s   55 MB used
 .EE
 .PP
 This command supports the \-o/\-\-output\-file option (but not
@@ -6674,9 +6868,9 @@ or \(dqclosing the books\(dq.
 .PP
 In personal accounting, there\(aqs not much reason to do this, and most
 people don\(aqt.
-(One reason to do it is to help the \f[CR]balancesheetequity\f[R] report
-show a zero total, demonstrating that the accounting equation (A\-L=E)
-is satisfied.)
+(The \f[CR]balancesheetequity\f[R] report shows any revenues and
+expenses not yet retained as retained earnings, so it demonstrates the
+accounting equation either way.)
 .SS close customisation
 In all modes, the following things can be overridden:
 .IP \(bu 2
@@ -8256,6 +8450,8 @@ They are explained elsewhere, but here\(aqs a quick reference:
  lotsplit\-posting       \-\- appears on the parts of a posting split across several lots (with \-\-lots)
  lot\-parent\-assertion   \-\- appears on postings carrying a balance assertion moved
                            from a posting that was split across several lots
+ atcost\-disposal        \-\- appears on the postings of a lot disposal without a price
+                           (a fee or gift paid in kind..), which are priced at cost basis
 .EE
 .PP
 The second group above (generated\-transaction, etc.)
@@ -8906,7 +9102,7 @@ account assets:bank        ; type: C
 account assets:cash        ; type: C
 
 account equity:conversion       ; type: V
-account equity:unrealised\-gain  ; type: U
+account equity:unrealised gain  ; type: U
 
 account revenues:gain           ; type: G
 .EE
@@ -8929,6 +9125,10 @@ type.
 Having some types declared and some inferred can disrupt certain
 reports.
 .IP \(bu 2
+Once you declare any account with a type (say \f[CR]type:G\f[R]),
+hledger stops inferring that type from the names of other accounts.
+Inferring types from account names is only done as a fallback.
+.IP \(bu 2
 The rules for inferring types from account names are as follows (using
 Regular expressions).
 .PD 0
@@ -8945,7 +9145,7 @@ If account\(aqs name contains this case insensitive regular expression | its typ
 \(haassets?(:|$)                                                       | Asset
 \(ha(debts?|liabilit(y|ies))(:|$)                                      | Liability
 \(haequity:(trad(e|ing)|conversion)s?(:|$)                             | Conversion
-\(haequity:unreali[sz]ed([\- ](capital[\- ])?gains?)?(:|$)               | UnrealisedGain
+\(haequity:unreali[sz]ed([\- ]?(capital[\- ]?)?gains?)?(:|$)              | UnrealisedGain
 \(haequity:imbalances?(:|$)                                            | Imbalance
 \(haequity(:|$)                                                        | Equity
 \(ha(income|revenue)s?:(capital[\- ]?)?(gains?|loss(es)?)(:|$)          | Gain
@@ -10076,7 +10276,7 @@ less important or even not recommended for most users.
 Downsides are mentioned to help you decide if you want to use them.
 .SS Amount expressions
 AKA \(dqinline math\(dq.
-\f[I]Since 1.99.6\f[R]
+\f[I]Since 2.0\f[R]
 .PP
 A posting amount can also be a simple arithmetic expression, which
 hledger calculates when reading the journal.
@@ -10574,9 +10774,13 @@ lot\(aqs cost basis: \f[CR]{LOTUNITCOST}\f[R] or
 \f[CR](LOTNOTE)\f[R].
 hledger will read these, as an alternative to its own cost basis syntax.
 .PP
-We also read Ledger\(aqs fixed price syntax, \f[CR]{=LOTUNITCOST}\f[R]
-or \f[CR]{{=LOTTOTALCOST}}\f[R], treating it as equivalent to
-\f[CR]{LOTUNITCOST}\f[R] or \f[CR]{{LOTTOTALCOST}}\f[R].
+Ledger\(aqs fixed price syntax, \f[CR]{=LOTUNITCOST}\f[R],
+\f[CR]{{=LOTTOTALCOST}}\f[R], \f[CR]\(at =UNITCOST\f[R] or
+\f[CR]\(at\(at =TOTALCOST\f[R], is not supported, and gives a parse
+error.
+Use an ordinary cost (\f[CR]\(at UNITCOST\f[R]) or cost basis
+(\f[CR]{LOTUNITCOST}\f[R]) instead; or for a value that doesn\(aqt
+follow market prices, a separate commodity with a single P price.
 .PP
 .SH CSV
 hledger can read transactions from CSV (comma\-separated values) files.
@@ -10652,6 +10856,12 @@ T{
 \f[B]\f[CB]archive\f[B]\f[R]
 T}@T{
 optionally enable an archive of imported files
+T}
+T{
+\f[B]\f[CB]dedup\f[B]\f[R]
+T}@T{
+select how import detects new records: by date (default), by key, or not
+at all
 T}
 T{
 \f[B]\f[CB]separator\f[B]\f[R]
@@ -10888,6 +11098,50 @@ oldest first.)
 Archiving is optional, but it can be useful for troubleshooting your CSV
 rules, regenerating entries with improved rules, checking for variations
 in your bank\(aqs CSV, etc.
+.SS \f[CR]dedup\f[R]
+.IP
+.EX
+dedup date|uid TEMPLATE|record|none
+.EE
+.PP
+This selects how the import command (and \f[CR]print \-\-new\f[R])
+detects the new records in the data, avoiding re\-importing records it
+has seen before:
+.IP \(bu 2
+\f[CR]dedup date\f[R] \- by overlap detection: skip the records up to
+the latest date seen before.
+This is the default, used when there is no \f[CR]dedup\f[R] rule.
+.IP \(bu 2
+\f[CR]dedup uid TEMPLATE\f[R] \- by deduplication: skip the records
+whose key was seen before.
+Each record\(aqs key is TEMPLATE, rendered like a field assignment\(aqs
+value.
+Eg \f[CR]dedup uid %id\f[R], if the CSV has a unique id field named
+\f[CR]id\f[R].
+If the bank reuses ids over time, include the date:
+\f[CR]dedup uid %date %id\f[R].
+If there is no id, the fields which identify a record and don\(aqt
+change between downloads can work, eg
+\f[CR]dedup uid %date %amount %description\f[R] (but not a running
+balance, or a status which changes from pending to posted).
+Line breaks in a key are replaced by spaces, and its outer whitespace is
+removed.
+If a record\(aqs key is empty, its whole record is used instead, as with
+\f[CR]dedup record\f[R].
+.IP \(bu 2
+\f[CR]dedup record\f[R] \- by deduplication, with each whole record as
+its key.
+This needs no configuration, but any change to a record between
+downloads makes it look new.
+Whole\-record keys are saved as a hash, so that the state file
+doesn\(aqt hold a copy of your data.
+.IP \(bu 2
+\f[CR]dedup none\f[R] \- don\(aqt detect new records: import all of
+them, every time, and save no state.
+This is for when you select the new records yourself, eg in a
+\f[CR]source\f[R] rule\(aqs data cleaning command.
+.PP
+The \f[CR]dedup\f[R] rule can\(aqt be used inside an \f[CR]if\f[R] rule.
 .SS File Extension
 To help hledger choose the CSV file reader and show the right error
 messages (and choose the right field separator character by default),
@@ -11304,7 +11558,7 @@ comment note: %somefield \- %anotherfield, date: %1
 account1 assets:%(type)checking
 .EE
 .SS Functions
-\f[I]Since 1.99.6; experimental\f[R]
+\f[I]Since 2.0; experimental\f[R]
 .PP
 To transform a value while interpolating it, write a \f[CR]%{...}\f[R]
 expression calling one of the built\-in functions below.
@@ -11616,6 +11870,14 @@ work exactly like the above, but should be used when the CSV has two
 amount fields.
 This is analogous to \f[CR]amount\-in\f[R] and \f[CR]amount\-out\f[R],
 and those tips also apply here.
+.RS 4
+.PP
+If a record has values for both a numbered and an unnumbered amount rule
+for the same posting (posting 1 or 2), the numbered one is used.
+Eg with \f[CR]amount %a\f[R] and \f[CR]amount2 %b\f[R], posting 2\(aqs
+amount is \f[CR]%b\f[R], or the negated \f[CR]%a\f[R] in records where
+\f[CR]%b\f[R] is empty.
+.RE
 .IP "5." 3
 Remember that \f[CR]fields\f[R] can also do assignments.
 So if you name a CSV field \(dqamount\(dq in \f[CR]fields\f[R], that
@@ -12047,6 +12309,116 @@ The pattern is, as usual in hledger, a POSIX extended regular expression
 that also supports GNU word boundaries (\f[CR]\(rsb\f[R],
 \f[CR]\(rsB\f[R], \f[CR]\(rs<\f[R], \f[CR]\(rs>\f[R]) and nothing else.
 For more details and tips, see Regular expressions in CSV rules below.
+.PP
+A field matcher can also compare the field\(aqs number or date, eg
+\f[CR]%amount > 0\f[R] or \f[CR]%date < 2025\-01\-01\f[R], or test a
+date\(aqs day of month or month, eg \f[CR]%date day 29..2\f[R].
+.SS Comparisons
+In a field matcher, a comparison operator (\f[CR]<\f[R], \f[CR]<=\f[R],
+\f[CR]>\f[R], \f[CR]>=\f[R] or \f[CR]=\f[R]) and a number or date, in
+place of the pattern, compares the field\(aqs value numerically, or as a
+date.
+Eg:
+.IP
+.EX
+if %amount < 0
+ account2 expenses:unknown
+
+if %amount = 0
+ skip
+
+if %amount >= 1000
+& %description transfer
+ comment large transfer
+
+if %date < 2025\-01\-01
+ skip
+.EE
+.IP \(bu 2
+Write a number plainly: an optional \f[CR]+\f[R] or \f[CR]\-\f[R] sign,
+digits, and optionally a decimal part, with no digit group marks or
+commodity symbol, eg \f[CR]1000\f[R] or \f[CR]\-12.50\f[R].
+If you write a decimal mark here it must be a period.
+.IP \(bu 2
+Write a date in YYYY\-MM\-DD format, eg \f[CR]2025\-01\-31\f[R].
+.IP \(bu 2
+As with \f[CR]amt:\f[R] queries, a number without a sign is compared
+with the size of the field\(aqs value, ignoring its sign:
+\f[CR]%amount = 3.99\f[R] matches 3.99 and \-3.99, and
+\f[CR]%amount > 100\f[R] matches 150 and \-150.
+This keeps rules working with data sources that show signs differently.
+A number with a \f[CR]+\f[R] or \f[CR]\-\f[R] sign, or a zero, is
+compared with the signed value: \f[CR]%amount < 0\f[R] matches only
+negative values, and \f[CR]%amount > +100\f[R] matches 150 but not
+\-150.
+.IP \(bu 2
+With a number, the field\(aqs value is read like the amount field: using
+the \f[CR]decimal\-mark\f[R] rule if any, with parentheses or a double
+minus sign meaning negative, and ignoring any commodity symbol.
+.IP \(bu 2
+With a date, the field\(aqs value is read like the date field: using the
+\f[CR]date\-format\f[R] rule if any, otherwise the simple date formats.
+So in a CSV with several date fields, only those in that format can be
+compared.
+Any time in the value is ignored, and the date is the one written in the
+field, with no time zone conversion.
+.IP \(bu 2
+A value which can\(aqt be read as a number or date (eg an empty value)
+never matches (so with \f[CR]!\f[R] it always matches).
+If a comparison never matches, check that the field\(aqs values are in
+the expected format.
+.IP \(bu 2
+A field matcher pattern beginning with \f[CR]<\f[R], \f[CR]>\f[R] or
+\f[CR]=\f[R] is always a comparison.
+To match text beginning with one of those characters, write the
+character in brackets, eg \f[CR]%description [<]b>\f[R].
+.SS Day and month tests
+In a field matcher, the word \f[CR]day\f[R] and a day of month (1 to
+31), or the word \f[CR]month\f[R] and a month (1 to 12), or a range of
+these, in place of the pattern, tests the day of month or month of the
+field\(aqs date.
+This helps identify recurring transactions whose dates vary by a few
+days.
+Eg:
+.IP
+.EX
+# a monthly charge, near the end or start of the month
+if APPLE.COM/BILL
+& %amount = 3.99
+& %date day 29..2
+ account2 expenses:equipment
+
+# a yearly renewal, around March 15th
+if DOMAIN RENEWAL
+& %date month 3
+& %date day 13..17
+ account2 expenses:web
+.EE
+.IP \(bu 2
+\f[CR]day 15\f[R] matches the 15th of any month; \f[CR]day 10..14\f[R]
+matches the 10th to the 14th.
+Likewise \f[CR]month 3\f[R] matches March, and \f[CR]month 4..6\f[R]
+matches April to June.
+.IP \(bu 2
+A range whose first value is greater than its second wraps around:
+\f[CR]day 29..2\f[R] matches the 29th, 30th, 31st, 1st and 2nd, and
+\f[CR]month 11..2\f[R] matches November to February.
+.IP \(bu 2
+Days a month doesn\(aqt have don\(aqt occur in it: in February,
+\f[CR]day 29..2\f[R] matches only the 1st and 2nd (use
+\f[CR]day 28..2\f[R] to include February 28th).
+.IP \(bu 2
+The field\(aqs value is read as a date, as for comparisons, so this
+works however the CSV writes its dates, if the \f[CR]date\-format\f[R]
+rule matches them.
+A value which can\(aqt be read as a date never matches (so with
+\f[CR]!\f[R] it always matches).
+.IP \(bu 2
+A field matcher pattern beginning with \f[CR]day\f[R] or
+\f[CR]month\f[R] and a number is always a day or month test, and an
+invalid value or range is an error.
+Other patterns beginning with those words, like
+\f[CR]%description day pass\f[R], are regular expressions as usual.
 .SS Multiple matchers
 When an \f[CR]if\f[R] rule has multiple matchers, each on its own line,
 .IP \(bu 2
@@ -12111,10 +12483,10 @@ Is it non\-empty ?
 Does it contain non\-whitespace ?
 \f[CR]if %foo [\(ha ]\f[R]
 .PP
-Testing the value of numeric fields is a little harder.
-You can\(aqt use hledger queries like \f[CR]amt:0\f[R] or
-\f[CR]amt:>10\f[R] in CSV rules.
-But you can often achieve the same thing with a regular expression.
+To test the value of a numeric field, a comparison like
+\f[CR]if %foo > 0\f[R] is usually easiest.
+But you can also use a regular expression, eg for values that can\(aqt
+be read as an amount.
 .PP
 Note the content and layout of number fields in CSV varies, and can
 change over time (eg if you switch data providers).
@@ -12426,7 +12798,8 @@ The import command will (a) detect the new transactions, and (b) append
 just those transactions to your main journal.
 It is idempotent, so you don\(aqt have to remember how many times you
 ran it or with which version of the CSV.
-(It keeps state in a hidden \f[CR].latest.FILE.csv\f[R] file.)
+(It keeps state in a hidden \f[CR].latest.FILE.csv\f[R] file, or with a
+\f[CR]dedup\f[R] rule, a \f[CR].seen.FILE.csv\f[R] file.)
 This is the easiest way to import CSV data.
 Eg:
 .IP
@@ -12438,7 +12811,9 @@ $ hledger import *.csv [\-\-dry]
 .PP
 This method works for most CSV files.
 (Where records have a stable chronological order, and new records appear
-only at the new end.)
+only at the new end.
+If not, but the records have unique ids, use a \f[CR]dedup uid\f[R]
+rule.)
 .PP
 A number of other tools and workflows, hledger\-specific and otherwise,
 exist for converting, deduplicating, classifying and managing CSV data.
@@ -14449,8 +14824,9 @@ Eg this entry is accepted, because the balancing precision for $ is 0
 Accepted imbalances are not corrected; they stay in the data, and add
 up.
 So reports which convert amounts at cost, like \f[CR]balance \-B\f[R] or
-\f[CR]balancesheetequity \-B\f[R], may show a small non\-zero total
-where you would expect zero.
+\f[CR]balancesheetequity \-B\f[R] (or \f[CR]balancesheetequity \-V\f[R],
+whose unrealised gain is calculated from costs), may show a small
+non\-zero total where you would expect zero.
 Eg after three of the currency exchange entries above,
 \f[CR]hledger bal \-B\f[R] shows a total of \-0.01 CHF.
 Typically this is a few cents, but each entry can contribute up to half
@@ -14924,13 +15300,15 @@ $ hledger print \-\-infer\-equity
 2022\-01\-01
     assets:dollars                    $\-135
     assets:euros               €100 \(at $1.35
-    equity:conversion:$\-€:€           €\-100
-    equity:conversion:$\-€:$         $135.00
+    equity:conversion:$\-€             €\-100
+    equity:conversion:$\-€           $135.00
 .EE
 .PP
-The equity account names will be \(dqequity:conversion:A\-B:A\(dq and
-\(dqequity:conversion:A\-B:B\(dq where A is the alphabetically first
-commodity symbol.
+Each pair of commodities gets one equity account, named
+\(dqequity:conversion:A\-B\(dq, where A is the alphabetically first
+commodity symbol; it holds both commodities.
+(Before hledger 2.1, each commodity had its own subaccount,
+\(dqequity:conversion:A\-B:A\(dq and \(dqequity:conversion:A\-B:B\(dq.)
 You can customise the \(dqequity:conversion\(dq part by declaring an
 account with the \f[CR]V\f[R]/\f[CR]Conversion\f[R] account type (the
 first\-declared one, if there are several; or if none is declared, the
@@ -14959,8 +15337,8 @@ commodity AAPL  ; lots:
 $ hledger print \-\-infer\-equity desc:sell
 2026\-01\-03 sell
     assets:stock                     \-4 AAPL {2026\-01\-02, $100} \(at\(at $600
-    equity:conversion:$\-AAPL:AAPL     4 AAPL
-    equity:conversion:$\-AAPL:$      $\-400
+    equity:conversion:$\-AAPL          4 AAPL
+    equity:conversion:$\-AAPL         $\-400
     assets:cash                      $600
     revenues:gain                   $\-200
 .EE
@@ -15070,24 +15448,20 @@ far as possible.
 (Commodities for which no conversion rate can be found, will not be
 converted.)
 .PP
-COMM should be the commodity symbol exactly as written in the
-journal\(aqs amounts or market prices (eg \f[CR]$\f[R], not
-\f[CR]USD\f[R], if the journal uses \f[CR]$\f[R]); ISO currency codes
-are not matched to symbols.
 If no conversion price to COMM can be found, a warning is printed,
 suggesting an equivalent journal commodity if one exists.
 Remember to quote special shell characters, if needed.
 Some examples:
 .IP \(bu 2
-\f[CR]\-X€\f[R]
+\f[CR]\-X €\f[R]
 .IP \(bu 2
-\f[CR]\-X$\f[R] (nothing after $, no quoting needed)
+\f[CR]\-X \(rs$\f[R]
 .IP \(bu 2
-\f[CR]\-X CNY\f[R] (the space after \-X is optional)
+\f[CR]\-X$\f[R] (with no space, quoting $ is not needed)
+.IP \(bu 2
+\f[CR]\-X CNY\f[R]
 .IP \(bu 2
 \f[CR]\-X \(aqred apples\(aq\f[R]
-.IP \(bu 2
-\f[CR]\-X \(aqr&r\(aq\f[R]
 .SS \-V: Value in default commodity(s)
 The \f[CR]\-V/\-\-market\f[R] flag is a variant of \f[CR]\-X\f[R] where
 you don\(aqt have to specify COMM.
@@ -16065,6 +16439,13 @@ reserved for lot subaccounts, and it must be a valid lot subaccount name
 (unless using \f[CR]\-I\f[R] or \f[CR]\-\-ignore\-lots\f[R]).
 Lot subaccount names must be complete, including all cost basis parts \-
 date, label if any, and cost.
+hledger shows the cost in lot names, and in cost basis annotations,
+without digit group marks (eg \f[CR]{2026\-01\-15, $1500}\f[R]), so that
+they can be read back unambiguously.
+Digit group marks written in a lot name are still accepted, and an
+ambiguous number like \f[CR]$1,500\f[R] is read like other amounts,
+using the \f[CR]decimal\-mark\f[R] and \f[CR]commodity\f[R] directives
+in effect (see Decimal marks).
 .PP
 When strictly checking account names, lot subaccounts are ignored \- you
 only need to declare the base account (eg \f[CR]assets:stocks\f[R]), not
@@ -16142,8 +16523,8 @@ Postings in such accounts are not lot\-tracked and get no lot
 subaccounts or gain postings, unless they have explicit lot annotations,
 which always enable tracking.
 Moving a lotful commodity from a tracked account into such an account is
-a disposal; moving it out again needs a cost basis or price on the
-receiving posting.
+a disposal (at cost basis, if you don\(aqt write a price); moving it out
+again needs a cost basis or price on the receiving posting.
 .PP
 Sometimes you may want to disable lots/gains processing entirely, to
 silence lot\-related errors when you are working with incomplete
@@ -16352,7 +16733,7 @@ also work.
 hledger reads the fee as a small disposal (consuming lots in the usual
 cost basis method order, before the transfer) and transfers the rest.
 With a price, the fee disposal gets a gain calculated; without one, it
-doesn\(aqt.
+is recorded at cost basis, with no gain (see Dispose below).
 Otherwise, mismatched sent/received totals are an error.
 \f[CR]print \-\-lots\f[R] (or \f[CR]print \-a\f[R]) shows how the entry
 was read.
@@ -16419,14 +16800,45 @@ One exception: an \f[I]in\-kind disposal\f[R], where the entry\(aqs
 non\-asset postings receive the disposed units (the same commodity, in
 the same total quantity, possibly split across postings), may be
 priceless.
-Eg a transfer fee deducted in the commodity, or an in\-kind donation.
-This is a simple way to record such outflows when you don\(aqt need a
-gain calculated: the disposed units leave their lot(s) carrying their
-own cost basis, so the remaining units\(aq basis is unchanged, but no
-gain or loss is recognised, and the receiving posting holds unpriced
-commodity units.
-To have the gain calculated, give the receiving posting a transacted
-price.
+Eg a transfer fee deducted in the commodity, a gift or donation, or
+inventory used.
+This is recorded as a disposal at cost: the disposed units are priced at
+their lots\(aq cost basis, and the receiving postings get the same total
+cost, so there is no gain or loss, and the entry balances at cost (in
+\f[CR]\-B\f[R], \f[CR]\-V\f[R] and \f[CR]\-\-infer\-equity\f[R] reports,
+too).
+Eg
+.IP
+.EX
+2026\-08\-02 a gift
+    assets:broker2     \-1 ETSY
+    expenses:gifts      1 ETSY
+.EE
+.PP
+is read (as \f[CR]print \-x\f[R] shows) as
+.IP
+.EX
+2026\-08\-02 a gift
+    assets:broker2     \-1 ETSY {2026\-01\-15, $50} \(at $50
+    expenses:gifts      1 ETSY \(at\(at $50
+.EE
+.PP
+At cost is often the right record: for gifts and donations (not a sale
+for the giver in many tax jurisdictions), inventory expensed as cost of
+goods sold, losses or theft, fees inside accounts whose gains don\(aqt
+matter.
+But when you pay with an appreciated asset in a taxable account (a fee
+paid in kind, spending), you may need to recognise the realised gain:
+then give the receiving posting a transacted price, eg
+\f[CR]expenses:fees  0.001 ETH \(at $3000\f[R], and the gain will be
+calculated as for a sale.
+(Your net income is the same either way; only its split between gain and
+expense differs.)
+.PP
+To review the disposals recorded at cost, query their hidden
+\f[CR]_atcost\-disposal\f[R] tag, eg
+\f[CR]hledger print tag:_atcost\-disposal\f[R], or
+\f[CR]hledger reg tag:_atcost\-disposal cur:ETH\f[R].
 .PP
 When the gain posting is inferred, it is calculated from the entry\(aqs
 dispose postings only (the quantity times the difference between selling
@@ -16478,7 +16890,7 @@ at market value ($900), so the net worth includes the unrealised gain;
 shows negative units and cost (but no XIRR, which is not meaningful for
 a short position).
 After covering, the realised gain is in \f[CR]revenues:gain\f[R], and
-\f[CR]bse\f[R] balances.
+\f[CR]bse\f[R] balances, showing it as retained earnings.
 .PP
 Everything else is as for lots in asset accounts: cost basis annotations
 and lot subaccounts, lot selectors and cost basis methods, generated or
@@ -16747,8 +17159,9 @@ account revenues:capital gain   ; type: G
 .PP
 (There is also an \f[B]\f[CB]UnrealisedGain\f[B]\f[R]
 (\f[B]\f[CB]U\f[B]\f[R]) account type, a subtype of Equity, for accounts
-like \f[CR]equity:unrealised\-gain\f[R]; hledger does not currently
-generate postings to these.)
+like \f[CR]equity:unrealised gain\f[R].
+hledger does not generate postings to these, but a valued
+balancesheetequity report shows the unrealised gain in one.)
 .PP
 Why do we post both gains and losses to a revenue account ?
 It\(aqs more convenient than using separate revenue and expense
@@ -16930,6 +17343,10 @@ found, the units are shown unconverted, alongside the negated cost.
 Realised and unrealised gains don\(aqt overlap: the gain on units sold
 is realised, the gain on units held is unrealised, and together they are
 the total gain on the investment so far (here, $100 + $350).
+.PP
+A valued balance sheet with equity (\f[CR]bse \-V\f[R]) shows the
+unrealised gain as a row in Equity, so that it balances as it would at
+cost (see balancesheetequity).
 .SS Lot details
 Some finer points, for reference.
 .SS Lot labels
@@ -16939,6 +17356,8 @@ Lots of a commodity acquired on the same date (even in different
 accounts) must have unique labels to help identify them.
 If you don\(aqt provide these, hledger adds sequential labels
 automatically (\f[CR]\(dq0001\(dq\f[R], \f[CR]\(dq0002\(dq\f[R], ..).
+\f[CR]print \-x\f[R] shows these on the acquiring postings, as well as
+on later postings referring to those lots.
 Labels are used for sorting, so if you write your own, make them
 sortable.
 .PP
@@ -17355,6 +17774,14 @@ an equity counterpart (equity transfer, e.g.
 opening balances)
 T}@T{
 As above
+T}
+T{
+\f[CR]atcost\-disposal\f[R]
+T}@T{
+The dispose postings, and the receiving non\-asset postings, of an
+in\-kind disposal without a price (a fee, gift..)
+T}@T{
+Prices them at cost basis, so the entry balances at cost with no gain
 T}
 T{
 \f[CR]ptype:gain\f[R]
@@ -18531,8 +18958,8 @@ See the close command.
 If using version control, don\(aqt forget to \f[CR]git add\f[R] the new
 file.
 .SH hledger 1 and hledger 2
-hledger 2 (the 1.99.x previews, and 2.0 when released) reads hledger 1
-data, and most hledger 1 journals work unchanged.
+hledger 2 reads hledger 1 data, and most hledger 1 journals work
+unchanged.
 hledger 1 (1.52.x) continues to receive essential fixes, and both can be
 installed side by side (eg by renaming the hledger 1 executable to
 \f[CR]hledger1\f[R]).

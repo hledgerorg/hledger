@@ -419,7 +419,7 @@ SCREENS
 
 WATCH MODE
      hledger-ui immediately shows the effect of any file changes, reloading  au-
-     tomatically.  (This is enabled by default since 1.99.5.)
+     tomatically.  (This is enabled by default since 2.0.)
 
      If  you  don't want this - eg because your data is very large or constantly
      changing, or because file notifications don't work well on  your  system  -
