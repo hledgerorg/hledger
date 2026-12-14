@@ -853,6 +853,11 @@ match the original amounts (the collapsed fragments being the exception).
 (Converting the whole journal early, 533fa507b..2026-11, made `cur:`/`amt:`
 with -B match converted amounts in every command; and commands which sum
 amounts before converting them, like roi, must convert each posting first.)
+For the same reason, `--gain`, and a valued `balancesheetequity` (whose
+unrealised gain offsets are calculated from each posting's cost basis),
+set lot postings' transacted costs to their cost basis before collapsing.
+Only those: other reports would then show a disposal's basis as its price
+(eg `print -V`, for a commodity with no market price).
 
 When the balancer infers a conversion cost between two commodities, and
 exactly one of them has classified lot postings — or, failing that, is

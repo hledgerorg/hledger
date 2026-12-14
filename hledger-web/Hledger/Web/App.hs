@@ -97,7 +97,7 @@ data JournalState = JournalState
   { jsFull            :: Journal  -- ^ the journal as loaded, lot detail retained
   , jsCollapsed       :: Journal  -- ^ the same with lot detail collapsed, as pages show by default
   , jsCollapsedAtCost :: Journal  -- ^ collapsed after converting to cost basis, for pages at cost
-  , jsCollapsedGain   :: Journal  -- ^ collapsed after setting lot costs to their basis, for gains
+  , jsCollapsedGain   :: Journal  -- ^ collapsed after setting lot costs to their basis, for gains (and unrealised gains)
   , jsHasLots         :: Bool     -- ^ does the journal use lots at all ? (cached; it scans all postings)
   }
 
@@ -110,7 +110,7 @@ mkJournalState j = JournalState
   , jsCollapsedGain   = collapse defreportopts{balancecalc_ = CalcGain}
   , jsHasLots         = journalHasLotFeatures j
   }
-  where collapse ropts = journalPrepareLotDetail ropts False j
+  where collapse ropts = journalPrepareLotDetail ropts False False j
 
 
 -- This is where we define all of the routes in our application. For a full
@@ -476,11 +476,16 @@ getViewData = do
   lotsShown <- (== Just "1") <$> lookupGetParam "lots"
   mvalue <- either (const Nothing) id . parseValue <$> lookupGetParam "value"
   gain <- (== Just CalcGain) <$> lookupParam calcParam
+  -- The balance sheet (with equity, when chosen) calculates unrealised gains when valued,
+  -- which also needs the lot postings' cost bases. (Statements don't show costs.)
+  onBalancesheet <- (== Just BalancesheetR) <$> getCurrentRoute
   let jHasLots = jsHasLots js
       jfull = jsFull js
-      atCost = conversionop_ (maybe id setAmountMode mvalue _rsReportOpts) == Just ToCost
+      amountopts = maybe id setAmountMode mvalue _rsReportOpts
+      atCost = conversionop_ amountopts == Just ToCost
+      unrealisedgains = onBalancesheet && valuingSummedBalances amountopts
       j | lotsShown = jfull
-        | gain      = jsCollapsedGain js
+        | gain || unrealisedgains = jsCollapsedGain js
         | atCost    = jsCollapsedAtCost js
         | otherwise = jsCollapsed js
 

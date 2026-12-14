@@ -188,22 +188,26 @@ journalTransform opts =
 -- accounts are treated as ordinary account names).
 -- The holdings command gets the journal unchanged: it aggregates lots itself,
 -- and needs their units unconverted even with -B.
+-- balancesheetequity, when valuing, calculates unrealised gains from the lots' cost basis.
 maybePrepareLotDetail :: CliOpts -> Journal -> Journal
 maybePrepareLotDetail opts
   | command_ opts == "holdings" = id
-  | otherwise = journalPrepareLotDetail (_rsReportOpts $ reportspec_ opts) keeplots
+  | otherwise = journalPrepareLotDetail ropts unrealisedgains keeplots
   where
+    ropts = _rsReportOpts $ reportspec_ opts
+    unrealisedgains = command_ opts == "balancesheetequity" && valuingSummedBalances ropts
     rawopts = rawopts_ opts
     keeplots = boolopt "lots" rawopts
             || boolopt "ignore-lots" rawopts
 
 -- | Prepare a journal's lot detail for reports with these options: convert lot
--- postings to their cost basis where -B or --gain needs it, then, unless
+-- postings to their cost basis where -B or --gain needs it (or a report calculating
+-- unrealised gains, when unrealisedgains is true), then, unless
 -- keeplots is true, collapse lot detail ('journalCollapseLotDetail').
 -- hledger, hledger-ui, and hledger-web all display lots this way, so that
 -- they report the same amounts.
-journalPrepareLotDetail :: ReportOpts -> Bool -> Journal -> Journal
-journalPrepareLotDetail ropts keeplots
+journalPrepareLotDetail :: ReportOpts -> Bool -> Bool -> Journal -> Journal
+journalPrepareLotDetail ropts unrealisedgains keeplots
   | keeplots  = setCostsToBasisForGain
   | otherwise = journalCollapseLotDetail . setCostsToBasisForGain . convertFragmentsToCostBasis
   where
@@ -229,8 +233,14 @@ journalPrepareLotDetail ropts keeplots
     -- bases), so the basis is carried in the transacted cost, which sums
     -- correctly. Then gain is value minus cost basis for lot postings however
     -- their costs were written (@ or @@), as it already was for -B (#2751).
+    -- A report calculating unrealised gains (a valued balance sheet with equity) needs it too:
+    -- its unrealised gain offsets are calculated from each posting's cost basis
+    -- (see 'journalAddUnrealisedGainPostings'), so a disposal from several lots,
+    -- collapsed, would otherwise be offset at its sale price.
+    -- (Market prices inferred from costs were recorded earlier, and are unaffected.)
+    -- Not for other reports, which would then show a disposal's cost basis as its price.
     setCostsToBasisForGain
-      | balancecalc_ ropts == CalcGain = journalMapPostingAmounts (mapMixedAmount amountSetCostToBasis)
+      | balancecalc_ ropts == CalcGain || unrealisedgains = journalMapPostingAmounts (mapMixedAmount amountSetCostToBasis)
       | otherwise = id
 
 -- | If the --pivot option is present, replace the journal's account names by specified other values.

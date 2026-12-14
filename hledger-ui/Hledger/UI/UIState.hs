@@ -87,7 +87,7 @@ uiState uopts j prevscrs scr = UIState {
 -- collapsing it unless the lots toggle (--lots) is on. Mirrors the CLI's
 -- maybePrepareLotDetail, so UI and CLI agree (and --ignore-lots is honored).
 uiDisplayJournal :: UIOpts -> Journal -> Journal
-uiDisplayJournal uopts = journalPrepareLotDetail (_rsReportOpts $ reportspec_ copts) keeplots
+uiDisplayJournal uopts = journalPrepareLotDetail (_rsReportOpts $ reportspec_ copts) False keeplots
   where
     copts = uoCliOpts uopts
     ro = rawopts_ copts

@@ -23,6 +23,7 @@ module Hledger.Reports.MultiBalanceReport (
   compoundBalanceReportWith,
   compoundBalanceAddsRetainedEarnings,
   compoundBalanceAddsUnrealisedGains,
+  valuingSummedBalances,
   retainedEarningsAccount,
 
   -- * Helper functions
@@ -220,7 +221,11 @@ compoundBalanceAddsRetainedEarnings ropts specs =
 -- and balances are valued (not each posting at its own date).
 compoundBalanceAddsUnrealisedGains :: ReportOpts -> [CBCSubreportSpec a] -> Bool
 compoundBalanceAddsUnrealisedGains ropts specs =
-  any cbcsubreportunrealisedgain specs && valuingbalances && balancecalc_ ropts == CalcChange
+  any cbcsubreportunrealisedgain specs && valuingSummedBalances ropts
+
+-- | Do these options sum amounts, and value the balances (not each posting at its own date) ?
+valuingSummedBalances :: ReportOpts -> Bool
+valuingSummedBalances ropts = valuingbalances && balancecalc_ ropts == CalcChange
   where
     valuingbalances = case value_ ropts of
       Nothing         -> False

@@ -102,3 +102,29 @@ commodity AAPL  ; lots: BADMETHOD
 $ hledger -f- balance
 >2 /invalid|unknown|BADMETHOD/
 >= 1
+
+# ** 7. Collapsed, a sale from several lots keeps its sale price when valued,
+# even with no market price to value it.
+<
+commodity AAPL  ; lots:
+
+2026-01-01 buy
+    assets:stocks    10 AAPL @ $50
+    assets:cash
+
+2026-01-02 buy
+    assets:stocks    5 AAPL @ $60
+    assets:cash
+
+2026-01-03 sell
+    assets:stocks    -12 AAPL @ $70
+    assets:cash      $840
+    income:gains
+
+$ hledger -f- print -V date:2026-01-03
+2026-01-03 sell
+    assets:stocks                                -12 AAPL {} @ $70
+    assets:cash                                 $840
+    income:gains                               $-220
+
+>=

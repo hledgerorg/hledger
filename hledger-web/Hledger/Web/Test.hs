@@ -763,6 +763,19 @@ hledgerWebTest = do
       statusIs 200
       htmlAnyContain "#main-content tbody td.amount" "$100"
 
+    -- Offset at the sale's price instead, the unrealised gain would be $650.
+    yit "calculates the unrealised gain from a sale from several lots at the lots' cost, when valued" $ do
+      request $ do
+        setMethod "GET"
+        setUrl BalancesheetR
+        addGetParam "equity" "1"
+        addGetParam "value" "end"
+        addGetParam "depth" "all"
+      statusIs 200
+      bodyContains "equity:unrealised gain"
+      htmlAnyContain "#main-content tbody td.amount" "$100"
+      htmlNoneContain "#main-content tbody td.amount" "$650"
+
   -- Submitting an unbalanced transaction produces an error message that
   -- echoes the entry (account names, amounts). Those values must be rendered
   -- as text, not raw html. Note this echo happens on the FormFailure path,

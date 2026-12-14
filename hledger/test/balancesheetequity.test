@@ -359,3 +359,53 @@ href="./register?q=type:ALERX+date:2025-01-05..2025-02-07&amp;accum=historical"
 P 2025-02-01 AAPL $20
 $ hledger -f- bse -V -O html --base-url=. | grep -o 'equity:unrealised gain</[a-z]*>\|type:[A-Z]*E[A-Z]*[&+]'
 equity:unrealised gain</td>
+
+# ** 14. A sale from several lots, shown without --lots, is offset at its cost basis,
+# so the unrealised gain is that of the remaining lot, and the report balances.
+<
+commodity ABC  ; lots:
+
+2025-01-01 opening
+    equity:opening
+    assets:bank        $1600
+
+2025-01-05 buy
+    assets:bank        $-1000
+    assets:stock       10 ABC @ $100
+
+2025-01-08 buy
+    assets:bank        $-600
+    assets:stock       5 ABC @ $120
+
+2025-01-10 sell
+    assets:stock       -12 ABC @ $130
+    assets:bank        $1560
+    income:gains
+
+P 2025-01-12 ABC $140
+$ hledger -f- bse -V
+Balance Sheet With Equity 2025-01-12, valued at period ends
+
+                          || 2025-01-12 
+==========================++============
+ Assets                   ||            
+--------------------------++------------
+ assets:bank              ||      $1560 
+ assets:stock             ||       $420 
+--------------------------++------------
+                          ||      $1980 
+==========================++============
+ Liabilities              ||            
+--------------------------++------------
+--------------------------++------------
+                          ||          0 
+==========================++============
+ Equity                   ||            
+--------------------------++------------
+ equity:opening           ||      $1600 
+ equity:retained earnings ||       $320 
+ equity:unrealised gain   ||        $60 
+--------------------------++------------
+                          ||      $1980 
+==========================++============
+ Net:                     ||          0 
