@@ -6678,12 +6678,13 @@ $ hledger print --infer-equity
 2022-01-01
     assets:dollars                    $-135
     assets:euros               €100 @ $1.35
-    equity:conversion:$-€:€           €-100
-    equity:conversion:$-€:$         $135.00
+    equity:conversion:$-€             €-100
+    equity:conversion:$-€           $135.00
 ```
 
-The equity account names will be "equity:conversion:A-B:A" and "equity:conversion:A-B:B"
-where A is the alphabetically first commodity symbol.
+Each pair of commodities gets one equity account, named "equity:conversion:A-B",
+where A is the alphabetically first commodity symbol; it holds both commodities.
+(Before hledger 2.1, each commodity had its own subaccount, "equity:conversion:A-B:A" and "equity:conversion:A-B:B".)
 You can customise the "equity:conversion" part by declaring an account with the `V`/`Conversion` [account type](#account-types)
 (the first-declared one, if there are several;
 or if none is declared, the alphabetically first account whose type is inferred as V, such as `equity:trading`, is used).
@@ -6708,8 +6709,8 @@ commodity AAPL  ; lots:
 $ hledger print --infer-equity desc:sell
 2026-01-03 sell
     assets:stock                     -4 AAPL {2026-01-02, $100} @@ $600
-    equity:conversion:$-AAPL:AAPL     4 AAPL
-    equity:conversion:$-AAPL:$      $-400
+    equity:conversion:$-AAPL          4 AAPL
+    equity:conversion:$-AAPL         $-400
     assets:cash                      $600
     revenues:gain                   $-200
 ```

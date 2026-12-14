@@ -30,8 +30,8 @@ $ hledger -f- print --explicit --cost
 $ hledger -f- print --infer-equity --verbose-tags
 2011-01-01
     expenses:foreign currency                   €100 @ $1.35  ; cost-posting:
-    equity:conversion:$-€:€                    €-100  ; conversion-posting:, generated-posting:
-    equity:conversion:$-€:$                     $135.00  ; conversion-posting:, generated-posting:
+    equity:conversion:$-€                      €-100  ; conversion-posting:, generated-posting:
+    equity:conversion:$-€                       $135.00  ; conversion-posting:, generated-posting:
     assets                                     $-135.00
 
 >=0
@@ -145,8 +145,8 @@ Warning: no conversion prices to "XXX" can be found.
 $ hledger -f - balance --infer-equity
                  10£  a
                 -16$  b
-                 16$  equity:conversion:$-£:$
-                -10£  equity:conversion:$-£:£
+                 16$
+                -10£  equity:conversion:$-£
 --------------------
                    0  
 >=0
@@ -369,8 +369,8 @@ account  equity:trades   ; type:V
 $ hledger -f- print --infer-equity
 2011-01-01
     expenses:foreign currency                   €100 @ $1.35
-    equity:trades:$-€:€                        €-100
-    equity:trades:$-€:$                         $135.00
+    equity:trades:$-€                          €-100
+    equity:trades:$-€                           $135.00
     assets
 
 >=0
