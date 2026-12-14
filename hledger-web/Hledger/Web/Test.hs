@@ -1968,7 +1968,7 @@ hledgerWebTest = do
       bodyContains ">Equity</th>"
       bodyContains "<span class=\"options-summary\">Equity shown · Depth all</span>"
       bodyContains "/balancesheet?equity=1&amp;interval=none&amp;depth=all&amp;accum=change\""
-      bodyContains "href=\"register?q=type:ALE+date:2025-01-01..2025-02-07&amp;accum=historical&amp;interval=none&amp;depth=all\""
+      bodyContains "href=\"register?q=type:E+date:2025-01-01..2025-02-07&amp;accum=historical&amp;interval=none&amp;depth=all\""
       get IncomestatementR
       statusIs 200
       bodyNotContains "report-links equity"
