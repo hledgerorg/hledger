@@ -37,11 +37,11 @@ jobs:
 
     # The download steps use the commit: filter to select each workflow's run
     # built from the tagged commit, failing if there isn't a successful one.
-    # https://github.com/dawidd6/action-download-artifact v3.1.4,
+    # https://github.com/dawidd6/action-download-artifact v28,
     # unverified so needs to be whitelisted in repo settings.
 
     - name: Get artifact from the binaries-windows-x64 run for the tagged commit
-      uses: dawidd6/action-download-artifact@09f2f74827fd3a8607589e5ad7f9398816f540fe
+      uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309
       with:
         workflow: binaries-windows-x64.yml
         workflow_conclusion: success
@@ -52,7 +52,7 @@ jobs:
         skip_unpack: true
 
     - name: Get artifact from the binaries-linux-x64 run for the tagged commit
-      uses: dawidd6/action-download-artifact@09f2f74827fd3a8607589e5ad7f9398816f540fe
+      uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309
       with:
         workflow: binaries-linux-x64.yml
         workflow_conclusion: success
@@ -61,7 +61,7 @@ jobs:
         path: artifacts
 
     - name: Get artifact from the binaries-mac-arm64 run for the tagged commit
-      uses: dawidd6/action-download-artifact@09f2f74827fd3a8607589e5ad7f9398816f540fe
+      uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309
       with:
         workflow: binaries-mac-arm64.yml
         workflow_conclusion: success
@@ -70,7 +70,7 @@ jobs:
         path: artifacts
 
     - name: Get artifact from the binaries-mac-x64 run for the tagged commit
-      uses: dawidd6/action-download-artifact@09f2f74827fd3a8607589e5ad7f9398816f540fe
+      uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309
       with:
         workflow: binaries-mac-x64.yml
         workflow_conclusion: success
@@ -96,7 +96,7 @@ jobs:
         doc/ghrelnotes ${{ inputs.version }} >ghrelnotes.md
 
     - name: Create/update draft release
-      uses: softprops/action-gh-release@69320dbe05506a9a39fc8ae11030b214ec2d1f87  # https://github.com/softprops/action-gh-release 2.0.5
+      uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60  # https://github.com/softprops/action-gh-release v3.0.5
       with:
         tag_name: ${{ inputs.version }}
         name: ${{ inputs.version }}
