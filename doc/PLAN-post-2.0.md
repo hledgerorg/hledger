@@ -44,21 +44,23 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
   own schedules; their Install page badges are red until then. Nudge maintainers where useful;
   refresh the badges with the binary-badges skill.
 - [x] Watch for 2.0 install/upgrade/usage problems.
-- [ ] get back in stackage
-- [ ] GitHub issues and discussions saying "coming in 2.0" or "in the previews": close or relabel.
+- [x] get back in stackage
+- [x] GitHub issues and discussions saying "coming in 2.0" or "in the previews": close or relabel.
 - [ ] The release workflow's actions (dawidd6/action-download-artifact, softprops/action-gh-release)
   target the deprecated Node.js 20: update them.
 - [ ] Regenerate main's manuals (`just manuals`): hledger.m4.md's "hledger 1 and hledger 2" intro changed (48238a904).
 - [ ] Optional: the manuals' "Since 1.99.x" notes could say "Since 2.0", which means more to hledger 1 users.
 - [ ] jj: review the conflicted `csv-currency` bookmark in the main repo.
+- [x] review/update lots issues
+- [ ] general scrub of open issues
 
 ## Docs
 
 - [x] clean up AI.md
 - [ ] release notes rewrite pass
 - [ ] analyse the three release note renderings' readability
-- [ ] quote updates
-- [ ] update (and move ?) the PTA benchmarks
+- [ ] move the PTA benchmarks to pta.o, and update
+- [ ] link PTA app benchmarks/overviews/comparisons in a central "PTA apps" place
 - [ ] update the hledger UI overview
 - [ ] review/trim old intro/features/comparison docs
 - [ ] consolidate docs from joyful.com
@@ -66,7 +68,6 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
     presented neutrally (tests, results, dates, tool versions); hledger-specific pages go to hledger.org or doc/.
     Add the local tools comparison from doc/NOTE-lot-tracking-comparison.md.
     Then update the link in site/src/whatsnew.md (Investments).
-- [ ] link all these benchmarks/overviews/comparisons in a central "PTA apps" place
 - [ ] review/update history/timeline docs
 - [ ] review/improve credits
 - [ ] Update or rewrite hledger by example (site/src/hbe.md and the pages in SUMMARY.md's HLEDGER BY EXAMPLE section)
