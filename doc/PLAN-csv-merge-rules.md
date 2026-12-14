@@ -2,7 +2,7 @@
 
 Working plan for grouping a variable number of CSV records into one transaction,
 and generating postings per record. Discussed with zmre (Patrick) on #2883, 2026-12-07 to 12-14.
-Status: design agreed on the issue (2026-12-14), open points below still to decide, nothing implemented.
+Status: design agreed on the issue (2026-12-14), nothing implemented.
 
 ## Goals
 
@@ -26,7 +26,8 @@ merge while MATCHER    # join the following records while they match
   Two records have the same key when each reference has the same value in both.
 - Strict: a record whose references are all empty has no key and is not merged.
   (Rejected: "same or blank id merges", too loose - bank CSVs with mostly blank reference numbers would merge wrongly.)
-- In an `if` block, only matching records have a key.
+- In an `if` block, the rule applies when the group's first record matches. Following records join when their key
+  equals the first record's, whether or not they match the `if` (as `merge N` treats the records it joins).
 
 `merge while`:
 - MATCHER is an ordinary `if`-style matcher, tested against each following record on its own.
@@ -38,8 +39,10 @@ Common to all:
 - As now, rows' fields are referenced as `%field_ROWNUM`, and an empty `accountN` generates no posting.
 - Group size is unlimited (a transaction can still have at most 99 numbered postings).
 - A group with more rows than the highest `_ROWNUM` referenced (and no `each row` block) warns once per file.
-- Multiple `merge N` rules in different `if` blocks remain valid (existing usage).
-  To decide: which mixtures of the three forms in one file are errors (earlier plan: `merge N` + `merge by` is an error).
+- The merge rule in effect for a group's first record decides which following records join it.
+  The joined records' own merge rules are not consulted (as now, see `applyMergeRules`).
+  So the three forms can be mixed freely in one file, eg in different `if` blocks; no mixture is an error.
+  With several merge rules in effect for a record, the last wins, as with field assignments.
 - `merge %field` (row count from a field) remains an error for now.
 
 ### each row (design "6A" on the issue)
@@ -66,15 +69,20 @@ each row
 
 - Inside the block, the unnumbered names (`account`, `amount`, `amount-in`, `amount-out`, `currency`, `comment`, `balance`)
   set that posting's fields and nothing else: none of the top-level posting 1/2 special behaviour
-  (no negated copy to posting 2, no cost conversion, no discarding, no default `expenses:unknown` account).
-- An empty account generates no posting (so header rows and memo rows drop out).
+  (no negated copy to posting 2, no cost conversion, no discarding).
+- The account works as for numbered postings (`getAccount`): an account set to empty generates no posting
+  (so header rows and memo rows drop out); no account rule in effect but an amount gives `expenses:unknown`
+  (`income:unknown` if negative); neither generates no posting.
+- Possible follow-up: warn when a per-row posting has an amount but an empty account. It is dropped silently,
+  and if another posting has no amount, that one absorbs the difference and nothing fails.
+  (Top-level rules have the same hazard today.)
 - Numbered names (`account1` etc) are not allowed inside the block: they would clash with their top-level meaning,
   add a third numbering scheme next to `%field_ROWNUM`, and make posting numbers in messages ambiguous.
 - `if` is allowed anywhere inside the block, and can contain whatever could appear in its place
   (postings, or a posting's fields). It tests the current row. Nested, indentation is significant.
 - Inside the block, `%field` is the current row's value; `%field_ROWNUM` must also work there, for transaction-level conditions.
 - A second `each row` block in a file is an error (pointing to `posting` sub-blocks).
-- Postings from top-level numbered rules (`account1`...) come first, then the per-row postings. (To confirm.)
+- Postings from top-level numbered rules (`account1`...) come first, then the per-row postings.
 - Maximum indentation: each row > if > posting > assignment (3 levels), or 4 with an `if` inside a posting.
 
 Example with alternates (6A):
@@ -183,7 +191,5 @@ each row
 
 ## Next steps
 
-1. Decide the open points: which merge forms may be mixed; position of per-row postings relative to numbered ones;
-   whether a default account ever applies inside each row (proposed: no).
-2. Get a real QuickBooks CSV export to test against.
-3. Implement in stages, each with functional tests and manual updates: `merge by`, then `merge while`, then `each row`.
+1. Get a real QuickBooks CSV export to test against.
+2. Implement in stages, each with functional tests and manual updates: `merge by`, then `merge while`, then `each row`.
