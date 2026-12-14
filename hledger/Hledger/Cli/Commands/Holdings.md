@@ -56,30 +56,30 @@ This command shows your lot-tracked assets (see [Lots and capital gains](#lots-a
 An example:
 
 ```cli
-$ hledger holdings -e 2023-04-02
-Holdings on 2023-04-01
+$ hledger holdings -e 2023-07-07
+Holdings on 2023-07-06
 
                            ||       Date   Age    Units  Avg cost  Unit price  Total cost  Total value  Weight        UGain   UGain%     RGain     XIRR 
 ===========================++===========================================================================================================================
- assets:investments:stocks || 2022-04-07  359d  10 INFY    2.00 ₹    100.00 ₹     20.00 ₹   1,000.00 ₹    6.4%     980.00 ₹  4900.0%            5252.4% 
- assets:investments:stocks ||                   73 LTTS    4.79 ₹    200.00 ₹    350.00 ₹  14,600.00 ₹   93.6%  14,250.00 ₹  4071.4%  140.00 ₹  4290.2% 
+ assets:investments:stocks || 2022-04-07  1.2y  10 INFY    2.00 ₹    100.00 ₹     20.00 ₹   1,000.00 ₹    6.4%     980.00 ₹  4900.0%            2211.2% 
+ assets:investments:stocks ||                   73 LTTS    4.79 ₹    200.00 ₹    350.00 ₹  14,600.00 ₹   93.6%  14,250.00 ₹  4071.4%  140.00 ₹  1871.7% 
 ---------------------------++---------------------------------------------------------------------------------------------------------------------------
-                           ||                                                    370.00 ₹  15,600.00 ₹  100.0%  15,230.00 ₹  4116.2%  140.00 ₹  4342.1% 
+                           ||                                                    370.00 ₹  15,600.00 ₹  100.0%  15,230.00 ₹  4116.2%  140.00 ₹  1890.0% 
 ```
 
 With `--lots`, the individual lots are shown:
 ```cli
-$ hledger holdings --lots -e 2023-04-02
-Holdings on 2023-04-01
+$ hledger holdings --lots -e 2023-07-07
+Holdings on 2023-07-06
 
                                                          ||       Date   Age    Units  Unit cost  Unit price  Total cost  Total value  Weight        UGain   UGain%     RGain     XIRR 
 =========================================================++============================================================================================================================
- assets:investments:stocks:{2022-04-06, "0002", 10.00 ₹} || 2022-04-06  360d  13 LTTS    10.00 ₹    200.00 ₹    130.00 ₹   2,600.00 ₹   16.7%   2,470.00 ₹  1900.0%  140.00 ₹  3876.1% 
- assets:investments:stocks:{2022-04-07, 2.00 ₹}          || 2022-04-07  359d  10 INFY     2.00 ₹    100.00 ₹     20.00 ₹   1,000.00 ₹    6.4%     980.00 ₹  4900.0%            5252.4% 
- assets:investments:stocks:{2022-05-06, "0002", 11.00 ₹} || 2022-05-06  330d  20 LTTS    11.00 ₹    200.00 ₹    220.00 ₹   4,000.00 ₹   25.6%   3,780.00 ₹  1718.2%            5032.7% 
- assets:investments:stocks:{2022-06-06, "0002", 0.00 ₹}  || 2022-06-06  299d  40 LTTS          0    200.00 ₹           0   8,000.00 ₹   51.3%   8,000.00 ₹                             
+ assets:investments:stocks:{2022-04-06, "0002", 10.00 ₹} || 2022-04-06  1.2y  13 LTTS    10.00 ₹    200.00 ₹    130.00 ₹   2,600.00 ₹   16.7%   2,470.00 ₹  1900.0%  140.00 ₹  1571.9% 
+ assets:investments:stocks:{2022-04-07, 2.00 ₹}          || 2022-04-07  1.2y  10 INFY     2.00 ₹    100.00 ₹     20.00 ₹   1,000.00 ₹    6.4%     980.00 ₹  4900.0%            2211.2% 
+ assets:investments:stocks:{2022-05-06, "0002", 11.00 ₹} || 2022-05-06  1.2y  20 LTTS    11.00 ₹    200.00 ₹    220.00 ₹   4,000.00 ₹   25.6%   3,780.00 ₹  1718.2%            1721.8% 
+ assets:investments:stocks:{2022-06-06, "0002", 0.00 ₹}  || 2022-06-06  1.1y  40 LTTS          0    200.00 ₹      0.00 ₹   8,000.00 ₹   51.3%   8,000.00 ₹                             
 ---------------------------------------------------------++----------------------------------------------------------------------------------------------------------------------------
-                                                         ||                                                     370.00 ₹  15,600.00 ₹  100.0%  15,230.00 ₹  4116.2%  140.00 ₹  4342.1% 
+                                                         ||                                                     370.00 ₹  15,600.00 ₹  100.0%  15,230.00 ₹  4116.2%  140.00 ₹  1890.0% 
 ```
 
 The columns show:
@@ -96,6 +96,8 @@ The columns show:
 - the unrealised gain and gain percent (UGain, UGain%)
 - the realised gain from disposals so far (RGain)
 - and the annualised rate of return, as of the report end date (XIRR, calculated from the holding's dated cashflows and current value, like roi's IRR; it includes realised gains).
+  It is left blank when the cashflows span less than a year: annualising a shorter period's return would extrapolate it, often to a huge, meaningless rate
+  (performance reporting standards, like GIPS, don't do it). UGain% shows the un-annualised gain.
   Lots received without a transacted cost (eg transferred from another account) count as invested at their cost basis on their acquisition date.
 
 Fully disposed commodities and accounts ("closed positions") are not shown, unless you add `-E/--empty`.
@@ -188,7 +190,7 @@ The units, cost, price, value and Weight columns are unchanged; they show holdin
 - UGain% is that as a percentage of the holding's value on the day before the start date, plus the net cost added since.
 - RGain is the realised gain from disposals during the period.
 - XIRR is the annualised rate of return for the period, counting the value on the day before the start date as invested then.
-  For a short period this can be a very large number (or blank, when too large to calculate); UGain% shows the period's un-annualised gain.
+  It is blank for a period shorter than a year; UGain% shows the period's un-annualised gain.
 
 The start date is the first day of the period, so gains are measured from the previous day's closing prices:
 `-p today` shows today's gains (today's market prices compared with the latest ones before today),
@@ -207,6 +209,7 @@ With a [report interval](#report-intervals) (eg `-M`, `-Q`, `-Y`), holdings show
 their totals at the end of each period, each computed as on that date
 (eg valued at its market prices).
 When the holdings are all of one commodity (eg with a `cur:` query), their Units, Avg cost and Unit price are shown too.
+The XIRR column is shown when some period has one (its cashflows span at least a year; eg not with `--change -M`).
 
 The gain columns' period is selected as in other periodic reports ([accumulation mode](#accumulation-mode)):
 
@@ -225,11 +228,11 @@ whose `unpriced` field lists the commodities excluded from its totals for having
 $ hledger holdings -M -e 2026-04-01
 Monthly holdings, 2026-01-31..2026-03-31
 
-            ||  Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain     XIRR 
-============++======================================================================================
- 2026-01-31 || 10 AAA       $10         $12        $100         $120    $20   20.0%          820.5% 
- 2026-02-28 ||  6 AAA       $10         $15         $60          $90    $30   50.0%    $20  1566.4% 
- 2026-03-31 ||  6 AAA       $10          $9         $60          $54    $-6  -10.0%    $20   108.0% 
+            ||  Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain 
+============++=============================================================================
+ 2026-01-31 || 10 AAA       $10         $12        $100         $120    $20   20.0%        
+ 2026-02-28 ||  6 AAA       $10         $15         $60          $90    $30   50.0%    $20 
+ 2026-03-31 ||  6 AAA       $10          $9         $60          $54    $-6  -10.0%    $20 
 ```
 
 ### Holdings charts
