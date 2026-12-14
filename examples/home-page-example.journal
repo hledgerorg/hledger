@@ -23,3 +23,20 @@
     expenses:home care    $7
     expenses:snacks       $3
 
+; VTI shares are tracked as lots, each remembering its cost
+commodity VTI  ; lots:
+
+2025-12-05 buy shares
+    assets:checking     $-900
+    assets:brokerage    3 VTI @ $300    ; a lot of 3 shares, costing $300 each
+
+2025-12-08 buy more shares
+    assets:checking     $-640
+    assets:brokerage    2 VTI @ $320    ; a second lot
+
+2025-12-10 sell some shares             ; the oldest lots are sold first
+    assets:brokerage    -4 VTI @ $340
+    assets:checking     $1360
+    income:gains                        ; the capital gain is calculated ($-140 here)
+
+P 2025-12-12 VTI $350                   ; a market price
