@@ -114,8 +114,8 @@ $ hledger -f - print --infer-imbalance
 $ hledger -f - print --infer-imbalance --infer-equity
 2024-01-30 exchange
     assets:usd                                -19110.17 USD @ 0.869050 CHF
-    equity:conversion:CHF-USD:USD              19110.17 USD
-    equity:conversion:CHF-USD:CHF             -16607.6932385 CHF
+    equity:conversion:CHF-USD                  19110.17 USD
+    equity:conversion:CHF-USD                 -16607.6932385 CHF
     assets:chf                                 16607.69 CHF
     equity:imbalance                               0.0032385 CHF
 
@@ -125,8 +125,8 @@ $ hledger -f - print --infer-imbalance --infer-equity
 $ hledger -f - bal --infer-imbalance --infer-equity -c 'CHF 1.0000000'
    CHF 16607.6900000  assets:chf
        -19110.17 USD  assets:usd
-  CHF -16607.6932385  equity:conversion:CHF-USD:CHF
-        19110.17 USD  equity:conversion:CHF-USD:USD
+  CHF -16607.6932385
+        19110.17 USD  equity:conversion:CHF-USD
        CHF 0.0032385  equity:imbalance
 --------------------
                    0  

@@ -75,8 +75,7 @@ equity:trading       ; type: E
 $ hledger -f- accounts --infer-equity
 a
 b
-equity:conversion:A-B:A
-equity:conversion:A-B:B
+equity:conversion:A-B
 
 # ** 10. With a custom conversion account declared, --infer-equity uses that instead.
 <
@@ -88,8 +87,7 @@ account trade  ; type:V
 
 $ hledger -f- accounts --infer-equity
 trade
-trade:A-B:A
-trade:A-B:B
+trade:A-B
 a
 b
 
@@ -153,8 +151,7 @@ account aa trade  ; type:V
 
 $ hledger -f- accounts --infer-equity
 zz trade
-zz trade:A-B:A
-zz trade:A-B:B
+zz trade:A-B
 aa trade
 a
 b
@@ -171,8 +168,7 @@ $ hledger -f- accounts --infer-equity
 a
 b
 equity:trading
-equity:trading:A-B:A
-equity:trading:A-B:B
+equity:trading:A-B
 
 # ** 19. equity:imbalance (and similar names) are detected as M/Imbalance type by default.
 <
