@@ -28,11 +28,11 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
   (tools/termshot.py, tools/screenshots.js); the charts demo page by `just chartsdemo-page`. Keys s/f/t/h added site-wide.
   Left: web.md's hledger-web screenshots are from 2020 (see the UI overview item).
 - [x] Investigate/fix mdbook's "search index is very large (10458009 bytes)" warning when building the site.
-- [ ] Make the quick example show lot tracking: after the basic transactions, buy shares, sell some,
+- [x] Make the quick example show lot tracking: after the basic transactions, buy shares, sell some,
   and show the inferred cost basis and capital gain. Keep home-page-example.journal in sync.
+- [x] Add examples/screenshots/demos to whatsnew ?
 - [ ] A short terminal demo (site/src/demos/ has asciinema casts): `hledger init`, a couple of entries,
   `bal -M --chart`, then a lot sale with its gain inferred.
-- [ ] Add examples/screenshots/demos to whatsnew ?
 - [ ] home page general cleanup
 
 ## Release follow-ups
@@ -45,11 +45,11 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 - [x] Watch for 2.0 install/upgrade/usage problems.
 - [x] get back in stackage
 - [x] GitHub issues and discussions saying "coming in 2.0" or "in the previews": close or relabel.
-- [ ] The release workflow's actions (dawidd6/action-download-artifact, softprops/action-gh-release)
+- [x] The release workflow's actions (dawidd6/action-download-artifact, softprops/action-gh-release)
   target the deprecated Node.js 20: update them.
-- [ ] Regenerate main's manuals (`just manuals`): hledger.m4.md's "hledger 1 and hledger 2" intro changed (48238a904).
-- [ ] Optional: the manuals' "Since 1.99.x" notes could say "Since 2.0", which means more to hledger 1 users.
-- [ ] jj: review the conflicted `csv-currency` bookmark in the main repo.
+- [x] Regenerate main's manuals (`just manuals`): hledger.m4.md's "hledger 1 and hledger 2" intro changed (48238a904).
+- [x] Optional: the manuals' "Since 1.99.x" notes could say "Since 2.0", which means more to hledger 1 users.
+- [x] jj: review the conflicted `csv-currency` bookmark in the main repo.
 - [x] review/update lots issues
 - [ ] general scrub of open issues
 
