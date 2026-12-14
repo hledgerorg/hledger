@@ -890,8 +890,12 @@ LOCALSITEURL := 'http://localhost:3000/index.html'
 # open a browser on the website (in ./site) and rerender when docs or web pages change
 @site-watch: #Shake
     (printf "\nbrowser will open in {{ BROWSEDELAY }}s (adjust BROWSE if needed)...\n\n"; sleep $BROWSEDELAY; $BROWSE "$LOCALSITEURL" ) &
-    $WATCHEXEC --no-vcs-ignore -e md,m4 -i hledger.md -i hledger-ui.md -i hledger-web.md -r './Shake.hs webmanuals && make -sC site serve'
+    $WATCHEXEC --no-vcs-ignore -e md,m4 -i hledger.md -i hledger-ui.md -i hledger-web.md \
+      -i '**/node_modules/**' -i '**/.stack-work/**' -i 'site/out*/**' -i 'doc/old/**' \
+      -r './Shake.hs webmanuals && make -sC site serve'
 # --no-vcs-ignore to include site/src/*.md
+# The -i patterns skip other .md files that don't affect the site (dependencies, build output, old docs),
+# so that irrelevant changes don't restart the build.
 
 # update the live website on hledger.org, working around automation problems
 site-update:
