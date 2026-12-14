@@ -328,7 +328,7 @@ at startup or after a reload, until the next key press.
 # WATCH MODE
 
 hledger-ui immediately shows the effect of any file changes, reloading automatically.
-(This is enabled by default since 1.99.5.)
+(This is enabled by default since 2.0.)
 
 If you don't want this - eg because your data is very large or constantly changing,
 or because file notifications don't work well on your system -
