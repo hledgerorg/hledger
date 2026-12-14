@@ -309,10 +309,10 @@ queryTermRow route kept qparam owns cls rowlabel items =
   linksRowClass cls rowlabel [ (label, title, link mterm, current mterm) | (label, title, mterm) <- items ]
   where
     terms = searchTerms qparam
-    rest = map quoteIfSpaced $ filter (not . owns) terms
+    rest = map quoteForQuery $ filter (not . owns) terms
     current mterm = filter owns terms == maybeToList mterm
     link mterm =
-      (route, [("q", t) | let t = T.unwords $ rest ++ map quoteIfSpaced (maybeToList mterm), not (T.null t)] ++ kept)
+      (route, [("q", t) | let t = T.unwords $ rest ++ map quoteForQuery (maybeToList mterm), not (T.null t)] ++ kept)
 
 -- | Links filtering by transaction status, as hledger-ui's U, P, and C
 -- keys do: each rewrites the status: term in the search. The same keys
@@ -438,7 +438,7 @@ typeLinks trs route kept qparam j renderUrl =
     offered t letter =
       t `elem` [Asset, Liability, Equity, Revenue, Expense] || t `elem` jaccounttypes j || letter `elem` selected
     terms = searchTerms qparam
-    rest = map quoteIfSpaced $ filter (not . T.isPrefixOf "type:") terms
+    rest = map quoteForQuery $ filter (not . T.isPrefixOf "type:") terms
     -- the letters of the search's type: terms
     selected = [T.singleton c | t <- terms, Just ls <- [T.stripPrefix "type:" t], c <- T.unpack (T.toUpper ls)]
     link mletter =
@@ -499,11 +499,11 @@ commodityLinks trs route kept qparam open hint j renderUrl
       | otherwise = T.intercalate ", " chosen
     syms = filter (not . T.null) $ Set.toAscList $ journalCommodities j
     terms = searchTerms qparam
-    rest = map quoteIfSpaced $ filter (not . T.isPrefixOf "cur:") terms
+    rest = map quoteForQuery $ filter (not . T.isPrefixOf "cur:") terms
     restText = T.unwords rest
     -- the alternatives of the search's cur: term(s), marking their links
     selected = concatMap (splitAlternatives . T.drop 4) $ filter (T.isPrefixOf "cur:") terms
-    symlink pat = (route, ("q", T.unwords $ rest ++ [quoteIfSpaced $ "cur:" <> pat]) : kept)
+    symlink pat = (route, ("q", T.unwords $ rest ++ [quoteForQuery $ "cur:" <> pat]) : kept)
     alllink = (route, [("q", restText) | not (T.null restText)] ++ kept)
     -- Split a cur: pattern on its unescaped |s, regex alternation.
     splitAlternatives = map T.pack . go . T.unpack
@@ -611,11 +611,11 @@ transactionFragment j Transaction{tindex, tsourcepos} =
 
 -- | The search's terms without its date terms, each quoted if it needs to be.
 removeDates :: Text -> [Text]
-removeDates = map quoteIfSpaced . Anchor.removeDates . searchTerms
+removeDates = map quoteForQuery . Anchor.removeDates . searchTerms
 
 -- | A search's date terms alone.
 onlyDates :: Text -> [Text]
-onlyDates = map quoteIfSpaced . filter (\t -> any (`T.isPrefixOf` t) ["date:", "date2:"]) . searchTerms
+onlyDates = map quoteForQuery . filter (\t -> any (`T.isPrefixOf` t) ["date:", "date2:"]) . searchTerms
 
 -- | What 'normalisedSearch' moves out of a search: the search without
 -- it, and the options found.
@@ -638,7 +638,7 @@ data MovedOptions = MovedOptions {
 normalisedSearch :: Day -> Text -> Maybe Text -> Maybe MovedOptions
 normalisedSearch today qparam mperiod
   | isNothing mdepth && null termIntervals && isNothing macct && isNothing mperiod = Nothing
-  | otherwise = Just $ MovedOptions (T.unwords $ map quoteIfSpaced $ periodTerms ++ concatMap rest terms) mdepth mivl macct
+  | otherwise = Just $ MovedOptions (T.unwords $ map quoteForQuery $ periodTerms ++ concatMap rest terms) mdepth mivl macct
   where
     terms = searchTerms qparam
     mdepth = lastMay $ mapMaybe flatDepth terms
