@@ -901,16 +901,17 @@ postingsAddInferredEquityPostings verbosetags equityAcct ps@(p:_)
       | otherwise = postingAddHiddenAndMaybeVisibleTag False verbosetags (costPostingTagName,"") q
     commodityPair a = (commodity a, commodity (amountCost a))
     makeConversionPostings pair@(amtCommodity, costCommodity) =
-      [ convp{ paccount = accountPrefix <> amtCommodity
+      [ convp{ paccount = pairAcct
              , pamount = maNegate $ maSum [mixedAmount (amountStripCost a){acostbasis = Nothing} | a <- as]
              }
-      , convp{ paccount = accountPrefix <> costCommodity
+      , convp{ paccount = pairAcct
              , pamount = maSum [mixedAmount (amountCostBasis a) | a <- as]
              }
       ]
       where
         as = filter ((== pair) . commodityPair) costfulamounts
-        accountPrefix = mconcat [ equityAcct, ":", T.intercalate "-" $ sort [amtCommodity, costCommodity], ":"]
+        -- one subaccount per commodity pair, holding both commodities
+        pairAcct = mconcat [equityAcct, ":", T.intercalate "-" $ sort [amtCommodity, costCommodity]]
     convp = nullposting{pdate=pdate p, pdate2=pdate2 p, pstatus=pstatus p, ptransaction=ptransaction p}
       & postingAddHiddenAndMaybeVisibleTag False verbosetags (conversionPostingTagName,"")
       & postingAddHiddenAndMaybeVisibleTag False verbosetags (generatedPostingTagName, "")

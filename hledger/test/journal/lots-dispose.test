@@ -562,15 +562,15 @@ account income:capital  ; type:G
 $ hledger -f- print --lots --infer-equity
 2026-01-15 buy
     assets:broker:{2026-01-15, $50}               10 AAPL {$50}
-    equity:conversion:$-AAPL:AAPL                -10 AAPL
-    equity:conversion:$-AAPL:$                  $500
+    equity:conversion:$-AAPL                     -10 AAPL
+    equity:conversion:$-AAPL                    $500
     assets:cash
 
 2026-02-15 sell
     assets:cash                                 $600
     assets:broker:{2026-01-15, $50}              -10 AAPL {$50} @ $60
-    equity:conversion:$-AAPL:AAPL                 10 AAPL
-    equity:conversion:$-AAPL:$                 $-500
+    equity:conversion:$-AAPL                      10 AAPL
+    equity:conversion:$-AAPL                   $-500
     income:capital                             $-100
 
 >=
@@ -585,8 +585,8 @@ $ hledger -f- print --lots --infer-equity
 $ hledger -f- print --infer-equity
 2017-04-09 buy
     assets:fund                                    9.216 FUND @ Rs1801.215277778
-    equity:conversion:FUND-Rs:FUND                -9.216 FUND
-    equity:conversion:FUND-Rs:Rs             Rs16600.00
+    equity:conversion:FUND-Rs                     -9.216 FUND
+    equity:conversion:FUND-Rs                Rs16600.00
     assets:cash                             Rs-16600.00
 
 >=
@@ -1274,8 +1274,8 @@ commodity AAPL  ; lots:
 $ hledger -f- print --infer-equity desc:sell
 2026-01-03 sell
     assets:stock                                  -4 AAPL {2026-01-02, $100} @@ $600
-    equity:conversion:$-AAPL:AAPL                  4 AAPL
-    equity:conversion:$-AAPL:$                 $-400
+    equity:conversion:$-AAPL                       4 AAPL
+    equity:conversion:$-AAPL                   $-400
     assets:cash                                 $600
     revenues:gain                              $-200
 
@@ -1295,8 +1295,8 @@ commodity AAPL  ; lots:
 $ hledger -f- bal --infer-equity
                $-400  assets:cash
               6 AAPL  assets:stock
-                $600  equity:conversion:$-AAPL:$
-             -6 AAPL  equity:conversion:$-AAPL:AAPL
+                $600
+             -6 AAPL  equity:conversion:$-AAPL
                $-200  revenues:gain
 --------------------
                    0  
@@ -1321,8 +1321,8 @@ commodity AAPL  ; lots:
 $ hledger -f- print --infer-equity desc:sell
 2026-02-01 sell
     assets:stock                                 -15 AAPL {} @ $70
-    equity:conversion:$-AAPL:AAPL                 15 AAPL
-    equity:conversion:$-AAPL:$                 $-800
+    equity:conversion:$-AAPL                      15 AAPL
+    equity:conversion:$-AAPL                   $-800
     assets:cash
     revenues:gain                              $-250
 
@@ -1394,8 +1394,10 @@ commodity AAPL  ; lots:
 $ hledger -f- bal --infer-equity
                 $-50  assets:cash
               5 AAPL  assets:stock
-                $300  equity:conversion:$-AAPL:$
-             -5 AAPL  equity:conversion:$-AAPL:AAPL
+               $1100
+            -20 AAPL  equity:conversion:$-AAPL
+               $-800  equity:conversion:$-AAPL:$
+             15 AAPL  equity:conversion:$-AAPL:AAPL
                $-250  revenues:gain
 --------------------
                    0  
