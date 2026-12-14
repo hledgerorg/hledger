@@ -345,7 +345,7 @@ In this situation, you can run hledger 1 with `-n`, or give it a separate config
 ## Command aliases
 
 In a config file you can also define command aliases: your own custom commands,
-which expand to a longer command line (similar to git's aliases). (Since 1.99.4.)
+which expand to a longer command line (similar to git's aliases). (Since 2.0.)
 Eg:
 
 ```conf
@@ -413,7 +413,7 @@ Some tips:
 5. In scripts, and in examples you share with others, add `-n` so that a config file can't change the result.
 6. When you download hledger data from elsewhere, watch out for directories containing a `hledger.conf` file.
 7. If hledger reports an error in a config file which should be fine, you might be running an older hledger version.
-   (Since 1.99.6, config file errors show the hledger version; with older versions, check which hledger executables are in your PATH.)
+   (Since 2.0, config file errors show the hledger version; with older versions, check which hledger executables are in your PATH.)
 8. A config file with errors doesn't stop help flags like `--help` or `--version` from working,
    unless they're used with a command alias defined in that file, in which case the error is reported.
 
@@ -2933,7 +2933,7 @@ Downsides are mentioned to help you decide if you want to use them.
 
 ### Amount expressions
 
-AKA "inline math". *Since 1.99.6*
+AKA "inline math". *Since 2.0*
 
 A posting amount can also be a simple arithmetic expression, which hledger calculates when reading the journal.
 This saves doing sums by hand, and records how an amount was arrived at:
@@ -3962,7 +3962,7 @@ account1 assets:%(type)checking
 
 ### Functions
 
-*Since 1.99.6; experimental*
+*Since 2.0; experimental*
 
 To transform a value while interpolating it, write a `%{...}` expression
 calling one of the built-in functions below. Eg:
