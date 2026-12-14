@@ -1252,8 +1252,8 @@ commodity A  ; lots:
 $ hledger -f- print -x --verbose-tags
 2026-01-01 buy A, paying fees in $ and A
     assets:cc                                     10 A {$10} @@ $100  ; ptype: acquire
-    assets:cc                                     -0.1 A {2026-01-01, $10}  ; ptype: dispose
-    expenses:fees                                  0.1 A
+    assets:cc                                     -0.1 A {2026-01-01, $10} @ $10  ; ptype: dispose, atcost-disposal:
+    expenses:fees                                  0.1 A @@ $1  ; atcost-disposal:
     expenses:fees                                 $2
     assets:cash                                $-102
 
@@ -1715,3 +1715,105 @@ commodity AAA  ; lots:
     assets:c
 $ hledger -f- bal type:G -N
             $-128.00  revenues:gain
+
+# ** 87. A disposal without a price whose units go to non-lot accounts (a gift, a fee, ..)
+# is a disposal at cost basis: each dispose fragment gets its lot's basis as its price,
+# and the receiving postings get, in order, the total basis of the lots they received.
+# So the entry balances at cost, with no gain. A priced disposal is unaffected.
+<
+commodity FOO  ; lots:
+
+2018-01-01 buy
+    assets:cash       $-100
+    assets:ex1        FOO 0.1 @ $1000
+
+2018-01-02 buy
+    assets:cash       $-110
+    assets:ex1        FOO 0.1 @ $1100
+
+2018-02-01 a gift
+    assets:ex1        FOO -0.01
+    expenses:gifts
+
+2018-02-02 a fee and a gift, from two lots
+    assets:ex1        FOO -0.11
+    expenses:fees     FOO  0.08
+    expenses:gifts    FOO  0.03
+
+2018-02-03 a sale
+    assets:ex1        FOO -0.01 @ $1200
+    assets:cash
+$ hledger -f- print -x date:2018-02
+2018-02-01 a gift
+    assets:ex1                                FOO -0.01 {2018-01-01, $1000} @ $1000
+    expenses:gifts                             FOO 0.01 @@ $10
+
+2018-02-02 a fee and a gift, from two lots
+    assets:ex1                                FOO -0.11 {} @@ $112
+    expenses:fees                              FOO 0.08 @@ $80
+    expenses:gifts                             FOO 0.03 @@ $32
+
+2018-02-03 a sale
+    assets:ex1                                FOO -0.01 {2018-01-02, $1100} @ $1200
+    assets:cash                                  $12
+    revenues:gain                                $-1
+
+>=
+
+# ** 88. print shows the entries as written.
+$ hledger -f- print date:2018-02
+2018-02-01 a gift
+    assets:ex1                                FOO -0.01 {2018-01-01, $1000}
+    expenses:gifts
+
+2018-02-02 a fee and a gift, from two lots
+    assets:ex1                                FOO -0.11 {}
+    expenses:fees                              FOO 0.08
+    expenses:gifts                             FOO 0.03
+
+2018-02-03 a sale
+    assets:ex1                                FOO -0.01 {2018-01-02, $1100} @ $1200
+    assets:cash
+    revenues:gain                                $-1
+
+>=
+
+# ** 89. The balance report at cost balances.
+$ hledger -f- bal -B
+               $-198  assets:cash
+                 $77  assets:ex1
+                 $80  expenses:fees
+                 $42  expenses:gifts
+                 $-1  revenues:gain
+--------------------
+                   0  
+
+# ** 90. The postings priced at cost have the _atcost-disposal hidden tag, for review.
+$ hledger -f- reg tag:_atcost-disposal cur:FOO
+2018-02-01 a gift               assets:ex1               FOO -0.01     FOO -0.01
+                                expenses:gifts            FOO 0.01             0
+2018-02-02 a fee and a gift,..  assets:ex1               FOO -0.11     FOO -0.11
+                                expenses:fees             FOO 0.08     FOO -0.03
+                                expenses:gifts            FOO 0.03             0
+
+# ** 91. Units moved without a price into an asset account opted out of lot tracking (lots: NONE)
+# are also a disposal at cost basis: that account holds no lots.
+<
+commodity FOO  ; lots: FIFO
+account assets:broker  ; type: A
+account assets:wallet  ; type: A, lots: NONE
+
+2026-01-01
+    assets:cash    $-100
+    assets:broker   10 FOO @ $10
+
+2026-02-01 move to an untracked wallet
+    assets:broker   -2 FOO
+    assets:wallet    2 FOO
+
+$ hledger -f- print -x date:2026-02
+2026-02-01 move to an untracked wallet
+    assets:broker                                 -2 FOO {2026-01-01, $10} @ $10
+    assets:wallet                                  2 FOO @@ $20
+
+>=

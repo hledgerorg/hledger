@@ -285,8 +285,8 @@ It seems likely we'll use `hledgerorg`, because the `hledger` username is taken 
 
 When lots leave without a price - a transfer fee paid in kind, a gift, inventory used up -
 hledger records them as disposed at their cost basis: no gain, and the receiving posting gets that cost,
-so the entry balances at cost. Such postings get a hidden tag, so they can be listed and reviewed with a query.
+so the entry balances at cost. Such postings get a hidden tag (`_atcost-disposal`), so they can be listed and reviewed with a query.
 To record a realised gain, write the price (`@`).
 At cost is often the correct record (inventory, gifts, losses); taking a price from market price data was rejected as fragile
 (stale prices, and price changes would alter far-away entries); an error, or an optional check, would reject valid entries.
-See doc/PLAN-lots-inkind-disposals.md, and later SPEC-lots.md.
+See SPEC-lots.md, "Disposals without a price (in kind)", and doc/PLAN-lots-inkind-disposals.md for the plan and the alternatives considered.

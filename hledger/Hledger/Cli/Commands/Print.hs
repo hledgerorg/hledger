@@ -236,21 +236,19 @@ printEntries opts@CliOpts{rawopts_=rawopts, reportspec_=rspec} j =
       -- with -B/-V/-X/--value ("because of #551, and because of print -V valuing only one posting when there's an implicit txn price.")
       | has (value . _Just) opts = id
       | isJust (conversionop_ $ _rsReportOpts rspec) = id
-      -- For transactions containing priced auto-split postings (from lot transfer
-      -- auto-split), keep the explicit form: reverting to the original would drop
-      -- the priced dispose fragment while keeping its generated gain postings,
-      -- leaving an unbalanced entry. (Priceless fee fragments generate no gain
-      -- postings, so those transactions can safely revert to the user's original
-      -- entry - except with --lots, where fragments must be kept to round-trip.)
+      -- For transactions with auto-split postings (from lot transfer auto-split) and a
+      -- generated gain posting, keep the explicit form: reverting to the original would
+      -- drop the split dispose fragment while keeping its gain posting, leaving an
+      -- unbalanced entry. Also with --lots, where fragments must be kept to round-trip.
       -- Otherwise, keep the transaction's amounts close to how they were written in the journal.
       | otherwise = \t ->
-          if any keptFeesplit (tpostings t)
+          if keepsFeesplit (tpostings t)
           then t
           else transactionWithMostlyOriginalPostings showinferredbasis t
       where
         hasTag name p = name `elem` map fst (ptags p)
-        keptFeesplit p = hasTag feesplitPostingTagName p
-          && (boolopt "lots" (rawopts_ opts) || any (isJust . acost) (amountsRaw (pamount p)))
+        keepsFeesplit ps = any (hasTag feesplitPostingTagName) ps
+          && (boolopt "lots" (rawopts_ opts) || any (\p -> isGainPosting p && hasTag generatedPostingTagName p) ps)
 
     -- Like maybeoriginalamounts, but also keeps the inferred amount for
     -- balance assignment postings (which had no explicit amount).

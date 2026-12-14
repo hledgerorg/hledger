@@ -143,10 +143,10 @@ import Text.Printf (printf)
 
 import Hledger.Data.AccountName (accountNameType, parentAccountNames)
 import Hledger.Data.AccountType (LotDirection(..), accountTypeLotDirection, isAssetType, isEquityType, isLiabilityType, lotDirectionSign)
-import Hledger.Data.Amount (AmountFormat(..), mixed, maPlus, mixedAmountStripCosts, amountRoundedQuantity, amountSetPrecisionMin, amountSetQuantity, amountsRaw, divideAmountAndUpdatePrecision, isNegativeAmount, maNegate, maSum, mapMixedAmount, mixedAmount, mixedAmountCost, mixedAmountIsZero, mixedAmountLooksZero, multiplyQuantities, nullmixedamt, noCostFmt, oneLineNoCostFmt, showAmountWith, showAmountsDistinctly, showMixedAmountOneLine, showMixedAmountsDistinctly)
+import Hledger.Data.Amount (AmountFormat(..), mixed, maPlus, mixedAmountStripCosts, amountRoundedQuantity, amountSetFullPrecisionUpTo, amountSetPrecisionMin, amountSetQuantity, amountsRaw, divideAmountAndUpdatePrecision, isNegativeAmount, maNegate, maSum, mapMixedAmount, mixedAmount, mixedAmountCost, mixedAmountIsZero, mixedAmountLooksZero, multiplyQuantities, nullmixedamt, noCostFmt, oneLineNoCostFmt, showAmountWith, showAmountsDistinctly, showMixedAmountOneLine, showMixedAmountsDistinctly)
 import Hledger.Data.Errors (makeAccountTagErrorExcerpt, makeCommodityTagErrorExcerpt, makePostingErrorExcerptByIndex, makeTransactionErrorExcerpt, transactionFindPostingIndex)
 import Hledger.Data.Journal (journalAccountLotsTags, journalAccountType, journalAccountUsesNoLots, journalBaseGainAccount, journalCommodityLotsMethod, journalCommodityStylesWith, journalCommodityUsesLots, journalInheritedAccountTags, journalLotfulCommodities, journalMapPostings, journalMapTransactions, journalPostings, journalTieTransactions, parseReductionMethod)
-import Hledger.Data.Posting (generatedPostingTagName, hasAmount, isReal, isVirtual, lotParentAssertionTagName, lotsplitPostingTagName, nullposting, originalPosting, postingAddHiddenAndMaybeVisibleTag, postingCostIsRedundant, postingRemoveHiddenAndVisibleTag, postingDate, postingHasTag, postingStripCosts, feesplitPostingTagName)
+import Hledger.Data.Posting (atcostDisposalTagName, conversionPostingTagName, generatedPostingTagName, hasAmount, isReal, isVirtual, lotParentAssertionTagName, lotsplitPostingTagName, nullposting, originalPosting, postingAddHiddenAndMaybeVisibleTag, postingCostIsRedundant, postingRemoveHiddenAndVisibleTag, postingDate, postingHasTag, postingStripCosts, feesplitPostingTagName)
 import Hledger.Data.Transaction (transactionCommodityStyles, txnTieKnot)
 import Hledger.Data.Types
 import Hledger.Utils (dbg5, dbg5With)
@@ -325,6 +325,12 @@ journalLotDirection j = lotDirectionOf (journalAccountType j)
 -- cost basis annotations, eg equity:opening) as Long.
 journalLotDirectionOrLong :: Journal -> AccountName -> LotDirection
 journalLotDirectionOrLong j = fromMaybe Long . journalLotDirection j
+
+-- | Does this account hold lots in this journal ? True for asset and liability
+-- accounts, except those opted out of lot tracking with a lots: NONE tag.
+journalAccountHoldsLots :: Journal -> AccountName -> Bool
+journalAccountHoldsLots j acct =
+  isJust (journalLotDirection j acct) && not (journalAccountUsesNoLots j (lotBaseAccount acct))
 
 -- | Does this amount open or receive a lot (an inflow) in an account with
 -- this direction ? Positive in a Long account, negative in a Short one.
@@ -1718,7 +1724,16 @@ journalCollapseLotDetail j
                   -- differ), as a selector which re-reads equivalently: it
                   -- is at least as specific as the user's, and the method
                   -- still picks the same lots first (#2843).
-                  merged = maSum (map pamount (p:run))
+                  -- Fragments with different unit costs (eg an in-kind disposal
+                  -- priced at each lot's cost basis) are summed at their exact
+                  -- total costs, so they merge into one amount.
+                  fragmentAmts = map pamount (p:run)
+                  merged = case [acost a | ma <- fragmentAmts, a <- amountsRaw ma] of
+                    c:cs | any (/= c) cs -> maSum (map (mapMixedAmount amountUnitCostToTotal) fragmentAmts)
+                    _                    -> maSum fragmentAmts
+                  amountUnitCostToTotal a = case acost a of
+                    Just (UnitCost c) -> a{acost = Just (TotalCost (amountSetFullPrecisionUpTo Nothing c{aquantity = multiplyQuantities (aquantity a) (aquantity c)}))}
+                    _ -> a
                   cbs = [cb | a <- concatMap (amountsRaw . pamount) (p:run), Just cb <- [acostbasis a]]
                   survivor = (postingRemoveHiddenAndVisibleTag (lotsplitPostingTagName, "") p){pamount = if null run || null cbs then merged else mapMixedAmount commonBasis merged}
                   commonBasis a = a{acostbasis = Just CostBasis
@@ -2077,7 +2092,7 @@ processTransaction styles verbosetags j needsLabels (ls, acc) t = do
               return (st', reverse ps' ++ qs)
             else return (st, p : qs)
           ) (ls, []) (tpostings t)
-        return (ls', t{tpostings = reverse allPsR} : acc)
+        finish ls' t{tpostings = reverse allPsR}
     -- Opening equity transfer: transfer-to postings with no transfer-from counterpart,
     -- where an equity posting is the source (e.g. opening balances from close --clopen --lots).
     -- Process transfer-to postings as acquires to add lots to the state.
@@ -2090,7 +2105,7 @@ processTransaction styles verbosetags j needsLabels (ls, acc) t = do
             return (st', M.insert i p' m)
           ) (ls, M.empty) indexedTos
         let allPs = [maybe p id (M.lookup i toMap) | (i, p) <- zip [0..] (tpostings t)]
-        return (ls', t{tpostings = allPs} : acc)
+        finish ls' t{tpostings = allPs}
     else do
         let indexedFroms = [(i, p) | (i, p) <- zip [0..] (tpostings t), isTransferFromPosting p]
             indexedTos   = [(i, p) | (i, p) <- zip [0..] (tpostings t), isTransferToPosting p]
@@ -2109,9 +2124,12 @@ processTransaction styles verbosetags j needsLabels (ls, acc) t = do
         -- group when its first posting is reached, and substituting expanded results.
         let groupsByFirst = M.fromList [(i, g) | g@(_, ifroms, itos) <- groups, i <- take 1 (sort (map fst (ifroms ++ itos)))]
         (ls'', allPs) <- foldMPostings ls0 [] (zip [0..] (tpostings t)) disposeMap groupsByFirst
-        return (ls'', t{tpostings = reverse allPs} : acc)
+        finish ls'' t{tpostings = reverse allPs}
   where
     txnDate = tdate t
+
+    -- Finish the processed transaction: record its in-kind disposals at cost, and accumulate it.
+    finish ls' t' = (\t'' -> (ls', t'' : acc)) <$> transactionPriceInKindDisposals verbosetags j t t'
 
     -- Process a fee-split dispose posting; record expanded postings keyed by original index.
     processOneFeeDispose (st, m) (i, p) = do
@@ -2140,6 +2158,92 @@ processTransaction styles verbosetags j needsLabels (ls, acc) t = do
           Left (unclassifiedLotWarning j t i p)
       | otherwise =
           foldMPostings st (p:acc') ps tmap groups
+
+-- | Find these postings' in-kind outflow of a lot commodity, if any: their priceless
+-- dispose postings of it, and their uncosted receipts of it by non-lot accounts
+-- (not asset or liability, or opted out with lots: NONE), when the two total quantities
+-- are equal. Eg a transfer fee paid in kind, a gift, or inventory used.
+-- Equity conversion postings are not receipts (they represent a sale's cost).
+-- Each is returned with its index in the postings, and its amount.
+inKindOutflow :: Journal -> CommoditySymbol -> [Posting] -> Maybe ([(Int, (Posting, Amount))], [(Int, (Posting, Amount))])
+inKindOutflow j c ps
+  | total receipts > 0 && total receipts == negate (total disposals) = Just (disposals, receipts)
+  | otherwise = Nothing
+  where
+    total = sum . map (aquantity . snd . snd)
+    disposals = amountsWhere (\p a -> isDisposePosting p && aquantity a < 0)
+    receipts  = amountsWhere (\p a -> not (isClassifiedPosting p) && not (journalAccountHoldsLots j (paccount p))
+                                      && not (postingHasTag conversionPostingTagName p) && aquantity a > 0)
+    amountsWhere f = [ (i, (p, a)) | (i, p) <- zip [0..] ps, isReal p, [a] <- [amountsRaw (pamount p)]
+                     , acommodity a == c, isNothing (acost a), f p a ]
+
+-- | Record a lot-processed transaction's in-kind outflows - disposals without a price,
+-- whose units are received by non-lot accounts, such as a transfer fee paid in kind,
+-- a gift, or inventory used - as disposals at cost basis (see SPEC-lots.md).
+--
+-- For each lot commodity with an in-kind outflow (see 'inKindOutflow'):
+-- each dispose fragment gets a unit transacted cost equal to its lot's cost basis
+-- (so its gain is zero), and each receiving posting gets a total cost equal to the basis
+-- of the lots it received, distributing the fragments across the receiving postings
+-- in posting order. So the entry balances at cost, as it does in its own commodity.
+-- These postings are marked with the @_atcost-disposal@ hidden tag, so they can be reviewed.
+-- The receiving postings' original amounts are kept, so print shows the entry as written.
+--
+-- An error (citing the entry as read, t0) if a receiving posting receives lots whose bases are in different commodities.
+-- Covering a short position in kind is not handled.
+transactionPriceInKindDisposals :: Bool -> Journal -> Transaction -> Transaction -> Either String Transaction
+transactionPriceInKindDisposals verbosetags j t0 t =
+  (\ps -> t{tpostings = ps}) <$> foldM priceCommodity (tpostings t) commodities
+  where
+    commodities = S.toList $ S.fromList [acommodity a | p <- tpostings t, isDisposePosting p, a <- amountsRaw (pamount p)]
+    tag = postingAddHiddenAndMaybeVisibleTag False verbosetags (atcostDisposalTagName, "")
+
+    priceCommodity ps c
+      | Just (disposals, receipts) <- inKindOutflow j c ps
+      -- after lot selection each dispose fragment is from one lot, and has its unit cost basis
+      , Just fragments <- mapM (\(i, (_, a)) -> (\b -> (i, (a, b))) <$> (acostbasis a >>= cbCost)) disposals = do
+          receiptCosts <- M.fromList <$> distribute (map snd fragments) receipts
+          let fragmentBases = M.fromList fragments
+              price i p
+                | Just (a, b) <- M.lookup i fragmentBases =
+                    tag p{pamount = mixedAmount a{acost = Just (UnitCost b)}}
+                | Just (a, cost) <- M.lookup i receiptCosts =
+                    tag p{pamount = mixedAmount a{acost = Just (TotalCost cost)}, poriginal = Just (originalPosting p)}
+                | otherwise = p
+          Right $ zipWith price [0..] ps
+      | otherwise = Right ps
+      where
+        -- Give each receipt, in order, the total basis of the next fragment quantities it received
+        -- (splitting a fragment at receipt boundaries).
+        distribute :: [(Amount, Amount)] -> [(Int, (Posting, Amount))] -> Either String [(Int, (Amount, Amount))]
+        distribute _ [] = Right []
+        distribute queue ((i, (p, a)) : rest) = do
+          let (pieces, queue') = takeQty (aquantity a) queue
+          cost <- piecesCost p pieces
+          ((i, (a, cost)) :) <$> distribute queue' rest
+
+        -- Take this (positive) quantity from the front of a queue of
+        -- (negative) fragment amounts and their unit bases, as (quantity, unit basis) pieces.
+        takeQty :: Quantity -> [(Amount, Amount)] -> ([(Quantity, Amount)], [(Amount, Amount)])
+        takeQty r queue | r <= 0 = ([], queue)
+        takeQty _ [] = ([], [])
+        takeQty r ((a, b) : queue)
+          | q <= r    = first ((q, b) :) (takeQty (r - q) queue)
+          | otherwise = ([(r, b)], (a{aquantity = negate (q - r)}, b) : queue)
+          where q = negate (aquantity a)
+
+        -- The total cost of some received pieces: exactly the sum of their quantities times their unit bases.
+        piecesCost p pieces = case pieces of
+          (_, b) : _ | all ((== acommodity b) . acommodity . snd) pieces ->
+            Right $ amountSetFullPrecisionUpTo Nothing
+                      b{aquantity = sum [multiplyQuantities q (aquantity b') | (q, b') <- pieces], acost = Nothing, acostbasis = Nothing}
+          _ -> Left $ txnErrPrefix t0
+                 ++ T.unpack (paccount p) ++ " receives " ++ T.unpack c ++ " without a price,\n"
+                 ++ "so it is recorded at the cost basis of the lots it receives;\n"
+                 ++ "but their bases are in different commodities ("
+                 ++ intercalate ", " (S.toList $ S.fromList [T.unpack (acommodity b) | (_, b) <- pieces])
+                 ++ "), and a posting can have only one cost.\n"
+                 ++ "Please write the price of this disposal (with @ or @@)."
 
 -- | True if the posting is in an equity account.
 isEquityPosting :: Journal -> Posting -> Bool
@@ -2458,24 +2562,15 @@ processDisposePosting styles verbosetags j t lotState p = do
     let commodity = acommodity lotAmt
 
     -- Non-bare dispose (explicit {}) without price is an error - unless the
-    -- entry's non-lot-account postings (not asset or liability) receive the
-    -- same commodity in the same total quantity as its priceless disposals
-    -- (an in-kind outflow: a transfer fee, a donation, etc): then it
-    -- proceeds as a priceless disposal, like a bare one, with no gain
-    -- calculated. This also lets print --lots output of unpriced-fee
+    -- entry has an in-kind outflow of this commodity (a transfer fee, a donation, etc;
+    -- see inKindOutflow): then it
+    -- proceeds as a priceless disposal, like a bare one; both are then recorded
+    -- at cost basis, with no gain (see transactionPriceInKindDisposals).
+    -- This also lets print --lots output of unpriced-fee
     -- transfers (whose fee dispose fragment carries an explicit lot
     -- reference) round-trip (#2692).
     -- Bare dispose without price proceeds to lot matching (but skips gain generation).
-    let holdsLots acct = isJust (journalLotDirection j acct)
-        nonLotAccountReceipts = sum [ aquantity a
-                                    | q <- tpostings t, not (holdsLots (paccount q))
-                                    , a <- amountsRaw (pamount q)
-                                    , acommodity a == commodity, aquantity a > 0 ]
-        pricelessDisposals = sum [ negate (aquantity a)
-                                 | q <- tpostings t, isDisposePosting q
-                                 , a <- amountsRaw (pamount q)
-                                 , acommodity a == commodity, aquantity a < 0, isNothing (acost a) ]
-        isInKindOutflow = nonLotAccountReceipts > 0 && nonLotAccountReceipts == pricelessDisposals
+    let isInKindOutflow = isJust $ inKindOutflow j commodity (tpostings t)
     case acost lotAmt of
       Nothing | not isBare && not isInKindOutflow ->
         Left $ showPos ++ "dispose posting has no transacted price ("
@@ -2533,7 +2628,8 @@ processDisposePosting styles verbosetags j t lotState p = do
                   -- closing sign (negative; positive when covering a short),
                   -- keeping the original amount's commodity, style, cost, and cost basis.
                   disposeAmt = (amountSetQuantity (closesign * consumedQty) lotAmt){acostbasis = Just lotCb}
-              let -- For bare disposes without a price (e.g. fee deductions), keep no cost.
+              let -- For disposes without a price (e.g. fee deductions), keep no cost here;
+                  -- an in-kind one gets its cost basis later (transactionPriceInKindDisposals).
                   -- When splitting across multiple lots, normalize TotalCost to UnitCost
                   -- (since TotalCost would be wrong for the split quantity) (#2839).
                   disposeAmt' | isNothing (acost lotAmt) = disposeAmt{acost = Nothing}

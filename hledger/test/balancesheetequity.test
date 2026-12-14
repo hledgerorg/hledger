@@ -302,3 +302,29 @@ Balance Sheet With Equity 2019-02-01, valued at period ends
                                ||   1020 EUR 
 ===============================++============
  Net:                          ||          0 
+
+# ** 9. A transfer fee paid in kind without a price is a disposal at cost basis (and so is a gift etc.),
+# so at cost or valued, with or without inferred equity, the report balances.
+<
+commodity FOO  ; lots:
+
+2018-01-01 buy
+    assets:cash       $-100
+    assets:ex1        FOO 0.1 @ $1000
+
+2018-01-29 transfer with unpriced fee
+    assets:ex1        FOO -0.050756
+    expenses:fees     FOO  0.000756
+    assets:ex2        FOO  0.05
+
+P 2018-03-01 FOO $2000
+$ hledger -f- bse -B -e 2018-04 | grep Net
+ Net:                     ||          0 
+
+# ** 10.
+$ hledger -f- bse -V -e 2018-04 | grep Net
+ Net:                     ||          0 
+
+# ** 11.
+$ hledger -f- bse -V --infer-equity -e 2018-04 | grep Net
+ Net:                        ||          0 

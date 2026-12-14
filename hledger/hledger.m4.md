@@ -1631,6 +1631,8 @@ They are explained elsewhere, but here's a quick reference:
  lotsplit-posting       -- appears on the parts of a posting split across several lots (with --lots)
  lot-parent-assertion   -- appears on postings carrying a balance assertion moved
                            from a posting that was split across several lots
+ atcost-disposal        -- appears on the postings of a lot disposal without a price
+                           (a fee or gift paid in kind..), which are priced at cost basis
 ```
 
 The second group above (generated-transaction, etc.) are normally hidden, with a `_` prefix added.
@@ -4181,6 +4183,11 @@ There are several ways to set posting amounts from CSV, useful in different situ
 4. **`amountN-in`** and **`amountN-out`** work exactly like the above, but should be used when
   the CSV has two amount fields.
   This is analogous to `amount-in` and `amount-out`, and those tips also apply here.
+
+    If a record has values for both a numbered and an unnumbered amount rule for the same posting
+    (posting 1 or 2), the numbered one is used.
+    Eg with `amount %a` and `amount2 %b`, posting 2's amount is `%b`,
+    or the negated `%a` in records where `%b` is empty.
 
 5. Remember that `fields` can also do assignments. So if you name a CSV field "amount" in `fields`,
   that counts as assigning to `amount`. (If you don't want that, call it something else there,
@@ -7508,7 +7515,8 @@ account assets:ira      ; lots: NONE
 
 Postings in such accounts are not lot-tracked and get no lot subaccounts or gain postings,
 unless they have explicit lot annotations, which always enable tracking.
-Moving a lotful commodity from a tracked account into such an account is a disposal;
+Moving a lotful commodity from a tracked account into such an account is a disposal
+(at cost basis, if you don't write a price);
 moving it out again needs a cost basis or price on the receiving posting.
 
 Sometimes you may want to disable lots/gains processing entirely,
@@ -7673,7 +7681,8 @@ If the destination receives less than the source sends (eg because an exchange d
 record the fee as its own posting in the same commodity, eg `expenses:fees  0.001 ETH @ $3000` (or without the price);
 several fee postings which together make up the difference also work.
 hledger reads the fee as a small disposal (consuming lots in the usual [cost basis method](#cost-basis-methods) order, before the transfer)
-and transfers the rest. With a price, the fee disposal gets a gain calculated; without one, it doesn't.
+and transfers the rest. With a price, the fee disposal gets a gain calculated;
+without one, it is recorded at cost basis, with no gain (see [Dispose](#dispose) below).
 Otherwise, mismatched sent/received totals are an error.
 `print --lots` (or `print -a`) shows how the entry was read.
 
@@ -7732,12 +7741,34 @@ The disposal posting must have a transacted price (the selling price), either ex
 
 One exception: an *in-kind disposal*, where the entry's non-asset postings receive the disposed units
 (the same commodity, in the same total quantity, possibly split across postings), may be priceless.
-Eg a transfer fee deducted in the commodity, or an in-kind donation.
-This is a simple way to record such outflows when you don't need a gain calculated:
-the disposed units leave their lot(s) carrying their own cost basis,
-so the remaining units' basis is unchanged, but no gain or loss is recognised,
-and the receiving posting holds unpriced commodity units.
-To have the gain calculated, give the receiving posting a transacted price.
+Eg a transfer fee deducted in the commodity, a gift or donation, or inventory used.
+This is recorded as a disposal at cost: the disposed units are priced at their lots' cost basis,
+and the receiving postings get the same total cost, so there is no gain or loss,
+and the entry balances at cost (in `-B`, `-V` and `--infer-equity` reports, too). Eg
+
+```journal
+2026-08-02 a gift
+    assets:broker2     -1 ETSY
+    expenses:gifts      1 ETSY
+```
+
+is read (as `print -x` shows) as
+
+```journal
+2026-08-02 a gift
+    assets:broker2     -1 ETSY {2026-01-15, $50} @ $50
+    expenses:gifts      1 ETSY @@ $50
+```
+
+At cost is often the right record: for gifts and donations (not a sale for the giver in many tax jurisdictions),
+inventory expensed as cost of goods sold, losses or theft, fees inside accounts whose gains don't matter.
+But when you pay with an appreciated asset in a taxable account (a fee paid in kind, spending),
+you may need to recognise the realised gain: then give the receiving posting a transacted price,
+eg `expenses:fees  0.001 ETH @ $3000`, and the gain will be calculated as for a sale.
+(Your net income is the same either way; only its split between gain and expense differs.)
+
+To review the disposals recorded at cost, query their hidden `_atcost-disposal` tag,
+eg `hledger print tag:_atcost-disposal`, or `hledger reg tag:_atcost-disposal cur:ETH`.
 
 When the gain posting is inferred, it is calculated from the entry's dispose postings only
 (the quantity times the difference between selling price and cost basis, summed);
@@ -8364,6 +8395,7 @@ To also add visible tags, for troubleshooting, use `print`'s `--verbose-tags` or
 | `ptype:dispose`       | Negative postings with lot annotations, or in a lotful commodity, with no matching counterposting (positive, in a liability account: covering a short position)       | Selects and reduces existing lots                                                                     |
 | `ptype:transfer-from` | The negative posting of a pair of counterpostings, at least one with lot annotation or a lotful commodity; or a negative lot posting with an equity counterpart (equity transfer) | Moves lots between accounts, preserving cost basis                                                    |
 | `ptype:transfer-to`   | The positive posting of a transfer pair; or a positive lot posting with an equity counterpart (equity transfer, e.g. opening balances)                                   | As above                                                                                              |
+| `atcost-disposal`     | The dispose postings, and the receiving non-asset postings, of an in-kind disposal without a price (a fee, gift..) | Prices them at cost basis, so the entry balances at cost with no gain                                 |
 | `ptype:gain`          | In a disposal: a user-written posting to a `Gain`-type account (or, failing that, a non-asset/liability/equity posting without which the entry balances); or the realised-gain posting hledger generates | Records the realised capital gain/loss; set aside by the transaction balancer, so the disposal balances at cost basis |
 
 # PART 5: MORE ABOUT THE COMMAND LINE
