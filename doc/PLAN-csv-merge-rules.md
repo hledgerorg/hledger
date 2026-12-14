@@ -1,0 +1,189 @@
+# PLAN: CSV rules - merge by, merge while, each row (#2883)
+
+Working plan for grouping a variable number of CSV records into one transaction,
+and generating postings per record. Discussed with zmre (Patrick) on #2883, 2026-12-07 to 12-14.
+Status: design agreed on the issue (2026-12-14), open points below still to decide, nothing implemented.
+
+## Goals
+
+- Re-read `hledger print -O csv` output (records grouped by txnidx).
+- Convert QuickBooks "Journal" report CSV exports (expected to be a common need).
+- Importer output and Xero exports where related records share an id (zmre's use cases).
+- Stay understandable for new users: each rule has a one-sentence explanation.
+
+## Chosen design
+
+### Three forms of merge
+
+```rules
+merge [N]              # join the next N records (default 1), as now
+merge by REFS          # join the following records with the same key as this one
+merge while MATCHER    # join the following records while they match
+```
+
+`merge by`:
+- REFS is one or more space-separated `%field` references or `%{...}` expressions, eg `merge by %txnidx`, `merge by %date %ref`.
+  Two records have the same key when each reference has the same value in both.
+- Strict: a record whose references are all empty has no key and is not merged.
+  (Rejected: "same or blank id merges", too loose - bank CSVs with mostly blank reference numbers would merge wrongly.)
+- In an `if` block, only matching records have a key.
+
+`merge while`:
+- MATCHER is an ordinary `if`-style matcher, tested against each following record on its own.
+- Covers header + detail row layouts (QuickBooks), and lets the user constrain continuation rows as tightly as needed,
+  eg `merge while %id ^$ && %date .`.
+- Does not supersede `merge by`: a matcher can't say "same value as the first record" (its regexp is fixed text).
+
+Common to all:
+- As now, rows' fields are referenced as `%field_ROWNUM`, and an empty `accountN` generates no posting.
+- Group size is unlimited (a transaction can still have at most 99 numbered postings).
+- A group with more rows than the highest `_ROWNUM` referenced (and no `each row` block) warns once per file.
+- Multiple `merge N` rules in different `if` blocks remain valid (existing usage).
+  To decide: which mixtures of the three forms in one file are errors (earlier plan: `merge N` + `merge by` is an error).
+- `merge %field` (row count from a field) remains an error for now.
+
+### each row (design "6A" on the issue)
+
+One top-level `each row` block per rules file. For each row of a merged group, it generates postings, in the order written.
+
+```rules
+# short form: one posting per row
+each row
+ account    %account
+ amount-in  %debit
+ amount-out %credit
+ comment    %description
+
+# several postings per row
+each row
+ posting
+  account expenses:%category
+  amount  %cost
+ posting
+  account expenses:sales-tax
+  amount  %tax
+```
+
+- Inside the block, the unnumbered names (`account`, `amount`, `amount-in`, `amount-out`, `currency`, `comment`, `balance`)
+  set that posting's fields and nothing else: none of the top-level posting 1/2 special behaviour
+  (no negated copy to posting 2, no cost conversion, no discarding, no default `expenses:unknown` account).
+- An empty account generates no posting (so header rows and memo rows drop out).
+- Numbered names (`account1` etc) are not allowed inside the block: they would clash with their top-level meaning,
+  add a third numbering scheme next to `%field_ROWNUM`, and make posting numbers in messages ambiguous.
+- `if` is allowed anywhere inside the block, and can contain whatever could appear in its place
+  (postings, or a posting's fields). It tests the current row. Nested, indentation is significant.
+- Inside the block, `%field` is the current row's value; `%field_ROWNUM` must also work there, for transaction-level conditions.
+- A second `each row` block in a file is an error (pointing to `posting` sub-blocks).
+- Postings from top-level numbered rules (`account1`...) come first, then the per-row postings. (To confirm.)
+- Maximum indentation: each row > if > posting > assignment (3 levels), or 4 with an `if` inside a posting.
+
+Example with alternates (6A):
+
+```rules
+each row
+ if ! %type Invoice
+  posting
+   account    %account
+   amount-in  %debit
+   amount-out %credit
+ if %type Invoice
+  posting
+   account %account
+   amount  %net
+  posting
+   account liabilities:sales-tax
+   amount  %tax
+```
+
+### QuickBooks example
+
+Layout: an id-only header row, detail rows with a blank id, then a `Total for N` footer row.
+
+```rules
+# QuickBooks "Journal" report, exported as CSV
+skip 1
+fields id, date, type, num, name, description, acctnum, account, debit, credit
+
+date-format %-m/%-d/%y
+decimal-mark .
+currency $
+
+# drop the "Total for N" footer rows
+if %id ^Total
+ skip
+
+# an id-only row starts a transaction; the blank-id rows below it join it
+if %id ^[0-9]+$
+ merge while %id ^$
+
+# transaction fields come from the first detail row (row 2)
+date        %date_2
+code        %num_2
+description %type_2 %name_2
+comment     qbid:%id
+
+# one posting per detail row; rows with no account generate none
+each row
+ account    %account
+ amount-in  %debit
+ amount-out %credit
+ comment    %description
+```
+
+```journal
+2026-01-01 (2102) Invoice Customer A  ; qbid:10350
+    1200 Accounts Receivable      $100,000.00
+    4000 Sales                   $-100,000.00  ; Some Company
+```
+
+Known gaps: memo rows with no account (eg "Purchase Order #...") are dropped; QuickBooks account names have no
+`assets:`/`expenses:` prefix (users add account type declarations or `if` rules on `%acctnum`);
+real exports may have title lines and a trailing timestamp line (only a screenshot has been seen so far).
+
+### print -O csv example
+
+```rules
+skip 1
+fields txnidx, date, d2, status, code, description, comment, account, amount, commodity, credit, debit, pstatus, pcomment
+merge by %txnidx
+
+each row
+ account  %account
+ amount   %amount
+ currency %commodity
+ comment  %pcomment
+```
+
+## Alternatives considered
+
+- `merge by` treating blank ids as continuation (zmre): too loose as a default. Replaced by `merge while`.
+- `fill %id` (fill-down) + strict `merge by`: composable, but two rules and a pre-pass ordering concept; confusing.
+- Other spellings: `merge until`, `merge by ... or blank`, `merge under`, `merge blank`.
+- each row designs, as numbered on the issue:
+  1. one posting per block, several blocks interleaved row by row - order not obvious;
+  2. `posting` sub-blocks - chosen, as refined in 6A;
+  3. one-line posting templates (`posting ACCT  AMT  ; comment`) - journal-like, but awkward for debit/credit columns.
+     Could later become shorthand for a sub-block, and/or a top-level "append a posting" rule; not now;
+  4. each `account` line starts a new posting - order-sensitive, ambiguous inside `if`;
+  5. one block in effect per transaction, a later/conditional block replacing the default (like field assignments) -
+     a compatible later extension of 6, if files with several transaction types make 6A's negated conditions painful;
+  6. one block per file - chosen. 6A: `if` around postings. 6B: `if` only inside a posting, relying on empty account.
+- Numbered names inside each row (zmre's first idea): rejected, see above.
+- Indented block directly under `merge` instead of `each row` (zmre, 2026-12-14): rejected - files have several
+  `merge` rules, `merge` often sits inside an `if`, it joins grouping with generation, and it is less self-explanatory.
+- Dropping the legacy top-level `amount` behaviour (sets postings 1 and 2): not feasible now, it is the mainstream form
+  and 2.0 just shipped. Contain it instead: new constructs are uniform. Possible cheap follow-up: warn when a rules
+  file mixes numbered and unnumbered amount rules.
+
+## Related
+
+- Manual: a sentence on numbered vs unnumbered amount rule precedence was added to "amount field"
+  in hledger/hledger.m4.md (2026-12-13; it went in with commit 430a742c0, an unrelated lots fix).
+- Code: amount rule handling is `getAmount` in hledger-lib/Hledger/Read/RulesReader.hs; account defaults just below it.
+
+## Next steps
+
+1. Decide the open points: which merge forms may be mixed; position of per-row postings relative to numbered ones;
+   whether a default account ever applies inside each row (proposed: no).
+2. Get a real QuickBooks CSV export to test against.
+3. Implement in stages, each with functional tests and manual updates: `merge by`, then `merge while`, then `each row`.
