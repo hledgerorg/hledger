@@ -1635,6 +1635,14 @@ hledgerWebTest = do
       bodyContains ("<link rel=\"stylesheet\" href=\"" ++ base ++ "/chart.css\">")
       bodyContains ("data-baselink=\"" ++ base ++ "/register?account=assets%3Abank%3Achecking&amp;depth=all\"")
 
+    yit "names the other accounts at any depth, whatever the depth limit" $ do
+      request $ do
+        setMethod "GET"
+        setUrl RegisterR
+        addGetParam "account" "assets:bank:checking"
+      statusIs 200
+      bodyContains ("href=\"" ++ base ++ "/register?account=expenses%3Afood&amp;txn=" ++ tix "lunch" ++ "&amp;depth=1#" ++ frag "lunch" ++ "\" title=\"expenses:food\">")
+
     yit "replaces the search's date terms in a date link, and keeps its other terms" $ do
       request $ do
         setMethod "GET"

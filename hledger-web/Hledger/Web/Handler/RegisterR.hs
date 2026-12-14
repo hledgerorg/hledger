@@ -177,11 +177,13 @@ getRegisterR = do
       -- totaled, not the accounts named beside them: a liability's
       -- register names the accounts it was posted against, whatever their
       -- types. A register of all accounts of a type names those accounts.
+      -- A depth limit (which q has from the depth parameter, 1 by default)
+      -- doesn't hide accounts here, as it doesn't hide the register's rows.
       otherTransAccounts =
           map (\(acct,(name,comma)) -> (acct, (T.pack name, T.pack comma))) .
           undecorateLinks . elideRightDecorated 40 . decorateLinks .
           addCommas . preferReal . otherTransactionAccounts j displayq acctQuery
-      displayq = if isJust account then filterQuery (not . queryIsType) q else q
+      displayq = filterQuery (\t -> not (queryIsDepth t || isJust account && queryIsType t)) q
       -- An account name, which breaks after a colon where the column is
       -- too narrow for it, rather than the amounts beside it.
       breakAtColons = mconcat . intersperse (toHtml (":" :: Text) <> H.wbr) . map toHtml . T.splitOn ":"
