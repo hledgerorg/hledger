@@ -341,8 +341,8 @@ commodity A  ; lots:
 
 $ hledger -f- print --lots -x desc:fee
 2026-02-17 pay fee
-    assets:x1:{2026-01-15, $100}                  -0.001 A {2026-01-15, $100}
-    expenses:fees                                  0.001 A
+    assets:x1:{2026-01-15, $100}                  -0.001 A {2026-01-15, $100} @ $100
+    expenses:fees                                  0.001 A @@ $0.1
 
 >=
 
@@ -378,9 +378,9 @@ commodity A  ; lots:
 
 $ hledger -f- print --lots -x desc:transfer
 2026-02-17 transfer with fee
-    assets:x1:{2026-01-15, $100}                  -0.05 A {2026-01-15, $100}
+    assets:x1:{2026-01-15, $100}                  -0.05 A {2026-01-15, $100} @ $100
     assets:x1:{2026-01-15, $100}                  -1.00 A {2026-01-15, $100}
-    expenses:fees                                  0.05 A
+    expenses:fees                                  0.05 A @@ $5
     assets:x2:{2026-01-15, $100}                   1.00 A {2026-01-15, $100}
 
 >=
@@ -561,9 +561,9 @@ commodity A  ; lots:
 
 $ hledger -f- print --lots -x desc:transfer
 2026-02-17 transfer with fee
-    assets:x1:{2026-01-15, $100}                  -0.05 A {2026-01-15, $100}
+    assets:x1:{2026-01-15, $100}                  -0.05 A {2026-01-15, $100} @ $100
     assets:x1:{2026-01-15, $100}                  -0.95 A {2026-01-15, $100}
-    expenses:fees                                  0.05 A
+    expenses:fees                                  0.05 A @@ $5
     assets:x2:{2026-01-15, $100}                   0.95 A {2026-01-15, $100}
 
 >=
@@ -632,11 +632,11 @@ commodity ABC ; lots:
 
 $ hledger -f- print -a date:2026-02
 2026-02-01 transfer with fee
-    assets:broker1:{2026-01-01, $4.34782609}      -0.3 ABC {2026-01-01, $4.34782609}  ; ptype: dispose, generated-posting:, feesplit-posting:
+    assets:broker1:{2026-01-01, $4.34782609}      -0.3 ABC {2026-01-01, $4.34782609} @ $4.34782609  ; ptype: dispose, generated-posting:, feesplit-posting:, atcost-disposal:
     assets:broker1:{2026-01-01, $4.34782609}      -2.0 ABC {2026-01-01, $4.34782609}  ; ptype: transfer-from
-    assets:broker1                                 0 ABC                             =* 0 ABC  ; generated-posting:, lot-parent-assertion:
+    assets:broker1                                 0 ABC                                           =* 0 ABC  ; generated-posting:, lot-parent-assertion:
     assets:broker2:{2026-01-01, $4.34782609}       2.0 ABC {2026-01-01, $4.34782609}  ; ptype: transfer-to
-    expenses:fees                                  0.3 ABC
+    expenses:fees                                  0.3 ABC @@ $1.30434783  ; atcost-disposal:
 
 >=
 
@@ -739,7 +739,7 @@ $ hledger -f- bal
              0.1 ABC  expenses:fees
 --------------------
                 $-20
-               5 ABC  
+             5.0 ABC  
 
 # ** 34. The same journal with explicit amounts gives identical balances
 # (entry shapes converge). #2692
@@ -768,7 +768,7 @@ $ hledger -f- bal
              0.1 ABC  expenses:fees
 --------------------
                 $-20
-               5 ABC  
+             5.0 ABC  
 
 # ** 35. print -x on the balance-assignment version shows all amounts
 # explicitly, including the inferred transfer amounts and the fee split. #2692
@@ -805,10 +805,10 @@ $ hledger -f- print -x
     assets:transfers                               5 ABC {2020-03-08}
 
 2020-04-05 four
-    assets:transfers                              -0.1 ABC {2020-03-08, "0001", $5}
+    assets:transfers                              -0.1 ABC {2020-03-08, "0001", $5} @ $5
     assets:transfers                              -4.9 ABC {2020-03-08}
     assets:broker2                                 4.9 ABC {2020-03-08}
-    expenses:fees                                  0.1 ABC
+    expenses:fees                                  0.1 ABC @@ $0.5
 
 >=
 
@@ -832,13 +832,13 @@ commodity ABC ; lots:
      expenses:fees
 $ hledger -f- print --lots -x date:2020-04
 2020-04-05 transfer with fee
-    assets:broker1:{2020-03-08, "0001", $5}           -0.1 ABC {2020-03-08, "0001", $5}
+    assets:broker1:{2020-03-08, "0001", $5}           -0.1 ABC {2020-03-08, "0001", $5} @ $5
     assets:broker1:{2020-03-08, "0001", $5}           -1.9 ABC {2020-03-08, "0001", $5}
     assets:broker1:{2020-03-08, "0002", $3.33333333}  -3 ABC {2020-03-08, "0002", $3.33333333}
     assets:broker1                                     0 ABC                                   =* 0 ABC
     assets:broker2:{2020-03-08, "0001", $5}            1.9 ABC {2020-03-08, "0001", $5}
     assets:broker2:{2020-03-08, "0002", $3.33333333}   3 ABC {2020-03-08, "0002", $3.33333333}
-    expenses:fees                                      0.1 ABC
+    expenses:fees                                      0.1 ABC @@ $0.5
 
 >=
 
@@ -885,7 +885,7 @@ $ hledger -f- bal --lots
             0.05 ABC  expenses:fees2
 --------------------
                 $-10
-               5 ABC  
+            5.00 ABC  
 
 # ** 39. Several source postings can also feed one destination posting
 # (consolidation), preserving each lot's identity. #2692
@@ -952,10 +952,10 @@ $ hledger -f- bal --lots -N
      expenses:fees       0.1 ABC
 $ hledger -f- print --lots -x date:2020-04
 2020-04-04 transfer with fee
-    assets:broker1:{2020-03-08, $2}               -0.1 ABC {2020-03-08, $2}
+    assets:broker1:{2020-03-08, $2}               -0.1 ABC {2020-03-08, $2} @ $2
     assets:broker1:{2020-03-08, $2}               -4.9 ABC {2020-03-08, $2}
     assets:broker2:{2020-03-08, $2}                4.9 ABC {2020-03-08, $2}
-    expenses:fees                                  0.1 ABC
+    expenses:fees                                  0.1 ABC @@ $0.2
 
 >=
 
@@ -1085,7 +1085,7 @@ $ hledger -f- bal --lots 2>&1
           A 0.176105  expenses:fees
 --------------------
                $-200
-               A 100  
+        A 100.000000  
 
 # ** 47. A transfer's destination amount can be elided even when the source
 # posting carries a lot selector: the mirrored basis annotation which the
@@ -1146,12 +1146,12 @@ commodity ABC ; lots:
      expenses:fees       0.1 ABC
 $ hledger -f- print --lots -x date:2020-04
 2020-04-05 transfer with fee
-    assets:broker1:{2020-03-08, "0001", $5}           -0.1 ABC {2020-03-08, "0001", $5}
+    assets:broker1:{2020-03-08, "0001", $5}           -0.1 ABC {2020-03-08, "0001", $5} @ $5
     assets:broker1:{2020-03-08, "0001", $5}           -1.9 ABC {2020-03-08, "0001", $5}
     assets:broker1:{2020-03-08, "0002", $3.33333333}  -3 ABC {2020-03-08, "0002", $3.33333333}
     assets:broker2:{2020-03-08, "0001", $5}            1.9 ABC {2020-03-08, "0001", $5}
     assets:broker2:{2020-03-08, "0002", $3.33333333}   3 ABC {2020-03-08, "0002", $3.33333333}
-    expenses:fees                                      0.1 ABC
+    expenses:fees                                      0.1 ABC @@ $0.5
 
 >=
 
@@ -1225,3 +1225,101 @@ $ hledger -f- check lots
   -:11 2026-01-03 Transfer to WalletA
 Same-date entries are processed in the order they are read; perhaps that entry should come first\./
 >=1
+
+# ** 53. An unpriced transfer fee paid in kind is a disposal at cost basis:
+# the fee's dispose fragment gets its lot's cost basis as its price, and the fee posting
+# gets the same total cost, so the entry balances at cost, with no gain. print -x shows these;
+# print shows the entry as written.
+<
+commodity FOO  ; lots:
+
+2018-01-01 buy
+    assets:cash       $-100
+    assets:ex1        FOO 0.1 @ $1000
+
+2018-01-29 transfer with unpriced fee
+    assets:ex1        FOO -0.050756
+    expenses:fees     FOO  0.000756
+    assets:ex2        FOO  0.05
+$ hledger -f- print -x date:2018-01-29
+2018-01-29 transfer with unpriced fee
+    assets:ex1                                FOO -0.000756 {2018-01-01, $1000} @ $1000
+    assets:ex1                                FOO -0.05 {2018-01-01, $1000}
+    expenses:fees                              FOO 0.000756 @@ $0.756
+    assets:ex2                                 FOO 0.05 {2018-01-01, $1000}
+
+>=
+
+# ** 54. print shows it as written.
+$ hledger -f- print date:2018-01-29
+2018-01-29 transfer with unpriced fee
+    assets:ex1                                FOO -0.050756 {2018-01-01, $1000}
+    expenses:fees                              FOO 0.000756
+    assets:ex2                                 FOO 0.05 {2018-01-01, $1000}
+
+>=
+
+# ** 55. Its balance report at cost balances.
+$ hledger -f- bal -B
+               $-100  assets:cash
+                 $49  assets:ex1
+                 $50  assets:ex2
+                  $1  expenses:fees
+--------------------
+                   0  
+
+# ** 56. print -x output re-reads as the same entry, with the price written and no gain posting.
+$ hledger -f- print -x --export | hledger -f- print -x date:2018-01-29
+2018-01-29 transfer with unpriced fee
+    assets:ex1                                FOO -0.000756 {2018-01-01, $1000} @ $1000
+    assets:ex1                                FOO -0.05 {2018-01-01, $1000}
+    expenses:fees                              FOO 0.000756 @@ $0.756
+    assets:ex2                                 FOO 0.05 {2018-01-01, $1000}
+
+>=
+
+# ** 57. When the fee consumes two lots with different bases, it gets their total basis as its cost.
+# Collapsed, the fee's dispose fragments are summed at their total cost.
+<
+commodity FOO  ; lots:
+
+2018-01-01 buy
+    assets:cash       $-100
+    assets:ex1        FOO 0.1 @ $1000
+
+2018-01-02 buy
+    assets:cash       $-110
+    assets:ex1        FOO 0.1 @ $1100
+
+2018-01-29 transfer with unpriced fee, from two lots
+    assets:ex1        FOO -0.15
+    expenses:fees     FOO  0.12
+    assets:ex2        FOO  0.03
+$ hledger -f- print -x date:2018-01-29
+2018-01-29 transfer with unpriced fee, from two lots
+    assets:ex1                                FOO -0.12 {} @@ $122
+    assets:ex1                                FOO -0.03 {2018-01-02, $1100}
+    expenses:fees                              FOO 0.12 @@ $122
+    assets:ex2                                 FOO 0.03 {2018-01-02, $1100}
+
+>=
+
+# ** 58. With --lots, each lot's fragment shows its own basis as its price.
+$ hledger -f- print --lots -x date:2018-01-29
+2018-01-29 transfer with unpriced fee, from two lots
+    assets:ex1:{2018-01-01, $1000}            FOO -0.1 {2018-01-01, $1000} @ $1000
+    assets:ex1:{2018-01-02, $1100}            FOO -0.02 {2018-01-02, $1100} @ $1100
+    assets:ex1:{2018-01-02, $1100}            FOO -0.03 {2018-01-02, $1100}
+    expenses:fees                              FOO 0.12 @@ $122
+    assets:ex2:{2018-01-02, $1100}             FOO 0.03 {2018-01-02, $1100}
+
+>=
+
+# ** 59. Its balance report at cost balances.
+$ hledger -f- bal -B
+               $-210  assets:cash
+                 $55  assets:ex1
+                 $33  assets:ex2
+                $122  expenses:fees
+--------------------
+                   0  

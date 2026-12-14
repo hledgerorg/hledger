@@ -760,3 +760,24 @@ $ hledger -f- check
 $ hledger -f- check
 >2 /fixated costs \(\{=AMT\}, @ =AMT\) are not supported/
 >=1
+
+# ** 37. A disposal without a price is recorded at cost basis, which can't be done when
+# one receiving posting receives lots whose bases are in different commodities.
+<
+commodity FOO  ; lots:
+
+2018-01-01 buy
+    assets:cash       $-100
+    assets:ex1        FOO 0.1 @ $1000
+
+2018-01-02 buy
+    assets:cash       €-110
+    assets:ex1        FOO 0.1 @ €1100
+
+2018-02-01 gift
+    assets:ex1        FOO -0.15
+    expenses:gifts    FOO  0.15
+$ hledger -f- check
+>2 /expenses:gifts receives FOO without a price,(.|
+)*their bases are in different commodities \(\$, €\)/
+>=1

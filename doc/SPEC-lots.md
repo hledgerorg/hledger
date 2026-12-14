@@ -668,7 +668,9 @@ is skipped when:
 
 - A dispose posting selects one more lots to be disposed (sold), like a transfer-from posting.
   It must also have a transacted cost, either explicit or inferred from transaction balancing
-  (or from market price, in future).
+  (or from market price, in future); except that a disposal without one whose units are received
+  by non-lot accounts (an in-kind outflow, eg a fee or a gift) is recorded at cost basis
+  (see "Disposals without a price (in kind)").
   When the dispose posting has no cost basis annotation but involves a lotful commodity,
   the cost basis is inferred from the selected lot, and the transacted cost
   (if inferred by the balancer as @@) is normalized to unit cost (@).
@@ -990,6 +992,62 @@ are exact already (only their display precision is set as above).
 So a disposal balances exactly at cost basis, apart from any tolerated
 imbalance at transacted cost, which --infer-imbalance can show.
 
+### Disposals without a price (in kind)
+
+When lot units leave the lot accounts without a price, to non-lot accounts in the same commodity
+(a transfer fee paid in kind, a gift, inventory used, spending), the disposal is recorded at cost basis.
+Specified 2026-12-13 (plan and rationale: doc/PLAN-lots-inkind-disposals.md);
+until then such a disposal reduced lots but its receiving postings kept no cost,
+so the entry balanced in its own commodity but not at cost: `-B`, `-V` and `--infer-equity` reports
+of it were unbalanced (eg a non-zero `bse` Net).
+
+At cost is often the correct record, not just a lenient default:
+inventory expensed as cost of goods sold, gifts and donations (not a sale for the giver in many jurisdictions),
+loss or theft, fees inside accounts whose gains don't matter, non-financial things tracked as lots.
+A price is really needed only when paying with an appreciated asset in a taxable account (fees in kind, spending).
+Net income is the same either way; only its split between gain and expense differs.
+Users who need the realised gain write the price (`@`), and get a priced disposal with a gain posting, as before.
+
+Rules (`transactionPriceInKindDisposals` in Lots.hs, run at the end of `processTransaction`):
+
+1. **Scope.** A transaction's *in-kind outflow* of a lot commodity: its priceless dispose postings in that commodity
+   (after lot selection, one per lot), and its real postings in non-lot accounts
+   (not asset or liability, or opted out of lot tracking with `lots: NONE`)
+   receiving that commodity without a cost, when the two total quantities are equal.
+   Equity conversion postings are not receivers (they represent a sale's cost; such a sale is left as it was).
+   A priceless disposal with no such counterpart (eg a sale whose cost is inferred from a cash posting) is unaffected.
+2. **Dispose fragments.** Each gets a unit transacted cost equal to its lot's unit cost basis
+   (under AVERAGE methods, the pool cost stored on the lot).
+   Its gain is therefore zero, and no gain posting is generated or required
+   (`journalAddOrCheckGainPostings` adds no zero gain posting).
+3. **Receiving postings.** The fragments' quantities are distributed across the receiving postings in posting order,
+   splitting fragments at posting boundaries (as `processTransferGroup` distributes lots across destinations).
+   Each receiving posting gets a total cost (`@@`): the sum of quantity × unit basis of the portions it received.
+   This is exact (no division); only its display precision is capped (at 8 decimal places, as for other
+   inferred costs) when a basis is an infinite decimal. The receiving posting is not split.
+4. **Cost commodity.** If the lots received by one posting have bases in different commodities, that is an error
+   (a posting has one cost), suggesting writing the disposal's price.
+5. **Hidden tag.** Each dispose fragment and receiving posting given a cost this way gets the
+   `_atcost-disposal` hidden tag, so `hledger print tag:_atcost-disposal`, or `hledger reg tag:_atcost-disposal cur:FOO`,
+   lists them for review. `--verbose-tags` shows it, like the others. Re-reading `print -x` output loses the tag,
+   which is right: the entry then states its price.
+6. **Display.** `print` shows the entry as written (the receiving postings keep their `poriginal`;
+   an auto-split fee's dispose fragment priced at cost generates no gain posting, so its entry can revert
+   to the original form, unlike a priced fee's). `print -x` shows the inferred costs, and so does `print --lots`
+   for an auto-split fee transfer (whose split form it keeps); for other entries `print --lots` shows the postings
+   as written, which re-read to the same costs. When collapsing lot detail, fragments of one disposal
+   with different unit costs (several lots) are summed at their total cost (`journalCollapseLotDetail`),
+   giving one amount like `-0.15 FOO {} @@ $155`.
+   Re-reading `print -x` output gives the same lots and the same (zero) gain: it is the priced form,
+   with price equal to basis (a collapsed multi-lot `@@` is normalised to a unit price on re-reading, as for other disposals).
+   Re-read, the written prices also become market prices (`journalInferMarketPricesFromTransactions`
+   runs before lot calculation, so the inferred costs don't).
+7. **Short positions.** Not handled: covering a short position in kind (a priceless positive posting in a liability
+   lot account, with a non-lot account giving the commodity) is left as it was. The in-kind condition
+   in `processDisposePosting` only considers long outflows, and short positions don't take part in transfers either.
+8. **--ignore-lots.** Unaffected: lot calculation doesn't run, no basis is added, and the entry stays balanced
+   in its own commodity.
+
 ## Acquire basis check
 
 `journalCheckAcquireBasis` enforces that every acquire-shaped posting (real,
@@ -1149,7 +1207,8 @@ Post-balancing:
    commodity (see Reduction methods).
 7. **journalCalculateLots** — walk transactions in date order, evaluate lot selectors,
    apply reduction methods, add explicit lot subaccounts, infer cost basis for bare
-   disposals, normalise transacted cost.
+   disposals, normalise transacted cost, and record in-kind disposals without a price
+   at cost basis (`transactionPriceInKindDisposals`).
    Same-date transactions are walked in parse order and never reordered (see
    DECISIONS.md, "Lots are calculated in parse order"). When a transaction fails, and
    a later same-date transaction adds a commodity to an account which the failed one
@@ -1196,8 +1255,8 @@ the negative posting is split:
 - a dispose portion per fee counterpart, with that counterpart's quantity.
   If the fee counterpart has a transacted price (`@`/`@@`), its dispose
   portion carries it and a gain is calculated; otherwise the dispose portion
-  is priceless - lots are still reduced, but no gain is calculated (as with
-  any priceless bare disposal).
+  is priceless, and is recorded at cost basis with no gain, like any priceless
+  disposal received in kind (see "Disposals without a price (in kind)").
 
 The dispose portion comes first, then the transfer portion, which keeps any
 balance assertion on the original posting, so it is still checked after the
@@ -1255,8 +1314,9 @@ The original user posting is preserved via `poriginal` on the transfer portion
 
 - With an unpriced fee, plain `print` shows the user's original entry (the
   `_feesplit-posting`-tagged portion is hidden, and the remaining portion
-  displays at the original quantity via `poriginal`).
-- With a priced fee, plain `print` shows the split form: reverting would drop
+  displays at the original quantity via `poriginal`). Its dispose portion is
+  priced at cost basis, but that generates no gain posting, so reverting is safe.
+- With a priced fee that generated a gain posting, plain `print` shows the split form: reverting would drop
   the priced dispose portion while keeping its generated gain postings,
   leaving an unbalanced entry.
 - `print -x` shows the split form explicitly (both portions visible at their
@@ -1266,13 +1326,14 @@ The original user posting is preserved via `poriginal` on the transfer portion
   would otherwise be lost if the dispose portion were hidden). Other
   transactions still display in their mostly-original form.
   For an *unpriced* fee, the printed dispose fragment carries an explicit lot
-  reference and no price; on re-read, `processDisposePosting` accepts such a
+  reference and its price at cost basis, so it re-reads as a priced disposal with no gain.
+  Written without that price, on re-read `processDisposePosting` accepts such a
   priceless disposal when the entry's non-asset postings receive the same
   commodity in the same total quantity as its priceless disposals (an in-kind
   outflow: a fee, a donation, etc - possibly split across several postings),
-  so this form round-trips too (#2692). Priceless disposals whose units are
-  not received by non-asset postings (eg a sale missing its price) are still
-  errors.
+  so this form works too (#2692). Priceless disposals with an explicit lot
+  reference whose units are not received by non-asset postings (eg a sale
+  missing its price) are still errors.
 
 ### Per-lot disposal/transfer splits
 

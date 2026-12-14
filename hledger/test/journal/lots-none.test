@@ -31,8 +31,8 @@ $ hledger -f- bal --lots
              15 AAPL  
 
 # ** 2. Moving units in kind from a tracked account into an opted-out
-# account is a disposal (the units leave lot tracking), priceless here so
-# no gain is calculated; add a transacted price to realise a gain.
+# account is a disposal (the units leave lot tracking). Without a price
+# it is recorded at cost basis, with no gain; add a transacted price to realise a gain.
 <
 commodity AAPL  ; lots:
 account assets:ira  ; lots: NONE
@@ -46,8 +46,8 @@ account assets:ira  ; lots: NONE
     assets:ira       10 AAPL
 $ hledger -f- print --lots -x --verbose-tags date:2026-02
 2026-02-01 move in kind to the IRA
-    assets:broker:{2026-01-15, $50}              -10 AAPL {2026-01-15, $50}  ; ptype: dispose
-    assets:ira                                    10 AAPL
+    assets:broker:{2026-01-15, $50}              -10 AAPL {2026-01-15, $50} @ $50  ; ptype: dispose, atcost-disposal:
+    assets:ira                                    10 AAPL @@ $500  ; atcost-disposal:
 
 >=
 
@@ -140,8 +140,8 @@ $ hledger -f- bal --lots -N
 
 # ** 8. An unpriced disposal with an explicit lot selector, balanced by an
 # elided opted-out account posting, stays a disposal (the opt-out excludes
-# the elided posting from being read as a transfer destination), and errors
-# for lack of a selling price.
+# the elided posting from being read as a transfer destination), and having
+# no price, is recorded at cost basis.
 <
 account assets:vault  ; lots: NONE
 
@@ -153,6 +153,9 @@ account assets:vault  ; lots: NONE
     assets:stocks    -5 AAPL {$50}
     assets:vault
 
-$ hledger -f- bal --lots
->2 /dispose posting has no transacted price/
->=1
+$ hledger -f- print -x date:2026-02
+2026-02-01 move out of tracking
+    assets:stocks                                 -5 AAPL {2026-01-15, $50} @ $50
+    assets:vault                                   5 AAPL @@ $250
+
+>=
