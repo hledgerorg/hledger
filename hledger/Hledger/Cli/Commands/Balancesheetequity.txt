@@ -119,9 +119,55 @@ smarter account detection, and liabilities/equity displayed with their
 sign flipped.
 
 This report is the easiest way to see if the accounting equation (A+L+E
-= 0) is satisfied (after you have done a close --retain to merge
-revenues and expenses with equity, and perhaps added --infer-equity to
-balance your commodity conversions).
+= 0) is satisfied. To help with this, it shows two calculated rows in
+Equity:
+
+- Retained earnings: revenues and expenses not yet moved to equity by a
+  close --retain, as if they had been. This is shown in
+  equity:retained earnings, together with anything already retained
+  there. (If you retain to a different account, with --close-acct, the
+  not yet retained part still appears in equity:retained earnings.)
+
+- Unrealised gain: when showing market value (-V, -X, or --value=end,
+  now or a date), the market value of amounts with a cost, minus that
+  cost, which is the difference valuation makes. So a valued report
+  balances as it would at cost, and shows how much of the net worth is
+  unrealised gain (or loss). This is shown in your declared
+  UnrealisedGain (U) account, or equity:unrealised gain. (It's not shown
+  with --value=then, which values each posting on its own date.) Costs
+  represented by equity conversion postings (written, or added by
+  --infer-equity) need no offset: there, the conversion accounts show
+  the unrealised gain.
+
+In hledger-web, and in HTML output with --base-url, figures link to the
+register of the postings they sum. So retained earnings figures link to
+the revenues and expenses (and anything already retained), and the
+Equity total and Net link to registers including those too. Unrealised
+gain figures come from valuation, not postings, so they have no
+register, and nor do the totals including them.
+
+If the total is still not zero:
+
+- Without valuation, transactions balanced by a cost (eg a purchase of
+  shares) leave their commodities unbalanced. Show cost with -B, or
+  market value with -V, or add equity conversion postings with
+  --infer-equity.
+- A small amount left over, with -B or -V, can be the accumulated
+  rounding of costs that don't quite match the amounts paid (see
+  Accumulated imbalances).
+- Or you may have postings to accounts with no account type (see
+  accounts --types).
+
+If you track multiple entities in the journal - eg account names like
+revenues:business:* and revenues:personal:* - the calculated rows
+combine all entities, and don't have the entity in their account names,
+so an account query like hledger bse business would leave them out.
+Instead, tag each entity's level 2 accounts (eg
+account revenues:business  ; entity:business; subaccounts inherit the
+tag), and filter by that tag, eg hledger bse -V tag:entity=business.
+(The postings used to calculate retained earnings and unrealised gain
+inherit the tags of the postings they were derived from, even though the
+account name is different.)
 
 This command also supports the output destination and output format
 options The output formats supported are txt, csv, tsv, html, json, and
