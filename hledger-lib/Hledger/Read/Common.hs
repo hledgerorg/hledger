@@ -1916,6 +1916,8 @@ fromRawNumber raw mExp = do
       Nothing -> m
     toQuantity :: Integer -> DigitGrp -> DigitGrp -> Either String (Quantity, Word8)
     toQuantity e preDecimalGrp postDecimalGrp
+      -- A huge exponent is probably a typo, and would take excessive time and memory (#2490).
+      | e > maxExponent = Left $ "this number is too large: we limit exponents to " ++ show maxExponent
       | precision < 0   = Right (Decimal 0 (digitGrpNum * 10^(-precision)), 0)
       | precision < 256 = Right (Decimal precision8 digitGrpNum, precision8)
       | otherwise = Left "invalid number: numbers with more than 255 decimal places are currently not supported"
@@ -1923,6 +1925,7 @@ fromRawNumber raw mExp = do
         digitGrpNum = digitGroupNumber $ preDecimalGrp <> postDecimalGrp
         precision   = toInteger (digitGroupLength postDecimalGrp) - e
         precision8  = fromIntegral precision :: Word8
+        maxExponent = 1000000 :: Integer
 
     mDecPt (NoSeparators _ mDecimals)           = fst <$> mDecimals
     mDecPt (WithSeparators _ _ mDecimals)       = fst <$> mDecimals

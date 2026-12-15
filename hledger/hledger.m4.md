@@ -1108,6 +1108,9 @@ Scientific E notation is allowed:
     1E-6
     EUR 1E3
 
+(Exponents larger than 1000000 are rejected, since typos could
+produce very large numbers using up a lot of time or memory.)
+
 <a name="decimal-marks-digit-group-marks"></a>
 
 ### Decimal marks
