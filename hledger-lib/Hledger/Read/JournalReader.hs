@@ -266,7 +266,7 @@ addJournalItemP iopts = (<?> "transaction or directive") $ do
         directivep iopts
       , transactionitem
       , recordItem JIDirective transactionmodifierp  >>= modify' . addTransactionModifier
-      , recordItem JIDirective periodictransactionp  >>= modify' . addPeriodicTransaction
+      , recordItem JIDirective (periodictransactionp (_ioDay iopts)) >>= modify' . addPeriodicTransaction
       , priceitem
       , blankorcommentitem
       , recordItem JICommentBlock $ lift multilinecommentp
@@ -1014,27 +1014,22 @@ transactionmodifierp = do
 
 -- | Parse a periodic transaction rule.
 --
--- This reuses periodexprp which parses period expressions on the command line.
--- This is awkward because periodexprp supports relative and partial dates,
--- which we don't really need here, and it doesn't support the notion of a
--- default year set by a Y directive, which we do need to consider here.
--- We resolve it as follows: in periodic transactions' period expressions,
--- if there is a default year Y in effect, partial/relative dates are calculated
--- relative to Y/1/1. If not, they are calculated related to today as usual.
-periodictransactionp :: MonadIO m => JournalParser m PeriodicTransaction
-periodictransactionp = do
+-- This reuses periodexprp which parses period expressions on the command line,
+-- so partial and relative dates (15, 3/15, tomorrow, next quarter) are allowed.
+-- They are relative to the given day (today), except that the default year
+-- (set by a Y or apply year directive, or else today's year) is used as the year,
+-- as it is for other partial dates in the journal (#892, #1843, #1849).
+periodictransactionp :: Monad m => Day -> JournalParser m PeriodicTransaction
+periodictransactionp today = do
   startpos <- getSourcePos'
 
   -- first line
   char '~' <?> "periodic transaction"
   lift $ skipNonNewlineSpaces
 
-  -- if there's a default year in effect, use Y/1/1 as base for partial/relative dates
-  today <- liftIO getCurrentDay
-  mdefaultyear <- getYear
-  let refdate = case mdefaultyear of
-                  Nothing -> today
-                  Just y  -> fromGregorian y 1 1
+  -- the reference date for partial/relative dates: today, in the default year
+  let (_, m, d) = toGregorian today
+  refdate <- maybe today (\y -> fromGregorian y m d) <$> getYear
   periodExcerpt <- lift $ excerpt_ $
                     singlespacedtextsatisfying1p (\c -> c /= ';' && c /= '\n')
   let periodtxt = T.strip $ getExcerptText periodExcerpt
@@ -2016,7 +2011,7 @@ tests_JournalReader = testGroup "JournalReader" [
 
   ,testGroup "periodictransactionp" [
 
-    testCase "more period text in comment after one space" $ assertParseEq periodictransactionp
+    testCase "more period text in comment after one space" $ assertParseEq (periodictransactionp nulldate)
       "~ monthly from 2018/6 ;In 2019 we will change this\n"
       nullperiodictransaction {
          ptperiodexpr  = "monthly from 2018/6"
@@ -2027,7 +2022,7 @@ tests_JournalReader = testGroup "JournalReader" [
         ,ptcomment     = "In 2019 we will change this\n"
         }
 
-    ,testCase "more period text in description after two spaces" $ assertParseEq periodictransactionp
+    ,testCase "more period text in description after two spaces" $ assertParseEq (periodictransactionp nulldate)
       "~ monthly from 2018/6   In 2019 we will change this\n"
       nullperiodictransaction {
          ptperiodexpr  = "monthly from 2018/6"
@@ -2038,7 +2033,7 @@ tests_JournalReader = testGroup "JournalReader" [
         ,ptcomment     = ""
         }
 
-    ,testCase "Next year in description" $ assertParseEq periodictransactionp
+    ,testCase "Next year in description" $ assertParseEq (periodictransactionp nulldate)
       "~ monthly  Next year blah blah\n"
       nullperiodictransaction {
          ptperiodexpr  = "monthly"
@@ -2049,7 +2044,7 @@ tests_JournalReader = testGroup "JournalReader" [
         ,ptcomment     = ""
         }
 
-    ,testCase "Just date, no description" $ assertParseEq periodictransactionp
+    ,testCase "Just date, no description" $ assertParseEq (periodictransactionp nulldate)
       "~ 2019-01-04\n"
       nullperiodictransaction {
          ptperiodexpr  = "2019-01-04"
@@ -2060,7 +2055,7 @@ tests_JournalReader = testGroup "JournalReader" [
         ,ptcomment     = ""
         }
 
-    ,testCase "Just date, no description + empty transaction comment" $ assertParse periodictransactionp
+    ,testCase "Just date, no description + empty transaction comment" $ assertParse (periodictransactionp nulldate)
       "~ 2019-01-04\n  ;\n  a  1\n  b\n"
 
     ]
@@ -2217,7 +2212,7 @@ tests_JournalReader = testGroup "JournalReader" [
       assertParseEqOn transactionp (T.unlines ["2026-01-01", " a  10 X / 3 @ $1.2345", " b  $-4"]) (amts . tpostings)
         [([(3, Precision 0)], True), ([(-4, Precision 0)], False)]
     ,testCase "to their own precision in periodic transactions" $
-      assertParseEqOn periodictransactionp (T.unlines ["~ monthly", " a  $100/3", " b  $-100.00"]) (amts . ptpostings)
+      assertParseEqOn (periodictransactionp nulldate) (T.unlines ["~ monthly", " a  $100/3", " b  $-100.00"]) (amts . ptpostings)
         [([(33, Precision 0)], False), ([(-100, Precision 2)], False)]
     ,testCase "to their own precision in auto posting rules" $
       assertParseEqOn transactionmodifierp (T.unlines ["= a", " (b)  $100/3", " (c)  $-100.00"]) (amts . map tmprPosting . tmpostingrules)
