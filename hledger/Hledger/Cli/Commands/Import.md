@@ -273,9 +273,15 @@ Or if you had three foobank transactions recorded with that date, you would repe
 
 Then `hledger import foobank.csv [--dry-run]` will import only the newer records.
 
+### Imported amounts
+
+Journal entries added by import have the amounts that the rules (or the imported file) gave them.
+A posting given no amount is written without one, and its amount is inferred when the journal is read, using the whole journal.
+Eg a sale whose rules set `account3 revenues:gains` with no `amount3` gets its gain calculated from the [lots](https://hledger.org/hledger.html#lots-and-capital-gains) it sells.
+
 ### Importing balance assignments
 
-Journal entries added by import will have all posting amounts made explicit (like `print -x`).
+Journal entries added by import have balance assignments' amounts made explicit.
 
 This means that any [balance assignments](https://hledger.org/hledger.html#balance-assignments) in the imported entries would need to be evaluated.
 But this generally isn't possible, as the main file's account balances are not visible during import.

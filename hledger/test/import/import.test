@@ -71,3 +71,12 @@ $ d=$(mktemp -d); printf '2020-01-01 x\n    a   0\n    b\n\n2020-12-31 check\n  
 $ d=$(mktemp -d); printf 'account a\n\n2020-01-01 x\n    (a)   1\n' >$d/main.journal; printf 'date,amount\n2020-01-02,1\n' >$d/new.csv; printf 'skip 1\nfields date,amount\naccount1 a\n' >$d/new.csv.rules; hledger -f $d/main.journal import --strict $d/new.csv 2>&1 >/dev/null | grep -c 'has not been declared'; grep -c 2020-01-02 $d/main.journal; rm -rf $d
 1
 0
+
+# ** 12. A posting the rules give no amount is written without one, so the journal infers it.
+# Here, a sale's gain is calculated from the journal's lots, instead of being written as 0.
+$ d=$(mktemp -d); printf 'commodity A  ; lots:\n\n2020-01-01 buy\n    assets:shares    2 A @ $10\n    assets:cash\n' >$d/main.journal; printf 'date,qty,price,total\n2020-02-01,-2,15,30\n' >$d/sales.csv; printf 'skip 1\nfields date,qty,price,total\naccount1 assets:cash\namount1 $%%total\naccount2 assets:shares\namount2 %%qty A @ $%%price\naccount3 revenues:gains\n' >$d/sales.csv.rules; hledger -f $d/main.journal import $d/sales.csv 2>/dev/null; tail -4 $d/main.journal; hledger -f $d/main.journal bal -N revenues; rm -rf $d
+2020-02-01
+    assets:cash                                  $30
+    assets:shares                                 -2 A @ $15
+    revenues:gains
+                $-10  revenues:gains

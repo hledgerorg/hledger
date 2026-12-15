@@ -11,6 +11,7 @@ where
 
 import Control.Monad
 import Data.List
+import Data.Maybe (isNothing)
 import Data.Text.IO qualified as T
 import System.Console.CmdArgs.Explicit
 import Text.Printf
@@ -82,7 +83,7 @@ importcmd opts@CliOpts{rawopts_=rawopts,inputopts_=iopts} j = do
       case enewjandstates of
         Left err -> error' err
         Right (newj, states) ->
-          case sortOn tdate $ jtxns newj of
+          case sortOn tdate $ map transactionWithRuleAmounts $ jtxns newj of
             [] -> hPrintf stderr "no new transactions found in %s\n" inputstr
 
             newts | catchup -> do
@@ -129,6 +130,18 @@ importcmd opts@CliOpts{rawopts_=rawopts,inputopts_=iopts} j = do
                   let f = journalFilePath j
                   newtxt <- journalFileTextAfterAppends f $ map (showTransactionWithLayout postinglayout) newts
                   runExceptT (journalCheckChange opts f newtxt) >>= either error' (const $ return ())
+
+-- | Leave out the amounts that were inferred by balancing an imported transaction on its own,
+-- where the rules gave a posting no amount; they will be inferred again when the journal is read.
+-- There they can depend on the rest of the journal: eg a sale's gain, calculated from its lots' cost basis.
+-- (Balance assignments keep their inferred amount, so they aren't written as assignments.)
+transactionWithRuleAmounts :: Transaction -> Transaction
+transactionWithRuleAmounts t = t{tpostings = map unInfer $ tpostings t}
+  where
+    unInfer p
+      | isMissingMixedAmount (pamount o) && isNothing (pbalanceassertion o) = p{pamount = missingmixedamt}
+      | otherwise = p
+      where o = originalPosting p
 
 -- | List the .rules files in the given directory, in alphabetical order,
 -- skipping files whose name begins with '.' (hidden) or '_'
