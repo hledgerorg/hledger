@@ -7903,6 +7903,9 @@ Lot names omit the cost (`{2026-01-15}`), the average appears in the [holdings](
 and in disposal postings shown by `print -x`,
 and transferring lots into or out of the pool carries the average with them
 (a lot's original cost can't be recovered from a pool).
+Balance reports add up postings, which keep the costs as written,
+so `balance --lots` with `-B` or `--gain` divides an account's cost (and gain) between its lots by their purchase costs,
+not by the average; the account totals are right, and `holdings --lots` shows each lot at the average cost.
 [close --lots](#close) writes each lot with the pool's average cost as of the closing date
 (`{2026-01-15, $55}`), so that its output can be read back, eg to start a new file.
 (`print --lots` output for AVERAGE lots can't be read back yet.)
