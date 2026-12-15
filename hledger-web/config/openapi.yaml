@@ -103,7 +103,7 @@ paths:
                         - pstatus
                         - ptags
                         - ptransaction_
-                        - ptype
+                        - preal
                         properties:
                           paccount: {}
                           pamount:
@@ -192,7 +192,7 @@ paths:
                           pstatus: {}
                           ptags: {}
                           ptransaction_: {}
-                          ptype: {}
+                          preal: {}
                     tprecedingcomment: {}
                     tsourcepos:
                       items:
@@ -559,7 +559,7 @@ paths:
                             - pstatus
                             - ptags
                             - ptransaction_
-                            - ptype
+                            - preal
                             properties:
                               paccount: {}
                               pamount:
@@ -606,7 +606,7 @@ paths:
                               pstatus: {}
                               ptags: {}
                               ptransaction_: {}
-                              ptype: {}
+                              preal: {}
                         tprecedingcomment: {}
                         tsourcepos:
                           items:
