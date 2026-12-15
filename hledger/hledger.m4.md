@@ -2775,12 +2775,8 @@ here it specifies recurrence dates (the periods' start dates).
 
 Partial or relative dates (like `12/31`, `25`, `tomorrow`, `last week`, `next quarter`)
 are usually not recommended in periodic rules, since the results will change as time passes.
-If used, they will be interpreted relative to, in  order of preference:
-
-1. the first day of the default year specified by a recent `Y` directive
-2. or the date specified with `--today`
-3. or the date on which you are running the report.
-
+If used, they will be interpreted relative to the date on which you are running the report
+(or the date specified with `--today`), except that a `Y` directive in effect sets their year.
 They will not be affected at all by report period or forecast period dates.
 
 ### Two spaces between period expression and description!
