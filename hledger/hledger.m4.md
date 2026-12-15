@@ -1712,7 +1712,7 @@ they affect reports and [strict mode] checks, not how entries are read.
 Eg an account type declared in one file tree is shown in reports and matched by `type:` queries everywhere,
 but it doesn't help another file tree's entries balance, or get their [equity conversion postings](#equity-conversion-postings) recognised.
 For that, declare it in the same file tree, eg by [including](#include-directive) the other file (a CSV file can be included too).
-([`import`](#import) is an exception: it reads the new entries with the main journal's account types in effect.)
+([`import`](#import) is an exception: it reads the new entries with the main journal's account types, lot tracking and commodity aliases in effect.)
 
 ### Directives summary
 

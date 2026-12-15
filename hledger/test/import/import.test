@@ -105,3 +105,24 @@ $ d=$(mktemp -d); printf 'account eq:conv  ; type:V\n' >$d/main.journal; printf 
     assets:eur                                     8 EUR @@ $10
 
 >=
+
+# ** 17. The new entries are read with the main journal's lots: declarations, but their lots are not calculated
+# until the whole journal is checked. So a sale with a written gain amount is recognised as a disposal, and balances.
+$ d=$(mktemp -d); printf 'commodity A  ; lots:\n\n2020-01-01 buy\n    assets:shares    2 A @ $10\n    assets:cash\n' >$d/main.journal; printf '2020-02-01,\n' >$d/new.csv; printf 'fields date,\naccount1 assets:cash\namount1 $30\naccount2 assets:shares\namount2 -2 A @ $15\naccount3 revenues:gains\namount3 $-10\n' >$d/new.csv.rules; hledger -f $d/main.journal import $d/new.csv 2>/dev/null; hledger -f $d/main.journal bal -N revenues; rm -rf $d
+                $-10  revenues:gains
+
+# ** 18. Lot entries are written as the rules gave them: a sale from earlier lots, and a purchase without lot subaccounts or inferred costs.
+$ d=$(mktemp -d); printf 'commodity A  ; lots:\n\n2020-01-01 buy\n    assets:shares    2 A @ $10\n    assets:cash\n' >$d/main.journal; printf '2020-02-01,-1 A {} @ $15\n2020-02-02,1 A {$12}\n' >$d/new.csv; printf 'fields date,amt\naccount1 assets:shares\namount1 %%amt\naccount2 assets:cash\n' >$d/new.csv.rules; hledger -f $d/main.journal import $d/new.csv 2>/dev/null; tail -7 $d/main.journal; hledger -f $d/main.journal check; rm -rf $d
+2020-02-01
+    assets:shares                                 -1 A {} @ $15
+    assets:cash
+
+2020-02-02
+    assets:shares                                  1 A {$12}
+    assets:cash
+
+# ** 19. The new entries are read with the main journal's commodity aliases, and written with their amounts as the rules gave them.
+$ d=$(mktemp -d); printf 'commodity 1,000.00 GBP  ; alias: 100.00 GBX\n' >$d/main.journal; printf '2020-01-01,\n' >$d/new.csv; printf 'fields date,\naccount1 assets:cash\namount1 -100 GBX\naccount2 expenses:fees\namount2 1 GBP\n' >$d/new.csv.rules; hledger -f $d/main.journal import $d/new.csv 2>/dev/null; tail -3 $d/main.journal; rm -rf $d
+2020-01-01
+    assets:cash                                 -100 GBX
+    expenses:fees                                  1 GBP

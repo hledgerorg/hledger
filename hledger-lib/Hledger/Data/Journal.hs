@@ -125,7 +125,10 @@ module Hledger.Data.Journal (
   journalAccountType,
   journalAccountTypes,
   journalAddAccountTypes,
-  journalAddDeclaredAccountTypes,
+  ReadingDeclarations(..),
+  noReadingDeclarations,
+  journalReadingDeclarations,
+  journalAddReadingDeclarations,
   -- * Conversion accounts
   defaultBaseConversionAccount,
   journalAccountForType,
@@ -743,16 +746,56 @@ journalAccountType Journal{jaccounttypes} = accountNameType jaccounttypes
 journalAddAccountTypes :: Journal -> Journal
 journalAddAccountTypes j = j{jaccounttypes = journalAccountTypes j}
 
--- | Add account type declarations made elsewhere (eg in another file tree) to this journal's,
--- as if they had been made in it, except for accounts which it declares a type for itself.
--- Do this before 'journalAddAccountTypes'.
-journalAddDeclaredAccountTypes :: M.Map AccountType [AccountName] -> Journal -> Journal
-journalAddDeclaredAccountTypes extra j@Journal{jdeclaredaccounttypes=own}
-  | M.null extra = j
-  | otherwise    = j{jdeclaredaccounttypes = M.unionWith (<>) own extra'}
+-- | The declarations in a journal which affect how entries are read:
+-- account types (eg to recognise equity conversion postings), lots: tags on accounts and commodities
+-- (eg to recognise lot disposals and their gain postings), and commodity aliases.
+-- @import@ passes its main journal's to the reading of its new files (see 'journalAddReadingDeclarations'),
+-- as an include directive in the main journal would.
+-- (Account aliases are not included: they depend on position, and an included file doesn't get them until after it is read.)
+data ReadingDeclarations = ReadingDeclarations {
+   rdaccounttypes      :: M.Map AccountType [AccountName]               -- ^ declared account types, as in 'jdeclaredaccounttypes'
+  ,rdaccountlotstags   :: M.Map AccountName [Tag]                       -- ^ accounts' declared lots: tags
+  ,rdcommoditylotstags :: M.Map CommoditySymbol [Tag]                   -- ^ commodities' declared lots: tags
+  ,rdcommodityaliases  :: M.Map CommoditySymbol [(Amount, SourcePos)]   -- ^ commodities' declared aliases, as in 'caliases'
+  } deriving (Eq, Ord, Show)
+
+noReadingDeclarations :: ReadingDeclarations
+noReadingDeclarations = ReadingDeclarations M.empty M.empty M.empty M.empty
+
+-- | Get this journal's declarations which affect how entries are read.
+journalReadingDeclarations :: Journal -> ReadingDeclarations
+journalReadingDeclarations Journal{jdeclaredaccounttypes, jdeclaredaccounttags, jdeclaredcommoditytags, jdeclaredcommodities} =
+  ReadingDeclarations{
+     rdaccounttypes      = jdeclaredaccounttypes
+    ,rdaccountlotstags   = lotstags jdeclaredaccounttags
+    ,rdcommoditylotstags = lotstags jdeclaredcommoditytags
+    ,rdcommodityaliases  = M.filter (not . null) $ caliases <$> jdeclaredcommodities
+    }
+  where lotstags = M.filter (not . null) . fmap (filter isLotsTag)
+
+isLotsTag :: Tag -> Bool
+isLotsTag = (== "lots") . T.toLower . fst
+
+-- | Add declarations made elsewhere (eg in import's main journal) to this journal's, as if they had been made in it,
+-- except where it declares the same thing itself (an account's type, an account's or commodity's lots: tag, a commodity's aliases).
+-- Do this before finalising the journal.
+journalAddReadingDeclarations :: ReadingDeclarations -> Journal -> Journal
+journalAddReadingDeclarations ReadingDeclarations{..} j@Journal{jdeclaredaccounttypes, jdeclaredaccounttags, jdeclaredcommoditytags, jdeclaredcommodities} =
+  j{
+     jdeclaredaccounttypes  = M.unionWith (<>) jdeclaredaccounttypes $ M.filter (not . null) $ filter (`S.notMember` owntypedaccts) <$> rdaccounttypes
+    ,jdeclaredaccounttags   = addLotsTags jdeclaredaccounttags rdaccountlotstags
+    ,jdeclaredcommoditytags = addLotsTags jdeclaredcommoditytags rdcommoditylotstags
+    ,jdeclaredcommodities   = M.foldrWithKey addAliases jdeclaredcommodities rdcommodityaliases
+    }
   where
-    ownaccts = S.fromList $ concat $ M.elems own
-    extra'   = M.filter (not . null) $ filter (`S.notMember` ownaccts) <$> extra
+    owntypedaccts = S.fromList $ concat $ M.elems jdeclaredaccounttypes
+    -- add the extra lots: tags of each name which has no lots: tag of its own
+    addLotsTags own extra = M.unionWith (<>) own $ M.filterWithKey (\k _ -> not $ any isLotsTag $ M.findWithDefault [] k own) extra
+    -- give the commodity these aliases, unless it has its own; declaring it if needed (at the aliases' declaration)
+    addAliases sym als = M.alter (Just . maybe newcomm (\c -> if null (caliases c) then c{caliases=als} else c)) sym
+      where
+        newcomm = Commodity{csymbol=sym, cformat=Nothing, ccomment="", ctags=[], caliases=als, csourcepos=pos}
+        pos = maybe (initialPos "") snd $ headMay als
 
 -- | An account type inherited from the parent account(s),
 -- and whether it was originally declared by an account directive (true) or inferred from an account name (false).

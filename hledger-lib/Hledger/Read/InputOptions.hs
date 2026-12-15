@@ -24,7 +24,7 @@ import System.Directory (canonicalizePath)
 import System.FilePath (takeDirectory)
 
 import Hledger.Data.Types
-import Hledger.Data.Journal (journalEndDate, journalFilePath)
+import Hledger.Data.Journal (ReadingDeclarations, journalEndDate, journalFilePath, noReadingDeclarations)
 import Hledger.Data.Dates (nulldate, nulldatespan)
 import Hledger.Data.Balancing (BalancingOpts(..), HasBalancingOpts(..), defbalancingopts)
 import Hledger.Utils (dbg2, makeHledgerClassyLenses)
@@ -71,11 +71,10 @@ data InputOpts = InputOpts {
                                                 --   journal has been loaded (eg as @import@ does), apply 'inputOptsSetJournalDir'
                                                 --   to its 'InputOpts' so the CSV rules reader can find the right @data/@.
                                                 --   Otherwise, the CSV rules reader falls back to the rules file's own directory.
-    ,_contextaccounttypes :: M.Map AccountType [AccountName]
-                                                -- ^ internal: account types declared outside the files being read, which each file tree
-                                                --   should use as if it declared them (except where it declares an account's type itself).
-                                                --   Set by @import@ from the main journal, so that eg its conversion accounts are recognised
-                                                --   when balancing the new transactions.
+    ,_contextdecls      :: ReadingDeclarations  -- ^ internal: declarations made outside the files being read (account types, lots: tags, commodity aliases),
+                                                --   which each file tree should use as if it made them (except where it makes its own).
+                                                --   Set by @import@ from the main journal, so that eg its conversion accounts and lot-tracked
+                                                --   commodities are recognised when balancing the new transactions.
     ,_fileoverrides     :: M.Map FilePath Text  -- ^ internal: replacement content for some files, keyed by canonical path
                                                 --   (see 'canonicalizePath'), with \n line endings. When the reader would read
                                                 --   one of these files (as a journal file or an included file), it reads this text
@@ -109,7 +108,7 @@ definputopts = InputOpts
     , _ioDay             = nulldate
     , _oldtimeclock      = False
     , _journaldir        = Nothing
-    , _contextaccounttypes = M.empty
+    , _contextdecls      = noReadingDeclarations
     , _fileoverrides     = M.empty
     }
 
