@@ -28,13 +28,13 @@ import Hledger.Cli.Commands.Cashflow (cashflowSpec)
 import Hledger.Cli.Commands.Incomestatement (incomestatementSpec)
 import Hledger.Cli.CompoundBalanceCommand
 import Hledger.Utils.I18n (Translations, i18n, tr, trc, trf)
-import Hledger.Write.Chart (BarLayout(..), setChartLayout)
+import Hledger.Write.Chart (setChartLayout)
 import Hledger.Write.Spreadsheet qualified as Spr
 
 import Hledger.Web.Import
 import Hledger.Web.Widget.AddForm (addModal)
 import Hledger.Web.Paging (yearsRow)
-import Hledger.Web.Param (Param(..), paramLinks, paramLinksExplicit, paramSettings)
+import Hledger.Web.Param (Param(..), paramLinks, paramLinksExplicit, paramSetting, paramSettings)
 import Hledger.Web.ReportPage
 import Hledger.Web.WebOptions
 import Hledger.Web.Widget.Chart (reportChart)
@@ -72,7 +72,7 @@ getBalancesheetequityR = do
 statementPage :: AppRoute -> Text -> CompoundBalanceCommandSpec -> Maybe Bool -> Handler Html
 statementPage here tabtitle spec mequity = do
   checkServerSideUiEnabled
-  VD{perms, j, jHasLots, lotsShown, q, qopts, qparam, opts, today, trs, hideEmpty, controlsOpen, commoditiesOpen} <- getViewData
+  VD{perms, j, jHasLots, q, qopts, qparam, opts, today, trs, hideEmpty, sticky, controlsOpen, commoditiesOpen} <- getViewData
   require ViewPermission
   params <- reqGetParams <$> getRequest
   urlrender <- getUrlRenderParams
@@ -87,11 +87,11 @@ statementPage here tabtitle spec mequity = do
     -- the add form, which the a key opens
     when (AddPermission `elem` perms) $ addModal AddR j today
     setTitleI (HMsg tabtitle)
-    case reportParams rspecOrig (journalDateSpan False j) qparam q qopts hideEmpty params of
+    case reportParams rspecOrig (journalDateSpan False j) qparam q qopts params of
       Left err -> Yesod.toWidget $ do
         H.h2 $ H.toHtml $ withFilter $ effectiveTitle roptsOrig $ tr trs $ cbctitle spec NoInterval
         paramError trs err
-      Right ReportParams{rpRopts, rpRspec, rpInterval, rpAccum, rpValue, rpChartLayout} -> do
+      Right ReportParams{rpRopts, rpRspec, rpInterval, rpAccum, rpChartLayout} -> do
         let accum = fromMaybe (cbcaccum spec) rpAccum
             override = mfilter (/= cbcaccum spec) rpAccum
             ropts = rpRopts{balanceaccum_ = accum}
@@ -117,23 +117,14 @@ statementPage here tabtitle spec mequity = do
               maybe cbr (\rs -> cbr{cbrSubreports = cbrSubreports $ styleAmounts styles $ compoundBalanceReport rs j (cbcqueries spec)})
                 (chartReportSpec q rspecR)
             chart = compoundBalanceReportAsChart (journalAccountType j) (compoundBalanceSectionTypes $ cbcqueries spec) roptsR cbrClipped
-            -- What links staying on this page keep: the period as given, the
-            -- accumulation mode when it is not the report's own, and each
-            -- report-shaping parameter that is not at its default.
-            -- (only a chosen interval: the automatic one follows the report's span),
-            -- and the holdings page's own interval, carried along for it
-            intervalParams = [p | p@(k, _) <- params, k `elem` ["interval", "hinterval"]]
-            accumParams = paramSettings accumParam (cbcaccum spec) accum
-            valParams = valueParams roptsOrig rpValue
-            chartParams = paramSettings chartParam Diverging rpChartLayout
-            emptyParams = [("empty", if hideEmpty then "0" else "1") | hideEmpty /= empty_ roptsOrig]
-            lotsParams  = [("lots", "1") | lotsShown]
-            equityParams = [("equity", "1") | mequity == Just True]
+            -- What links staying on this page keep: the balance sheet's
+            -- equity choice, the sticky state (only a chosen interval: the
+            -- automatic one follows the report's span), the accumulation mode
+            -- when it is not the report's own, and the depth.
             pageParams =
               dbg1 "statement pageParams" $
-              equityParams ++ intervalParams ++ accumParams ++ valParams ++
-              reportOptsParams roptsOrig ropts ++
-              emptyParams ++ lotsParams ++ chartParams ++ depthParams q
+              [paramSetting equityParam True | mequity == Just True] ++
+              stickyParams roptsOrig sticky ++ paramSettings accumParam (cbcaccum spec) accum ++ depthParams q
             qParams = [("q", qparam) | not (T.null qparam)]
             -- The figures' registers convert amounts as the report does. One
             -- showing them as recorded must say so when the register's
@@ -206,15 +197,17 @@ statementPage here tabtitle spec mequity = do
                   -- TRANSLATORS: the hint below the commodity filter row.
                   (tr trs "Shift-click selects several commodities.") j ] ++
               [ depthLinks trs here pageParams qparam deepest | deepest > 1 ] ++
-              [ paramLinks listParam trs here (qParams ++ pageParams) (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
+              [ option listParam soList
               , amountLinks trs here (qParams ++ removeAttributes ["value"] pageParams) (amountModeOf roptsOrig) (amountModeOf ropts)
-              , paramLinks inferParam trs here (qParams ++ pageParams) False (infer_prices_ ropts)
-              , paramLinks emptyParam trs here (qParams ++ pageParams) (empty_ roptsOrig) hideEmpty ] ++
-              [ paramLinks lotsParam trs here (qParams ++ pageParams) False lotsShown | jHasLots ] ++
-              [ columnsLinks trs here (qParams ++ removeAttributes ["total", "avg"] pageParams) (row_total_ ropts) (average_ ropts)
+              , option inferParam soInfer
+              , option emptyParam soEmptyHidden ] ++
+              [ option lotsParam soLots | jHasLots ] ++
+              [ columnsLinks trs here (qParams ++ removeAttributes ["total", "avg"] pageParams) (soTotal sticky) (soAvg sticky)
               | rpInterval /= NoInterval ] ++
-              sortPercentCalcLinks trs here (qParams ++ pageParams) (sort_amount_ ropts) (percent_ ropts) (balancecalc_ ropts) ++
-              [ paramLinks chartParam trs here (qParams ++ pageParams) Diverging rpChartLayout ]
+              [ option sortParam soSort, option pctParam soPct, option calcParam soCalc, option chartParam soChart ]
+            -- a row of links for one of the sticky options
+            option :: Eq a => Param a -> (StickyOpts -> a) -> HtmlUrl AppRoute
+            option = stickyRow trs here (qParams ++ pageParams) roptsOrig sticky
         Yesod.toWidget controlRows
         Yesod.toWidget $ H.h2 $ H.toHtml $ withFilter $ cbrTitle cbr
         for_ pctErr $ Yesod.toWidget . pctError trs

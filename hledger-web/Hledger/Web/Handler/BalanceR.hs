@@ -32,7 +32,7 @@ import Hledger.Web.Widget.Common
 getBalanceR :: Handler Html
 getBalanceR = do
   checkServerSideUiEnabled
-  VD{perms, j, jHasLots, lotsShown, q, qopts, qparam, opts, today, trs, hideEmpty, controlsOpen, commoditiesOpen} <- getViewData
+  VD{perms, j, jHasLots, q, qopts, qparam, opts, today, trs, sticky, controlsOpen, commoditiesOpen} <- getViewData
   require ViewPermission
   params <- reqGetParams <$> getRequest
   urlrender <- getUrlRenderParams
@@ -48,11 +48,11 @@ getBalanceR = do
     when (AddPermission `elem` perms) $ addModal AddR j today
     -- TRANSLATORS: the browser tab title of this page.
     setTitleI (HMsg "balance - hledger-web")
-    case reportParams rspecOrig (journalDateSpan False j) qparam q qopts hideEmpty params of
+    case reportParams rspecOrig (journalDateSpan False j) qparam q qopts params of
       Left err -> Yesod.toWidget $ do
         H.h2 $ H.toHtml $ withFilter $ reportTitle roptsOrig $ tr trs "All accounts"
         paramError trs err
-      Right ReportParams{rpRopts, rpRspec, rpInterval, rpAccum, rpValue, rpChartLayout} -> do
+      Right ReportParams{rpRopts, rpRspec, rpInterval, rpAccum, rpChartLayout} -> do
         let -- The page shows balance changes unless another mode was asked for.
             accum = fromMaybe PerPeriod rpAccum
             ropts = rpRopts{balanceaccum_ = accum}
@@ -83,21 +83,12 @@ getBalanceR = do
               (NoInterval, Diverging) -> balanceReportAsChart (journalAccountType j) roptsR "" brClipped
               _ -> multiBalanceReportAsChart (journalAccountType j) roptsR "" mbrClipped
             colspans = prDates mbr
-            -- What links staying on this page keep: the period as given, and each
-            -- report-shaping parameter that is not at its default.
-            -- (only a chosen interval: the automatic one follows the report's span),
-            -- and the holdings page's own interval, carried along for it
-            intervalParams = [p | p@(k, _) <- params, k `elem` ["interval", "hinterval"]]
-            accumParams = paramSettings accumParam PerPeriod accum
-            valParams = valueParams roptsOrig rpValue
-            chartParams = paramSettings chartParam Diverging rpChartLayout
-            emptyParams = [("empty", if hideEmpty then "0" else "1") | hideEmpty /= empty_ roptsOrig]
-            lotsParams  = [("lots", "1") | lotsShown]
+            -- What links staying on this page keep: the sticky state (only a
+            -- chosen interval: the automatic one follows the report's span),
+            -- the accumulation mode when not the default, and the depth.
             pageParams =
               dbg1 "balance pageParams" $
-              intervalParams ++ accumParams ++ valParams ++
-              reportOptsParams roptsOrig ropts ++
-              emptyParams ++ lotsParams ++ chartParams ++ depthParams q
+              stickyParams roptsOrig sticky ++ paramSettings accumParam PerPeriod accum ++ depthParams q
             qParams = [("q", qparam) | not (T.null qparam)]
             -- The figures' registers convert amounts as the report does. One
             -- showing them as recorded must say so when the register's
@@ -165,15 +156,17 @@ getBalanceR = do
                   -- TRANSLATORS: the hint below the commodity filter row.
                   (tr trs "Shift-click selects several commodities.") j ] ++
               [ depthLinks trs BalanceR pageParams qparam deepest | deepest > 1 ] ++
-              [ paramLinks listParam trs BalanceR (qParams ++ pageParams) (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
+              [ option listParam soList
               , amountLinks trs BalanceR (qParams ++ removeAttributes ["value"] pageParams) (amountModeOf roptsOrig) (amountModeOf ropts)
-              , paramLinks inferParam trs BalanceR (qParams ++ pageParams) False (infer_prices_ ropts)
-              , paramLinks emptyParam trs BalanceR (qParams ++ pageParams) (empty_ roptsOrig) hideEmpty ] ++
-              [ paramLinks lotsParam trs BalanceR (qParams ++ pageParams) False lotsShown | jHasLots ] ++
-              [ columnsLinks trs BalanceR (qParams ++ removeAttributes ["total", "avg"] pageParams) (row_total_ ropts) (average_ ropts)
+              , option inferParam soInfer
+              , option emptyParam soEmptyHidden ] ++
+              [ option lotsParam soLots | jHasLots ] ++
+              [ columnsLinks trs BalanceR (qParams ++ removeAttributes ["total", "avg"] pageParams) (soTotal sticky) (soAvg sticky)
               | rpInterval /= NoInterval ] ++
-              sortPercentCalcLinks trs BalanceR (qParams ++ pageParams) (sort_amount_ ropts) (percent_ ropts) (balancecalc_ ropts) ++
-              [ paramLinks chartParam trs BalanceR (qParams ++ pageParams) Diverging rpChartLayout ]
+              [ option sortParam soSort, option pctParam soPct, option calcParam soCalc, option chartParam soChart ]
+            -- a row of links for one of the sticky options
+            option :: Eq a => Param a -> (StickyOpts -> a) -> HtmlUrl AppRoute
+            option = stickyRow trs BalanceR (qParams ++ pageParams) roptsOrig sticky
         Yesod.toWidget controlRows
         Yesod.toWidget $ H.h2 $ H.toHtml $ withFilter title
         for_ pctErr $ Yesod.toWidget . pctError trs

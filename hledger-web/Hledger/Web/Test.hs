@@ -999,6 +999,16 @@ hledgerWebTest = do
       statusIs 200
       bodyContains ">Total</text>"
 
+    yit "keeps the whole sticky state in the journal's, register's and holdings page's own links" $ do
+      -- they once dropped the chart layout, and the holdings page the
+      -- report-shaping options it has no control for
+      for_ [(JournalR, "journal"), (RegisterR, "register"), (HoldingsR, "holdings")] $ \(route, path) -> do
+        request $ do
+          setMethod "GET"
+          setUrl (route, [("pct", "1"), ("chart", "grouped")])
+        statusIs 200
+        bodyContains ("/" ++ path ++ "?q=status%3A&amp;pct=1&amp;chart=grouped&amp;depth=1\"")
+
     yit "charts a bar per account type with chart=grouped, as balance --chart=grouped does, which the links keep" $ do
       get BalanceR
       statusIs 200
@@ -2221,7 +2231,7 @@ hledgerWebTest = do
       statusIs 200
       -- 16 AAPL at the journal's end
       bodyContains "$1,920.00"
-      bodyContains ("href=\"" ++ defbaseurl defhost defport ++ "/register?q=date%3A2025&amp;account=assets%3Abroker&amp;accum=historical&amp;value=end&amp;depth=1\"")
+      bodyContains ("href=\"" ++ defbaseurl defhost defport ++ "/register?q=date%3A2025&amp;account=assets%3Abroker&amp;value=end&amp;accum=historical&amp;depth=1\"")
       bodyContains ("href=\"" ++ defbaseurl defhost defport ++ "/balancesheet?value=end\"")
 
     yit "offers the depth and amount links on the statements too, keeping an accumulation override" $ do

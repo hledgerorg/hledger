@@ -28,7 +28,7 @@ import Hledger.Web.Import
 import Hledger.Web.Paging
 import Hledger.Web.Widget.Chart (chartAtWidths, chartLegend, chartToggle, chartWidths, chartWithScales, dataToggle)
 import Hledger.Web.Param (Param(..), lookupParam, paramLinks, paramSetting, paramSettings)
-import Hledger.Web.ReportPage (accumParam, amountModeOf, calcParam, deepestDepth, depthParams, intervalLinks, listParam, optionsSummary, parseInterval, parseValue, removeAttributes, setAmountMode, sortParam, costsParam, emptyParam, inferParam, lotsParam, sortPercentCalcLinks, sortPercentCalcParams, valueParams)
+import Hledger.Web.ReportPage (StickyOpts(..), accumParam, amountModeOf, calcParam, costsParam, deepestDepth, depthParams, emptyParam, inferParam, intervalLinks, listParam, lotsParam, optionsSummary, parseInterval, pctParam, removeAttributes, setAmountMode, sortParam, stickyParams, stickyRow)
 import Hledger.Web.WebOptions
 import Hledger.Web.Widget.AddForm (addModal)
 import Hledger.Web.Widget.Common
@@ -43,30 +43,16 @@ import Hledger.Web.Widget.Common
 getRegisterR :: Handler Html
 getRegisterR = do
   checkServerSideUiEnabled
-  VD{jHasLots, lotsShown, perms, j, q, opts, qparam, account, today, trs, hideEmpty, controlsOpen, commoditiesOpen} <- getViewData
+  VD{jHasLots, perms, j, q, opts, qparam, account, today, trs, sticky, controlsOpen, commoditiesOpen} <- getViewData
   require ViewPermission
   -- With accum=historical the running balance is the account's balance,
   -- starting from before the query's start date, rather than a total of
   -- the transactions shown; a report's ending balance links here that way,
   -- so that the balance ends on the figure clicked.
   historical <- (== Just Historical) <$> lookupParam accumParam
-  -- With a value parameter amounts are converted as a report page's
-  -- figures were (see Hledger.Web.ReportPage.parseValue), so that its
-  -- figures' registers end on them. One it does not know is ignored.
-  mmode <- either (const Nothing) id . parseValue <$> lookupGetParam "value"
-  mlist <- lookupParam listParam
   -- With costs=1 amounts keep the costs recorded with them (10 AAPL @ $95),
   -- which are stripped by default.
-  costsOn <- (== Just "1") <$> lookupGetParam "costs"
-  inferOn <- (== Just "1") <$> lookupGetParam "infer"
-  date2On <- (== Just "1") <$> lookupGetParam "date2"
-  minterval <- lookupGetParam "interval"
-  mhinterval <- lookupGetParam "hinterval"
-  totalOn <- (== Just "1") <$> lookupGetParam "total"
-  avgOn   <- (== Just "1") <$> lookupGetParam "avg"
-  sortAmt <- fromMaybe False <$> lookupParam sortParam
-  pctOn   <- (== Just "1") <$> lookupGetParam "pct"
-  calcCur <- fromMaybe CalcChange <$> lookupParam calcParam
+  costsOn <- fromMaybe False <$> lookupParam costsParam
   urlrender <- getUrlRenderParams
   pagereq <- pageRequest
   -- How wide to draw the chart: as wide as the page's main column, with the
@@ -77,42 +63,32 @@ getRegisterR = do
         Nothing         -> tr trs "all accounts"
         Just (a, True)  -> a
         Just (a, False) -> trf trs "{account} (excluding subaccounts)" [("account", a)]
-      header = searchHeading trs (date2_ (_rsReportOpts (reportspec_ (cliopts_ opts))) || date2On) q title
+      header = searchHeading trs (date2_ (_rsReportOpts (reportspec_ (cliopts_ opts))) || soDate2 sticky) q title
       -- what the chart's line is named in its tooltips: the account, or all accounts
       chartacct = maybe title fst account
 
+  -- With a value parameter amounts are converted as a report page's
+  -- figures were (see Hledger.Web.ReportPage.parseValue), so that its
+  -- figures' registers end on them. One it does not know is ignored.
   let rspec0 = reportspec_ (cliopts_ opts)
-      ropts = maybe id setAmountMode mmode $
-        (_rsReportOpts rspec0){
+      roptsStartup = _rsReportOpts rspec0
+      ropts = maybe id setAmountMode (soValue sticky) $
+        roptsStartup{
           balanceaccum_ = if historical then Historical else PerPeriod,
           show_costs_ = costsOn,
-          infer_prices_ = infer_prices_ (_rsReportOpts rspec0) || inferOn,
-          date2_ = date2_ (_rsReportOpts rspec0) || date2On}
+          infer_prices_ = infer_prices_ roptsStartup || soInfer sticky,
+          date2_ = date2_ roptsStartup || soDate2 sticky}
       rspec = rspec0{_rsReportOpts = ropts}
-      -- links staying on this register keep its modes
-      valParams = valueParams (_rsReportOpts rspec0) mmode
-      accumParams = [paramSetting accumParam Historical | historical]
-      costsParams = [("costs", "1") | costsOn]
-      inferParams = [("infer", "1") | inferOn]
-      date2Params = [("date2", "1") | date2On]
-      dfltHidden = empty_ $ _rsReportOpts rspec0
-      emptyParams = [("empty", if hideEmpty then "0" else "1") | hideEmpty /= dfltHidden]
-      elist = fromMaybe (accountlistmode_ $ _rsReportOpts rspec0) mlist
-      listParams = paramSettings listParam (accountlistmode_ (_rsReportOpts rspec0)) elist
-      -- The report-shaping state shapes nothing here, but it is passed
-      -- along and shown dimmed below, so it survives visiting a register.
-      stickyParams =
-        [("interval", w) | Just w <- [mfilter (not . T.null) minterval]] ++
-        [("hinterval", w) | Just w <- [mfilter (not . T.null) mhinterval]] ++
-        [("total", "1") | totalOn] ++
-        [("avg", "1") | avgOn] ++
-        sortPercentCalcParams sortAmt pctOn calcCur
-      lotsParams = [("lots", "1") | lotsShown]
-      -- The account this register is for, which its own links keep.
+      -- Links staying on this register keep its account, the sticky state
+      -- (the report-shaping part of which shapes nothing here, but is passed
+      -- along and shown dimmed below, so it survives visiting a register),
+      -- its own modes (ending balances, costs), and the depth.
       acctParams = maybe [] (\(a, subs) -> accountParams subs a) account
       modeParams =
         dbg1 "register modeParams" $
-        acctParams ++ stickyParams ++ accumParams ++ valParams ++ costsParams ++ inferParams ++ date2Params ++ emptyParams ++ listParams ++ lotsParams ++ depthParams q
+        acctParams ++ stickyParams roptsStartup sticky ++
+        [paramSetting accumParam Historical | historical] ++ paramSettings costsParam False costsOn ++
+        depthParams q
       -- Links to the journal carry the sticky state; the account, the
       -- accumulation mode and the costs toggle are this page's own.
       journalCarry = removeAttributes ["account", "subs", paramName accumParam, "costs"] modeParams
@@ -135,27 +111,30 @@ getRegisterR = do
       -- carried there.
       deepest = deepestDepth j
       depthRow = inertControls trs $ depthLinks trs RegisterR modeParams qparam deepest
-      listRow = inertControls trs $ paramLinks listParam trs RegisterR (qParams qparam ++ modeParams) (accountlistmode_ $ _rsReportOpts rspec0) elist
+      listRow = inertControls trs $ option listParam soList
       amountsRow = amountLinks trs RegisterR (qParams qparam ++ removeAttributes ["value"] modeParams)
-        (amountModeOf $ _rsReportOpts rspec0) (amountModeOf ropts)
+        (amountModeOf roptsStartup) (amountModeOf ropts)
       costsRow = paramLinks costsParam trs RegisterR (qParams qparam ++ modeParams) False costsOn
-      pricesRow = paramLinks inferParam trs RegisterR (qParams qparam ++ modeParams) False inferOn
-      zeroRow = paramLinks emptyParam trs RegisterR (qParams qparam ++ modeParams) dfltHidden hideEmpty
+      pricesRow = option inferParam soInfer
+      zeroRow = option emptyParam soEmptyHidden
       -- Lot detail shows lot subaccounts and per-lot postings; row
       -- hidden when the journal has no lots.
       lotsRow = if jHasLots
-        then paramLinks lotsParam trs RegisterR (qParams qparam ++ modeParams) False lotsShown
+        then option lotsParam soLots
         else const mempty
       -- The report-shaping controls, operative on the report pages,
       -- shown dimmed with the url's state marked.
-      rpInterval = maybe NoInterval (either (const NoInterval) id . parseInterval) minterval
+      rpInterval = maybe NoInterval (either (const NoInterval) id . parseInterval) (soInterval sticky)
       -- The years row; its links rewrite the search's date narrowing themselves.
       yearsNav = yearsRow trs RegisterR qparam today modeParams years
       intervalRow = inertControls trs $
         intervalLinks trs RegisterR (removeAttributes ["interval"] modeParams) qparam rpInterval
       inertRows = inertControls trs $ mconcat $
-        columnsLinks trs RegisterR (qParams qparam ++ removeAttributes ["total", "avg"] modeParams) totalOn avgOn :
-        sortPercentCalcLinks trs RegisterR (qParams qparam ++ modeParams) sortAmt pctOn calcCur
+        columnsLinks trs RegisterR (qParams qparam ++ removeAttributes ["total", "avg"] modeParams) (soTotal sticky) (soAvg sticky) :
+        [option sortParam soSort, option pctParam soPct, option calcParam soCalc]
+      -- a row of links for one of the sticky options
+      option :: Eq a => Param a -> (StickyOpts -> a) -> HtmlUrl AppRoute
+      option = stickyRow trs RegisterR (qParams qparam ++ modeParams) roptsStartup sticky
       -- All of them behind the controls disclosure, closed by default,
       -- in the same order as on the report pages.
       controlsRows = controlsToggle trs controlsOpen (optionsSummary trs deepest modeParams) $ mconcat $
