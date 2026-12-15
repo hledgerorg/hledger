@@ -322,7 +322,8 @@ The new entries are read with some of the main journal's declarations in effect,
 - [Lot tracking](#lots-and-capital-gains) (`lots:` tags on commodities and accounts). So eg a sale of a lot-tracked commodity is recognised as a disposal,
   and a gain amount written by the rules is checked against the lots, not counted when balancing the entry.
   (The new entries' lots are calculated when the whole journal is checked, after reading them, since their earlier lots are in the journal.)
-- [Commodity aliases](#commodity-aliases). So eg an entry with amounts in GBX and GBP balances, when the main journal declares GBX as an alias of GBP.
+- [Commodity aliases](#commodity-aliases). So eg a purchase priced in GBX and paid in GBP (`10 VOD @ 150 GBX`, `-15 GBP`) balances,
+  when the main journal declares GBX as an alias of GBP.
 
 [Account aliases](#account-aliases) are not applied when reading the new entries
 (as with an included file, which gets them only after it has been read).

@@ -122,7 +122,8 @@ $ d=$(mktemp -d); printf 'commodity A  ; lots:\n\n2020-01-01 buy\n    assets:sha
     assets:cash
 
 # ** 19. The new entries are read with the main journal's commodity aliases, and written with their amounts as the rules gave them.
-$ d=$(mktemp -d); printf 'commodity 1,000.00 GBP  ; alias: 100.00 GBX\n' >$d/main.journal; printf '2020-01-01,\n' >$d/new.csv; printf 'fields date,\naccount1 assets:cash\namount1 -100 GBX\naccount2 expenses:fees\namount2 1 GBP\n' >$d/new.csv.rules; hledger -f $d/main.journal import $d/new.csv 2>/dev/null; tail -3 $d/main.journal; rm -rf $d
+# Here a purchase priced in GBX and paid in GBP balances only because GBX is an alias of GBP (#2884).
+$ d=$(mktemp -d); printf 'commodity 1,000.00 GBP  ; alias: 100.00 GBX\n' >$d/main.journal; printf '2020-01-01,\n' >$d/new.csv; printf 'fields date,\naccount1 assets:shares\namount1 10 VOD @ 150 GBX\naccount2 assets:cash\namount2 -15 GBP\n' >$d/new.csv.rules; hledger -f $d/main.journal import $d/new.csv 2>/dev/null; tail -3 $d/main.journal; rm -rf $d
 2020-01-01
-    assets:cash                                 -100 GBX
-    expenses:fees                                  1 GBP
+    assets:shares                                 10 VOD @ 150 GBX
+    assets:cash                                  -15 GBP
