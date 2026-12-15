@@ -127,3 +127,33 @@ $ d=$(mktemp -d); printf 'commodity 1,000.00 GBP  ; alias: 100.00 GBX\n' >$d/mai
 2020-01-01
     assets:shares                                 10 VOD @ 150 GBX
     assets:cash                                  -15 GBP
+
+# ** 20. --to appends the new entries to another of the journal's files, leaving the main file unchanged.
+# They are read and checked in the context of the whole journal: here the entry balances only
+# because of the GBX alias declared in the main file, which y.journal alone doesn't see.
+$ d=$(mktemp -d); printf 'commodity 1,000.00 GBP  ; alias: 100.00 GBX\ninclude y.journal\n' >$d/main.journal; printf '2020-01-01 x\n    (a)  1 GBP\n' >$d/y.journal; printf '2020-02-01,\n' >$d/new.csv; printf 'fields date,\naccount1 assets:shares\namount1 10 VOD @ 150 GBX\naccount2 assets:cash\namount2 -15 GBP\n' >$d/new.csv.rules; hledger -f $d/main.journal import --to $d/y.journal $d/new.csv 2>/dev/null; cat $d/main.journal $d/y.journal; rm -rf $d
+commodity 1,000.00 GBP  ; alias: 100.00 GBX
+include y.journal
+2020-01-01 x
+    (a)  1 GBP
+
+2020-02-01
+    assets:shares                                 10 VOD @ 150 GBX
+    assets:cash                                  -15 GBP
+
+# ** 21. A dry run with --to writes nothing, and checks the whole journal with the new entries added to that file.
+$ d=$(mktemp -d); printf 'commodity 1,000.00 GBP  ; alias: 100.00 GBX\ninclude y.journal\n' >$d/main.journal; printf '2020-01-01 x\n    (a)  1 GBP\n' >$d/y.journal; printf '2020-02-01,\n' >$d/new.csv; printf 'fields date,\naccount1 assets:shares\namount1 10 VOD @ 150 GBX\naccount2 assets:cash\namount2 -15 GBP\n' >$d/new.csv.rules; hledger -f $d/main.journal import --dry-run --to $d/y.journal $d/new.csv 2>/dev/null && cat $d/y.journal; rm -rf $d
+2020-02-01
+    assets:shares                                 10 VOD @ 150 GBX
+    assets:cash                                  -15 GBP
+
+2020-01-01 x
+    (a)  1 GBP
+
+# ** 22. --to a file which is not part of the journal is an error, and nothing is written.
+$ d=$(mktemp -d); printf '2020-01-01 x\n    (a)  1\n' >$d/main.journal; printf '2020-02-01,1\n' >$d/new.csv; printf 'fields date,amount\naccount1 a\n' >$d/new.csv.rules; hledger -f $d/main.journal import --to $d/other.journal $d/new.csv 2>&1 | sed "s|$d/||g"; ls $d; rm -rf $d
+hledger: Error: --to other.journal: this file is not part of the journal read from main.journal.
+Include it (and if it's included by a glob pattern, create it first) or choose one of the journal's files.
+main.journal
+new.csv
+new.csv.rules
