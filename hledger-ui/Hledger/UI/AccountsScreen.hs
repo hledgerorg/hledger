@@ -180,15 +180,16 @@ asDrawItem (acctwidth, balwidth) selected AccountsScreenItem{..} =
     render $
       txt (fitText (Just acctwidth) (Just acctwidth) True True $ T.replicate (asItemIndentLevel) " " <> asItemDisplayAccountName) <+>
       txt balspace <+>
-      splitAmounts balBuilder
+      hBox (intersperse (str ", ") $ map renderpart balParts)
       where
-        balBuilder = maybe mempty showamt asItemMixedAmount
-        showamt = showMixedAmountB oneLineNoCostFmt{displayMinWidth=Just balwidth, displayMaxWidth=Just balwidth}
-        balspace = T.replicate (2 + balwidth - wbWidth balBuilder) " "
-        splitAmounts = foldr1 (<+>) . intersperse (str ", ") . map renderamt . T.splitOn ", " . wbToText
-        renderamt :: T.Text -> Widget Name
-        renderamt a | T.any (=='-') a = withAttr (sel $ attrName "list" <> attrName "balance" <> attrName "negative") $ txt a
-                    | otherwise       = withAttr (sel $ attrName "list" <> attrName "balance" <> attrName "positive") $ txt a
+        fmt = oneLineNoCostFmt{displayMaxWidth=Just balwidth}
+        balwidth' = maybe 0 (wbWidth . showMixedAmountB fmt) asItemMixedAmount
+        balParts = maybe [] (showMixedAmountOneLinePartsElidedB fmt) asItemMixedAmount
+        balspace = T.replicate (2 + balwidth - balwidth') " "
+        -- colour each amount separately, by its sign (#1829)
+        renderpart :: (WideBuilder, Maybe Amount) -> Widget Name
+        renderpart (b, ma) = withAttr (sel $ attrName "list" <> attrName "balance" <> attrName sign) $ txt $ wbToText b
+          where sign = if maybe False isNegativeAmount ma then "negative" else "positive"
         sel | selected  = (<> attrName "selected")
             | otherwise = id
 

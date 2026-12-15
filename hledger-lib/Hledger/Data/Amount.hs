@@ -180,6 +180,7 @@ module Hledger.Data.Amount (
   showMixedAmountLinesB,
   showMixedAmountLinesPartsB,
   showMixedAmountOneLinePartsB,
+  showMixedAmountOneLinePartsElidedB,
   wbToText,
   wbUnpack,
   mixedAmountSetPrecision,
@@ -1469,33 +1470,50 @@ showMixedAmountOneLinePartsB opts ma =
 -- honour displayOneLine: all amounts will be displayed as if displayOneLine
 -- were True.
 showMixedAmountOneLineB :: AmountFormat -> MixedAmount -> WideBuilder
-showMixedAmountOneLineB opts@AmountFormat{displayMaxWidth=mmax,displayMinWidth=mmin} ma =
-    WideBuilder (wbBuilder . pad . mconcat . intersperse sep $ map adBuilder elided)
+showMixedAmountOneLineB opts@AmountFormat{displayMinWidth=mmin} ma =
+    WideBuilder (wbBuilder . pad . mconcat . intersperse oneLineSep $ map (adBuilder . fst) elided)
     . max width $ fromMaybe 0 mmin
   where
-    width  = maybe 0 adTotal $ lastMay elided
-    astrs  = amtDisplayList (wbWidth sep) (showAmountB opts) . orderedAmounts opts $
-               if displayCost opts then ma else mixedAmountStripCosts ma
-    sep    = WideBuilder (TB.fromString ", ") 2
-    n      = length astrs
-
+    elided = showMixedAmountOneLineElided opts ma
+    width  = maybe 0 (adTotal . fst) $ lastMay elided
     pad = (WideBuilder (TB.fromText $ T.replicate w " ") w <>)
       where w = fromMaybe 0 mmin - width
 
-    elided = maybe id elideTo mmax astrs
+-- | Like 'showMixedAmountOneLineB' but returns the displayed parts separately,
+-- without separators or padding (displayMinWidth is ignored):
+-- each displayed amount's builder along with the amount,
+-- and finally the elision string (eg "2 more..") if any, with Nothing.
+-- Used eg by hledger-ui, to style each amount separately.
+showMixedAmountOneLinePartsElidedB :: AmountFormat -> MixedAmount -> [(WideBuilder, Maybe Amount)]
+showMixedAmountOneLinePartsElidedB opts ma =
+  [(adBuilder d, a) | (d, a) <- showMixedAmountOneLineElided opts ma]
+
+-- | Helper for showMixedAmountOneLineB: the amounts which fit within displayMaxWidth, if any,
+-- with their displays, followed by the elision string if any amounts were elided.
+showMixedAmountOneLineElided :: AmountFormat -> MixedAmount -> [(AmountDisplay, Maybe Amount)]
+showMixedAmountOneLineElided opts@AmountFormat{displayMaxWidth=mmax} ma =
+    maybe (map (fmap Just) astrs) (`elideTo` astrs) mmax
+  where
+    amts   = orderedAmounts opts $ if displayCost opts then ma else mixedAmountStripCosts ma
+    astrs  = zip (amtDisplayList (wbWidth oneLineSep) (showAmountB opts) amts) amts
+    n      = length astrs
+
     elideTo m = addElide . takeFitting m . withElided
     -- Add the last elision string to the end of the display list
-    addElide [] = []
-    addElide xs = maybeAppend (snd $ last xs) $ map fst xs
+    addElide xs = maybeAppend ((,Nothing) <$> (snd =<< lastMay xs)) $ map (fmap Just . fst) xs
     -- Return the elements of the display list which fit within the maximum width
     -- (including their elision strings). Always display at least one amount,
     -- regardless of width.
     takeFitting _ []     = []
-    takeFitting m (x:xs) = x : dropWhileRev (\(a,e) -> m < adTotal (fromMaybe a e)) xs
+    takeFitting m (x:xs) = x : dropWhileRev (\((a,_),e) -> m < adTotal (fromMaybe a e)) xs
     dropWhileRev p = foldr (\x xs -> if null xs && p x then [] else x:xs) []
 
     -- Add the elision strings (if any) to each amount
-    withElided = zipWith (\n2 amt -> (amt, elisionDisplay Nothing (wbWidth sep) n2 amt)) [n-1,n-2..0]
+    withElided = zipWith (\n2 (d,a) -> ((d,a), elisionDisplay Nothing (wbWidth oneLineSep) n2 d)) [n-1,n-2..0]
+
+-- | The separator between amounts displayed on one line.
+oneLineSep :: WideBuilder
+oneLineSep = WideBuilder (TB.fromString ", ") 2
 
 -- Get a mixed amount's component amounts with a bit of cleanup,
 -- optionally preserving multiple zeros in different commodities,
@@ -1682,6 +1700,13 @@ tests_Amount = testGroup "Amount" [
       let a = usd 1 `at` eur 2
       showMixedAmountWithoutCost False (mixedAmount (a)) @?= "$1.00"
       showMixedAmountWithoutCost False (mixed [a, -a]) @?= "0"
+
+    ,testCase "showMixedAmountOneLinePartsElidedB keeps each amount whole, with its amount (#1829)" $ do
+      let ma = mixed [(num (-1)){acommodity="A, B"}, (num 2){acommodity="C"}]
+          parts w = [(wbToText b, acommodity <$> a)
+                    | (b, a) <- showMixedAmountOneLinePartsElidedB oneLineNoCostFmt{displayMaxWidth=w} ma]
+      parts Nothing   @?= [("\"A, B\"-1", Just "A, B"), ("C2", Just "C")]
+      parts (Just 10) @?= [("\"A, B\"-1", Just "A, B"), ("1 more..", Nothing)]
 
     ,testGroup "amounts" [
        testCase "a missing amount overrides any other amounts" $
