@@ -340,6 +340,23 @@ $  printf 'account assets:cash\ncommodity USD\n' >t$$.j; hledger -f t$$.j add --
 1
 0
 
+# ** 25. Equity conversion postings plus an explicit cost balance in add, as in a journal (#2056).
+<
+2023-07-05
+Test
+assets:eth
+1 ETH @@ 2000 USD
+equity:conversion:USD-ETH:ETH
+-1 ETH
+equity:conversion:USD-ETH:USD
+2000 USD
+revenue:staking
+-2000 USD
+.
+y
+$  touch t$$.j; hledger -f t$$.j add 2>&1 | grep -c "more postings"; hledger -f t$$.j check; rm -f t$$.j
+0
+
 # ** . shouldn't add decimals if there aren't any
 # printf '\n\na\n1\nb\n' | hledger -f /dev/null add
 # <
