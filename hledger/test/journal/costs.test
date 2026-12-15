@@ -647,3 +647,69 @@ Balance changes in 2025-03, valued at period ends:
  expenses ||  $1 
 >=0
 
+
+# ** 43. Several identical cost/conversion groups in one transaction are matched in order,
+# so print --infer-equity's output can be read back (#2441).
+<
+2025-08-08
+    expenses:taxi       THB 137.00 @@ ₹373.13
+    assets:receivable   THB 137.00 @@ ₹373.13
+    liabilities:card                ₹-746.26
+
+$ hledger -f- print --infer-equity | hledger -f- print -x
+2025-08-08
+    expenses:taxi                            THB 137.00 @@ ₹373.13
+    equity:conversion:THB-₹                 THB -137.00
+    equity:conversion:THB-₹                     ₹373.13
+    assets:receivable                        THB 137.00 @@ ₹373.13
+    equity:conversion:THB-₹                 THB -137.00
+    equity:conversion:THB-₹                     ₹373.13
+    liabilities:card                           ₹-746.26
+
+>=
+
+# ** 44. --infer-costs can infer costs for several conversion groups whose postings have the same amount,
+# adding them to the matching postings in order (#2441).
+<
+2025-08-08
+    expenses:taxi                    THB 137.00
+    equity:conversion:THB-₹:THB     THB -137.00
+    equity:conversion:THB-₹:₹           ₹373.13
+    assets:receivable                THB 137.00
+    equity:conversion:THB-₹:THB     THB -137.00
+    equity:conversion:THB-₹:₹           ₹380.00
+    liabilities:card                    ₹-753.13
+
+$ hledger -f- print --infer-costs
+2025-08-08
+    expenses:taxi                            THB 137.00 @@ ₹373.13
+    equity:conversion:THB-₹:THB             THB -137.00
+    equity:conversion:THB-₹:₹                   ₹373.13
+    assets:receivable                        THB 137.00 @@ ₹380.00
+    equity:conversion:THB-₹:THB             THB -137.00
+    equity:conversion:THB-₹:₹                   ₹380.00
+    liabilities:card                           ₹-753.13
+
+>=
+
+# ** 45. Costful postings and conversion postings in different commodities are not matched,
+# even when their quantities are the same.
+<
+2000-01-01
+    assets                      $1 @@ €1
+    equity:conversion          $-1
+    equity:conversion           €1
+    assets                     €-1
+    assets                      A1 @@ B1
+    equity:conversion          A-1
+    equity:conversion           B1
+    assets                     B-1
+
+$ hledger -f- print -B
+2000-01-01
+    assets                                        €1
+    assets                                       €-1
+    assets                                        B1
+    assets                                       B-1
+
+>=

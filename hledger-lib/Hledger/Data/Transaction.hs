@@ -65,7 +65,7 @@ module Hledger.Data.Transaction
 ) where
 
 import Control.Monad.Trans.State (StateT(..), evalStateT)
-import Data.Bifunctor (first, second)
+import Data.Bifunctor (first)
 import Data.Foldable (foldlM)
 import Data.Maybe (fromMaybe, isJust, isNothing, mapMaybe)
 import Data.Semigroup (Endo(..))
@@ -414,7 +414,7 @@ transactionTagCostsAndEquityAndMaybeInferCosts verbosetags1 addcosts conversiona
           dbg7With (label "matched costless postings".show.length) $
           if addcosts'
           then mapMaybe (mapM $ addCostIfMatchesOneAmount ca1 ca2) otherps
-          else [(n,(p, a)) | (n,p) <- otherps, let Just a = postingSingleAmount p]
+          else [(n,(p, a)) | (n,p) <- otherps, Just a <- [postingSingleAmount p]]
 
         -- A function that adds a cost and/or tag to a numbered posting if appropriate.
         postingAddCostAndOrTag np costp (n,p) =
@@ -425,22 +425,26 @@ transactionTagCostsAndEquityAndMaybeInferCosts verbosetags1 addcosts conversiona
       -- Annotate any errors with the conversion posting pair
       first (annotateWithPostings [cp1, cp2]) $
         if
-          -- If a single costful posting matches the conversion postings,
-          -- delete it from the list of costful postings in the state, delete the
-          -- first matching costless posting from the list of costless postings
-          -- in the state, and return the transformation function with the new state.
-          | [(np, costp)] <- matchingCostfulPs
+          -- If any costful postings match the conversion postings, take the first one,
+          -- delete it from the list of costful postings in the state (so that later
+          -- conversion pairs can't match it again), and return the transformation
+          -- function with the new state. Conversion pairs and costful postings are
+          -- both in parse order, so several identical groups are matched in order (#2441).
+          | (np, costp):_ <- matchingCostfulPs
           , Just newcostps <- deleteIdx np costps
-              -> Right (postingAddCostAndOrTag np costp, (if addcosts' then newcostps else costps, otherps))
+              -> Right (postingAddCostAndOrTag np costp, (newcostps, otherps))
 
           -- If no costful postings match the conversion postings, but some
-          -- of the costless postings match, check that the first such posting has a
-          -- different amount from all the others, and if so add a cost to it,
+          -- of the costless postings match, take the first such posting and add a cost to it,
           -- then delete it from the list of costless postings in the state,
           -- and return the transformation function with the new state.
+          -- In add costs mode, the candidates all match one of the conversion amounts,
+          -- so they are taken in order, like costful postings (#2441).
+          -- In dry run mode, the candidates are all costless postings, so we take the
+          -- first only if no other has the same amount.
           | [] <- matchingCostfulPs
           , (np, (costp, amt)):nps <- matchingCostlessPs
-          , not $ any (amountsMatch amt . snd . snd) nps
+          , addcosts' || not (any (amountsMatch amt . snd . snd) nps)
           , Just newotherps <- deleteIdx np otherps
               -> Right (postingAddCostAndOrTag np costp, (costps, if addcosts' then newotherps else otherps))
 
@@ -493,8 +497,9 @@ transactionTagCostsAndEquityAndMaybeInferCosts verbosetags1 addcosts conversiona
         Just Amount{acost=Just _} -> Left $ annotateWithPostings [p] "Conversion postings must not have a cost:"
         Nothing                    -> Left $ annotateWithPostings [p] "Conversion postings must have a single-commodity amount:"
 
-    -- Do these amounts look the same when compared at the first's display precision ?
-    amountsMatch a b = amountLooksZero $ amountSetPrecision (asprecision $ astyle a) $ a - b
+    -- Are these amounts in the same commodity, and do they look the same when compared at the first's display precision ?
+    -- (Amount subtraction ignores the commodity, so it must be checked separately.)
+    amountsMatch a b = acommodity a == acommodity b && amountLooksZero (amountSetPrecision (asprecision $ astyle a) $ a - b)
 
     -- Delete a posting from the indexed list of postings based on either its
     -- index or its posting amount.
@@ -524,10 +529,11 @@ partitionAndCheckConversionPostings :: Bool -> [AccountName] -> [IdxPosting] -> 
 partitionAndCheckConversionPostings check conversionaccts =
   -- Left fold processes postings in parse order, so that eg inferred costs
   -- will be added to the first (top-most) posting, not the last one.
+  -- It builds the lists in reverse, so they are reversed back to parse order at the end.
   foldlM select (([], ([], [])), Nothing)
-    -- The costless other postings are somehow reversed still; "second (second reverse)" fixes that.
-    <&> fmap (second (second reverse) . fst)
+    <&> fmap (inParseOrder . fst)
   where
+    inParseOrder (cs, (ps, os)) = (reverse cs, (reverse ps, reverse os))
     select ((cs, others@(ps, os)), Nothing) np@(_, p)
       | isConversion p = Right ((cs, others),      Just np)
       | hasCost p      = Right ((cs, (np:ps, os)), Nothing)

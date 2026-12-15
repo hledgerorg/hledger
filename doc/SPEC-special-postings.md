@@ -28,10 +28,13 @@ after with addcosts=True to add costs when --infer-costs).
 | Pattern                                  | Tag                 | Conditions                                                                                                                                        |
 |------------------------------------------|---------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
 | conversion posting pair                  | _conversion-posting | Two adjacent postings to accounts declared as Conversion type (type V), each with a single-commodity amount and no cost                           |
-| costful posting matching conversions     | _cost-posting       | A non-conversion posting whose amount matches -ca1 and whose cost matches ca2 (or vice versa), where ca1/ca2 are the conversion pair amounts      |
-| costless posting matching conversions    | _cost-posting       | (When no costful match exists) A costless single-commodity posting whose amount matches -ca1 or -ca2; must be unambiguous (no other costless posting with the same amount) |
+| costful posting matching conversions     | _cost-posting       | A non-conversion posting whose amount matches -ca1 and whose cost matches ca2 (or vice versa), where ca1/ca2 are the conversion pair amounts; if several match, the first not already matched |
+| costless posting matching conversions    | _cost-posting       | (When no costful match exists) A costless single-commodity posting whose amount matches -ca1 or -ca2; if several match, the first not already matched. (addcosts=False considers all costless postings, and takes the first only if no other has the same amount.) |
 
 In addcosts=True mode, the matched costless posting also gets a TotalCost added.
+
+Conversion pairs are processed in parse order, and each matched posting is used up, so several groups (even identical ones) are matched in order (#2441).
+Amounts match when they have the same commodity and look equal at the conversion posting's display precision.
 
 The _cost-posting tag causes the balancer to strip costs from that posting (preventing double-counting with conversion postings).
 
