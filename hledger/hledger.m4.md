@@ -6785,7 +6785,9 @@ It will infer costs only in transactions with:
   - any accounts declared with account type `V`/`Conversion`, or their subaccounts
   - otherwise, accounts named `equity:conversion`, `equity:trade`, or `equity:trading`, or their subaccounts.
 
-And multiple such four-posting groups can coexist within a single transaction.
+And multiple such four-posting groups can coexist within a single transaction, even identical ones.
+When several postings could match a pair of conversion postings, they are matched in order:
+the first pair of conversion postings with the first matching posting, the second pair with the next one, and so on.
 When `--infer-costs` fails, it does not infer a cost in that transaction, and does not raise an error (ie, it infers costs where it can).
 
 Reading variant 5 journal entries, combining cost notation and equity postings, has all the same requirements.

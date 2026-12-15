@@ -95,23 +95,26 @@ $ hledger -f- print -O beancount
 
 >=
 
-# ** 7. Multiple cost/conversion groups within a transaction are not supported
-# (by hledger generally, apparently ?)
+# ** 7. Multiple cost/conversion groups within a transaction are supported.
 <
 2000-01-01
     Assets                      $1 @@ €1
     equity:conversion:€-$:$    -$1
     equity:conversion:€-$:€     €1
     Assets                     €-1
-    ;
     Assets                      A1 @@ B1
     equity:conversion:€-$:$    -A1
     equity:conversion:€-$:€     B1
     Assets                     B-1
 
 $ hledger -f- print -O beancount
->2 /unbalanced/
->=1
+2000-01-01 *
+    Assets:A    1 USD @@ 1 EUR
+    Assets:A            -1 EUR
+    Assets:A      1 AA @@ 1 BB
+    Assets:A             -1 BB
+
+>=
 
 # ** 8. Tags are converted to metadata lines.
 # Metadata names and values are encoded/adjusted to be Beancount-compatible as needed.
