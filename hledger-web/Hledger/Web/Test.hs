@@ -1008,6 +1008,14 @@ hledgerWebTest = do
           setUrl (route, [("pct", "1"), ("chart", "grouped")])
         statusIs 200
         bodyContains ("/" ++ path ++ "?q=status%3A&amp;pct=1&amp;chart=grouped&amp;depth=1\"")
+      -- the journal and register show the report pages' Chart row dimmed, like
+      -- the other report-shaping rows, with the url's layout marked
+      for_ [JournalR, RegisterR] $ \route -> do
+        request $ do
+          setMethod "GET"
+          setUrl (route, [("chart", "grouped")])
+        statusIs 200
+        htmlAnyContain ".controls-inert .report-links.chart a.current" "Grouped"
 
     yit "charts a bar per account type with chart=grouped, as balance --chart=grouped does, which the links keep" $ do
       get BalanceR
