@@ -8928,6 +8928,20 @@ Here's a quick reference:
 [argument file]: #argument-files
 [config file]: #config-files
 
+### Wildcards
+
+On unix, the shell expands wildcards like `*.csv` into matching file names before hledger sees them.
+(So quote query arguments containing `*`, `?` or `[`, in case they match some files.)
+Windows CMD and PowerShell don't do that; they pass wildcards to the program.
+
+So hledger expands glob patterns itself in some places:
+the [import](#import) command's file arguments (all matched files),
+`-f` and `LEDGER_FILE` (the first matched file only),
+and the [`include`](#include-directive) directive and CSV [`source`](#source) rule.
+
+To read several files with `-f` on Windows, list them (`-f a.journal -f b.journal`),
+or [include](#include-directive) them from one file.
+
 ## Unicode characters
 
 hledger is expected to handle non-ascii characters correctly:
