@@ -179,6 +179,16 @@ def render(lines, cols, colors, title, prompt):
     return "\n".join(out) + "\n"
 
 
+def screen_bg(lines, colors):
+    """The background colour of most of the screen's cells (the terminal's own background, if that's most)."""
+    counts = {}
+    for runs in lines:
+        for style, t in runs:
+            bg = (style.fg or colors["fg"]) if style.reverse else (style.bg or colors["bg"])
+            counts[bg] = counts.get(bg, 0) + len(t)
+    return max(counts, key=counts.get) if counts else colors["bg"]
+
+
 def run_tui(cmd, cols, rows, keys):
     session = f"termshot{os.getpid()}"
     subprocess.run(["tmux", "new-session", "-d", "-s", session, "-x", str(cols), "-y", str(rows),
@@ -189,7 +199,8 @@ def run_tui(cmd, cols, rows, keys):
             subprocess.run(["tmux", "send-keys", "-t", session, k], check=True)
             time.sleep(0.5)
         time.sleep(1)
-        return subprocess.run(["tmux", "capture-pane", "-p", "-e", "-t", session],
+        # -N keeps trailing spaces, so cells painted with a background colour keep it to the line's end
+        return subprocess.run(["tmux", "capture-pane", "-p", "-e", "-N", "-t", session],
                               check=True, capture_output=True, text=True).stdout
     finally:
         subprocess.run(["tmux", "kill-session", "-t", session])
@@ -217,7 +228,11 @@ def main():
             prompt = shlex.join(a.cmd)
     else:
         text = sys.stdin.read()
-    svg = render(parse(text, colors["palette"]), a.cols, colors, a.title, prompt)
+    lines = parse(text, colors["palette"])
+    if a.tui:
+        # A full-screen app usually paints its own background; use it for the whole window, padding included.
+        colors = dict(colors, bg=screen_bg(lines, colors))
+    svg = render(lines, a.cols, colors, a.title, prompt)
     if a.o:
         with open(a.o, "w") as f:
             f.write(svg)
