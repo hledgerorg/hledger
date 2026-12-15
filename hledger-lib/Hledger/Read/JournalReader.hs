@@ -722,7 +722,7 @@ commoditydirectivemultilinep = do
   string "commodity"
   pos <- getSourcePos'
   lift skipNonNewlineSpaces1
-  sym <- lift commoditysymbolp
+  sym <- lift standalonecommoditysymbolp
   commentoff <- getOffset
   (comment, tags) <- lift transactioncommentp
   commaliases <- commodityaliasesp commentoff sym tags
@@ -791,6 +791,7 @@ commodityaliasesp off sym tags = do
              ["could not parse commodity alias %s."
              ,"Each alias: tag should contain one commodity symbol, optionally with a positive quantity,"
              ,"the number of alias units equal to one %s. Eg: alias: $, alias: 100 cents"
+             ,"(A symbol containing digits or other special characters must be enclosed in double quotes.)"
              ]) (quote v) (T.unpack sym)
     aliasp = do
       let spaces = lift skipNonNewlineSpaces
@@ -961,7 +962,7 @@ marketpricedirectivep = do
   mc <- lift peekChar
   mtime <- if maybe False isDigit mc then lift $ optional $ try timeofdayp else pure Nothing
   when (isJust mtime) $ lift skipNonNewlineSpaces1
-  symbol <- shareText =<< lift commoditysymbolp
+  symbol <- shareText =<< lift standalonecommoditysymbolp
   lift skipNonNewlineSpaces1
   price <- amountp
   lift restofline
