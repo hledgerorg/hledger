@@ -1753,14 +1753,18 @@ transactionPivot :: Text -> Transaction -> Transaction
 transactionPivot fieldortagname t = txnTieKnot t{tpostings = map (postingPivot fieldortagname) . tpostings $ t}
 
 -- | Replace this posting's account name with the value
--- of the given field or tag, if any, otherwise the empty string.
+-- of the given field or tag, if any, otherwise "-".
 postingPivot :: Text -> Posting -> Posting
 postingPivot fieldortagname p =
   p{paccount = pivotAccount fieldortagname p, poriginal = Just $ originalPosting p}
 
+-- | The pivoted account name: the values of the colon-separated fields or tags, joined with colons.
+-- An empty value is shown as "-", so that the name is never empty or has an empty part,
+-- and print output stays a valid journal (#702).
 pivotAccount :: Text -> Posting -> Text
 pivotAccount fieldortagname p =
-  T.intercalate ":" [pivotComponent x p | x <- T.splitOn ":" fieldortagname]
+  T.intercalate ":" [dashIfEmpty $ pivotComponent x p | x <- T.splitOn ":" fieldortagname]
+  where dashIfEmpty v = if T.null v then "-" else v
 
 -- | Get the value of the given field or tag for this posting.
 -- "comm" and "cur" are accepted as synonyms meaning the commodity symbol.
