@@ -785,6 +785,14 @@ The pool's running cost is surfaced on disposal postings (where the user
 wrote `{}` and the system fills in the lot's stored cost) and on
 realised-gain calculations (e.g. via `bal -B`).
 
+Since postings keep the user's costs, reports that sum postings can't show
+the pool's re-averaging per lot: `bal --lots -B` / `bal --lots --gain`
+split an account's cost between its lot subaccounts by acquisition cost
+(less disposals at the pool cost). Re-averaging moves cost between lots
+without moving quantity, which no posting can express. The account totals
+are correct; per-lot average costs come from lot state, as in
+`holdings --lots`. Documented as a limitation rather than fixed.
+
 Transfers interact with AVERAGE pools like this:
 
 - A transfer out of a pool carries the pooled cost, and (like disposal)
