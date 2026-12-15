@@ -28,7 +28,7 @@ import Hledger.Web.Import
 import Hledger.Web.Paging
 import Hledger.Web.Widget.Chart (chartAtWidths, chartLegend, chartToggle, chartWidths, chartWithScales, dataToggle)
 import Hledger.Web.Param (Param(..), lookupParam, paramLinks, paramSetting, paramSettings)
-import Hledger.Web.ReportPage (StickyOpts(..), accumParam, amountModeOf, calcParam, costsParam, deepestDepth, depthParams, emptyParam, inferParam, intervalLinks, listParam, lotsParam, optionsSummary, parseInterval, pctParam, removeAttributes, setAmountMode, sortParam, stickyParams, stickyRow)
+import Hledger.Web.ReportPage (StickyOpts(..), accumParam, amountModeOf, calcParam, chartParam, costsParam, deepestDepth, depthParams, emptyParam, inferParam, intervalLinks, listParam, lotsParam, optionsSummary, parseInterval, pctParam, removeAttributes, setAmountMode, sortParam, stickyParams, stickyRow)
 import Hledger.Web.WebOptions
 import Hledger.Web.Widget.AddForm (addModal)
 import Hledger.Web.Widget.Common
@@ -131,7 +131,7 @@ getRegisterR = do
         intervalLinks trs RegisterR (removeAttributes ["interval"] modeParams) qparam rpInterval
       inertRows = inertControls trs $ mconcat $
         columnsLinks trs RegisterR (qParams qparam ++ removeAttributes ["total", "avg"] modeParams) (soTotal sticky) (soAvg sticky) :
-        [option sortParam soSort, option pctParam soPct, option calcParam soCalc]
+        [option sortParam soSort, option pctParam soPct, option calcParam soCalc, option chartParam soChart]
       -- a row of links for one of the sticky options
       option :: Eq a => Param a -> (StickyOpts -> a) -> HtmlUrl AppRoute
       option = stickyRow trs RegisterR (qParams qparam ++ modeParams) roptsStartup sticky

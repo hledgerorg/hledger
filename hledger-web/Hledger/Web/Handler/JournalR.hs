@@ -16,7 +16,7 @@ import Hledger.Web.Paging
 import Hledger.Web.WebOptions
 import Hledger.Web.Widget.AddForm (addModal)
 import Hledger.Web.Param (Param)
-import Hledger.Web.ReportPage (StickyOpts(..), amountModeOf, calcParam, deepestDepth, depthParams, emptyParam, inferParam, intervalLinks, listParam, lotsParam, optionsSummary, parseInterval, pctParam, removeAttributes, setAmountMode, sortParam, stickyParams, stickyRow)
+import Hledger.Web.ReportPage (StickyOpts(..), amountModeOf, calcParam, chartParam, deepestDepth, depthParams, emptyParam, inferParam, intervalLinks, listParam, lotsParam, optionsSummary, parseInterval, pctParam, removeAttributes, setAmountMode, sortParam, stickyParams, stickyRow)
 import Hledger.Web.Widget.Common
             (accountParams, amountLinks, columnsLinks, commodityLinks,
              controlsHint, controlsToggle, searchHeading,
@@ -96,7 +96,7 @@ getJournalR = do
         intervalLinks trs JournalR (removeAttributes ["interval"] carried) qparam rpInterval
       inertRows = inertControls trs $ mconcat $
         columnsLinks trs JournalR (qps ++ removeAttributes ["total", "avg"] carried) (soTotal sticky) (soAvg sticky) :
-        [option sortParam soSort, option pctParam soPct, option calcParam soCalc]
+        [option sortParam soSort, option pctParam soPct, option calcParam soCalc, option chartParam soChart]
       -- a row of links for one of the sticky options
       option :: Eq a => Param a -> (StickyOpts -> a) -> HtmlUrl AppRoute
       option = stickyRow trs JournalR (qps ++ carried) roptsStartup sticky
