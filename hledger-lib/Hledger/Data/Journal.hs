@@ -125,6 +125,7 @@ module Hledger.Data.Journal (
   journalAccountType,
   journalAccountTypes,
   journalAddAccountTypes,
+  journalAddDeclaredAccountTypes,
   -- * Conversion accounts
   defaultBaseConversionAccount,
   journalAccountForType,
@@ -741,6 +742,17 @@ journalAccountType Journal{jaccounttypes} = accountNameType jaccounttypes
 -- | Add a map of all known account types to the journal.
 journalAddAccountTypes :: Journal -> Journal
 journalAddAccountTypes j = j{jaccounttypes = journalAccountTypes j}
+
+-- | Add account type declarations made elsewhere (eg in another file tree) to this journal's,
+-- as if they had been made in it, except for accounts which it declares a type for itself.
+-- Do this before 'journalAddAccountTypes'.
+journalAddDeclaredAccountTypes :: M.Map AccountType [AccountName] -> Journal -> Journal
+journalAddDeclaredAccountTypes extra j@Journal{jdeclaredaccounttypes=own}
+  | M.null extra = j
+  | otherwise    = j{jdeclaredaccounttypes = M.unionWith (<>) own extra'}
+  where
+    ownaccts = S.fromList $ concat $ M.elems own
+    extra'   = M.filter (not . null) $ filter (`S.notMember` ownaccts) <$> extra
 
 -- | An account type inherited from the parent account(s),
 -- and whether it was originally declared by an account directive (true) or inferred from an account name (false).

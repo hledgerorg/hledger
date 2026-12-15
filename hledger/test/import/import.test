@@ -94,3 +94,14 @@ $ d=$(mktemp -d); touch $d/main.journal; (cd $d && hledger -f main.journal impor
 # ** 15. An existing file whose name contains glob characters is read as named, not as a pattern.
 $ d=$(mktemp -d); touch $d/main.journal; printf '2020-01-01,1\n' >$d/'x[1].csv'; printf '2020-01-02,2\n' >$d/x1.csv; for f in 'x[1]' x1; do printf 'fields date,amount\naccount1 a\n' >"$d/$f.csv.rules"; done; (cd $d && hledger -f main.journal import --dry-run 'x[1].csv' 2>&1 >/dev/null | head -1); rm -rf $d
 would import 1 new transactions from x[1].csv:
+
+# ** 16. The new entries are read with the main journal's account types (#2057).
+# Here an entry's equity conversion postings are recognised, by the main journal's type:V declaration, so it balances.
+$ d=$(mktemp -d); printf 'account eq:conv  ; type:V\n' >$d/main.journal; printf '2020-01-01,\n' >$d/new.csv; printf 'fields date,\naccount1 assets:usd\namount1 $-10\naccount2 eq:conv\namount2 $10\naccount3 eq:conv\namount3 -8 EUR\naccount4 assets:eur\namount4 8 EUR @@ $10\n' >$d/new.csv.rules; hledger -f $d/main.journal import $d/new.csv 2>/dev/null; hledger -f $d/main.journal print; rm -rf $d
+2020-01-01
+    assets:usd                                  $-10
+    eq:conv                                      $10
+    eq:conv                                       -8 EUR
+    assets:eur                                     8 EUR @@ $10
+
+>=

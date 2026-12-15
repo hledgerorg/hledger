@@ -1707,6 +1707,13 @@ But a few declarations reach all file trees ("all files" in the table below):
 So you can combine file trees that weren't designed to work together.
 The interactions to watch for are conflicting display styles, account types, and market prices.
 
+These declarations reach other file trees only after each has been read and balanced;
+they affect reports and [strict mode] checks, not how entries are read.
+Eg an account type declared in one file tree is shown in reports and matched by `type:` queries everywhere,
+but it doesn't help another file tree's entries balance, or get their [equity conversion postings](#equity-conversion-postings) recognised.
+For that, declare it in the same file tree, eg by [including](#include-directive) the other file (a CSV file can be included too).
+([`import`](#import) is an exception: it reads the new entries with the main journal's account types in effect.)
+
 ### Directives summary
 
 | directive            | what it does                                                                                                                                  | scope                       |
@@ -1720,7 +1727,7 @@ The interactions to watch for are conflicting display styles, account types, and
 | **[`commodity`]** sample amount | Declares the decimal mark for parsing following amounts of this commodity (`decimal-mark` can override).                                                   | rest of file tree           |
 |                      | <br>**Declares data:**                                                                                                                        |                             |
 | **[`account`]**      | Declares an account, and its [display order](#account-display-order).                                                 | all files                   |
-| **[`account`]** `type:` tag | Declares the [account's type](#account-types).                                                                                       | all files                   |
+| **[`account`]** `type:` tag | Declares the [account's type](#account-types). (Other file trees see it in reports only: see [combining file trees](#combining-file-trees).)     | all files                   |
 | **[`account`]** `lots:` tag | Declares the account's [cost basis method](#cost-basis-methods).                                                                             | file tree                   |
 | **[`commodity`]**    | Declares a commodity symbol.                                                               | all files                   |
 | **[`commodity`]** sample amount | Declares the commodity's [display style](#commodity-display-style).                                                               | all files                   |

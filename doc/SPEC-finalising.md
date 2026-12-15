@@ -14,7 +14,7 @@ Note: "cost" means @/@@ (AKA transacted cost); "cost basis" means {} (acquisitio
 
 | What is inferred                                            | From what                                                 | Step                                     |
 |-------------------------------------------------------------|-----------------------------------------------------------|------------------------------------------|
-| Account types                                               | Account declarations, account names, parent accounts      | journalAddAccountTypes                   |
+| Account types                                               | Account declarations (also import's main journal's), account names, parent accounts | journalAddAccountTypes                   |
 | Consistent posting amount styles                            | Posting amounts written in journal                        | journalStyleAmounts                      |
 | Forecast transactions                                       | Periodic transaction rules + forecast period              | journalAddForecast                       |
 | Posting tags inherited from accounts                        | Account declarations                                      | journalPostingsAddAccountTags            |
@@ -43,7 +43,7 @@ journalFinalise
   3.  journalReverse
 
   -- Account types and amount styles (pure, no errors)
-  4.  journalAddAccountTypes            -- builds jaccounttypes map
+  4.  journalAddAccountTypes            -- builds jaccounttypes map (after journalAddDeclaredAccountTypes adds any types declared elsewhere, eg by import's main journal)
   5.  journalStyleAmounts               -- infer preliminary commodity display styles, and apply to postings
   6.  journalApplyCommodityAliases      -- convert amounts written in commodity aliases to their commodity
 

@@ -71,6 +71,11 @@ data InputOpts = InputOpts {
                                                 --   journal has been loaded (eg as @import@ does), apply 'inputOptsSetJournalDir'
                                                 --   to its 'InputOpts' so the CSV rules reader can find the right @data/@.
                                                 --   Otherwise, the CSV rules reader falls back to the rules file's own directory.
+    ,_contextaccounttypes :: M.Map AccountType [AccountName]
+                                                -- ^ internal: account types declared outside the files being read, which each file tree
+                                                --   should use as if it declared them (except where it declares an account's type itself).
+                                                --   Set by @import@ from the main journal, so that eg its conversion accounts are recognised
+                                                --   when balancing the new transactions.
     ,_fileoverrides     :: M.Map FilePath Text  -- ^ internal: replacement content for some files, keyed by canonical path
                                                 --   (see 'canonicalizePath'), with \n line endings. When the reader would read
                                                 --   one of these files (as a journal file or an included file), it reads this text
@@ -104,6 +109,7 @@ definputopts = InputOpts
     , _ioDay             = nulldate
     , _oldtimeclock      = False
     , _journaldir        = Nothing
+    , _contextaccounttypes = M.empty
     , _fileoverrides     = M.empty
     }
 
