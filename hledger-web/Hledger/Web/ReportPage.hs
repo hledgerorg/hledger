@@ -12,6 +12,12 @@ rendering a report's cells as the page's table.
 module Hledger.Web.ReportPage (
   ReportParams(..),
   ReportParamError(..),
+  StickyOpts(..),
+  stickyParamNames,
+  stickyDefaults,
+  parseStickyOpts,
+  stickyParams,
+  stickyRow,
   reportParams,
   startupUrlState,
   intervalPeriodExpr,
@@ -43,7 +49,6 @@ module Hledger.Web.ReportPage (
   valueWord,
   amountModeOf,
   setAmountMode,
-  valueParams,
   addLinkParams,
   labelAllAccounts,
   nestUnderAll,
@@ -57,9 +62,6 @@ module Hledger.Web.ReportPage (
   reportLinks,
   intervalLinks,
   intervalLinksWith,
-  reportOptsParams,
-  sortPercentCalcParams,
-  sortPercentCalcLinks,
   reportTable,
   depthStepper,
   chartReportSpec,
@@ -122,9 +124,126 @@ data ReportParamError
   = BadInterval String | BadValue Text | BadParamValue Text Text
   | ValuechangeNeedsEnd | GainNotCost | ValueThenUnsupported
 
--- | Resolve a report page's parameters: the startup report spec, the search parameter and its parsed query and options, whether
--- zero items are hidden, and a lookup for the page's other parameters:
--- interval, accum, value, list, total, avg, sort, pct, and calc.
+-- | The sticky report state: the options in a page's url that every page
+-- keeps in its links, even where they shape nothing (the journal and
+-- register show the report-shaping ones dimmed), so that a link changes
+-- only the control it names. Each page reads it from its url once
+-- (getViewData), and writes it into its links with 'stickyParams'.
+-- The depth limit is sticky too, but lives in the page's query
+-- ('depthParams'). The page-local options (each page's accumulation
+-- mode, the register's account and costs, the holdings page's closed
+-- positions, the balance sheet's equity) are not here.
+data StickyOpts = StickyOpts {
+    soInterval    :: Maybe Text,        -- ^ the interval parameter, as given (see 'reportParams')
+    soHInterval   :: Maybe Text,        -- ^ the holdings page's own interval parameter, as given
+    soValue       :: Maybe AmountMode,  -- ^ the value parameter; none for the startup options' conversion
+    soList        :: AccountListMode,
+    soTotal       :: Bool,
+    soAvg         :: Bool,
+    soSort        :: Bool,
+    soPct         :: Bool,
+    soCalc        :: BalanceCalculation,
+    soInfer       :: Bool,
+    soDate2       :: Bool,
+    soEmptyHidden :: Bool,
+    soLots        :: Bool,
+    soChart       :: BarLayout
+  } deriving (Show)
+
+-- | The sticky state's parameters, in the order 'stickyParams' writes them.
+stickyParamNames :: [Text]
+stickyParamNames =
+  ["interval", "hinterval", "depth", "value", paramName listParam, "total", "avg", paramName sortParam,
+   paramName pctParam, paramName calcParam, paramName inferParam, "date2", paramName emptyParam,
+   paramName lotsParam, paramName chartParam]
+
+-- | The sticky state of a url with none of its parameters, given the
+-- startup report options: their accounts mode and zero balances, and
+-- the stock settings for the rest (the server runs with otherwise stock
+-- options, see 'startupUrlState').
+stickyDefaults :: ReportOpts -> StickyOpts
+stickyDefaults ropts = StickyOpts {
+    soInterval    = Nothing,
+    soHInterval   = Nothing,
+    soValue       = Nothing,
+    soList        = accountlistmode_ ropts,
+    soTotal       = False,
+    soAvg         = False,
+    soSort        = False,
+    soPct         = False,
+    soCalc        = CalcChange,
+    soInfer       = False,
+    soDate2       = False,
+    soEmptyHidden = empty_ ropts,
+    soLots        = False,
+    soChart       = Diverging
+  }
+
+-- | Read the sticky state from a page's parameters, given the startup
+-- report options. A value the page cannot use leaves that option at its
+-- default, and is reported, for the report pages to show (the other
+-- pages ignore it). Unknown empty and lots values were never reported,
+-- and are not.
+parseStickyOpts :: ReportOpts -> [(Text, Text)] -> ([ReportParamError], StickyOpts)
+parseStickyOpts ropts params = do
+  soValue       <- either (\e -> ([e], Nothing)) pure $ parseValue (param "value")
+  soList        <- opt listParam soList
+  soTotal       <- flag "total" soTotal
+  soAvg         <- flag "avg" soAvg
+  soSort        <- opt sortParam soSort
+  soPct         <- opt pctParam soPct
+  soCalc        <- opt calcParam soCalc
+  soInfer       <- opt inferParam soInfer
+  soDate2       <- flag "date2" soDate2
+  soChart       <- opt chartParam soChart
+  pure StickyOpts{
+    soInterval    = text "interval",
+    soHInterval   = text "hinterval",
+    soEmptyHidden = lenient emptyParam soEmptyHidden,
+    soLots        = lenient lotsParam soLots,
+    ..}
+  where
+    d = stickyDefaults ropts
+    param k = lookup k params
+    text = mfilter (not . T.null) . param
+    checked dflt = either (\e -> ([e], dflt)) (pure . fromMaybe dflt)
+    opt p field = checked (field d) $ readParam p (param $ paramName p)
+    flag name field = checked (field d) $ Just <$> parseFlag name (param name)
+    lenient p field = fromMaybe (field d) $ either (const Nothing) id $ parseParam p (param $ paramName p)
+
+-- | The parameters for a page's links that keep the sticky state: those
+-- of its options not at their defaults (see 'stickyDefaults'), given
+-- the startup report options.
+stickyParams :: ReportOpts -> StickyOpts -> [(Text, Text)]
+stickyParams ropts so =
+  [("interval", w)  | Just w <- [soInterval so]] ++
+  [("hinterval", w) | Just w <- [soHInterval so]] ++
+  [("value", valueWord m) | Just m <- [soValue so], Just m /= amountModeOf ropts] ++
+  setting listParam soList ++
+  [("total", "1") | soTotal so] ++
+  [("avg", "1")   | soAvg so] ++
+  setting sortParam soSort ++
+  setting pctParam soPct ++
+  setting calcParam soCalc ++
+  setting inferParam soInfer ++
+  [("date2", "1") | soDate2 so] ++
+  setting emptyParam soEmptyHidden ++
+  setting lotsParam soLots ++
+  setting chartParam soChart
+  where
+    setting :: Eq a => Param a -> (StickyOpts -> a) -> [(Text, Text)]
+    setting p field = paramSettings p (field $ stickyDefaults ropts) (field so)
+
+-- | The row of links for one of the sticky options, given its Param and
+-- its field of the state, keeping the given parameters; its default is
+-- the startup report options' ('stickyDefaults').
+stickyRow :: Eq a => Translations -> r -> [(Text, Text)] -> ReportOpts -> StickyOpts -> Param a -> (StickyOpts -> a) -> HtmlUrl r
+stickyRow trs route kept ropts so p field =
+  paramLinks p trs route kept (field $ stickyDefaults ropts) (field so)
+
+-- | Resolve a report page's parameters: the startup report spec, the
+-- search parameter and its parsed query and options, and the page's
+-- other parameters: the sticky state (see 'parseStickyOpts'), and accum.
 --
 -- The interval parameter is a reporting interval as in a period
 -- expression ("monthly", "every 2 weeks"), with no dates: the report's
@@ -135,26 +254,20 @@ data ReportParamError
 -- the given journal span (see autoInterval); it is not added to the
 -- page's links, so it follows the span as that changes.
 reportParams ::
-  ReportSpec -> DateSpan -> Text -> Query -> [QueryOpt] -> Bool -> [(Text, Text)] ->
+  ReportSpec -> DateSpan -> Text -> Query -> [QueryOpt] -> [(Text, Text)] ->
   Either ReportParamError ReportParams
-reportParams rspecOrig jspan qparam q qopts hideEmpty params = do
+reportParams rspecOrig jspan qparam q qopts params = do
   let roptsOrig = _rsReportOpts rspecOrig
-      param k = lookup k params
-  mivl <- case mfilter (not . T.null) (param "interval") of
+  StickyOpts{soInterval, soValue = rpValue, soChart = rpChartLayout, soList, soTotal, soAvg,
+             soSort, soPct, soCalc = calc, soInfer, soDate2 = dat2, soEmptyHidden} <-
+    case parseStickyOpts roptsOrig params of
+      (e:_, _) -> Left e
+      ([], so) -> Right so
+  mivl <- case soInterval of
     Nothing -> Right Nothing
     Just "none" -> Right (Just NoInterval)
     Just t  -> either (Left . BadInterval . errorBundlePretty) (Right . Just) $ parseInterval t
-  rpAccum <- readParam accumParam (param $ paramName accumParam)
-  rpValue <- parseValue (param "value")
-  rpChartLayout <- fromMaybe Diverging <$> readParam chartParam (param $ paramName chartParam)
-  mlist   <- readParam listParam (param $ paramName listParam)
-  total   <- parseFlag "total" (param "total")
-  avg     <- parseFlag "avg" (param "avg")
-  sortAmt <- fromMaybe False <$> readParam sortParam (param $ paramName sortParam)
-  pct     <- parseFlag "pct" (param "pct")
-  calc    <- fromMaybe CalcChange <$> readParam calcParam (param $ paramName calcParam)
-  infer <- parseFlag "infer" (param "infer")
-  dat2  <- parseFlag "date2" (param "date2")
+  rpAccum <- readParam accumParam (lookup (paramName accumParam) params)
   let ivl = case (mivl, interval_ roptsOrig) of
         (Just i, _)           -> i
         (Nothing, NoInterval) -> autoInterval $ spanIntersect jspan $ queryDateSpan dat2 q
@@ -164,14 +277,14 @@ reportParams rspecOrig jspan qparam q qopts hideEmpty params = do
         maybe id setAmountMode rpValue roptsOrig {
           -- -E means the opposite in hledger-ui and hledger-web: hide
           -- zero items, which are shown by default, as the sidebar does.
-          empty_ = not hideEmpty,
+          empty_ = not soEmptyHidden,
           balance_base_url_ = Just "",
           date2_ = date2_ roptsOrig || dat2,
-          infer_prices_ = infer_prices_ roptsOrig || infer,
+          infer_prices_ = infer_prices_ roptsOrig || soInfer,
           querystring_ = filter (not . T.null) (Query.words'' queryprefixes qparam),
           interval_ = rpInterval
         }
-      tree = fromMaybe (accountlistmode_ roptsOrig) mlist == ALTree
+      tree = soList == ALTree
   -- The combinations the command line rejects too, judged on the
   -- effective conversion: the value parameter, or startup's options.
   let isEnd (AtEnd _) = True
@@ -189,13 +302,13 @@ reportParams rspecOrig jspan qparam q qopts hideEmpty params = do
              | otherwise = value_ ropts1
       rpRopts = ropts1 {
           value_           = value',
-          accountlistmode_ = fromMaybe (accountlistmode_ roptsOrig) mlist,
+          accountlistmode_ = soList,
           depth_           = if tree then mempty else depth_ ropts1,
           fold_depth_      = if folding then dsFlatDepth (queryDepth q) else Nothing,
-          row_total_       = total,
-          average_         = avg,
-          sort_amount_     = sortAmt,
-          percent_         = pct,
+          row_total_       = soTotal,
+          average_         = soAvg,
+          sort_amount_     = soSort,
+          percent_         = soPct,
           balancecalc_     = calc
         }
       -- Unlike the journal and register pages, keep any depth limit:
@@ -668,37 +781,6 @@ optionsSummaryWith accumP trs deepest = mapMaybe phrase . sortOn (rowOrder . fst
       ("equity", "1")     -> Just $ tr trs "Equity shown"
       _                   -> Nothing
 
--- | The url parameters for the report options that the balance and
--- statement pages' links keep: the accounts mode, inferred prices and
--- secondary dates where they differ from the startup options (the
--- first argument), the total and average columns, and
--- sortPercentCalcParams.
-reportOptsParams :: ReportOpts -> ReportOpts -> [(Text, Text)]
-reportOptsParams roptsOrig ropts =
-  paramSettings listParam (accountlistmode_ roptsOrig) (accountlistmode_ ropts) ++
-  [("infer", "1") | infer_prices_ ropts, not (infer_prices_ roptsOrig)] ++
-  [("date2", "1") | date2_ ropts, not (date2_ roptsOrig)] ++
-  [("total", "1") | row_total_ ropts] ++
-  [("avg", "1") | average_ ropts] ++
-  sortPercentCalcParams (sort_amount_ ropts) (percent_ ropts) (balancecalc_ ropts)
-
--- | The url parameters for a report's row sorting, percent mode and
--- cell calculation, each absent when it is the default.
-sortPercentCalcParams :: Bool -> Bool -> BalanceCalculation -> [(Text, Text)]
-sortPercentCalcParams sortAmt pct calc =
-  paramSettings sortParam False sortAmt ++
-  [("pct", "1") | pct] ++
-  paramSettings calcParam CalcChange calc
-
--- | The rows of links choosing a report's row sorting, percent mode and
--- cell calculation, keeping the given parameters; the ones in effect
--- are marked. These are sortPercentCalcParams' controls.
-sortPercentCalcLinks :: Translations -> r -> [(Text, Text)] -> Bool -> Bool -> BalanceCalculation -> [HtmlUrl r]
-sortPercentCalcLinks trs here kept sortAmt pct calc =
-  [ paramLinks sortParam trs here kept False sortAmt
-  , paramLinks pctParam trs here kept False pct
-  , paramLinks calcParam trs here kept CalcChange calc ]
-
 -- | The value parameter, mirroring --value's WHEN[,COMM] syntax:
 -- "none", "cost", or a valuation "end", "then", "now", or a date, each
 -- optionally with a commodity to convert to (end,EUR = -X EUR). None
@@ -739,12 +821,6 @@ setAmountMode mode ropts =
     AsRecorded -> ropts{conversionop_ = Just NoConversionOp, value_ = Nothing}
     AtCost     -> ropts{conversionop_ = Just ToCost,         value_ = Nothing}
     AtVal vt   -> ropts{conversionop_ = Just NoConversionOp, value_ = Just vt}
-
--- | The value parameter that links staying on a page keep: the mode
--- given, unless it is the startup options' own.
-valueParams :: ReportOpts -> Maybe AmountMode -> [(Text, Text)]
-valueParams roptsOrig mmode =
-  [("value", valueWord m) | Just m <- [mmode], Just m /= amountModeOf roptsOrig]
 
 -- | Add query parameters to a cell's link, if it has one. The values
 -- are url-encoded (interval words like "every 2 weeks", and value

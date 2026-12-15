@@ -62,8 +62,8 @@ import Hledger.Cli.Commands.Balancesheet (balancesheetSpec)
 import Hledger.Cli.Commands.Cashflow (cashflowSpec)
 import Hledger.Cli.Commands.Incomestatement (incomestatementSpec)
 import Hledger.Cli.CompoundBalanceCommand (CompoundBalanceCommandSpec(..))
-import Hledger.Web.Param (Param(..), lookupParam)
-import Hledger.Web.ReportPage (AmountMode(..), accumParam, amountModeOf, calcParam, chartParam, deepestDepth, intervalPeriodExpr, listParam, parseValue, registerKeptParams, reportLinks, setAmountMode, sortParam)
+import Hledger.Web.Param (Param(..))
+import Hledger.Web.ReportPage (AmountMode(..), StickyOpts(..), accumParam, amountModeOf, deepestDepth, intervalPeriodExpr, parseStickyOpts, parseValue, registerKeptParams, reportLinks, setAmountMode, stickyParamNames)
 import Hledger.Web.Settings (Extra(..), webmanualurl, widgetFile)
 import Hledger.Web.Settings.StaticFiles
 import Hledger.Web.WebOptions
@@ -432,7 +432,7 @@ data ViewData = VD
   , jfull :: Journal    -- ^ the same journal with lot detail retained,
                         --   for reports that aggregate lots themselves
   , jHasLots :: Bool    -- ^ does the journal use lots at all ?
-  , lotsShown :: Bool   -- ^ is lot detail shown, by the lots=1 parameter ?
+  , lotsShown :: Bool   -- ^ is lot detail shown, by the lots=1 parameter ? (soLots sticky)
   , qparam :: Text       -- ^ the current "q" request parameter
   , q     :: Query      -- ^ a query parsed from the q parameter. A depth parameter's limit
                         --   is also added hereas a Depth term, since the reports use it.
@@ -441,7 +441,8 @@ data ViewData = VD
                         --   parameter, and whether with its subaccounts (not with subs=0)
   , perms :: [Permission]  -- ^ permissions enabled for this request (by --allow and/or X-Sandstorm-Permissions)
   , trs   :: Translations  -- ^ translations for this request's language
-  , hideEmpty :: Bool      -- ^ hide zero-balance accounts ? (the empty parameter, cf hideEmptyAccounts)
+  , hideEmpty :: Bool      -- ^ hide zero-balance accounts ? (the empty parameter, cf hideEmptyAccounts; soEmptyHidden sticky)
+  , sticky :: StickyOpts   -- ^ the sticky report state in the url, unusable values left at their defaults
   , controlsOpen :: Bool   -- ^ is the controls disclosure open ? (the showcontrols cookie)
   , commoditiesOpen :: Bool -- ^ is the commodity filter's list open ? (the showcommodities cookie)
   } deriving (Show)
@@ -473,9 +474,11 @@ getViewData = do
   -- gains needs the lot postings' cost bases kept through the collapse:
   -- the value and calc parameters say so (startup's options become url
   -- parameters, see startupUrlState).
-  lotsShown <- (== Just "1") <$> lookupGetParam "lots"
-  mvalue <- either (const Nothing) id . parseValue <$> lookupGetParam "value"
-  gain <- (== Just CalcGain) <$> lookupParam calcParam
+  params <- reqGetParams <$> getRequest
+  let sticky = snd $ parseStickyOpts _rsReportOpts params
+      lotsShown = soLots sticky
+      mvalue = soValue sticky
+      gain = soCalc sticky == CalcGain
   -- The balance sheet (with equity, when chosen) calculates unrealised gains when valued,
   -- which also needs the lot postings' cost bases. (Statements don't show costs.)
   onBalancesheet <- (== Just BalancesheetR) <$> getCurrentRoute
@@ -532,11 +535,11 @@ getViewData = do
     cliaccess -> pure $ accessLevelToPermissions cliaccess
 
   -- the view preferences: zero balances hidden, and the disclosures' state
-  hideEmpty <- hideEmptyAccounts
+  let hideEmpty = soEmptyHidden sticky
   controlsOpen <- showControls
   commoditiesOpen <- showCommodities
 
-  return VD{opts, today, j, jfull, jHasLots, lotsShown, qparam, q, qopts, account, perms, trs, hideEmpty, controlsOpen, commoditiesOpen}
+  return VD{opts, today, j, jfull, jHasLots, lotsShown, qparam, q, qopts, account, perms, trs, hideEmpty, sticky, controlsOpen, commoditiesOpen}
 
 -- | Move the report options in a page's search, and in the old period
 -- parameter, to their own parameters, by reloading the page: the search
@@ -642,12 +645,6 @@ keptParamNames route
   | route == JournalR         = stickyParamNames
   | otherwise                 = []
 
--- | The report-state parameters every page preserves: a link changes
--- only the control it names. date2 has no control, being deprecated,
--- but is preserved like the rest.
-stickyParamNames :: [Text]
-stickyParamNames = ["interval", "hinterval", "depth", "value", paramName listParam, "total", "avg", paramName sortParam, "pct", paramName calcParam, "infer", "date2", "empty", "lots", paramName chartParam]
-
 -- | Are zero-balance accounts hidden ? The empty parameter says (1
 -- shows them, 0 hides them, the direction of the command line's
 -- -E/--empty); without one, they are hidden when hledger-web was
@@ -655,11 +652,7 @@ stickyParamNames = ["interval", "hinterval", "depth", "value", paramName listPar
 hideEmptyAccounts :: Handler Bool
 hideEmptyAccounts = do
   App{appOpts} <- getYesod
-  memptyp <- lookupGetParam "empty"
-  return $ case memptyp of
-    Just "0" -> True
-    Just "1" -> False
-    _        -> empty_ $ _rsReportOpts $ reportspec_ $ cliopts_ appOpts
+  soEmptyHidden . snd . parseStickyOpts (_rsReportOpts $ reportspec_ $ cliopts_ appOpts) . reqGetParams <$> getRequest
 
 -- | Find out if the sidebar should be visible. Show it, unless there is a
 -- showsidebar cookie set to "0", or a ?sidebar=0 query parameter.
