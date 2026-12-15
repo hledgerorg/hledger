@@ -422,3 +422,17 @@ $ hledger -f bcexample.journal bal assets.*etrade -3 --layout=barewide
  Assets:US:ETrade ||   70.00    17.00  5120.50    36.00   294.00 
 ------------------++---------------------------------------------
  Total:           ||   70.00    17.00  5120.50    36.00   294.00 
+
+# ** 30. Single-column balance report in tree mode with --layout=bare shows the account tree's indentation. (#2470)
+<
+2025-10-01
+  a:aa:aaa    1
+  a:ab        2
+  b
+$ hledger -f- bal -t --layout=bare
+  3    a        
+  1      aa:aaa 
+  2      ab     
+ -3    b        
+ -- 
+  0             
