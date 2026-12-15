@@ -32,6 +32,7 @@ import Data.Char (toUpper, toLower)
 import Data.Either (isRight)
 import Data.Functor.Identity (Identity(..))
 import Data.List (isPrefixOf, nub)
+import Data.Map qualified as M
 import Data.Maybe (fromJust, fromMaybe, isJust)
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -439,8 +440,14 @@ amountWizard previnput@PrevInput{..} state@AddState{..} = do
           Left err -> fail $ customErrorBundlePretty err
           -- Keep our original comment string from the user to add to the journal
           Right (_, tags, date1', date2') -> return $ (mamt, massertion, (com, tags, date1', date2'))
-      balancingamt = maNegate . sumPostings $ filter isReal asPostings'
+      balancingamt = maNegate . foldMap balancingamount . filter isReal $ taggedps
         where
+          -- Ignore costs made redundant by equity conversion postings, as the balancer does (#2056).
+          taggedps = either (const asPostings') (tpostings . fst) $
+            transactionTagRedundantCosts asJournal nulltransaction{tpostings = asPostings'}
+          balancingamount p
+            | postingCostIsRedundant p = mixedAmountStripCosts $ pamount p
+            | otherwise                = pamount p
           -- Postings entered so far, with any amounts from balance assignments filled in
           asPostings' =
             [ case minferredamt of
@@ -531,27 +538,37 @@ showDefault s = " [" ++ s ++ "]"
 -- then return the now fully balanced and checked transaction, or an error message.
 balanceTransactionInJournal :: Transaction -> Journal -> BalancingOpts -> Either String Transaction
 balanceTransactionInJournal t j bopts = do
+  (t', types) <- transactionTagRedundantCosts j t
   -- Add the transaction at the end of the journal, as the add command will.
-  let j' = j{jtxns = jtxns j ++ [t]}
-      -- Use the journal's account types so the balancer can identify
+  let j' = j{jtxns = jtxns j ++ [t']}
+      -- Provide account types so the balancer can identify
       -- Gain postings and exclude them from balancing (#2572).
-      bopts' = bopts{account_types_ = jaccounttypes j}
+      bopts' = bopts{account_types_ = types}
   -- Try to balance and check the whole journal, and specifically the new transaction.
-  -- First tag any equity conversion postings and the costs they make redundant, as when reading a journal (#2056).
-  j'' <- journalTagCostsAndEquityAndMaybeInferCosts False False $ journalAddAccountTypes j'  -- (recomputing types so new accounts are seen)
-  Journal{jtxns=ts} <- journalBalanceTransactions bopts' j''
+  Journal{jtxns=ts} <- journalBalanceTransactions bopts' j'
   -- Extract the balanced & checked transaction.
   maybe
     (Left "balanceTransactionInJournal: unexpected empty journal") -- should not happen
     Right
     (lastMay ts)
 
+-- | Are these postings, to be added to this journal, a balanced transaction ?
 postingsAreBalanced :: Journal -> [Posting] -> Bool
 postingsAreBalanced j ps = isRight $ do
-  Journal{jtxns=ts} <- journalTagCostsAndEquityAndMaybeInferCosts False False (journalAddAccountTypes j{jtxns=[nulltransaction{tpostings = ps}]})  -- as when reading a journal (#2056)
-  t <- maybe (Left "no transaction") Right $ headMay ts
-  balanceSingleTransaction bopts t
-  where bopts = defbalancingopts{account_types_ = jaccounttypes j}
+  (t, types) <- transactionTagRedundantCosts j nulltransaction{tpostings = ps}
+  balanceSingleTransaction defbalancingopts{account_types_ = types} t
+
+-- | Prepare a new transaction for balancing as journal reading would:
+-- tag its equity conversion postings and any costs they make redundant,
+-- so that the balancer can ignore those costs (#2056).
+-- Also returns the journal's account types with this transaction's accounts added,
+-- so that accounts new to the journal are recognised (eg as conversion or gain accounts).
+transactionTagRedundantCosts :: Journal -> Transaction -> Either String (Transaction, M.Map AccountName AccountType)
+transactionTagRedundantCosts j t = do
+  let types = jaccounttypes j <> journalAccountTypes j{jtxns = [t]}
+      conversionaccts = M.keys $ M.filter (== Conversion) types
+  t' <- transactionTagCostsAndEquityAndMaybeInferCosts False False conversionaccts t
+  Right (t', types)
 
 -- | In a background thread, check that the journal will be readable with this text
 -- appended to this file, as the next read with these options will check it (see 'journalCheckChange').
