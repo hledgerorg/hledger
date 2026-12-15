@@ -409,8 +409,8 @@ getHoldingsR = do
 -- | The holdings page's accum parameter, shown with a report interval:
 -- what the gain columns cover, as the holdings command's --change,
 -- --cumulative, and -H flags choose, in their order. Gains since
--- acquisition are the default. The H key toggles them, the last link,
--- and gains in each period, the first (hledger.js).
+-- acquisition are the default. The H key toggles between them (historical)
+-- and the row's first link, gains in each period (hledger.js).
 holdingsGainsParam :: Param BalanceAccumulation
 holdingsGainsParam = Param
   { paramName  = paramName accumParam

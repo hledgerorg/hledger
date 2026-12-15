@@ -91,7 +91,7 @@ import Yesod (HtmlUrl)
 import Hledger.Utils.I18n (Translations, tr, trc, trf)
 import Hledger
 import Hledger.Cli.Anchor (dateTerm, renderPeriodHeading)
-import Hledger.Web.Param (Param(..), linksRowClass, paramPhrase, paramSettings, paramLinks, parseParam)
+import Hledger.Web.Param (Param(..), RowLink(..), linksRowClass, paramPhrase, paramSettings, paramLinks, parseParam)
 import Hledger.Web.Widget.Common (AmountMode(..), depthParam, depthTitle, removeDates, valueWord)
 import Hledger.Query qualified as Query
 import Hledger.Write.Chart (BarLayout(..))
@@ -460,7 +460,7 @@ intervalPeriodExpr = \case
 reportLinks :: Eq r => Translations -> r -> [(Text, Text)] -> [(r, Text, Text)] -> HtmlUrl r
 reportLinks trs here kept items =
   linksRowClass "reports" ""
-    [ (tr trs label, tr trs title, (route, kept), route == here) | (route, label, title) <- items ]
+    [ RowLink "" (tr trs label) (tr trs title) (route, kept) (route == here) | (route, label, title) <- items ]
 
 -- | Links to the same report page for each reporting interval, keeping
 -- the search (and its dates) and the given parameters; the interval
@@ -472,11 +472,11 @@ intervalLinks = intervalLinksWith "interval"
 -- interval (hinterval).
 intervalLinksWith :: Text -> Translations -> r -> [(Text, Text)] -> Text -> Interval -> HtmlUrl r
 intervalLinksWith ivlparam trs route kept qparam current =
-  -- The D, W, M, Q, and Y keys follow these links, by their order
-  -- here (hledger.js).
+  -- The D, W, M, Q, and Y keys follow these links, by their words
+  -- (hledger.js).
   -- TRANSLATORS: the label before a report's interval links.
   linksRowClass "interval" (tr trs "Interval:")
-    [ (label, title, link mword, ivl == current) | (label, title, mword, ivl) <- intervals ]
+    [ RowLink (fromMaybe "" mword) label title (link mword) (ivl == current) | (label, title, mword, ivl) <- intervals ]
   where
     -- TRANSLATORS: the interval links above a report: each link's text, and its tooltip.
     intervals :: [(Text, Text, Maybe Text, Interval)]
@@ -508,7 +508,7 @@ readParam p = either (Left . BadParamValue (paramName p)) Right . parseParam p
 -- | The accum parameter: whether a report shows balance changes, ending
 -- balances, or cumulative totals; absent for the page's own default.
 -- The links follow the command line's order: --change, --cumulative,
--- --historical. The H key toggles Ending balances, the last link (hledger.js).
+-- --historical. The H key toggles Ending balances (hledger.js).
 accumParam :: Param BalanceAccumulation
 accumParam = Param
   { paramName  = "accum"
@@ -567,7 +567,7 @@ listParam = Param
 
 -- | The sort parameter: whether rows are sorted by amount, rather than
 -- by account display order (declaration order, otherwise name).
--- The S key toggles By amount, the second link (hledger.js).
+-- The S key toggles By amount (hledger.js).
 sortParam :: Param Bool
 sortParam = Param
   { paramName  = "sort"

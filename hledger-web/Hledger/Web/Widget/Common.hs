@@ -65,7 +65,7 @@ import Yesod
 import Hledger.Utils.I18n (Translations, tr, trc, trf)
 import Hledger
 import Hledger.Cli.Anchor qualified as Anchor
-import Hledger.Web.Param (linksRow, linksRowClass)
+import Hledger.Web.Param (RowLink(..), linksRow, linksRowClass)
 import Hledger.Web.Settings (manualurl)
 import Hledger.Query qualified as Query
 
@@ -210,7 +210,7 @@ depthLinks :: Translations -> r -> [(Text, Text)] -> Text -> Int -> HtmlUrl r
 depthLinks trs route kept qparam deepest =
   -- TRANSLATORS: the label before a report's depth links, and the links' text and tooltips.
   linksRowClass "depth" (tr trs "Depth:")
-    [ (T.pack (show n), depthTitle trs deepest n, link n, marked n) | n <- [0 .. deepest] ]
+    [ RowLink (snd $ depthParam deepest n) (T.pack (show n)) (depthTitle trs deepest n) (link n) (marked n) | n <- [0 .. deepest] ]
   where
     current = readMay . T.unpack =<< lookup "depth" kept
     marked n | n == deepest = maybe True (>= deepest) current
@@ -236,14 +236,14 @@ depthTitle trs deepest n
 -- | Links to the same report page showing amounts as recorded, at cost,
 -- or at market value, keeping the given parameters; the mode being
 -- shown, if it is one of these, is marked. The page's default mode, the
--- startup one, needs no parameter. The V key toggles between the first
--- link (as recorded) and the last (market value), and B the second, at
--- cost (hledger.js).
+-- startup one, needs no parameter. The V key toggles between market
+-- value and the row's first link, as recorded, and B between cost and
+-- that (hledger.js).
 amountLinks :: Translations -> r -> [(Text, Text)] -> Maybe AmountMode -> Maybe AmountMode -> HtmlUrl r
 amountLinks trs route kept startup current =
   -- TRANSLATORS: the label before a report's amount conversion links, and the links' text and tooltips.
   linksRowClass "amounts" (tr trs "Amounts:")
-    [ (label, title, (route, kept ++ [("value", valueWord m) | Just m /= startup]), Just m == current)
+    [ RowLink (valueWord m) label title (route, kept ++ [("value", valueWord m) | Just m /= startup]) (Just m == current)
     | (label, title, m) <-
         [ (tr trs "As recorded",     tr trs "Show amounts in the commodities they were recorded in", AsRecorded)
         , (tr trs "At cost",         tr trs "Show amounts converted to their cost, as recorded in transactions (-B)", AtCost)
@@ -256,9 +256,9 @@ amountLinks trs route kept startup current =
 -- own term, or removes them, keeping the search's other terms and the
 -- given parameters. The link whose term the search has is marked, or the
 -- removing link when it has none.
-queryTermRow :: r -> [(Text, Text)] -> Text -> (Text -> Bool) -> Text -> Text -> [(Text, Text, Maybe Text)] -> HtmlUrl r
+queryTermRow :: r -> [(Text, Text)] -> Text -> (Text -> Bool) -> Text -> Text -> [(Text, Text, Text, Maybe Text)] -> HtmlUrl r
 queryTermRow route kept qparam owns cls rowlabel items =
-  linksRowClass cls rowlabel [ (label, title, link mterm, current mterm) | (label, title, mterm) <- items ]
+  linksRowClass cls rowlabel [ RowLink word label title (link mterm) (current mterm) | (word, label, title, mterm) <- items ]
   where
     terms = searchTerms qparam
     rest = map quoteForQuery $ filter (not . owns) terms
@@ -268,40 +268,39 @@ queryTermRow route kept qparam owns cls rowlabel items =
 
 -- | Links filtering by transaction status, as hledger-ui's U, P, and C
 -- keys do: each rewrites the status: term in the search. The same keys
--- follow them, by their order here (hledger.js).
+-- follow them, by their words (hledger.js).
 statusLinks :: Translations -> r -> [(Text, Text)] -> Text -> HtmlUrl r
 statusLinks trs route kept qparam =
   -- TRANSLATORS: the label before a report's status filter links, and the links' text and tooltips.
   queryTermRow route kept qparam (T.isPrefixOf "status:") "status" (tr trs "Status:")
-    [ (trc trs "status" "All", tr trs "Show transactions of any status", Nothing)
-    , (tr trs "Unmarked", tr trs "Show only unmarked transactions (status:)",     Just "status:")
-    , (tr trs "Pending",  tr trs "Show only pending transactions (status:!)",    Just "status:!")
-    , (tr trs "Cleared",  tr trs "Show only cleared transactions (status:*)",    Just "status:*")
+    [ ("all",      trc trs "status" "All", tr trs "Show transactions of any status", Nothing)
+    , ("unmarked", tr trs "Unmarked", tr trs "Show only unmarked transactions (status:)",     Just "status:")
+    , ("pending",  tr trs "Pending",  tr trs "Show only pending transactions (status:!)",    Just "status:!")
+    , ("cleared",  tr trs "Cleared",  tr trs "Show only cleared transactions (status:*)",    Just "status:*")
     ]
 
 -- | Links filtering to real or virtual postings: each rewrites the
--- real: term in the search. The R key toggles Real, the second link
--- (hledger.js).
+-- real: term in the search. The R key toggles Real (hledger.js).
 realLinks :: Translations -> r -> [(Text, Text)] -> Text -> HtmlUrl r
 realLinks trs route kept qparam =
   -- TRANSLATORS: the label before a report's real/virtual filter links, and the links' text and tooltips.
   queryTermRow route kept qparam (T.isPrefixOf "real:") "postings" (tr trs "Postings:")
-    [ (trc trs "postings" "All", tr trs "Show real and virtual postings", Nothing)
-    , (tr trs "Real",    tr trs "Show only real postings, as -R does (real:1)", Just "real:1")
-    , (tr trs "Virtual", tr trs "Show only virtual postings, the parenthesized ones (real:0)", Just "real:0")
+    [ ("all",     trc trs "postings" "All", tr trs "Show real and virtual postings", Nothing)
+    , ("real",    tr trs "Real",    tr trs "Show only real postings, as -R does (real:1)", Just "real:1")
+    , ("virtual", tr trs "Virtual", tr trs "Show only virtual postings, the parenthesized ones (real:0)", Just "real:0")
     ]
 
 -- | Toggles adding a row-total and a row-average column to a
 -- multi-period report, as -T and -A do; the columns shown are marked.
--- The T and A keys follow these links, by their order here (hledger.js).
+-- The T and A keys follow these links, by their words (hledger.js).
 columnsLinks :: Translations -> r -> [(Text, Text)] -> Bool -> Bool -> HtmlUrl r
 columnsLinks trs route kept total avg =
   -- TRANSLATORS: the label before a report's extra-column toggles, and the toggles' text and tooltips.
   linksRowClass "columns" (tr trs "Extra columns:")
-    [ (trc trs "column" "Total", tr trs "Add a column totaling each row (-T)",
-        (route, kept ++ [("avg", "1") | avg] ++ [("total", "1") | not total]), total)
-    , (trc trs "column" "Average", tr trs "Add a column averaging each row (-A)",
-        (route, kept ++ [("total", "1") | total] ++ [("avg", "1") | not avg]), avg)
+    [ RowLink "total" (trc trs "column" "Total") (tr trs "Add a column totaling each row (-T)")
+        (route, kept ++ [("avg", "1") | avg] ++ [("total", "1") | not total]) total
+    , RowLink "avg" (trc trs "column" "Average") (tr trs "Add a column averaging each row (-A)")
+        (route, kept ++ [("total", "1") | total] ++ [("avg", "1") | not avg]) avg
     ]
 
 -- | Links choosing how the holdings page values holdings: each lot in
@@ -311,8 +310,8 @@ holdingsValueLinks :: Translations -> r -> [(Text, Text)] -> Bool -> HtmlUrl r
 holdingsValueLinks trs route kept valued =
   -- TRANSLATORS: the label before the holdings page's valuation links, and the links' text and tooltips.
   linksRow (tr trs "Values:")
-    [ (tr trs "Per cost commodity", tr trs "Value each holding in its own cost commodity", (route, kept), not valued)
-    , (tr trs "At market value", tr trs "Convert values and costs to the market valuation commodity (-V)", (route, kept ++ [("value", "end")]), valued)
+    [ RowLink "" (tr trs "Per cost commodity") (tr trs "Value each holding in its own cost commodity") (route, kept) (not valued)
+    , RowLink "end" (tr trs "At market value") (tr trs "Convert values and costs to the market valuation commodity (-V)") (route, kept ++ [("value", "end")]) valued
     ]
 
 -- | Links filtering to accounts of one or more types: a link rewrites
@@ -326,8 +325,8 @@ typeLinks trs route kept qparam j renderUrl =
   H.div ! A.class_ "types" $ do
     -- TRANSLATORS: the label before the account type filter links, and the links' text and tooltips.
     linksRow (tr trs "Type:")
-      ( (trc trs "account type" "All", tr trs "Show accounts of every type", link Nothing, null selected)
-      : [ (label, title, link (Just letter), letter `elem` selected)
+      ( RowLink "" (trc trs "account type" "All") (tr trs "Show accounts of every type") (link Nothing) (null selected)
+      : [ RowLink letter label title (link (Just letter)) (letter `elem` selected)
         | (label, title, t) <- types, let letter = T.pack (show t), offered t letter ]) renderUrl
   where
     types =

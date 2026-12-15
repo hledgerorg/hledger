@@ -10,7 +10,8 @@ parameters that carry it, and its name in the options summary are made.
 {-# LANGUAGE OverloadedStrings #-}
 
 module Hledger.Web.Param
-  ( linksRow
+  ( RowLink(..)
+  , linksRow
   , linksRowClass
   , linksRowGroups
   , Param(..)
@@ -34,30 +35,37 @@ import Yesod (HtmlUrl, MonadHandler, lookupGetParam)
 
 import Hledger.Utils.I18n (Translations)
 
--- | A row of links above a report: a label, then each link's label,
--- title, target, and whether it is the one being shown.
+-- | One of a row's links: a word naming it in its row, its label and
+-- title, its target, and whether it is the one being shown.
+-- The word is the url word the link sets, where it sets one; it becomes
+-- the link's data-word attribute, by which hledger.js's keyboard
+-- shortcuts find it, whatever its position. Empty for none.
+data RowLink r = RowLink Text Text Text (r, [(Text, Text)]) Bool
+
+-- | A row of links above a report: a label, then the links.
 -- Each label and title is a whole phrase, not a word slotted into a
 -- sentence: an adjective that fits one language's sentence does not fit
 -- another's, so a translation cannot be assembled from parts.
-linksRow :: Text -> [(Text, Text, (r, [(Text, Text)]), Bool)] -> HtmlUrl r
+linksRow :: Text -> [RowLink r] -> HtmlUrl r
 linksRow = linksRowClass ""
 
--- | 'linksRow' with an extra class on the row: a hook for hledger.js's
--- keyboard shortcuts.
-linksRowClass :: Text -> Text -> [(Text, Text, (r, [(Text, Text)]), Bool)] -> HtmlUrl r
+-- | 'linksRow' with an extra class on the row: with the links' words, a
+-- hook for hledger.js's keyboard shortcuts.
+linksRowClass :: Text -> Text -> [RowLink r] -> HtmlUrl r
 linksRowClass cls rowlabel items = linksRowGroups cls rowlabel [items]
 
 -- | 'linksRowClass' with the links in groups, shown a little apart.
-linksRowGroups :: Text -> Text -> [[(Text, Text, (r, [(Text, Text)]), Bool)]] -> HtmlUrl r
+linksRowGroups :: Text -> Text -> [[RowLink r]] -> HtmlUrl r
 linksRowGroups cls rowlabel groups renderUrl =
     H.p ! A.class_ (H.toValue $ T.unwords $ "report-links" : [cls | not (T.null cls)]) $ do
       unless (T.null rowlabel) $ H.span ! A.class_ "row-label" $ H.toHtml rowlabel
       for_ (zip [0 :: Int ..] groups) $ \(g, items) ->
-        for_ (zip [0 :: Int ..] items) $ \(i, (label, title, link, current)) ->
+        for_ (zip [0 :: Int ..] items) $ \(i, RowLink word label title link current) ->
           let classes = ["current" | current] ++ ["group-start" | g > 0, i == 0]
           in H.a !? (not (null classes), A.class_ (H.toValue $ T.unwords classes))
                  ! A.href (H.toValue $ uncurry renderUrl link)
-                 ! A.title (H.toValue title) $
+                 ! A.title (H.toValue title)
+                 !? (not (T.null word), H.dataAttribute "word" (H.toValue word)) $
                H.toHtml label
 
 -- | A multiple-choice URL parameter, and its row of links.
@@ -121,7 +129,7 @@ paramLinksExplicit p = paramLinksBy (\a -> [paramSetting p a]) p
 paramLinksBy :: Eq a => (a -> [(Text, Text)]) -> Param a -> Translations -> r -> [(Text, Text)] -> a -> HtmlUrl r
 paramLinksBy settings p trs route kept current =
   linksRowClass (paramName p) (paramRowLabel p trs)
-    [ (label, title, (route, kept' ++ settings a), a == current)
+    [ RowLink (paramWord p a) label title (route, kept' ++ settings a) (a == current)
     | a <- paramModes p, let (label, title) = paramLabel p trs a ]
   where kept' = filter ((/= paramName p) . fst) kept
 
