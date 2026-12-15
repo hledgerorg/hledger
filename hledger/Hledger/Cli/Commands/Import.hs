@@ -2,6 +2,7 @@
 {-# LANGUAGE TemplateHaskell #-}
 {-# LANGUAGE MultiWayIf #-}
 {-# LANGUAGE NamedFieldPuns #-}
+{-# LANGUAGE TupleSections #-}
 
 module Hledger.Cli.Commands.Import (
   importmode
@@ -18,11 +19,11 @@ import Text.Printf
 
 import Hledger
 import Hledger.Cli.CliOptions
-import Hledger.Cli.Commands.Add (journalAddTransaction, journalFileTextAfterAppends)
+import Hledger.Cli.Commands.Add (appendToJournalFileOrStdout, journalFileTextAfterAppends)
 import Hledger.Cli.Utils (journalCheckChange)
 import Hledger.Cli.Commands.Get (getcmd)
 import Hledger.Cli.Commands.Print (layoutFlag, layoutFromRawOpts)
-import System.Directory (doesDirectoryExist, getCurrentDirectory, listDirectory)
+import System.Directory (canonicalizePath, doesDirectoryExist, getCurrentDirectory, listDirectory)
 import System.IO (stderr)
 import System.FilePath (takeDirectory, takeFileName, (</>))
 
@@ -31,6 +32,7 @@ importmode = hledgerCommandMode
   [flagNone ["get","g"] (setboolopt "get") "fetch new data first by running the get command"
   ,flagNone ["catchup"] (setboolopt "catchup") "just mark all transactions as already imported"
   ,flagNone ["dry-run"] (setboolopt "dry-run") "just show the transactions to be imported"
+  ,flagReq  ["to"] (\s opts -> Right $ setopt "to" s opts) "FILE" "append to this journal file, not the main one"
   ,layoutFlag
   ]
   cligeneralflagsgroups1
@@ -41,6 +43,7 @@ importcmd opts@CliOpts{rawopts_=rawopts,inputopts_=iopts} j = do
   -- With -g/--get, run the get command first to fetch new data before importing.
   when (boolopt "get" rawopts) $ getcmd opts j
   -- XXX could be helpful to show the last-seen date, and number of old transactions, too
+  target <- importTarget j $ maybestringopt "to" rawopts
   let
     argfiles = listofstringopt "args" rawopts
     rulesdir = takeDirectory (journalFilePath j) </> rulesDirName
@@ -113,26 +116,41 @@ importcmd opts@CliOpts{rawopts_=rawopts,inputopts_=iopts} j = do
                 -- first check that the journal would be readable with them added
                 checkImport
 
-                -- then append the transactions to the main journal file.
+                -- then append the transactions to the target file (the main journal file, or the --to file).
                 -- XXX This writes unix line endings (\n), some at least,
                 -- even if the file uses dos line endings (\r\n), which could leave
                 -- mixed line endings in the file. See also writeFileWithBackupIfChanged.
-                foldM_ (`journalAddTransaction` opts) j newts  -- gets forced somehow.. (how ?)
+                mapM_ (appendToJournalFileOrStdout target . showTransactionWithLayout postinglayout) newts
 
-                hPrintf stderr "imported %d new transactions from %s to %s\n" (length newts) inputstr (journalFilePath j)
+                hPrintf stderr "imported %d new transactions from %s to %s\n" (length newts) inputstr target
 
                 -- and if we got this far, update each file's .latest or .seen file
                 saveImportStates states
 
               where
-                -- Check that the journal would still be readable with the new transactions
-                -- appended to the main file, as the next read would check it, with these options
+                -- Check that the whole journal would still be readable with the new transactions
+                -- appended to the target file, as the next read would check it, with these options
                 -- (balancing, balance assertions, lots, strict checks if enabled..). Or stop with its error.
-                -- (journalAddTransaction appends them with appendToJournalFileOrStdout.)
+                -- (They are appended with appendToJournalFileOrStdout.)
                 checkImport = do
-                  let f = journalFilePath j
-                  newtxt <- journalFileTextAfterAppends f $ map (showTransactionWithLayout postinglayout) newts
-                  runExceptT (journalCheckChange opts f newtxt) >>= either error' (const $ return ())
+                  newtxt <- journalFileTextAfterAppends target $ map (showTransactionWithLayout postinglayout) newts
+                  runExceptT (journalCheckChange opts target newtxt) >>= either error' (const $ return ())
+
+-- | The file to append imported transactions to: the journal's main file,
+-- or the file given with --to, which must be one of the journal's files
+-- (so that the next read of the journal, and import's check, see the new transactions).
+-- Returns that file's path as the journal knows it, or raises an error.
+importTarget :: Journal -> Maybe FilePath -> IO FilePath
+importTarget j Nothing = return $ journalFilePath j
+importTarget j (Just f) = do
+  cf <- canonicalizePath =<< expandHomePath f
+  jfs <- forM (filter (/= "-") $ journalFilePaths j) $ \jf -> (,jf) <$> canonicalizePath jf
+  case lookup cf jfs of
+    Just jf -> return jf
+    Nothing -> error' $ printf  -- PARTIAL:
+      "--to %s: this file is not part of the journal read from %s.\n\
+      \Include it (and if it's included by a glob pattern, create it first) or choose one of the journal's files."
+      f (journalFilePath j)
 
 -- | Give an imported transaction's postings the amounts (and balance assertions) the rules gave them,
 -- not those from reading the transaction on its own: an amount left out stays left out,

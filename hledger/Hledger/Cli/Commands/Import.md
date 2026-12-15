@@ -8,6 +8,7 @@ Flags:
   -g --get                  fetch new data first by running the get command
      --catchup              just mark all transactions as already imported
      --dry-run              just show the transactions to be imported
+     --to=FILE              append to this journal file, not the main one
      --layout=hledger1|COL  how should posting amounts be aligned ?
                             hledger1 - right-align amounts, as in hledger 1
                             COL      - align decimal marks at column COL
@@ -22,6 +23,8 @@ but CSV/SSV/TSV files, downloaded from financial institutions, are the most comm
 
 The import destination is the default journal file, or another specified
 in the usual way with `$LEDGER_FILE` or `-f/--file`. It should be in journal format.
+The new transactions are appended to its main file, or with `--to`, to another of its files
+(see [Importing to an included file](#importing-to-an-included-file)).
 
 Before writing anything, `import` checks that the journal will still be readable
 with the new transactions added, as the next read with the same options will check it
@@ -328,6 +331,29 @@ The new entries are read with some of the main journal's declarations in effect,
 [Account aliases](#account-aliases) are not applied when reading the new entries
 (as with an included file, which gets them only after it has been read).
 So they won't help an entry balance, eg by renaming an account to a conversion account; use the right account names in your CSV rules.
+
+### Importing to an included file
+
+If your journal is split into several files, eg a main file which includes one file per year,
+you can append the new entries to one of those files with `--to`:
+
+```cli
+$ hledger -f main.journal import --to transactions/2026.journal bank.csv
+```
+
+The whole journal is still read, and checked with the new entries added,
+so the entries can rely on declarations and history in the other files (eg commodity aliases, or lots bought in earlier years).
+Only the place they are written to changes.
+The `rules/`, `data/` and `data/archive/` directories are still the ones next to the main file.
+
+The file must be one of the journal's files, so that the next read of the journal sees the new entries.
+If it is included by a glob pattern (eg `include transactions/*.journal`), create it before the first import to it.
+A relative path is relative to the current directory.
+
+This is different from importing with `-f transactions/2026.journal`, which reads and checks that file (and any files it includes) on its own.
+That works only if the file is a complete journal by itself.
+
+You could put `--to` in an `[import]` section of your [config file](#config-files), and update it at the start of each year.
 
 ### Import archiving
 
