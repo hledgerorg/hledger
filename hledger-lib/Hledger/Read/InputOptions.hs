@@ -131,17 +131,19 @@ fileOverride InputOpts{_fileoverrides=os} f
 inputOptsSetJournalDir :: Journal -> InputOpts -> InputOpts
 inputOptsSetJournalDir j iopts = iopts{_journaldir = Just (takeDirectory (journalFilePath j))}
 
--- | Get the Maybe the DateSpan to generate forecast options from.
+-- | Get the Maybe the DateSpan to generate forecast transactions in, for one file tree
+-- (each file tree read with -f is finalised, and forecasted, separately).
 -- This begins on:
 -- - the start date supplied to the `--forecast` argument, if present
 -- - otherwise, the later of
 --   - the report start date if specified with -b/-p/date:
---   - the day after the latest normal (non-periodic) transaction in the journal, if any
+--   - the day after the latest normal (non-periodic) transaction in this journal (file tree), if any
 -- - otherwise today.
 -- It ends on:
 -- - the end date supplied to the `--forecast` argument, if present
 -- - otherwise the report end date if specified with -e/-p/date:
 -- - otherwise 180 days (6 months) from today.
+-- Each periodic rule's own start/end dates narrow this further, when its transactions are generated.
 forecastPeriod :: InputOpts -> Journal -> Maybe DateSpan
 forecastPeriod iopts j = do
     DateSpan requestedStart requestedEnd <- forecast_ iopts

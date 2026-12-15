@@ -8336,8 +8336,16 @@ The forecast period starts on:
   - the start date in `--forecast`'s argument
 - otherwise (if those are not available): the later of
   - the report start date specified with `-b`/`-p`/`date:`
-  - the day after the latest ordinary transaction in the journal
+  - the day after the latest ordinary transaction in the same file tree
 - otherwise (if none of these are available): today.
+
+When you read several file trees (with several `-f` options), each one's forecast is generated separately
+(see [Combining file trees](#combining-file-trees)).
+So a file containing only periodic transaction rules, read alongside a file of ordinary transactions,
+will forecast from today, not from the other file's latest transaction.
+To forecast from the latest ordinary transaction, read both files in one file tree,
+using a parent file which [includes](#include-directive) them;
+or set the start date explicitly with `--forecast=START..`.
 
 The forecast period ends on:
 
