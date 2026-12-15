@@ -66,7 +66,8 @@ importcmd opts@CliOpts{rawopts_=rawopts,inputopts_=iopts} j = do
       strict_=False,  -- defer strict checks until the end
       _importing=True,  -- let the CSV rules reader do its import-specific things (oldest source file, archiving)
       _dryrun=dryRun,   -- but with --dry-run, archive nothing, remove no data file, and run no data generating command
-      balancingopts_=defbalancingopts{commodity_styles_= combinedStyles}  -- use amount styles from both when balancing txns
+      balancingopts_=defbalancingopts{commodity_styles_= combinedStyles},  -- use amount styles from both when balancing txns
+      _contextaccounttypes=jdeclaredaccounttypes j  -- and the main journal's account types, eg to recognise its conversion accounts (#2057)
       }
 
   inputfiles <- case argfiles of

@@ -310,6 +310,12 @@ as declared by [`commodity` directives](#commodity-directive) or inferred from t
 
 Related: [CSV > Amount decimal places](#amount-decimal-places).
 
+### Import and account types
+
+The new entries are read with the main journal's declared [account types](#account-types) in effect.
+So eg an entry with [equity conversion postings](#equity-conversion-postings) to an account which the main journal declares as type `V`
+is recognised as such, and balances, even when the account name isn't one that hledger recognises by itself.
+
 ### Import archiving
 
 When importing from a CSV rules file (`hledger import bank.rules`),
