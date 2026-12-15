@@ -24,7 +24,7 @@ import Hledger.Web.Import
 import Hledger.Web.Widget.AddForm (addModal)
 import Hledger.Web.Handler.BalanceR (reportTitle)
 import Hledger.Web.Paging (yearsRow)
-import Hledger.Web.Param (Param(..), paramLinks, paramSettings)
+import Hledger.Web.Param (Param(..), lookupParam, paramLinks, paramSettings)
 import Hledger.Web.ReportPage
 import Hledger.Web.WebOptions
 import Hledger.Web.Widget.Chart (reportChart)
@@ -44,11 +44,11 @@ import Hledger.Web.Widget.Common
 getHoldingsR :: Handler Html
 getHoldingsR = do
   checkServerSideUiEnabled
-  VD{perms, j, jfull, lotsShown, q, qopts, qparam, opts, today, trs, hideEmpty, controlsOpen, commoditiesOpen} <- getViewData
+  VD{perms, j, jfull, lotsShown, q, qopts, qparam, opts, today, trs, sticky, controlsOpen, commoditiesOpen} <- getViewData
   require ViewPermission
   params <- reqGetParams <$> getRequest
   urlrender <- getUrlRenderParams
-  mclosedparam <- lookupGetParam "closed"
+  mclosedHidden <- lookupParam closedParam
   let withFilter t = if filterQuery (not . queryIsDepth) q /= Any then trf trs "{title}, filtered" [("title", t)] else t
       rspecOrig = reportspec_ $ cliopts_ opts
       roptsOrig = _rsReportOpts rspecOrig
@@ -60,10 +60,7 @@ getHoldingsR = do
       -- the z key toggles it (hledger.js). They have their own parameter
       -- because the empty parameter keeps its usual meaning here: the
       -- sidebar's zero-balance accounts, which are shown by default.
-      closedShown = case mclosedparam of
-        Just "1" -> True
-        Just "0" -> False
-        _        -> empty_ roptsOrig
+      closedShown = maybe (empty_ roptsOrig) not mclosedHidden
       -- Holdings are valued at a single date, so value=then has no
       -- meaning here, as on the command line.
       checkValue rp@ReportParams{rpRopts} = case value_ rpRopts of
@@ -73,22 +70,20 @@ getHoldingsR = do
       -- since one makes it a different report (the holdings over time),
       -- rather than adding columns. The other report pages' shared
       -- interval parameter it only carries along, for them.
-      hintervalParams = [p | p@("hinterval", _) <- params]
-      foreignIntervalParams = [p | p@("interval", _) <- params]
-      -- the parameters as this page reads them: its own interval as the
-      -- interval
-      ownParams = [("interval", v) | (_, v) <- hintervalParams] ++ [p | p@(k, _) <- params, k `notElem` ["interval", "hinterval"]]
+      -- The parameters as this page reads them: its own interval as the
+      -- interval.
+      ownParams = [("interval", v) | ("hinterval", v) <- params] ++ [p | p@(k, _) <- params, k `notElem` ["interval", "hinterval"]]
 
   defaultLayout $ do
     -- the add form, which the a key opens
     when (AddPermission `elem` perms) $ addModal AddR j today
     -- TRANSLATORS: the browser tab title of this page.
     setTitleI (HMsg "holdings - hledger-web")
-    case reportParams rspecOrig (journalDateSpan False j) qparam q qopts hideEmpty ownParams >>= checkValue of
+    case reportParams rspecOrig (journalDateSpan False j) qparam q qopts ownParams >>= checkValue of
       Left err -> Yesod.toWidget $ do
         H.h2 $ H.toHtml $ withFilter $ reportTitle roptsOrig $ tr trs "Holdings"
         paramError trs err
-      Right ReportParams{rpRopts, rpRspec, rpInterval, rpAccum, rpValue} -> do
+      Right ReportParams{rpRopts, rpRspec, rpInterval, rpAccum} -> do
         let ropts = rpRopts{empty_ = closedShown}
             -- Unlike the other report pages, a depth limit clips the tree
             -- here too, as on the command line, rather than folding it:
@@ -127,26 +122,19 @@ getHoldingsR = do
                       HoldingsReportOpts{hroLots = False, hroRounding = HardRounding, hroPriceOracle = Just $ journalPriceOracle (infer_prices_ ropts) jfull}
                       gains rspec{_rsReportOpts = ropts{interval_ = ivl}} jfull
 
-            -- What links staying on this page keep: each report-shaping
-            -- parameter that is not at its default, including its interval,
-            -- and with an interval, the gains; and the other pages' interval.
-            intervalParams = hintervalParams ++ foreignIntervalParams
-            gainsParams = if periodic then paramSettings holdingsGainsParam Historical gains else []
-            valParams   = valueParams roptsOrig rpValue
-            listParams  = paramSettings listParam (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
-            sortParams  = paramSettings sortParam False (sort_amount_ ropts)
-            inferParams = [("infer", "1") | infer_prices_ ropts, not (infer_prices_ roptsOrig)]
-            closedParams = [("closed", if closedShown then "1" else "0") | closedShown /= empty_ roptsOrig]
-            emptyParams = [("empty", if hideEmpty then "0" else "1") | hideEmpty /= empty_ roptsOrig]
-            lotsParams  = [("lots", "1") | lotsShown]
+            -- What links staying on this page keep: the sticky state (its own
+            -- interval, and the other pages'), with an interval the gains,
+            -- the closed positions when not the default, and the depth.
             pageParams =
               dbg1 "holdings pageParams" $
-              intervalParams ++ gainsParams ++ valParams ++ listParams ++ sortParams ++
-              inferParams ++ closedParams ++ emptyParams ++ lotsParams ++ depthParams q
+              stickyParams roptsOrig sticky ++
+              (if periodic then paramSettings holdingsGainsParam Historical gains else []) ++
+              paramSettings closedParam (not $ empty_ roptsOrig) (not closedShown) ++
+              depthParams q
             qParams = [("q", qparam) | not (T.null qparam)]
             -- An account cell links to the account's register, keeping
             -- the states that page reads.
-            registerKept = removeAttributes [paramName holdingsGainsParam, paramName sortParam, "closed"] pageParams
+            registerKept = removeAttributes [paramName holdingsGainsParam, paramName sortParam, paramName closedParam] pageParams
             acctlink acct = urlrender RegisterR $
               qParams ++ accountParams True acct ++ registerKept
             -- A position's cell links to that register filtered to the
@@ -381,13 +369,16 @@ getHoldingsR = do
                   -- TRANSLATORS: the hint below the commodity filter row.
                   (tr trs "Shift-click selects several commodities.") jfull ] ++
               [ depthLinks trs HoldingsR pageParams qparam deepest | deepest > 1 ] ++
-              [ paramLinks listParam trs HoldingsR (qParams ++ pageParams) (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
+              [ option listParam soList
               , holdingsValueLinks trs HoldingsR (qParams ++ removeAttributes ["value"] pageParams) (isJust $ value_ ropts)
-              , paramLinks inferParam trs HoldingsR (qParams ++ pageParams) False (infer_prices_ ropts)
-              , paramLinks emptyParam trs HoldingsR (qParams ++ pageParams) (empty_ roptsOrig) hideEmpty
-              , paramLinks lotsParam trs HoldingsR (qParams ++ pageParams) False lotsShown
+              , option inferParam soInfer
+              , option emptyParam soEmptyHidden
+              , option lotsParam soLots
               , paramLinks closedParam trs HoldingsR (qParams ++ pageParams) (not $ empty_ roptsOrig) (not closedShown)
-              , paramLinks sortParam trs HoldingsR (qParams ++ pageParams) False (sort_amount_ ropts) ]
+              , option sortParam soSort ]
+            -- a row of links for one of the sticky options
+            option :: Eq a => Param a -> (StickyOpts -> a) -> HtmlUrl AppRoute
+            option = stickyRow trs HoldingsR (qParams ++ pageParams) roptsOrig sticky
         Yesod.toWidget controlRows
         Yesod.toWidget $ H.h2 $ H.toHtml $ withFilter title
         -- the chart, as holdings --chart draws it (a bar per holding, or
@@ -408,7 +399,7 @@ getHoldingsR = do
             H.toHtml note
             " ("
             H.a ! A.href (H.toValue $ urlrender HoldingsR $
-                            qParams ++ removeAttributes ["closed"] pageParams ++ [("closed", "1") | not (empty_ roptsOrig)])
+                            qParams ++ removeAttributes [paramName closedParam] pageParams ++ paramSettings closedParam (not $ empty_ roptsOrig) False)
                 -- TRANSLATORS: the link after the holdings page's closed positions note, in parentheses.
                 $ H.toHtml $ tr trs "show them"
             ")"

@@ -15,8 +15,8 @@ import Hledger.Web.Import
 import Hledger.Web.Paging
 import Hledger.Web.WebOptions
 import Hledger.Web.Widget.AddForm (addModal)
-import Hledger.Web.Param (lookupParam, paramLinks, paramSettings)
-import Hledger.Web.ReportPage (amountModeOf, calcParam, deepestDepth, depthParams, intervalLinks, listParam, optionsSummary, parseInterval, parseValue, removeAttributes, setAmountMode, sortParam, emptyParam, inferParam, lotsParam, sortPercentCalcLinks, sortPercentCalcParams, valueParams)
+import Hledger.Web.Param (Param)
+import Hledger.Web.ReportPage (StickyOpts(..), amountModeOf, calcParam, deepestDepth, depthParams, emptyParam, inferParam, intervalLinks, listParam, lotsParam, optionsSummary, parseInterval, pctParam, removeAttributes, setAmountMode, sortParam, stickyParams, stickyRow)
 import Hledger.Web.Widget.Common
             (accountParams, amountLinks, columnsLinks, commodityLinks,
              controlsHint, controlsToggle, searchHeading,
@@ -28,25 +28,14 @@ import Hledger.Web.Widget.Common
 getJournalR :: Handler Html
 getJournalR = do
   checkServerSideUiEnabled
-  VD{perms, j, jHasLots, lotsShown, q, opts, qparam, account, today, trs, hideEmpty, controlsOpen, commoditiesOpen} <- getViewData
+  VD{perms, j, jHasLots, q, opts, qparam, account, today, trs, sticky, controlsOpen, commoditiesOpen} <- getViewData
   require ViewPermission
-  mmode <- either (const Nothing) id . parseValue <$> lookupGetParam "value"
-  mlist <- lookupParam listParam
-  inferOn <- (== Just "1") <$> lookupGetParam "infer"
-  minterval <- lookupGetParam "interval"
-  mhinterval <- lookupGetParam "hinterval"
-  totalOn <- (== Just "1") <$> lookupGetParam "total"
-  avgOn   <- (== Just "1") <$> lookupGetParam "avg"
-  sortAmt <- fromMaybe False <$> lookupParam sortParam
-  pctOn   <- (== Just "1") <$> lookupGetParam "pct"
-  calcCur <- fromMaybe CalcChange <$> lookupParam calcParam
-  date2On <- (== Just "1") <$> lookupGetParam "date2"
   pagereq <- pageRequest
   let title = case account of
         Nothing         -> tr trs "General Journal"
         Just (a, True)  -> trf trs "Transactions in {account}" [("account", a)]
         Just (a, False) -> trf trs "Transactions in {account} (excluding subaccounts)" [("account", a)]
-      title' = searchHeading trs (date2_ (_rsReportOpts (reportspec_ (cliopts_ opts))) || date2On) q title
+      title' = searchHeading trs (date2_ (_rsReportOpts (reportspec_ (cliopts_ opts))) || soDate2 sticky) q title
       -- An account's register, opened on the page holding this transaction.
       acctlink a t = (RegisterR, [("q", qparam) | not (T.null qparam)] ++ accountParams True a ++ ("txn", T.pack $ show $ tindex t) : carried)
       q' = filterQuery (not . queryIsDepth) q
@@ -61,29 +50,12 @@ getJournalR = do
         maybe alltxns (\dq -> entriesReport rspec{_rsQuery = filterQuery (not . queryIsDepth) dq} j) $
         datelessQuery today qparam
       transactionFrag = transactionFragment j
-      -- Links staying on this page keep the states that shape the
-      -- sidebar: zero balances, amounts, the accounts mode, and
-      -- inferred prices. The journal's entries always show as written.
+      -- Links staying on this page keep the sticky state (the journal's
+      -- entries always show as written, but the sidebar follows the
+      -- amounts and accounts modes, zero balances, inferred prices and
+      -- lots), and the depth.
       roptsStartup = _rsReportOpts $ reportspec_ $ cliopts_ opts
-      dfltHidden = empty_ roptsStartup
-      emptyParams = [("empty", if hideEmpty then "0" else "1") | hideEmpty /= dfltHidden]
-      valParams = valueParams roptsStartup mmode
-      elist = fromMaybe (accountlistmode_ roptsStartup) mlist
-      listParams = paramSettings listParam (accountlistmode_ roptsStartup) elist
-      inferParams = [("infer", "1") | inferOn]
-      -- The report-shaping state shapes nothing here, but it is passed
-      -- along and shown dimmed below, so the startup options' url
-      -- survives this landing page and the url's state is never
-      -- invisible.
-      stickyParams =
-        [("interval", w) | Just w <- [mfilter (not . T.null) minterval]] ++
-        [("hinterval", w) | Just w <- [mfilter (not . T.null) mhinterval]] ++
-        [("total", "1") | totalOn] ++
-        [("avg", "1") | avgOn] ++
-        sortPercentCalcParams sortAmt pctOn calcCur ++
-        [("date2", "1") | date2On]
-      lotsParams = [("lots", "1") | lotsShown]
-      carried = dbg1 "journal carried params" $ stickyParams ++ valParams ++ listParams ++ inferParams ++ emptyParams ++ lotsParams ++ depthParams q
+      carried = dbg1 "journal carried params" $ stickyParams roptsStartup sticky ++ depthParams q
       qps = [("q", qparam) | not (T.null qparam)]
       -- An entry's date link: the journal on that date, same modes.
       dayParams t = ("q", journalDayQuery qparam (tdate t)) : carried
@@ -103,28 +75,31 @@ getJournalR = do
       -- they are shown dimmed, carried there.
       deepest = deepestDepth j
       depthRow = inertControls trs $ depthLinks trs JournalR carried qparam deepest
-      listRow = inertControls trs $ paramLinks listParam trs JournalR (qps ++ carried) (accountlistmode_ roptsStartup) elist
+      listRow = inertControls trs $ option listParam soList
       -- The amounts mode converts the sidebar's amounts; the journal's
       -- entries always show as written.
       amountsRow = amountLinks trs JournalR (qps ++ removeAttributes ["value"] carried)
-        (amountModeOf roptsStartup) (amountModeOf $ maybe id setAmountMode mmode roptsStartup)
-      pricesRow = paramLinks inferParam trs JournalR (qps ++ carried) False inferOn
-      zeroRow = paramLinks emptyParam trs JournalR (qps ++ carried) dfltHidden hideEmpty
+        (amountModeOf roptsStartup) (amountModeOf $ maybe id setAmountMode (soValue sticky) roptsStartup)
+      pricesRow = option inferParam soInfer
+      zeroRow = option emptyParam soEmptyHidden
       -- Lot detail shows in the entries and the sidebar; row hidden
       -- when the journal has no lots.
       lotsRow = if jHasLots
-        then paramLinks lotsParam trs JournalR (qps ++ carried) False lotsShown
+        then option lotsParam soLots
         else const mempty
       -- The report-shaping controls, operative on the report pages,
       -- shown dimmed with the url's state marked.
-      rpInterval = maybe NoInterval (either (const NoInterval) id . parseInterval) minterval
+      rpInterval = maybe NoInterval (either (const NoInterval) id . parseInterval) (soInterval sticky)
       -- The years row; its links rewrite the search's date narrowing themselves.
       yearsNav = yearsRow trs JournalR qparam today carried years
       intervalRow = inertControls trs $
         intervalLinks trs JournalR (removeAttributes ["interval"] carried) qparam rpInterval
       inertRows = inertControls trs $ mconcat $
-        columnsLinks trs JournalR (qps ++ removeAttributes ["total", "avg"] carried) totalOn avgOn :
-        sortPercentCalcLinks trs JournalR (qps ++ carried) sortAmt pctOn calcCur
+        columnsLinks trs JournalR (qps ++ removeAttributes ["total", "avg"] carried) (soTotal sticky) (soAvg sticky) :
+        [option sortParam soSort, option pctParam soPct, option calcParam soCalc]
+      -- a row of links for one of the sticky options
+      option :: Eq a => Param a -> (StickyOpts -> a) -> HtmlUrl AppRoute
+      option = stickyRow trs JournalR (qps ++ carried) roptsStartup sticky
       -- All of them behind the controls disclosure, closed by default,
       -- in the same order as on the report pages.
       controlsRows = controlsToggle trs controlsOpen (optionsSummary trs deepest carried) $ mconcat $
