@@ -238,25 +238,25 @@ var keymap = [
       return document.querySelector('#main-content .report-links.closed a:not(.current)') ||
              document.querySelector('.report-links.empty a:not(.current)');
     }, run: linkFollow },
-  { keys: ['t'], at: rowLink('list', -1),            run: linkToggle },
-  { keys: ['H'], at: rowLink('accum', -1),           run: linkToggle },
-  { keys: ['L'], at: rowLink('lots', 1),             run: linkToggle },
-  { keys: ['V'], at: rowLink('amounts', -1),         run: linkToggle },
-  { keys: ['B'], at: rowLink('amounts', 1),          run: linkToggle },
-  { keys: ['R'], at: rowLink('postings', 1),         run: linkToggle },
-  { keys: ['U'], at: rowLink('status', 1),           run: linkToggle },
-  { keys: ['P'], at: rowLink('status', 2),           run: linkToggle },
-  { keys: ['C'], at: rowLink('status', 3),           run: linkToggle },
-  { keys: ['S'], at: rowLink('sort', 1),             run: linkToggle },
+  { keys: ['t'], at: rowLink('list', 'tree'),        run: linkToggle },
+  { keys: ['H'], at: rowLink('accum', 'historical'), run: linkToggle },
+  { keys: ['L'], at: rowLink('lots', '1'),           run: linkToggle },
+  { keys: ['V'], at: rowLink('amounts', 'end'),      run: linkToggle },
+  { keys: ['B'], at: rowLink('amounts', 'cost'),     run: linkToggle },
+  { keys: ['R'], at: rowLink('postings', 'real'),    run: linkToggle },
+  { keys: ['U'], at: rowLink('status', 'unmarked'),  run: linkToggle },
+  { keys: ['P'], at: rowLink('status', 'pending'),   run: linkToggle },
+  { keys: ['C'], at: rowLink('status', 'cleared'),   run: linkToggle },
+  { keys: ['S'], at: rowLink('sort', 'amount'),      run: linkToggle },
   // The Extra columns links each toggle their own column.
-  { keys: ['T'], at: rowLink('columns', 0),          run: linkFollow },
-  { keys: ['A'], at: rowLink('columns', 1),          run: linkFollow },
-  { keys: ['Y'], at: rowLink('interval', 1),         run: linkToggle },
-  { keys: ['Q'], at: rowLink('interval', 2),         run: linkToggle },
-  { keys: ['M'], at: rowLink('interval', 3),         run: linkToggle },
-  { keys: ['W'], at: rowLink('interval', 4),         run: linkToggle },
-  { keys: ['D'], at: rowLink('interval', 5),         run: linkToggle },
-  { keys: '0123456789'.split(''), at: rowLink('depth', -1), run: depthSet },
+  { keys: ['T'], at: rowLink('columns', 'total'),    run: linkFollow },
+  { keys: ['A'], at: rowLink('columns', 'avg'),      run: linkFollow },
+  { keys: ['Y'], at: rowLink('interval', 'yearly'),  run: linkToggle },
+  { keys: ['Q'], at: rowLink('interval', 'quarterly'), run: linkToggle },
+  { keys: ['M'], at: rowLink('interval', 'monthly'), run: linkToggle },
+  { keys: ['W'], at: rowLink('interval', 'weekly'),  run: linkToggle },
+  { keys: ['D'], at: rowLink('interval', 'daily'),   run: linkToggle },
+  { keys: '0123456789'.split(''), at: rowLink('depth', 'all'), run: depthSet },
   { keys: ['-', '_'], at: depthStep(-1),             run: linkFollow },
   { keys: ['+', '='], at: depthStep(1),              run: linkFollow },
   // With nothing else to cancel, escape leaves full window mode.
@@ -273,13 +273,12 @@ function keyTarget(k) {
   return typeof k.at === 'string' ? document.querySelector(k.at) : k.at();
 }
 
-// A finder for the link at idx (negative counts from the end) in a row of
-// control links. Each row builder says which position its keys rely on
-// (Widget.Common).
-function rowLink(rowCls, idx) {
+// A finder for the link with the given word (its data-word, mostly the url
+// word it sets) in a row of control links, the row named by its class: so
+// keys find their links wherever they are in the row (Hledger.Web.Param.RowLink).
+function rowLink(rowCls, word) {
   return function() {
-    var links = document.querySelectorAll('#main-content .' + rowCls + ' a');
-    return links[idx < 0 ? links.length + idx : idx];
+    return document.querySelector('#main-content .report-links.' + rowCls + ' a[data-word="' + word + '"]');
   };
 }
 

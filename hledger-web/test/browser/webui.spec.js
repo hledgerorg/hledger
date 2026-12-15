@@ -527,6 +527,38 @@ test.describe('keyboard shortcuts', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  // The keys standing for a control row's link find it by its word (the
+  // url word it sets, mostly), not its position in the row; each sets the
+  // url state its link does. A key whose link is already current follows
+  // the row's first link instead, as Y does here.
+  test('the control rows\' keys follow their links', async ({ page }) => {
+    const cases = [
+      ['t', p => p.get('list') === 'tree'],
+      ['H', p => p.get('accum') === 'historical'],
+      ['V', p => p.get('value') === 'end'],
+      ['B', p => p.get('value') === 'cost'],
+      ['R', p => p.get('q') === 'real:1'],
+      ['U', p => p.get('q') === 'status:'],
+      ['P', p => p.get('q') === 'status:!'],
+      ['C', p => p.get('q') === 'status:*'],
+      ['S', p => p.get('sort') === 'amount'],
+      ['T', p => p.get('total') === '1'],
+      ['A', p => p.get('avg') === '1'],
+      ['Y', p => p.get('interval') === 'none'],
+      ['Q', p => p.get('interval') === 'quarterly'],
+      ['M', p => p.get('interval') === 'monthly'],
+      ['W', p => p.get('interval') === 'weekly'],
+      ['D', p => p.get('interval') === 'daily'],
+      ['2', p => p.get('depth') === '2'],
+    ];
+    for (const [key, check] of cases) {
+      await page.goto('/balance?interval=yearly');
+      await page.locator('body').press(key);
+      await page.waitForURL(u => check(new URL(u).searchParams), { timeout: 5000 });
+    }
+    expect(pageErrors).toEqual([]);
+  });
+
   // Zero balances state is the empty parameter; the row's links set it,
   // and the "e" key presses the row's other link.
   test('"z" and the Zero balances links switch a page between showing and hiding zero balances', async ({ page }) => {
