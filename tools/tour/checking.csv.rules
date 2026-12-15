@@ -1,0 +1,17 @@
+# Bank CSV: the checking account
+skip 1
+fields date, description, amount
+currency $
+account1 assets:bank:checking
+account2 expenses:misc
+
+if SALARY
+  account2 revenues:salary
+if RENT
+  account2 expenses:rent
+if MARKET
+  account2 expenses:food
+if PHONE
+  account2 expenses:phone
+if TRANSFER TO BROKERAGE
+  account2 assets:brokerage:cash

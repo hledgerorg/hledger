@@ -1,0 +1,19 @@
+# Broker CSV: cash and shares in the brokerage account
+skip 1
+fields date, action, symbol, quantity, price, total
+description %action %symbol
+account1 assets:brokerage:cash
+currency $
+amount1 %total
+
+# Deposits are recorded from the bank's side
+if %action DEPOSIT
+  skip
+
+if %action BUY|SELL
+  account2 assets:brokerage
+  amount2 %quantity %symbol @ $%price
+
+# A sale's gain is calculated
+if %action SELL
+  account3 revenues:gains

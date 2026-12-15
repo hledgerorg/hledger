@@ -621,6 +621,17 @@ CHARTS_FILE := env('CHARTS_FILE', 'examples/hbcexample.journal')
     $hl -n -f $j is -M -p 2026 cur:USD --chart -o '{{ DIR }}'/charts-hledger.svg && echo '{{ DIR }}'/charts-hledger.svg; \
     rm -rf $tmp
 
+# Record the home page's terminal tour in SITESRC (eg site/src): demos/tour.cast and its poster, images/tour-poster.svg, using the current build
+@tour SITESRC:
+    # The steps are in tools/tour.script, run by tools/termcast.py in a temporary home directory holding tools/tour/'s files.
+    # The poster is the chart step (the script's 4th command), drawn by tools/termshot.py. Reports showing "today" use today's date.
+    hl=$({{ STACK }} exec -- which hledger); tmp=$(mktemp -d); \
+    PATH=$(dirname $hl):$PATH python3 tools/termcast.py --cols 132 --rows 32 --dir tools/tour --title "hledger tour" \
+      --step-text 4 $tmp/chart.txt -o '{{ SITESRC }}'/demos/tour.cast tools/tour.script && \
+    python3 tools/termshot.py --cols 100 --title hledger -o '{{ SITESRC }}'/images/tour-poster.svg < $tmp/chart.txt && \
+    echo '{{ SITESRC }}'/demos/tour.cast '{{ SITESRC }}'/images/tour-poster.svg; \
+    rm -rf $tmp
+
 # list the chart commands, with LASTYEAR and LASTMONTH filled in from FILE's last transaction (using the given HLEDGER)
 @_charts-list HLEDGER FILE:
     last=$({{ HLEDGER }} -f '{{ FILE }}' tx </dev/null | tail -1 | cut -c1-7); \

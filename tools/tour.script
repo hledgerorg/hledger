@@ -1,0 +1,11 @@
+# A quick hledger tour, recorded by tools/termcast.py: just tour (see Justfile)
+# The files in tools/tour/ are copied to the session's home directory first.
+env LEDGER_FILE=~/main.journal
+
+$ hledger init --layout=simple
+$ echo 'commodity VTI  ; lots:' >> main.journal
+$ hledger import checking.csv brokerage.csv
+$ hledger bal -M --chart expenses
+$ hledger print -x --lots desc:sell
+$ echo 'P 2026-12-01 VTI $350' >> main.journal
+$ hledger holdings
