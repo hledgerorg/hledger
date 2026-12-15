@@ -6087,9 +6087,11 @@ Some special cases:
 
 - Colons appearing in PIVOTEXPR or in a pivoted tag value will generate account hierarchy.
 - When pivoting a posting that has multiple values for a tag, the tag's first value will be used as the pivoted value.
-- When a posting has multiple commodities, the pivoted value of "comm"/"cur" will be "".
-  Also when an unrecognised tag name or field is provided, its pivoted value will be "".
-  (If this causes confusing output, consider excluding those postings from the report.)
+- When a posting has no value for the field or tag (eg the tag is absent or empty,
+  or "comm"/"cur" is pivoted on a posting with multiple commodities),
+  its pivoted value will be `-`.
+  So pivoted account names are never empty, and `print --pivot` output remains a valid journal.
+  (If the `-` values are distracting, consider excluding those postings from the report.)
 
 Examples:
 
@@ -6109,7 +6111,7 @@ $ hledger balance
 Pivoted balance report, using member: tag values instead:
 ```cli
 $ hledger balance --pivot member
-               2 EUR
+               2 EUR  -
               -2 EUR  John Doe
 --------------------
                    0
@@ -6123,7 +6125,7 @@ $ hledger balance --pivot member tag:member=.
 ```
 Another way (the acct: query matches against the pivoted "account name"):
 ```cli
-$ hledger balance --pivot member acct:.
+$ hledger balance --pivot member not:acct:^-$
               -2 EUR  John Doe
 --------------------
               -2 EUR

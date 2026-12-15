@@ -8,7 +8,7 @@
     ; TAG: value
 $ hledger -f- --pivot TAG print
 2016-02-16 Test Transaction
-                                                   2 EUR
+    -                                              2 EUR
     value                                         -2 EUR
     ; TAG: value
 
@@ -21,7 +21,7 @@ $ hledger -f- --pivot TAG print
     income:member fees                                  -2 EUR
       ; member: John Doe
 $ hledger -f- --pivot member bal --no-total
-               2 EUR  
+               2 EUR  -
               -2 EUR  John Doe
 
 # ** 3. check with another example
@@ -31,7 +31,7 @@ $ hledger -f- --pivot member bal --no-total
     income:donations                                  -2 EUR
       ; budget: Freifunk
 $ hledger -f- --pivot budget bal --no-total
-               2 EUR  
+               2 EUR  -
               -2 EUR  Freifunk
 
 # ** 4. query on account will find either effective name or original one
@@ -147,15 +147,15 @@ Balance changes in 2025:
 ---++----------
    || 1 A, 2 B 
 
-# ** 13. "cur" is accepted as a synonym. Postings with multiple commodities currently are lumped in the "" bucket, not pivoted fully.
+# ** 13. "cur" is accepted as a synonym. Postings with multiple commodities currently are lumped in the "-" bucket, not pivoted fully.
 $ hledger -f- bal -Y assets --pivot=cur
 Balance changes in 2025:
 
-  ||       2025 
-==++============
-  || -1 A, -2 B 
---++------------
-  || -1 A, -2 B 
+   ||       2025 
+===++============
+ - || -1 A, -2 B 
+---++------------
+   || -1 A, -2 B 
 
 # ** 14. When commodities are being converted, the original commodity is shown.
 <
@@ -202,7 +202,7 @@ Balance changes in 2025:
 
         ||            2025 
 ========++=================
-        ||           $-210 
+ -      ||           $-210 
  @ $10  ||             1 A 
  @ $100 ||             2 B 
 --------++-----------------
@@ -230,3 +230,14 @@ $ hledger -f- bal --pivot category any:cash
 --------------------
                    0  
 >=
+
+# ** 20. In a multi-part pivot, each missing or empty part is shown as "-".
+<
+2023-01-01
+    expenses  10 ; project: job1, kind: equipment
+    expenses  20 ; kind: fee
+    assets
+$ hledger -f- --pivot kind:project bal -N
+                 -30  -:-
+                  10  equipment:job1
+                  20  fee:-
