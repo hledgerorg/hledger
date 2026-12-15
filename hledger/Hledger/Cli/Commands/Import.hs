@@ -11,7 +11,7 @@ where
 
 import Control.Monad
 import Data.List
-import Data.Maybe (isNothing)
+import Data.Maybe (isJust)
 import Data.Text.IO qualified as T
 import System.Console.CmdArgs.Explicit
 import Text.Printf
@@ -64,10 +64,12 @@ importcmd opts@CliOpts{rawopts_=rawopts,inputopts_=iopts} j = do
       new_=True,  -- read only new transactions since last time
       new_save_=False,  -- defer saving .latest files until the end
       strict_=False,  -- defer strict checks until the end
+      ignore_lots_=True,  -- don't calculate lots: the new transactions' lots are in the main journal. checkImport does it, with them all.
       _importing=True,  -- let the CSV rules reader do its import-specific things (oldest source file, archiving)
       _dryrun=dryRun,   -- but with --dry-run, archive nothing, remove no data file, and run no data generating command
       balancingopts_=defbalancingopts{commodity_styles_= combinedStyles},  -- use amount styles from both when balancing txns
-      _contextaccounttypes=jdeclaredaccounttypes j  -- and the main journal's account types, eg to recognise its conversion accounts (#2057)
+      _contextdecls=journalReadingDeclarations j  -- and the main journal's account types, lots: tags and commodity aliases,
+                                                  -- eg to recognise its conversion accounts and lot disposals (#2057, #2884)
       }
 
   inputfiles <- case argfiles of
@@ -132,16 +134,18 @@ importcmd opts@CliOpts{rawopts_=rawopts,inputopts_=iopts} j = do
                   newtxt <- journalFileTextAfterAppends f $ map (showTransactionWithLayout postinglayout) newts
                   runExceptT (journalCheckChange opts f newtxt) >>= either error' (const $ return ())
 
--- | Leave out the amounts that were inferred by balancing an imported transaction on its own,
--- where the rules gave a posting no amount; they will be inferred again when the journal is read.
--- There they can depend on the rest of the journal: eg a sale's gain, calculated from its lots' cost basis.
+-- | Give an imported transaction's postings the amounts (and balance assertions) the rules gave them,
+-- not those from reading the transaction on its own: an amount left out stays left out,
+-- an amount in a commodity alias stays in it, and an inferred cost is not added.
+-- They are inferred or converted again when the journal is read, where they can depend on the rest of the journal:
+-- eg a sale's gain, calculated from its lots' cost basis.
 -- (Balance assignments keep their inferred amount, so they aren't written as assignments.)
 transactionWithRuleAmounts :: Transaction -> Transaction
 transactionWithRuleAmounts t = t{tpostings = map unInfer $ tpostings t}
   where
     unInfer p
-      | isMissingMixedAmount (pamount o) && isNothing (pbalanceassertion o) = p{pamount = missingmixedamt}
-      | otherwise = p
+      | isMissingMixedAmount (pamount o) && isJust (pbalanceassertion o) = p
+      | otherwise = p{pamount = pamount o, pbalanceassertion = pbalanceassertion o}
       where o = originalPosting p
 
 -- | List the .rules files in the given directory, in alphabetical order,

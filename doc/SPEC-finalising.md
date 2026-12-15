@@ -43,7 +43,7 @@ journalFinalise
   3.  journalReverse
 
   -- Account types and amount styles (pure, no errors)
-  4.  journalAddAccountTypes            -- builds jaccounttypes map (after journalAddDeclaredAccountTypes adds any types declared elsewhere, eg by import's main journal)
+  4.  journalAddAccountTypes            -- builds jaccounttypes map (journalFinalise first adds any declarations made elsewhere, eg by import's main journal: journalAddReadingDeclarations)
   5.  journalStyleAmounts               -- infer preliminary commodity display styles, and apply to postings
   6.  journalApplyCommodityAliases      -- convert amounts written in commodity aliases to their commodity
 

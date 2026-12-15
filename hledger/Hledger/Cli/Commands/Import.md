@@ -283,6 +283,8 @@ Then `hledger import foobank.csv [--dry-run]` will import only the newer records
 Journal entries added by import have the amounts that the rules (or the imported file) gave them.
 A posting given no amount is written without one, and its amount is inferred when the journal is read, using the whole journal.
 Eg a sale whose rules set `account3 revenues:gains` with no `amount3` gets its gain calculated from the [lots](https://hledger.org/hledger.html#lots-and-capital-gains) it sells.
+Likewise, inferred costs are not added, amounts in a [commodity alias](#commodity-aliases) are not converted,
+and lot postings get no lot subaccounts: the journal does those things when it is read.
 
 ### Importing balance assignments
 
@@ -310,11 +312,21 @@ as declared by [`commodity` directives](#commodity-directive) or inferred from t
 
 Related: [CSV > Amount decimal places](#amount-decimal-places).
 
-### Import and account types
+### Import and declarations
 
-The new entries are read with the main journal's declared [account types](#account-types) in effect.
-So eg an entry with [equity conversion postings](#equity-conversion-postings) to an account which the main journal declares as type `V`
-is recognised as such, and balances, even when the account name isn't one that hledger recognises by itself.
+The new entries are read with some of the main journal's declarations in effect, as if the data file was included by the main journal:
+
+- [Account types](#account-types). So eg an entry with [equity conversion postings](#equity-conversion-postings)
+  to an account which the main journal declares as type `V` is recognised as such, and balances,
+  even when the account name isn't one that hledger recognises by itself.
+- [Lot tracking](#lots-and-capital-gains) (`lots:` tags on commodities and accounts). So eg a sale of a lot-tracked commodity is recognised as a disposal,
+  and a gain amount written by the rules is checked against the lots, not counted when balancing the entry.
+  (The new entries' lots are calculated when the whole journal is checked, after reading them, since their earlier lots are in the journal.)
+- [Commodity aliases](#commodity-aliases). So eg an entry with amounts in GBX and GBP balances, when the main journal declares GBX as an alias of GBP.
+
+[Account aliases](#account-aliases) are not applied when reading the new entries
+(as with an included file, which gets them only after it has been read).
+So they won't help an entry balance, eg by renaming an account to a conversion account; use the right account names in your CSV rules.
 
 ### Import archiving
 
