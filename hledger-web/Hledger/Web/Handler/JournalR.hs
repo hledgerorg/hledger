@@ -16,7 +16,7 @@ import Hledger.Web.Paging
 import Hledger.Web.WebOptions
 import Hledger.Web.Widget.AddForm (addModal)
 import Hledger.Web.Param (lookupParam, paramLinks, paramSettings)
-import Hledger.Web.ReportPage (amountModeOf, calcParam, deepestDepth, depthParams, intervalLinks, listParam, optionsSummary, parseInterval, parseValue, removeAttributes, setAmountMode, sortParam, valueParams, linkGroupLast)
+import Hledger.Web.ReportPage (amountModeOf, calcParam, deepestDepth, depthParams, intervalLinks, listParam, optionsSummary, parseInterval, parseValue, removeAttributes, setAmountMode, sortParam, sortPercentCalcLinks, sortPercentCalcParams, valueParams)
 import Hledger.Web.Widget.Common
             (accountParams, amountLinks, columnsLinks, commodityLinks,
              controlsHint, controlsToggle, searchHeading,
@@ -81,9 +81,7 @@ getJournalR = do
         [("hinterval", w) | Just w <- [mfilter (not . T.null) mhinterval]] ++
         [("total", "1") | totalOn] ++
         [("avg", "1") | avgOn] ++
-        paramSettings sortParam False sortAmt ++
-        [("pct", "1") | pctOn] ++
-        paramSettings calcParam CalcChange calcCur ++
+        sortPercentCalcParams sortAmt pctOn calcCur ++
         [("date2", "1") | date2On]
       lotsParams = [("lots", "1") | lotsShown]
       carried = dbg1 "journal carried params" $ stickyParams ++ valParams ++ listParams ++ inferParams ++ emptyParams ++ lotsParams ++ depthParams q
@@ -125,18 +123,9 @@ getJournalR = do
       yearsNav = yearsRow trs JournalR qparam today carried years
       intervalRow = inertControls trs $
         intervalLinks trs JournalR (removeAttributes ["interval"] carried) qparam rpInterval
-      ropts =
-        roptsStartup {
-          sort_amount_ = sortAmt,
-          percent_ = pctOn,
-          balancecalc_ = calcCur
-        }
       inertRows = inertControls trs $ mconcat $
-        [ columnsLinks trs JournalR (qps ++ removeAttributes ["total", "avg"] carried) totalOn avgOn
-        ]
-        ++
-        linkGroupLast trs JournalR qps carried ropts
-
+        columnsLinks trs JournalR (qps ++ removeAttributes ["total", "avg"] carried) totalOn avgOn :
+        sortPercentCalcLinks trs JournalR (qps ++ carried) sortAmt pctOn calcCur
       -- All of them behind the controls disclosure, closed by default,
       -- in the same order as on the report pages.
       controlsRows = controlsToggle trs controlsOpen (optionsSummary trs deepest carried) $ mconcat $

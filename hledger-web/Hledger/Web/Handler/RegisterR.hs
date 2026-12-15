@@ -28,14 +28,14 @@ import Hledger.Web.Import
 import Hledger.Web.Paging
 import Hledger.Web.Widget.Chart (chartAtWidths, chartLegend, chartToggle, chartWidths, chartWithScales, dataToggle)
 import Hledger.Web.Param (Param(..), lookupParam, paramLinks, paramSetting, paramSettings)
-import Hledger.Web.ReportPage (accumParam, amountModeOf, calcParam, deepestDepth, depthParams, intervalLinks, listParam, optionsSummary, parseInterval, parseValue, removeAttributes, setAmountMode, sortParam, valueParams)
+import Hledger.Web.ReportPage (accumParam, amountModeOf, calcParam, deepestDepth, depthParams, intervalLinks, listParam, optionsSummary, parseInterval, parseValue, removeAttributes, setAmountMode, sortParam, sortPercentCalcLinks, sortPercentCalcParams, valueParams)
 import Hledger.Web.WebOptions
 import Hledger.Web.Widget.AddForm (addModal)
 import Hledger.Web.Widget.Common
              (accountParams, accountRegisterQuery, amountLinks, columnsLinks,
               commodityLinks, controlsHint, controlsToggle, searchHeading, costsLinks, depthLinks,
               inertControls, lotsLinks, mixedAmountAsHtmlElided,
-              mixedAmountAsHtmlWith, moreCommodities, percentLinks, pricesLinks, realLinks,
+              mixedAmountAsHtmlWith, moreCommodities, pricesLinks, realLinks,
               runningBalanceAsHtml, statusLinks, typeLinks,
               zeroBalanceLinks, transactionFragment, removeDates, journalDayQuery)
 
@@ -106,9 +106,7 @@ getRegisterR = do
         [("hinterval", w) | Just w <- [mfilter (not . T.null) mhinterval]] ++
         [("total", "1") | totalOn] ++
         [("avg", "1") | avgOn] ++
-        paramSettings sortParam False sortAmt ++
-        [("pct", "1") | pctOn] ++
-        paramSettings calcParam CalcChange calcCur
+        sortPercentCalcParams sortAmt pctOn calcCur
       lotsParams = [("lots", "1") | lotsShown]
       -- The account this register is for, which its own links keep.
       acctParams = maybe [] (\(a, subs) -> accountParams subs a) account
@@ -155,12 +153,9 @@ getRegisterR = do
       yearsNav = yearsRow trs RegisterR qparam today modeParams years
       intervalRow = inertControls trs $
         intervalLinks trs RegisterR (removeAttributes ["interval"] modeParams) qparam rpInterval
-      inertRows = inertControls trs $ mconcat
-        [ columnsLinks trs RegisterR (qParams qparam ++ removeAttributes ["total", "avg"] modeParams) totalOn avgOn
-        , paramLinks sortParam trs RegisterR (qParams qparam ++ modeParams) False sortAmt
-        , percentLinks trs RegisterR (qParams qparam ++ removeAttributes ["pct"] modeParams) pctOn
-        , paramLinks calcParam trs RegisterR (qParams qparam ++ modeParams) CalcChange calcCur
-        ]
+      inertRows = inertControls trs $ mconcat $
+        columnsLinks trs RegisterR (qParams qparam ++ removeAttributes ["total", "avg"] modeParams) totalOn avgOn :
+        sortPercentCalcLinks trs RegisterR (qParams qparam ++ modeParams) sortAmt pctOn calcCur
       -- All of them behind the controls disclosure, closed by default,
       -- in the same order as on the report pages.
       controlsRows = controlsToggle trs controlsOpen (optionsSummary trs deepest modeParams) $ mconcat $

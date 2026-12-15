@@ -49,8 +49,9 @@ module Hledger.Web.ReportPage (
   reportLinks,
   intervalLinks,
   intervalLinksWith,
-  urlArgGroup,
-  linkGroupLast,
+  reportOptsParams,
+  sortPercentCalcParams,
+  sortPercentCalcLinks,
   reportTable,
   depthStepper,
   chartReportSpec,
@@ -80,8 +81,8 @@ import Yesod (HtmlUrl)
 import Hledger.Utils.I18n (Translations, tr, trc, trf)
 import Hledger
 import Hledger.Cli.Anchor (dateTerm, renderPeriodHeading)
-import Hledger.Web.Param (Param(..), linksRowClass, paramPhrase, paramSettings, parseParam, paramLinks)
-import Hledger.Web.Widget.Common (AmountMode(..), depthParam, depthTitle, removeDates, valueWord, percentLinks)
+import Hledger.Web.Param (Param(..), linksRowClass, paramPhrase, paramSettings, paramLinks, parseParam)
+import Hledger.Web.Widget.Common (AmountMode(..), depthParam, depthTitle, percentLinks, removeDates, valueWord)
 import Hledger.Query qualified as Query
 import Hledger.Write.Chart (BarLayout(..))
 import Hledger.Write.Html (Html, formatCell, nl)
@@ -555,32 +556,36 @@ optionsSummaryWith accumP trs deepest = mapMaybe phrase . sortOn (rowOrder . fst
       ("equity", "1")     -> Just $ tr trs "Equity shown"
       _                   -> Nothing
 
-urlArgGroup :: ReportOpts -> ReportOpts -> [(Text, Text)]
-urlArgGroup roptsOrig ropts =
-    let listParams  = paramSettings listParam (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
-        inferParams = [("infer", "1") | infer_prices_ ropts, not (infer_prices_ roptsOrig)]
-        date2Params = [("date2", "1") | date2_ ropts, not (date2_ roptsOrig)]
+-- | The url parameters for the report options that the balance and
+-- statement pages' links keep: the accounts mode, inferred prices and
+-- secondary dates where they differ from the startup options (the
+-- first argument), the total and average columns, and
+-- sortPercentCalcParams.
+reportOptsParams :: ReportOpts -> ReportOpts -> [(Text, Text)]
+reportOptsParams roptsOrig ropts =
+  paramSettings listParam (accountlistmode_ roptsOrig) (accountlistmode_ ropts) ++
+  [("infer", "1") | infer_prices_ ropts, not (infer_prices_ roptsOrig)] ++
+  [("date2", "1") | date2_ ropts, not (date2_ roptsOrig)] ++
+  [("total", "1") | row_total_ ropts] ++
+  [("avg", "1") | average_ ropts] ++
+  sortPercentCalcParams (sort_amount_ ropts) (percent_ ropts) (balancecalc_ ropts)
 
-        totalParams = [("total", "1") | row_total_ ropts]
-        avgParams   = [("avg", "1") | average_ ropts]
-        sortParams  = paramSettings sortParam False (sort_amount_ ropts)
-        pctParams   = [("pct", "1") | percent_ ropts]
-        calcParams  = paramSettings calcParam CalcChange (balancecalc_ ropts)
-    in  listParams ++ inferParams ++ date2Params ++
-        totalParams ++ avgParams ++
-        sortParams ++ pctParams ++ calcParams
+-- | The url parameters for a report's row sorting, percent mode and
+-- cell calculation, each absent when it is the default.
+sortPercentCalcParams :: Bool -> Bool -> BalanceCalculation -> [(Text, Text)]
+sortPercentCalcParams sortAmt pct calc =
+  paramSettings sortParam False sortAmt ++
+  [("pct", "1") | pct] ++
+  paramSettings calcParam CalcChange calc
 
-linkGroupLast ::
-    Translations ->
-    r ->
-    [(Text, Text)] ->
-    [(Text, Text)] ->
-    ReportOpts ->
-    [HtmlUrl r]
-linkGroupLast trs here qParams pageParams ropts =
-    [ paramLinks sortParam trs here (qParams ++ pageParams) False (sort_amount_ ropts)
-    , percentLinks trs here (qParams ++ removeAttributes ["pct"] pageParams) (percent_ ropts)
-    , paramLinks calcParam trs here (qParams ++ pageParams) CalcChange (balancecalc_ ropts) ]
+-- | The rows of links choosing a report's row sorting, percent mode and
+-- cell calculation, keeping the given parameters; the ones in effect
+-- are marked. These are sortPercentCalcParams' controls.
+sortPercentCalcLinks :: Translations -> r -> [(Text, Text)] -> Bool -> Bool -> BalanceCalculation -> [HtmlUrl r]
+sortPercentCalcLinks trs here kept sortAmt pct calc =
+  [ paramLinks sortParam trs here kept False sortAmt
+  , percentLinks trs here (removeAttributes ["pct"] kept) pct
+  , paramLinks calcParam trs here kept CalcChange calc ]
 
 -- | The value parameter, mirroring --value's WHEN[,COMM] syntax:
 -- "none", "cost", or a valuation "end", "then", "now", or a date, each
