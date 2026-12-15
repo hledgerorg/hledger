@@ -380,3 +380,6 @@ account ai   ; type:Expense
 
 2026-12-14 sm | issue triage: closable/wish bugs, #2777, #2868, #2873, #2881 reviews
     (ai)                                          40 kt
+
+2026-12-15 sm | web: #2889 PR drafting, #2868 rebase-merge question
+    (ai)                                           7 kt
