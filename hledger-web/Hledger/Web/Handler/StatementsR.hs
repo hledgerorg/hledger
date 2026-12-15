@@ -133,9 +133,8 @@ statementPage here tabtitle spec mequity = do
             equityParams = [("equity", "1") | mequity == Just True]
             pageParams =
               dbg1 "statement pageParams" $
-              equityParams ++
-              intervalParams ++ accumParams ++ valParams ++
-              urlArgGroup roptsOrig ropts ++
+              equityParams ++ intervalParams ++ accumParams ++ valParams ++
+              reportOptsParams roptsOrig ropts ++
               emptyParams ++ lotsParams ++ chartParams ++ depthParams q
             qParams = [("q", qparam) | not (T.null qparam)]
             -- The figures' registers convert amounts as the report does. One
@@ -216,8 +215,7 @@ statementPage here tabtitle spec mequity = do
               [ lotsLinks trs here (qParams ++ removeAttributes ["lots"] pageParams) lotsShown | jHasLots ] ++
               [ columnsLinks trs here (qParams ++ removeAttributes ["total", "avg"] pageParams) (row_total_ ropts) (average_ ropts)
               | rpInterval /= NoInterval ] ++
-              linkGroupLast trs here qParams pageParams ropts
-              ++
+              sortPercentCalcLinks trs here (qParams ++ pageParams) (sort_amount_ ropts) (percent_ ropts) (balancecalc_ ropts) ++
               [ paramLinks chartParam trs here (qParams ++ pageParams) Diverging rpChartLayout ]
         Yesod.toWidget controlRows
         Yesod.toWidget $ H.h2 $ H.toHtml $ withFilter $ cbrTitle cbr

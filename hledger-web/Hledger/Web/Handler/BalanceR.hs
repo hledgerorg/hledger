@@ -98,7 +98,7 @@ getBalanceR = do
             pageParams =
               dbg1 "balance pageParams" $
               intervalParams ++ accumParams ++ valParams ++
-              urlArgGroup roptsOrig ropts ++
+              reportOptsParams roptsOrig ropts ++
               emptyParams ++ lotsParams ++ chartParams ++ depthParams q
             qParams = [("q", qparam) | not (T.null qparam)]
             -- The figures' registers convert amounts as the report does. One
@@ -174,7 +174,7 @@ getBalanceR = do
               [ lotsLinks trs BalanceR (qParams ++ removeAttributes ["lots"] pageParams) lotsShown | jHasLots ] ++
               [ columnsLinks trs BalanceR (qParams ++ removeAttributes ["total", "avg"] pageParams) (row_total_ ropts) (average_ ropts)
               | rpInterval /= NoInterval ] ++
-              linkGroupLast trs BalanceR qParams pageParams ropts ++
+              sortPercentCalcLinks trs BalanceR (qParams ++ pageParams) (sort_amount_ ropts) (percent_ ropts) (balancecalc_ ropts) ++
               [ paramLinks chartParam trs BalanceR (qParams ++ pageParams) Diverging rpChartLayout ]
         Yesod.toWidget controlRows
         Yesod.toWidget $ H.h2 $ H.toHtml $ withFilter title
