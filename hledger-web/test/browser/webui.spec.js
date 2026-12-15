@@ -531,10 +531,10 @@ test.describe('keyboard shortcuts', () => {
   // and the "e" key presses the row's other link.
   test('"z" and the Zero balances links switch a page between showing and hiding zero balances', async ({ page }) => {
     await page.goto('/balance');
-    const current = page.locator('#main-content .zero-balances a.current');
+    const current = page.locator('#main-content .report-links.empty a.current');
     await expect(current).toHaveText('Shown');
     await page.locator('#main-content details.report-controls > summary').click();
-    await page.locator('#main-content .zero-balances a', { hasText: 'Hidden' }).click();
+    await page.locator('#main-content .report-links.empty a', { hasText: 'Hidden' }).click();
     await expect(page).toHaveURL(/empty=0/);
     await expect(current).toHaveText('Hidden');
     await page.locator('body').press('z');

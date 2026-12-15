@@ -1262,7 +1262,7 @@ msgid "Value"
 msgstr ""
 
 #. the label before a report's amounts/percentages links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/ReportPage.hs hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Percentages"
 msgstr ""
 
@@ -1679,27 +1679,27 @@ msgid "These controls take effect on the report pages"
 msgstr ""
 
 #. the label before a page's market price source links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Prices:"
 msgstr ""
 
 #. the label before a page's market price source links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Declared"
 msgstr ""
 
 #. the label before a page's market price source links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Value amounts using declared market prices (P directives) only"
 msgstr ""
 
 #. the label before a page's market price source links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Inferred too"
 msgstr ""
 
 #. the label before a page's market price source links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Infer market prices from transaction costs too (--infer-market-prices)"
 msgstr ""
 
@@ -1758,44 +1758,44 @@ msgid "Show amounts converted to their market value at the end of each period, u
 msgstr ""
 
 #. the label before the links that show or hide zero balances, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs hledger-web/templates/default-layout.hamlet
+#: hledger-web/Hledger/Web/ReportPage.hs hledger-web/templates/default-layout.hamlet
 msgid "Zero balances:"
 msgstr ""
 
 #. the label before the links that show or hide zero balances, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Hide accounts whose balances are zero"
 msgstr ""
 
-#. the label before the links that show or hide zero balances, and the links' text and tooltips.
 #. the label before the balance sheet's links that hide or show equity, and the links' tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#. the label before the links that show or hide zero balances, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Hidden"
 msgstr ""
 
 #. the label before the links that show or hide zero balances, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Show accounts whose balances are zero"
 msgstr ""
 
-#. the label before the links that show or hide zero balances, and the links' text and tooltips.
 #. the label before the balance sheet's links that hide or show equity, and the links' tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#. the label before the links that show or hide zero balances, and the links' text and tooltips.
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Shown"
 msgstr ""
 
 #. the label before the balance sheet's links that hide or show equity, and the links' tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Equity:"
 msgstr ""
 
 #. the label before the balance sheet's links that hide or show equity, and the links' tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Show assets, liabilities, and net worth, as the balancesheet command does"
 msgstr ""
 
 #. the label before the balance sheet's links that hide or show equity, and the links' tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Show assets, liabilities, and equity, as the balancesheetequity command does"
 msgstr ""
 
@@ -1902,103 +1902,103 @@ msgid "Add a column averaging each row (-A)"
 msgstr ""
 
 #. the label before a report's amounts/percentages links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Numbers:"
 msgstr ""
 
 #. the label before a report's amounts/percentages links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Show the amounts"
 msgstr ""
 
 #. the label before a report's amounts/percentages links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgctxt "numbers"
 msgid "Amounts"
 msgstr ""
 
 #. the label before a report's amounts/percentages links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Show each amount as a percentage of its column's total (-%)"
 msgstr ""
 
 #. the label before the register's cost links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Costs:"
 msgstr ""
 
 #. the label before the register's cost links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Show amounts without their costs"
 msgstr ""
 
 #. the label before the register's cost links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgctxt "costs"
 msgid "Hidden"
 msgstr ""
 
 #. the label before the register's cost links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Show amounts with the costs recorded in the journal"
 msgstr ""
 
 #. the label before the register's cost links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgctxt "costs"
 msgid "Shown"
 msgstr ""
 
 #. the label before a report's lot detail links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs hledger-web/templates/default-layout.hamlet
+#: hledger-web/Hledger/Web/ReportPage.hs hledger-web/templates/default-layout.hamlet
 msgid "Lots:"
 msgstr ""
 
 #. the label before a report's lot detail links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Aggregate each account's lots"
 msgstr ""
 
 #. the label before a report's lot detail links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgctxt "lots"
 msgid "Hidden"
 msgstr ""
 
 #. the label before a report's lot detail links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Show each lot separately (--lots)"
 msgstr ""
 
 #. the label before a report's lot detail links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgctxt "lots"
 msgid "Shown"
 msgstr ""
 
 #. the label before the holdings page's closed-position links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Closed positions:"
 msgstr ""
 
 #. the label before the holdings page's closed-position links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Show only open positions"
 msgstr ""
 
 #. the label before the holdings page's closed-position links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgctxt "closed"
 msgid "Hidden"
 msgstr ""
 
 #. the label before the holdings page's closed-position links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Also show fully disposed positions and their realized gains (-E)"
 msgstr ""
 
 #. the label before the holdings page's closed-position links, and the links' text and tooltips.
-#: hledger-web/Hledger/Web/Widget/Common.hs
+#: hledger-web/Hledger/Web/ReportPage.hs
 msgctxt "closed"
 msgid "Shown"
 msgstr ""
