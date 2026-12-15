@@ -529,7 +529,7 @@ hledgerWebTest = do
       -- a position's register link filters to its commodity
       bodyContains "/register?q=date%3A2026%20cur%3AAAA&amp;account=assets%3Abroker&amp;depth=all\""
       -- with lots hidden, the Depth row reaches the deepest real account
-      bodyContains "title=\"Show accounts at every depth\">2</a>"
+      bodyContains "title=\"Show accounts at every depth\" data-word=\"all\">2</a>"
 
     yit "charts the holdings between the heading and the table, as holdings --chart does" $ do
       request $ do
@@ -620,8 +620,8 @@ hledgerWebTest = do
       bodyContains "scope=\"rowgroup\">assets:broker</th>"
       -- lot subaccounts are ordinary accounts to the Depth row, which
       -- now reaches one level deeper, as in hledger-ui
-      bodyContains "&amp;depth=2\" title=\"Show accounts down to depth 2\">2</a>"
-      bodyContains "title=\"Show accounts at every depth\">3</a>"
+      bodyContains "&amp;depth=2\" title=\"Show accounts down to depth 2\" data-word=\"2\">2</a>"
+      bodyContains "title=\"Show accounts at every depth\" data-word=\"all\">3</a>"
 
     yit "shows closed positions with closed=1" $ do
       request $ do
@@ -873,7 +873,7 @@ hledgerWebTest = do
       bodyContains "<title>Salden - hledger-web</title>"
       bodyContains "<h2>Saldoänderungen"
       bodyContains "Intervall:"
-      bodyContains "title=\"Eine Spalte pro Monat anzeigen\">Monatlich</a>"
+      bodyContains "title=\"Eine Spalte pro Monat anzeigen\" data-word=\"monthly\">Monatlich</a>"
 
   runTests "hledger-web with --lang" [("lang","de")] nulljournal $ do
 
@@ -1169,13 +1169,13 @@ hledgerWebTest = do
         addGetParam "depth" "1"
       statusIs 200
       let base = defbaseurl defhost defport
-      bodyContains ("href=\"" ++ base ++ "/balance?q=assets&amp;depth=0\" title=\"Show only the total (depth 0)\">0</a>")
+      bodyContains ("href=\"" ++ base ++ "/balance?q=assets&amp;depth=0\" title=\"Show only the total (depth 0)\" data-word=\"0\">0</a>")
       bodyContains ("class=\"current\" href=\"" ++ base ++ "/balance?q=assets&amp;depth=1\"")
       bodyContains ("href=\"" ++ base ++ "/balance?q=assets&amp;depth=2\"")
       -- assets:bank:checking is at depth 3, so its link sets no limit
       -- (depth=all, since no depth parameter means depth 1), as hledger-ui
       -- does with a depth at or beyond the deepest
-      bodyContains ("href=\"" ++ base ++ "/balance?q=assets&amp;depth=all\" title=\"Show accounts at every depth\">3</a>")
+      bodyContains ("href=\"" ++ base ++ "/balance?q=assets&amp;depth=all\" title=\"Show accounts at every depth\" data-word=\"all\">3</a>")
       bodyNotContains "&amp;depth=3\""
       bodyNotContains "depth=4"
 
@@ -1584,8 +1584,8 @@ hledgerWebTest = do
       bodyContains "<tr data-indent=\"0\" data-acct=\"assets\">"
       -- the Depth row's 0 link is marked, not the deepest, which removes the limit
       let base = defbaseurl defhost defport
-      bodyContains ("<a class=\"current\" href=\"" ++ base ++ "/balance?list=tree&amp;depth=0\" title=\"Show only the total (depth 0)\">0</a>")
-      bodyContains ("<a href=\"" ++ base ++ "/balance?list=tree&amp;depth=all\" title=\"Show accounts at every depth\">3</a>")
+      bodyContains ("<a class=\"current\" href=\"" ++ base ++ "/balance?list=tree&amp;depth=0\" title=\"Show only the total (depth 0)\" data-word=\"0\">0</a>")
+      bodyContains ("<a href=\"" ++ base ++ "/balance?list=tree&amp;depth=all\" title=\"Show accounts at every depth\" data-word=\"all\">3</a>")
 
     yit "in tree mode, a per-account depth limit clips its accounts, as the cli does" $ do
       request $ do
