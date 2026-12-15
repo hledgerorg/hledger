@@ -98,6 +98,7 @@ module Hledger.Read.Common (
   postingamountp,
   simpleamountp,
   commoditysymbolp,
+  standalonecommoditysymbolp,
   costp,
   balanceassertionp,
   lotcostp,
@@ -157,7 +158,7 @@ import Control.Monad.IO.Class (MonadIO, liftIO)
 import Control.Monad.State.Strict (MonadState, evalStateT, modify', get)
 import Control.Monad.Trans.Class (lift)
 import Data.Bifunctor (bimap, first, second)
-import Data.Char (digitToInt, isDigit, isSpace)
+import Data.Char (digitToInt, isAlpha, isDigit, isSpace)
 import Data.Decimal (DecimalRaw (Decimal), Decimal)
 import Data.Either (rights)
 import Data.Function ((&))
@@ -1272,6 +1273,8 @@ simpleamountp' mdepth kind =
   -- An amount with commodity symbol on the left.
   leftsymbolamountp :: (Decimal -> Decimal) -> JournalParser m Amount
   leftsymbolamountp sign = label "amount" $ do
+    symoff <- getOffset
+    syminput <- getInput
     c <- shareText =<< lift commoditysymbolp
     mdecmarkStyle <- getDecimalMarkStyle
     mcommodityStyle <- getAmountStyle c
@@ -1283,6 +1286,11 @@ simpleamountp' mdepth kind =
     ambiguousRawNum <- lift rawnumberp
     mExponent <- lift optionalexponentp
     offAfterNum <- getOffset
+    -- In S9MINER 5, the symbol is read as S and the number as 9. A letter can't follow
+    -- a symbol-first amount, so explain that the symbol needs quotes (#1532).
+    mnext <- lift peekChar
+    when (maybe False isAlpha mnext && not commodityspaced && T.take 1 syminput /= "\"") $
+      unquotedSymbolError symoff syminput
     let numRegion = (offBeforeNum, offAfterNum)
     (q,prec,mdec,mgrps) <- interpretNumber numRegion suggestedStyle ambiguousRawNum mExponent
     s <- shareAmountStyle amountstyle{ascommodityside=L, ascommodityspaced=commodityspaced, asprecision=prec, asdecimalmark=mdec, asdigitgroups=mgrps}
@@ -1307,6 +1315,14 @@ simpleamountp' mdepth kind =
     case mSpaceAndCommodity of
       -- right symbol amount
       Just (commodityspaced, c0) -> do
+        -- In 1000 DOGE420COIN, the symbol is read as DOGE. A digit or decimal mark can't follow
+        -- a symbol, so explain that it needs quotes (#1532). (A symbol ending with / in an
+        -- expression, as in 10 EUR/4, is explained by amountexprp.)
+        rest <- getInput
+        when (maybe False (\c1 -> isDigit c1 || c1 == '.') (fst <$> T.uncons rest)
+              && mnext /= Just '"' && not (isoperand && "/" `T.isSuffixOf` c0)) $ do
+          off <- getOffset
+          unquotedSymbolError (off - T.length c0) (c0 <> rest)
         c <- shareText c0
         mdecmarkStyle <- getDecimalMarkStyle
         mcommodityStyle <- getAmountStyle c
@@ -1559,6 +1575,29 @@ quotedcommoditysymbolp =
 
 simplecommoditysymbolp :: TextParser m CommoditySymbol
 simplecommoditysymbolp = takeWhile1P Nothing (not . isNonsimpleCommodityChar)
+
+-- | A commodity symbol standing alone, as in a commodity or P directive. Like commoditysymbolp,
+-- but if an unquoted symbol runs straight into more text, as in S9MINER, this explains
+-- that such a symbol must be quoted, rather than reporting the unexpected 9 (#1532).
+standalonecommoditysymbolp :: TextParser m CommoditySymbol
+standalonecommoditysymbolp = do
+  off <- getOffset
+  s <- getInput
+  sym <- commoditysymbolp
+  mc <- peekChar
+  case mc of
+    Just c | not (isSpace c), c /= ';', T.take 1 s /= "\"" -> unquotedSymbolError off s
+    _ -> pure sym
+
+-- | Report that a commodity symbol containing digits or other special characters must be
+-- enclosed in double quotes, given the offset and input where the symbol (as the user wrote it)
+-- begins. The error highlights it, up to the next space or delimiter.
+unquotedSymbolError :: MonadParsec HledgerParseErrorData Text p => Int -> Text -> p a
+unquotedSymbolError off s =
+  customFailure $ parseErrorAtRegion off (off + T.length word) $
+    "commodity symbols containing digits or other special characters must be enclosed in double quotes"
+  where
+    word = T.takeWhile (\c -> not (isSpace c) && c `notElem` (";\"@=(){}[]" :: String)) s
 
 -- | Ledger-style cost notation:
 -- @ UNITAMT, @@ TOTALAMT, (@) UNITAMT, or (@@) TOTALAMT. The () are ignored.
@@ -2526,6 +2565,16 @@ tests_Common = testGroup "Common" [
        assertParseError p "10 EUR/ 4" "this / is read as part of the commodity symbol EUR/"
        assertParseError p "10 EUR/-2" "this / is read as part of the commodity symbol EUR/"
        assertParseEqOn p "10 EUR/ + 2 EUR/" acommodity "EUR/"
+    ,testCase "an unquoted commodity symbol containing digits (#1532)" $ do
+       let needsquotes = "commodity symbols containing digits or other special characters must be enclosed in double quotes"
+       assertParseError p "1000 DOGE420COIN" needsquotes
+       assertParseError p "1 A.B" needsquotes
+       assertParseError p "S9MINER 5" needsquotes
+       assertParseError p "(1 A2 + 1 B)" needsquotes
+       assertParseError p "1 B @ 3 A2" needsquotes
+       assertParseEqOn p "1 \"A2\"" acommodity "A2"
+       assertParseEqOn p "A12" acommodity "A"
+       assertParseEqOn p "1 A*2" aquantity 2
     ,testCase "an unclosed parenthesis"       $ assertParseError p "($1 + $2" "closing parenthesis"
     ,testCase "the default commodity applies only to a result with no commodity" $ do
        let p' = modify' (\j -> j{jparsedefaultcommodity=Just ("$", amountstyle)}) >> p
