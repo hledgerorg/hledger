@@ -464,3 +464,72 @@ $ hledger -f- print --alias biz:expenses=spending
     biz:equity
 
 >=
+
+# ** 32. An account name used again after the aliases change gets the new ones (alias results are cached).
+# The 1E0 amounts are parsed by the general parser, the others by its fast path.
+<
+2026-01-01
+    chk    1
+    equity
+
+alias chk = assets:checking
+
+2026-01-02
+    chk    1
+    equity
+
+2026-01-03
+    chk    1E0
+    equity
+
+alias chk = assets:savings
+
+2026-01-04
+    chk    1
+    equity
+
+account assets:cash    ; alias: chk
+
+2026-01-05
+    chk    1
+    equity
+
+end aliases
+
+2026-01-06
+    chk    1
+    equity
+
+2026-01-07
+    chk    1E0
+    equity
+$ hledger -f- print
+2026-01-01
+    chk                                            1
+    equity
+
+2026-01-02
+    assets:checking                                1
+    equity
+
+2026-01-03
+    assets:checking                                1
+    equity
+
+2026-01-04
+    assets:savings                                 1
+    equity
+
+2026-01-05
+    assets:cash                                    1
+    equity
+
+2026-01-06
+    chk                                            1
+    equity
+
+2026-01-07
+    chk                                            1
+    equity
+
+>=

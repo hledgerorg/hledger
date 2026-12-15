@@ -63,7 +63,6 @@ module Hledger.Data.AccountName (
   ,joinAccountNames
   ,concatAccountNames
   ,accountNameApplyAliases
-  ,accountNameApplyAliasesMemo
   ,tests_AccountName
 )
 where
@@ -74,7 +73,6 @@ import Data.Foldable (asum, find, toList)
 import Data.List.NonEmpty qualified as NE
 import Data.Map qualified as M
 import Data.Maybe (mapMaybe)
-import Data.MemoUgly (memo)
 import Data.Set qualified as S
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -255,20 +253,16 @@ accountNameApplyAliases aliases a =
      aliases
      >>= Right . accountNameWithPostingType typ
 
--- | Memoising version of accountNameApplyAliases, maybe overkill.
-accountNameApplyAliasesMemo :: [AccountAlias] -> AccountName -> Either RegexError AccountName
-accountNameApplyAliasesMemo aliases = memo (accountNameApplyAliases aliases)
-  -- XXX re-test this memoisation
-
 -- aliasMatches :: AccountAlias -> AccountName -> Bool
 -- aliasMatches (BasicAlias old _) a = old `isAccountNamePrefixOf` a
 -- aliasMatches (RegexAlias re  _) a = regexMatchesCI re a
 
 aliasReplace :: AccountAlias -> AccountName -> Either RegexError AccountName
-aliasReplace (BasicAlias old new) a
-  | old `isAccountNamePrefixOf` a || old == a =
-      Right $ new <> T.drop (T.length old) a
-  | otherwise = Right a
+aliasReplace (BasicAlias old new) a =
+  -- the account or one of its parents (checked without allocating, since this is called often)
+  case T.stripPrefix old a of
+    Just rest | T.null rest || T.isPrefixOf acctsep rest -> Right $ new <> rest
+    _ -> Right a
 aliasReplace (RegexAlias re repl) a =
   fmap T.pack . regexReplace re repl $ T.unpack a -- XXX
 

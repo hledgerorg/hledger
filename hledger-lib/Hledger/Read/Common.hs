@@ -63,6 +63,7 @@ module Hledger.Read.Common (
   pushParentAccount,
   getParentAccount,
   addAccountAlias,
+  setAccountAliases,
   getAccountAliases,
   journalAddFile,
 
@@ -82,7 +83,7 @@ module Hledger.Read.Common (
   modifiedaccountnamep,
   aliasedaccountnamep,
   applyParentAndOptionAliases,
-  accountNameApplyModifiers,
+  applyAccountNameModifiers,
   accountnamep,
   accountnamenosemicolonp,
   parentaccountnamep,
@@ -236,7 +237,7 @@ readerReadsOwnInput r = case rFormat r of
 -- The megaparsec input is ignored; the file path is taken from the parse state's include file stack.
 -- The account aliases in effect (from alias directives, then --alias options) are applied to the result,
 -- as they would be for inlined journal entries (but not the parent account from apply account directives;
--- see 'accountNameApplyModifiers').
+-- see 'applyAccountNameModifiers').
 -- Any error, including an IO error, is rethrown as a final parse error showing the include file stack.
 includeFileParser :: MonadIO m => (FilePath -> ExceptT String IO ParsedJournal) -> ErroringJournalParser m ParsedJournal
 includeFileParser readfn = do
@@ -746,7 +747,11 @@ getSourcePos' = do
   return pos
 
 addAccountAlias :: MonadState Journal m => AccountAlias -> m ()
-addAccountAlias a = modify' (\(j@Journal{..}) -> j{jparsealiases=a:jparsealiases})
+addAccountAlias a = getAccountAliases >>= setAccountAliases . (a:)
+
+-- | Set the aliases from alias directives and alias: tags, forgetting the results cached for the old ones.
+setAccountAliases :: MonadState Journal m => [AccountAlias] -> m ()
+setAccountAliases als = modify' (\j -> j{jparsealiases=als, jparsealiascache=M.empty})
 
 getAccountAliases :: MonadState Journal m => m [AccountAlias]
 getAccountAliases = fmap jparsealiases get
@@ -940,7 +945,7 @@ yearorintp = do
 
 -- | Parse an account name plus one following space if present (see accountnamep);
 -- then apply the alias directives, parent account prefix and --alias options currently in effect,
--- in that order (see 'accountNameApplyModifiers', which explains this).
+-- in that order (see 'applyAccountNameModifiers', which explains this).
 -- This calls error if any account alias with an invalid regular expression exists.
 -- The flag says whether account names may include semicolons; currently account names
 -- in journal format may, but account names in timeclock/timedot formats may not.
@@ -948,22 +953,17 @@ modifiedaccountnamep :: Bool -> JournalParser m AccountName
 modifiedaccountnamep allowsemicolon = aliasedaccountnamep allowsemicolon >>= applyParentAndOptionAliases
 
 -- | Parse an account name like modifiedaccountnamep, but apply only the alias directives,
--- not the parent account prefix or --alias options (see 'accountNameApplyModifiers').
+-- not the parent account prefix or --alias options (see 'applyAccountNameModifiers').
 aliasedaccountnamep :: Bool -> JournalParser m AccountName
 aliasedaccountnamep allowsemicolon = do
-  als <- getAccountAliases
-  a   <- lift $ if allowsemicolon then accountnamep else accountnamenosemicolonp
-  -- XXX or accountNameApplyAliasesMemo ? doesn't seem to make a difference (retest that function)
-  orAliasError a $ accountNameApplyAliases als a
+  a <- lift $ if allowsemicolon then accountnamep else accountnamenosemicolonp
+  orAliasError a =<< applyAliasDirectives a
 
 -- | Add the parent account prefix to an account name (with alias directives already applied),
--- then apply the --alias options (see 'accountNameApplyModifiers').
+-- then apply the --alias options (see 'applyAccountNameModifiers').
 -- This calls error if an --alias option has an invalid regular expression.
 applyParentAndOptionAliases :: AccountName -> JournalParser m AccountName
-applyParentAndOptionAliases a = do
-  parent <- getParentAccount
-  optals <- jparseoptaliases <$> get
-  orAliasError a $ accountNameApplyAliases optals $ joinAccountNames parent a
+applyParentAndOptionAliases a = orAliasError a =<< parentAndOptionAliases a
 
 -- | Return an aliased account name, or call error with the alias problem.
 -- This should not happen, regexaliasp will have displayed a better error already.
@@ -972,8 +972,8 @@ orAliasError :: AccountName -> Either RegexError AccountName -> JournalParser m 
 orAliasError _ (Right a') = return $! a'
 orAliasError a (Left e)   = error' $ "problem in account alias applied to "++T.unpack a++": "++e  -- PARTIAL:
 
--- | Rewrite an account name as written in a journal entry, using the given alias directives
--- (most recent first), parent account (from apply account directives) and --alias options.
+-- | Rewrite an account name as written in a journal entry, using the alias directives,
+-- parent account (from apply account directives) and --alias options currently in effect.
 -- Can fail with a bad replacement pattern in a regular expression alias.
 --
 -- This is the reference for how account names are modified during parsing. There are three modifiers,
@@ -998,16 +998,40 @@ orAliasError a (Left e)   = error' $ "problem in account alias applied to "++T.u
 --   included the parent account would get it added twice.
 --
 -- - The journal reader's fast path for simple transactions (fasttransactionp) does all three steps
---   with this function, since it works on text rather than in the parser.
+--   with this function, after scanning the transaction's text, and declines on an error.
 --
 -- - Entries from included CSV/rules files get steps 1 and 3, but not 2 ('includeFileParser').
 --   (Included timeclock/timedot files are parsed with 'modifiedaccountnamep', so they get all three.)
 --
 -- - When a non-journal file is read directly, 'jparseoptaliases' is empty, and its reader
 --   applies step 3 itself after parsing.
-accountNameApplyModifiers :: [AccountAlias] -> AccountName -> [AccountAlias] -> AccountName -> Either RegexError AccountName
-accountNameApplyModifiers als parent optals a =
-  accountNameApplyAliases optals . joinAccountNames parent =<< accountNameApplyAliases als a
+applyAccountNameModifiers :: AccountName -> JournalParser m (Either RegexError AccountName)
+applyAccountNameModifiers a = applyAliasDirectives a >>= either (return . Left) parentAndOptionAliases
+
+-- | Apply the alias directives and alias: tags in effect (step 1 of 'applyAccountNameModifiers')
+-- to an account name as written. Journals use few distinct account names, so the results are
+-- remembered ('jparsealiascache'); with many aliases, applying them to every posting was slow (#2879).
+applyAliasDirectives :: AccountName -> JournalParser m (Either RegexError AccountName)
+applyAliasDirectives a = do
+  j <- get
+  case jparsealiases j of
+    [] -> return $ Right a
+    als -> case M.lookup a $ jparsealiascache j of
+      Just a' -> return $ Right a'
+      Nothing -> case accountNameApplyAliases als a of
+        Left e -> return $ Left e
+        Right a' -> do
+          -- copies, so as not to retain the whole input text that these may be slices of
+          let a'' = T.copy a'
+          modify' $ \j' -> j'{jparsealiascache = M.insert (T.copy a) a'' $ jparsealiascache j'}
+          return $ Right a''
+
+-- | Add the parent account prefix and apply the --alias options (steps 2 and 3 of 'applyAccountNameModifiers').
+parentAndOptionAliases :: AccountName -> JournalParser m (Either RegexError AccountName)
+parentAndOptionAliases a = do
+  parent <- getParentAccount
+  optals <- jparseoptaliases <$> get
+  return $ accountNameApplyAliases optals $ joinAccountNames parent a
 
 -- | Parse an account name, plus one following space if present.
 -- Account names have one or more parts separated by the account separator character,

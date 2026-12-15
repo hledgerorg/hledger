@@ -444,3 +444,35 @@ $ hledger -f - files -O json | sed -E 's|/.*/include/||'
     "path": "nosuchfile.j"
   }
 ]
+
+# ** 43. An included file uses the including file's aliases, and its own aliases end with it.
+<
+alias chk = assets:outer
+
+2026-01-01
+    chk    1
+    equity
+
+include aliases.j
+
+2026-01-04
+    chk    1
+    equity
+$ hledger -f- print
+2026-01-01
+    assets:outer                                   1
+    equity
+
+2026-01-02
+    assets:outer                                   1
+    equity
+
+2026-01-03
+    assets:inner                                   1
+    equity
+
+2026-01-04
+    assets:outer                                   1
+    equity
+
+>=

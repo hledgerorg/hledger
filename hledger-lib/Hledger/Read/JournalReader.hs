@@ -74,7 +74,7 @@ where
 
 --- ** imports
 import Control.Exception qualified as C
-import Control.Monad (forM_, when, void, unless, filterM, forM, guard)
+import Control.Monad (forM_, when, void, unless, filterM, forM, guard, zipWithM)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import Control.Monad.Except (ExceptT(..), runExceptT)
 import Control.Monad.State.Strict (evalStateT,get,modify',put)
@@ -241,7 +241,7 @@ journalp :: MonadIO m => InputOpts -> ErroringJournalParser m ParsedJournal
 journalp iopts = do
   skipMany $ addJournalItemP iopts
   eof
-  modify' $ \j -> j{jparsepos = Nothing, jparseamountstyles = mempty, jparsetexts = mempty}  -- drop parse-time state that is only meaningful during parsing
+  modify' $ \j -> j{jparsepos = Nothing, jparseamountstyles = mempty, jparsetexts = mempty, jparsealiascache = mempty}  -- drop parse-time state that is only meaningful during parsing
   get
 
 -- | A side-effecting parser; parses any kind of journal item
@@ -551,6 +551,7 @@ includedirectivep iopts = do
           ,jparseparentaccounts   = jparseparentaccounts j
           ,jparsedecimalmark      = jparsedecimalmark j
           ,jparsealiases          = jparsealiases j
+          ,jparsealiascache       = jparsealiascache j
           ,jparseoptaliases       = jparseoptaliases j
           ,jdeclaredcommodities           = jdeclaredcommodities j
           -- ,jparsetransactioncount = jparsetransactioncount j
@@ -585,7 +586,7 @@ accountdirectivep = do
 
   -- the account name, possibly modified by preceding alias or apply account directives;
   -- also kept without the parent account, as the target of any alias: tags below
-  -- (which, like alias directives, are applied before the parent account is added; see accountNameApplyModifiers)
+  -- (which, like alias directives, are applied before the parent account is added; see applyAccountNameModifiers)
   aliasedacct <- (notFollowedBy (char '(' <|> char '[') <?> "account name without brackets") >>
                  aliasedaccountnamep True
   acct <- applyParentAndOptionAliases aliasedacct
@@ -897,8 +898,8 @@ endaliasesdirectivep :: JournalParser m ()
 endaliasesdirectivep = do
   keywordsp "end aliases" <?> "end aliases directive"
   lift restofline
-  -- forget the aliases from alias directives/tags (--alias options are kept separately; see accountNameApplyModifiers)
-  modify' (\j -> j{jparsealiases = []})
+  -- forget the aliases from alias directives/tags (--alias options are kept separately; see applyAccountNameModifiers)
+  setAccountAliases []
 
 tagdirectivep :: JournalParser m ()
 tagdirectivep = do
@@ -1376,8 +1377,7 @@ data SimpleTransaction = SimpleTransaction {
 -- | The parts of a simple posting recognised by scanSimplePosting.
 data SimplePosting = SimplePosting {
    spStatus   :: !Status
-  ,spAccount  :: !AccountName       -- ^ with aliases and the parent account applied, and brackets removed
-  ,spRealness :: !PostingRealness
+  ,spAccount  :: !AccountName       -- ^ as written, with any brackets; fasttransactionp applies the aliases and parent account
   ,spAmount   :: !(Maybe Amount)
   ,spAssertion :: !(Maybe SimpleAssertion)
   ,spComment  :: !Text
@@ -1426,9 +1426,17 @@ fasttransactionp = do
   case scanSimpleTransaction j s of
     Left reason -> return $ Left reason
     Right (stxn, consumed) -> do
+      -- apply the aliases and parent account to the account names, as modifiedaccountnamep does
+      -- (an alias error declines, to be reported by the general parser)
+      eaccts <- mapM (applyAccountNameModifiers . spAccount) $ stPostings stxn
+      case sequence eaccts of
+        Left _ -> return $ Left "account alias error"
+        Right accts -> Right <$> parseScanned j stxn consumed accts
+  where
+    parseScanned j stxn consumed accts = do
       startpos <- getSourcePos'
       -- share the account names, symbols and styles with identical earlier ones, as postingp does
-      ps <- mapM (internPosting startpos) $ stPostings stxn
+      ps <- zipWithM (internPosting j startpos) accts $ stPostings stxn
       -- consume the scanned text. With takeP, megaparsec knows that input was consumed, and drops
       -- the error hints accumulated so far; updating the parser state directly looked like an
       -- empty success, so hints piled up as thunks through the whole parse.
@@ -1436,15 +1444,16 @@ fasttransactionp = do
       endpos <- getSourcePos'
       -- the same value transactionp builds; the index and preceding comment are filled in
       -- later, as for any transaction
-      return $ Right $ txnTieKnot $ Transaction 0 "" (startpos, endpos) (stDate stxn) (stDate2 stxn) (stStatus stxn) (stCode stxn)
+      return $ txnTieKnot $ Transaction 0 "" (startpos, endpos) (stDate stxn) (stDate2 stxn) (stStatus stxn) (stCode stxn)
         (stDescription stxn) (stComment stxn) (stTags stxn) ps
-  where
-    internPosting startpos sp = do
-      acct' <- shareText $ spAccount sp
+    -- given the account name with its modifiers applied
+    internPosting j startpos acct sp = do
+      -- virtual posting brackets removed, as postingp does
+      acct' <- shareText $ lotNameWithoutDigitGroups j $ textUnbracket acct
       mamt' <- traverse internSimpleAmount $ spAmount sp
       massertion <- traverse (internAssertion startpos) $ spAssertion sp
       return posting{pdate=spDate sp, pdate2=spDate2 sp, pstatus=spStatus sp, paccount=acct'
-                    ,pamount=maybe missingmixedamt mixedAmount mamt', pcomment=spComment sp, preal=spRealness sp, ptags=spTags sp
+                    ,pamount=maybe missingmixedamt mixedAmount mamt', pcomment=spComment sp, preal=accountNamePostingType acct, ptags=spTags sp
                     ,pbalanceassertion=massertion}
     internAssertion (SourcePos f l _) SimpleAssertion{saAmount, saTotal, saInclusive, saLineOffset, saColumn} = do
       a <- internSimpleAmount saAmount
@@ -1561,13 +1570,12 @@ scanSimpleTransaction j s0 = do
                           ,stTags=concatMap scanTransactionTags $ maybeToList msameline ++ commentlines
                           ,stPostings=sps}, n)
   where
-    modifyacct = accountNameApplyModifiers (jparsealiases j) (concatAccountNames $ reverse $ jparseparentaccounts j) (jparseoptaliases j)
     scanPostings year !lineoffset s !n acc = case scanSimpleLine s of
       Just (line, s', k)
         | isIndented line -> do
             -- a posting line, and any following indented comment lines (its comment's continuation)
             let !(commentlines, s'', k') = scanCommentLines s'
-            p <- scanSimplePosting j year lineoffset modifyacct line commentlines
+            p <- scanSimplePosting j year lineoffset line commentlines
             scanPostings year (lineoffset + 1 + length commentlines) s'' (n + k + k') (p : acc)
         | otherwise -> Right (reverse acc, n)
       -- the end of the text, or a line with a CR: in an indented (posting) line that declines,
@@ -1665,14 +1673,14 @@ startsWithSpace = maybe False (isNonNewlineSpace . fst) . T.uncons
 -- an optional status mark, the account name, optionally an amount with cost, optionally a balance
 -- assertion or assignment, and optionally a same-line comment; and given the line's position within
 -- the transaction, and the texts of its following comment lines (see scanCommentLines).
--- Returns the status, the account name (with aliases and the parent account applied by the
--- given function, as modifiedaccountnamep does, and virtual posting brackets removed, as postingp does), the
--- posting type, the amount and balance assertion if any, the comment text, and the comment's tags and posting dates
+-- Returns the status, the account name as written (fasttransactionp modifies it, since aliases are
+-- applied with the help of the parse state), the amount and balance assertion if any, the comment text,
+-- and the comment's tags and posting dates
 -- (the transaction's year is given for partial dates in those). Declines on a bracketed date
 -- in the comment (which postingcommentp would interpret), a date tag whose value is not a
 -- simple date, a balance assertion it does not handle, or anything else after the amount.
-scanSimplePosting :: Journal -> Year -> Int -> (AccountName -> Either RegexError AccountName) -> Text -> [Text] -> Either Text SimplePosting
-scanSimplePosting j year lineoffset modifyacct line commentlines = do
+scanSimplePosting :: Journal -> Year -> Int -> Text -> [Text] -> Either Text SimplePosting
+scanSimplePosting j year lineoffset line commentlines = do
   -- an optional status mark, as statusp parses it, then spaces
   let (status, body) = case T.uncons $ T.dropWhile isNonNewlineSpace line of
         Just ('*', r) -> (Cleared, T.dropWhile isNonNewlineSpace r)
@@ -1707,9 +1715,7 @@ scanSimplePosting j year lineoffset modifyacct line commentlines = do
   declineIf (any (T.any (== '[')) comments) "posting comment with bracketed date"
   tagsanddates <- orDecline "unusual date tag value" $ mapM (scanPostingTags year) comments
   let dates = concatMap snd tagsanddates
-  -- as modifiedaccountnamep and postingp do (an alias error declines, to be reported there)
-  full <- either (const $ Left "account alias error") Right $ modifyacct name
-  Right SimplePosting{spStatus=status, spAccount=lotNameWithoutDigitGroups j $ textUnbracket full, spRealness=accountNamePostingType full, spAmount=mamt, spAssertion=massertion
+  Right SimplePosting{spStatus=status, spAccount=name, spAmount=mamt, spAssertion=massertion
                      ,spComment=commentText msameline commentlines, spTags=concatMap fst tagsanddates
                      ,spDate=lookup "date" dates, spDate2=lookup "date2" dates}
 
