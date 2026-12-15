@@ -31,7 +31,7 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 - [x] Make the quick example show lot tracking: after the basic transactions, buy shares, sell some,
   and show the inferred cost basis and capital gain. Keep home-page-example.journal in sync.
 - [x] Add examples/screenshots/demos to whatsnew ?
-- [ ] A short terminal demo (site/src/demos/ has asciinema casts): `hledger init`, a couple of entries,
+- [x] A short terminal demo (site/src/demos/ has asciinema casts): `hledger init`, a couple of entries,
   `bal -M --chart`, then a lot sale with its gain inferred.
 - [ ] home page general cleanup
 
