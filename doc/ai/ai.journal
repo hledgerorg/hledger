@@ -377,3 +377,6 @@ account ai   ; type:Expense
 
 2026-12-13 sm | site: accounting equation section 4 research (1.52 vs 2.x rounding) and rewrite
     (ai)                                           6 kt
+
+2026-12-14 sm | issue triage: closable/wish bugs, #2777, #2868, #2873, #2881 reviews
+    (ai)                                          40 kt
