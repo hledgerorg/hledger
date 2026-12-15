@@ -28,16 +28,16 @@ import Hledger.Web.Import
 import Hledger.Web.Paging
 import Hledger.Web.Widget.Chart (chartAtWidths, chartLegend, chartToggle, chartWidths, chartWithScales, dataToggle)
 import Hledger.Web.Param (Param(..), lookupParam, paramLinks, paramSetting, paramSettings)
-import Hledger.Web.ReportPage (accumParam, amountModeOf, calcParam, deepestDepth, depthParams, intervalLinks, listParam, optionsSummary, parseInterval, parseValue, removeAttributes, setAmountMode, sortParam, sortPercentCalcLinks, sortPercentCalcParams, valueParams)
+import Hledger.Web.ReportPage (accumParam, amountModeOf, calcParam, deepestDepth, depthParams, intervalLinks, listParam, optionsSummary, parseInterval, parseValue, removeAttributes, setAmountMode, sortParam, costsParam, emptyParam, inferParam, lotsParam, sortPercentCalcLinks, sortPercentCalcParams, valueParams)
 import Hledger.Web.WebOptions
 import Hledger.Web.Widget.AddForm (addModal)
 import Hledger.Web.Widget.Common
              (accountParams, accountRegisterQuery, amountLinks, columnsLinks,
-              commodityLinks, controlsHint, controlsToggle, searchHeading, costsLinks, depthLinks,
-              inertControls, lotsLinks, mixedAmountAsHtmlElided,
-              mixedAmountAsHtmlWith, moreCommodities, pricesLinks, realLinks,
+              commodityLinks, controlsHint, controlsToggle, searchHeading, depthLinks,
+              inertControls, mixedAmountAsHtmlElided,
+              mixedAmountAsHtmlWith, moreCommodities, realLinks,
               runningBalanceAsHtml, statusLinks, typeLinks,
-              zeroBalanceLinks, transactionFragment, removeDates, journalDayQuery)
+              transactionFragment, removeDates, journalDayQuery)
 
 -- | The main journal/account register view, with accounts sidebar.
 getRegisterR :: Handler Html
@@ -138,13 +138,13 @@ getRegisterR = do
       listRow = inertControls trs $ paramLinks listParam trs RegisterR (qParams qparam ++ modeParams) (accountlistmode_ $ _rsReportOpts rspec0) elist
       amountsRow = amountLinks trs RegisterR (qParams qparam ++ removeAttributes ["value"] modeParams)
         (amountModeOf $ _rsReportOpts rspec0) (amountModeOf ropts)
-      costsRow = costsLinks trs RegisterR (qParams qparam ++ removeAttributes ["costs"] modeParams) costsOn
-      pricesRow = pricesLinks trs RegisterR (qParams qparam ++ removeAttributes ["infer"] modeParams) inferOn
-      zeroRow = zeroBalanceLinks trs RegisterR (qParams qparam ++ removeAttributes ["empty"] modeParams) dfltHidden hideEmpty
+      costsRow = paramLinks costsParam trs RegisterR (qParams qparam ++ modeParams) False costsOn
+      pricesRow = paramLinks inferParam trs RegisterR (qParams qparam ++ modeParams) False inferOn
+      zeroRow = paramLinks emptyParam trs RegisterR (qParams qparam ++ modeParams) dfltHidden hideEmpty
       -- Lot detail shows lot subaccounts and per-lot postings; row
       -- hidden when the journal has no lots.
       lotsRow = if jHasLots
-        then lotsLinks trs RegisterR (qParams qparam ++ removeAttributes ["lots"] modeParams) lotsShown
+        then paramLinks lotsParam trs RegisterR (qParams qparam ++ modeParams) False lotsShown
         else const mempty
       -- The report-shaping controls, operative on the report pages,
       -- shown dimmed with the url's state marked.

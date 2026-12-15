@@ -12,21 +12,14 @@ module Hledger.Web.Widget.Common
   , controlsToggle
   , searchHeading
   , inertControls
-  , pricesLinks
   , commodityLinks
   , depthLinks
   , depthTitle
   , depthParam
-  , equityLinks
   , amountLinks
-  , zeroBalanceLinks
   , statusLinks
   , realLinks
   , columnsLinks
-  , percentLinks
-  , costsLinks
-  , lotsLinks
-  , closedLinks
   , holdingsValueLinks
   , typeLinks
   , AmountMode(..)
@@ -186,17 +179,6 @@ inertControls trs rows =
 controlsHint :: Text -> HtmlUrl r
 controlsHint t _ = H.p ! A.class_ "controls-hint" $ H.toHtml t
 
--- | Links choosing where market prices come from: declared ones only,
--- or inferred from transaction costs too, keeping the given parameters;
--- the source being used is marked.
-pricesLinks :: Translations -> r -> [(Text, Text)] -> Bool -> HtmlUrl r
-pricesLinks trs route kept inferOn =
-  -- TRANSLATORS: the label before a page's market price source links, and the links' text and tooltips.
-  linksRow (tr trs "Prices:")
-    [ (tr trs "Declared", tr trs "Value amounts using declared market prices (P directives) only", (route, kept), not inferOn)
-    , (tr trs "Inferred too", tr trs "Infer market prices from transaction costs too (--infer-market-prices)", (route, kept ++ [("infer", "1")]), inferOn)
-    ]
-
 -- | How a page shows amounts: in the commodities they were recorded in,
 -- converted to cost (as with -B), or converted with one of the market
 -- valuations (as with -V, -X, and --value).
@@ -269,36 +251,6 @@ amountLinks trs route kept startup current =
         ]
     ]
 
--- | Links that show or hide accounts with zero balances: each rewrites
--- the empty parameter (1 shows them, 0 hides them, the direction of
--- the command line's -E), keeping the given parameters; the state
--- being shown is marked. The page's startup default needs no
--- parameter. The z key follows the other link (hledger.js).
-zeroBalanceLinks :: Translations -> r -> [(Text, Text)] -> Bool -> Bool -> HtmlUrl r
-zeroBalanceLinks trs route kept dfltHidden hidden =
-  -- TRANSLATORS: the label before the links that show or hide zero balances, and the links' text and tooltips.
-  [hamlet|
-$newline never
-<p .report-links .zero-balances>
-  <span .row-label>#{tr trs "Zero balances:"}
-  <a href=@?{link True} :hidden:.current title=#{tr trs "Hide accounts whose balances are zero"}>#{tr trs "Hidden"}
-  <a href=@?{link False} :not hidden:.current title=#{tr trs "Show accounts whose balances are zero"}>#{tr trs "Shown"}
-|]
-  where link h = (route, kept ++ [("empty", if h then "0" else "1") | h /= dfltHidden])
-
--- | On the balance sheet, links hiding or showing an equity section, as
--- the balancesheet and balancesheetequity commands do, keeping the given
--- parameters; the one in effect is marked. Both say which, overriding
--- the remembered choice (StatementsR).
-equityLinks :: Translations -> r -> [(Text, Text)] -> Bool -> HtmlUrl r
-equityLinks trs route kept shown =
-  -- TRANSLATORS: the label before the balance sheet's links that hide or show equity, and the links' tooltips.
-  linksRowClass "equity" (tr trs "Equity:")
-    [ (tr trs "Hidden", tr trs "Show assets, liabilities, and net worth, as the balancesheet command does", link False, not shown)
-    , (tr trs "Shown",  tr trs "Show assets, liabilities, and equity, as the balancesheetequity command does", link True, shown)
-    ]
-  where link e = (route, kept ++ [("equity", if e then "1" else "0")])
-
 -- | A row of links that each rewrite one kind of search term: each link
 -- replaces the terms the row owns (those the predicate matches) with its
 -- own term, or removes them, keeping the search's other terms and the
@@ -351,50 +303,6 @@ columnsLinks trs route kept total avg =
     , (trc trs "column" "Average", tr trs "Add a column averaging each row (-A)",
         (route, kept ++ [("total", "1") | total] ++ [("avg", "1") | not avg]), avg)
     ]
-
--- | Links showing the report's numbers as amounts or as percentages of
--- their column's total, keeping the given parameters.
-percentLinks :: Translations -> r -> [(Text, Text)] -> Bool -> HtmlUrl r
-percentLinks trs route kept pct =
-  -- TRANSLATORS: the label before a report's amounts/percentages links, and the links' text and tooltips.
-  linksRow (tr trs "Numbers:")
-    [ (trc trs "numbers" "Amounts", tr trs "Show the amounts", (route, kept), not pct)
-    , (tr trs "Percentages", tr trs "Show each amount as a percentage of its column's total (-%)", (route, kept ++ [("pct", "1")]), pct)
-    ]
-
--- | Links showing or hiding the costs recorded with a register's
--- amounts (10 AAPL @ $95), keeping the given parameters.
-costsLinks :: Translations -> r -> [(Text, Text)] -> Bool -> HtmlUrl r
-costsLinks trs route kept on =
-  -- TRANSLATORS: the label before the register's cost links, and the links' text and tooltips.
-  linksRow (tr trs "Costs:")
-    [ (trc trs "costs" "Hidden", tr trs "Show amounts without their costs", (route, kept), not on)
-    , (trc trs "costs" "Shown", tr trs "Show amounts with the costs recorded in the journal", (route, kept ++ [("costs", "1")]), on)
-    ]
-
--- | Links that show or hide lot detail: each holding's individual lots,
--- shown as lot subaccounts (the lots parameter; 1 shows them).
--- The L key toggles between them (hledger.js).
-lotsLinks :: Translations -> r -> [(Text, Text)] -> Bool -> HtmlUrl r
-lotsLinks trs route kept on =
-  -- TRANSLATORS: the label before a report's lot detail links, and the links' text and tooltips.
-  linksRowClass "lots" (tr trs "Lots:")
-    [ (trc trs "lots" "Hidden", tr trs "Aggregate each account's lots", (route, kept), not on)
-    , (trc trs "lots" "Shown", tr trs "Show each lot separately (--lots)", (route, kept ++ [("lots", "1")]), on)
-    ]
-
--- | Links that show or hide fully closed positions: commodities no
--- longer held, with realized gains to show (the closed parameter;
--- 1 shows them - the empty parameter keeps meaning zero balances).
--- On this page the z key follows the other link (hledger.js).
-closedLinks :: Translations -> r -> [(Text, Text)] -> Bool -> Bool -> HtmlUrl r
-closedLinks trs route kept dfltHidden hidden =
-  -- TRANSLATORS: the label before the holdings page's closed-position links, and the links' text and tooltips.
-  linksRowClass "closed-positions" (tr trs "Closed positions:")
-    [ (trc trs "closed" "Hidden", tr trs "Show only open positions", link True, hidden)
-    , (trc trs "closed" "Shown", tr trs "Also show fully disposed positions and their realized gains (-E)", link False, not hidden)
-    ]
-  where link h = (route, kept ++ [("closed", if h then "0" else "1") | h /= dfltHidden])
 
 -- | Links choosing how the holdings page values holdings: each lot in
 -- its own cost commodity (the default), or all in the market valuation

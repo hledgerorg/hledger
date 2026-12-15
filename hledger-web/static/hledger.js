@@ -235,8 +235,8 @@ var keymap = [
   { keys: ['Backspace', 'Delete'], at: '#search-clear', run: function(a) { if (!a) { return false; } linkFollow(a); } },
   // On the holdings page, the zero rows are its closed positions.
   { keys: ['z'], at: function() {
-      return document.querySelector('#main-content .closed-positions a:not(.current)') ||
-             document.querySelector('.zero-balances a:not(.current)');
+      return document.querySelector('#main-content .report-links.closed a:not(.current)') ||
+             document.querySelector('.report-links.empty a:not(.current)');
     }, run: linkFollow },
   { keys: ['t'], at: rowLink('list', -1),            run: linkToggle },
   { keys: ['H'], at: rowLink('accum', -1),           run: linkToggle },

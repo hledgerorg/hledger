@@ -19,6 +19,7 @@ module Hledger.Web.Param
   , paramSetting
   , paramSettings
   , paramLinks
+  , paramLinksExplicit
   , paramPhrase
   ) where
 
@@ -108,9 +109,19 @@ paramSettings p dflt a = [paramSetting p a | a /= dflt, a `elem` paramModes p]
 -- The mode being shown is marked. The row's class is the parameter's
 -- name, a hook for hledger.js's keyboard shortcuts.
 paramLinks :: Eq a => Param a -> Translations -> r -> [(Text, Text)] -> a -> a -> HtmlUrl r
-paramLinks p trs route kept dflt current =
+paramLinks p trs route kept dflt = paramLinksBy (paramSettings p dflt) p trs route kept
+
+-- | 'paramLinks' for a parameter whose absence means something other
+-- than a mode, so that every link names its mode: the balance sheet's
+-- equity parameter, absent, follows a remembered choice.
+paramLinksExplicit :: Eq a => Param a -> Translations -> r -> [(Text, Text)] -> a -> HtmlUrl r
+paramLinksExplicit p = paramLinksBy (\a -> [paramSetting p a]) p
+
+-- | A parameter's row of links, given the parameters selecting each mode.
+paramLinksBy :: Eq a => (a -> [(Text, Text)]) -> Param a -> Translations -> r -> [(Text, Text)] -> a -> HtmlUrl r
+paramLinksBy settings p trs route kept current =
   linksRowClass (paramName p) (paramRowLabel p trs)
-    [ (label, title, (route, kept' ++ paramSettings p dflt a), a == current)
+    [ (label, title, (route, kept' ++ settings a), a == current)
     | a <- paramModes p, let (label, title) = paramLabel p trs a ]
   where kept' = filter ((/= paramName p) . fst) kept
 

@@ -34,15 +34,13 @@ import Hledger.Write.Spreadsheet qualified as Spr
 import Hledger.Web.Import
 import Hledger.Web.Widget.AddForm (addModal)
 import Hledger.Web.Paging (yearsRow)
-import Hledger.Web.Param (Param(..), paramLinks, paramSettings)
+import Hledger.Web.Param (Param(..), paramLinks, paramLinksExplicit, paramSettings)
 import Hledger.Web.ReportPage
 import Hledger.Web.WebOptions
 import Hledger.Web.Widget.Chart (reportChart)
 import Hledger.Web.Widget.Common
   (amountLinks, columnsLinks, commodityLinks, controlsToggle,
-   depthLinks, equityLinks, helplink,
-   lotsLinks, pricesLinks, realLinks,
-   statusLinks, zeroBalanceLinks)
+   depthLinks, helplink, realLinks, statusLinks)
 
 getBalancesheetR, getBalancesheetequityR, getIncomestatementR, getCashflowR :: Handler Html
 -- The balance sheet's equity choice is remembered: an equity parameter
@@ -198,7 +196,7 @@ statementPage here tabtitle spec mequity = do
               entriesReport rspecOrig{_rsQuery = filterQuery (\x -> not (queryIsDateOrDate2 x || queryIsDepth x)) q} j
             yearsNav = yearsRow trs here qparam today pageParams yearsDays
             controlRows = controlsToggle trs controlsOpen (optionsSummary trs deepest $ withIntervalInEffect rpInterval pageParams) $ \render -> foldMap ($ render) $
-              [ equityLinks trs here (qParams ++ removeAttributes ["equity"] pageParams) shown | Just shown <- [mequity] ] ++
+              [ paramLinksExplicit equityParam trs here (qParams ++ pageParams) shown | Just shown <- [mequity] ] ++
               [ paramLinks accumParam trs here (qParams ++ pageParams) (cbcaccum spec) accum
               , intervalLinks trs here (removeAttributes ["interval"] pageParams) qparam rpInterval
               , yearsNav
@@ -210,9 +208,9 @@ statementPage here tabtitle spec mequity = do
               [ depthLinks trs here pageParams qparam deepest | deepest > 1 ] ++
               [ paramLinks listParam trs here (qParams ++ pageParams) (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
               , amountLinks trs here (qParams ++ removeAttributes ["value"] pageParams) (amountModeOf roptsOrig) (amountModeOf ropts)
-              , pricesLinks trs here (qParams ++ removeAttributes ["infer"] pageParams) (infer_prices_ ropts)
-              , zeroBalanceLinks trs here (qParams ++ removeAttributes ["empty"] pageParams) (empty_ roptsOrig) hideEmpty ] ++
-              [ lotsLinks trs here (qParams ++ removeAttributes ["lots"] pageParams) lotsShown | jHasLots ] ++
+              , paramLinks inferParam trs here (qParams ++ pageParams) False (infer_prices_ ropts)
+              , paramLinks emptyParam trs here (qParams ++ pageParams) (empty_ roptsOrig) hideEmpty ] ++
+              [ paramLinks lotsParam trs here (qParams ++ pageParams) False lotsShown | jHasLots ] ++
               [ columnsLinks trs here (qParams ++ removeAttributes ["total", "avg"] pageParams) (row_total_ ropts) (average_ ropts)
               | rpInterval /= NoInterval ] ++
               sortPercentCalcLinks trs here (qParams ++ pageParams) (sort_amount_ ropts) (percent_ ropts) (balancecalc_ ropts) ++

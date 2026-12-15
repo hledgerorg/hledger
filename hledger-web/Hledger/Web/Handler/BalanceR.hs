@@ -25,9 +25,7 @@ import Hledger.Web.WebOptions
 import Hledger.Web.Widget.Chart (reportChart)
 import Hledger.Web.Widget.Common
   (amountLinks, columnsLinks, commodityLinks, controlsHint, controlsToggle,
-   depthLinks, lotsLinks,
-   pricesLinks, realLinks,
-   statusLinks, typeLinks, zeroBalanceLinks)
+   depthLinks, realLinks, statusLinks, typeLinks)
 
 
 -- | The balance or multi-period balance view, with sidebar.
@@ -169,9 +167,9 @@ getBalanceR = do
               [ depthLinks trs BalanceR pageParams qparam deepest | deepest > 1 ] ++
               [ paramLinks listParam trs BalanceR (qParams ++ pageParams) (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
               , amountLinks trs BalanceR (qParams ++ removeAttributes ["value"] pageParams) (amountModeOf roptsOrig) (amountModeOf ropts)
-              , pricesLinks trs BalanceR (qParams ++ removeAttributes ["infer"] pageParams) (infer_prices_ ropts)
-              , zeroBalanceLinks trs BalanceR (qParams ++ removeAttributes ["empty"] pageParams) (empty_ roptsOrig) hideEmpty ] ++
-              [ lotsLinks trs BalanceR (qParams ++ removeAttributes ["lots"] pageParams) lotsShown | jHasLots ] ++
+              , paramLinks inferParam trs BalanceR (qParams ++ pageParams) False (infer_prices_ ropts)
+              , paramLinks emptyParam trs BalanceR (qParams ++ pageParams) (empty_ roptsOrig) hideEmpty ] ++
+              [ paramLinks lotsParam trs BalanceR (qParams ++ pageParams) False lotsShown | jHasLots ] ++
               [ columnsLinks trs BalanceR (qParams ++ removeAttributes ["total", "avg"] pageParams) (row_total_ ropts) (average_ ropts)
               | rpInterval /= NoInterval ] ++
               sortPercentCalcLinks trs BalanceR (qParams ++ pageParams) (sort_amount_ ropts) (percent_ ropts) (balancecalc_ ropts) ++
