@@ -28,6 +28,14 @@ module Hledger.Web.ReportPage (
   chartParam,
   listParam,
   sortParam,
+  flagParam,
+  pctParam,
+  inferParam,
+  costsParam,
+  lotsParam,
+  equityParam,
+  emptyParam,
+  closedParam,
   optionsSummary,
   optionsSummaryWith,
   withIntervalInEffect,
@@ -82,7 +90,7 @@ import Hledger.Utils.I18n (Translations, tr, trc, trf)
 import Hledger
 import Hledger.Cli.Anchor (dateTerm, renderPeriodHeading)
 import Hledger.Web.Param (Param(..), linksRowClass, paramPhrase, paramSettings, paramLinks, parseParam)
-import Hledger.Web.Widget.Common (AmountMode(..), depthParam, depthTitle, percentLinks, removeDates, valueWord)
+import Hledger.Web.Widget.Common (AmountMode(..), depthParam, depthTitle, removeDates, valueWord)
 import Hledger.Query qualified as Query
 import Hledger.Write.Chart (BarLayout(..))
 import Hledger.Write.Html (Html, formatCell, nl)
@@ -478,6 +486,110 @@ chartParam = Param
       Grouped   -> (tr trs "Grouped", tr trs "Chart each period's account types in bars side by side (--chart=grouped)")
   }
 
+-- | A parameter for an option that is off or on, as a command line flag
+-- turns it on: "1" is on, "0" (or none, the usual default) off. Given its
+-- name, the label before its row of links, and its links' labels.
+flagParam :: Text -> (Translations -> Text) -> (Translations -> Bool -> (Text, Text)) -> Param Bool
+flagParam name rowlabel label = Param
+  { paramName     = name
+  , paramModes    = [False, True]
+  , paramWord     = \case
+      False -> "0"
+      True  -> "1"
+  , paramRowLabel = rowlabel
+  , paramLabel    = label
+  }
+
+-- | The pct parameter: whether a report's numbers are shown as
+-- percentages of their column's total, as -% does.
+pctParam :: Param Bool
+pctParam = flagParam "pct"
+  -- TRANSLATORS: the label before a report's amounts/percentages links, and the links' text and tooltips.
+  (\trs -> tr trs "Numbers:")
+  (\trs -> \case
+    False -> (trc trs "numbers" "Amounts", tr trs "Show the amounts")
+    True  -> (tr trs "Percentages", tr trs "Show each amount as a percentage of its column's total (-%)"))
+
+-- | The infer parameter: whether market prices are inferred from
+-- transaction costs too, as --infer-market-prices does, or come only
+-- from P directives.
+inferParam :: Param Bool
+inferParam = flagParam "infer"
+  -- TRANSLATORS: the label before a page's market price source links, and the links' text and tooltips.
+  (\trs -> tr trs "Prices:")
+  (\trs -> \case
+    False -> (tr trs "Declared", tr trs "Value amounts using declared market prices (P directives) only")
+    True  -> (tr trs "Inferred too", tr trs "Infer market prices from transaction costs too (--infer-market-prices)"))
+
+-- | The costs parameter: whether a register's amounts show the costs
+-- recorded with them (10 AAPL @ $95).
+costsParam :: Param Bool
+costsParam = flagParam "costs"
+  -- TRANSLATORS: the label before the register's cost links, and the links' text and tooltips.
+  (\trs -> tr trs "Costs:")
+  (\trs -> \case
+    False -> (trc trs "costs" "Hidden", tr trs "Show amounts without their costs")
+    True  -> (trc trs "costs" "Shown", tr trs "Show amounts with the costs recorded in the journal"))
+
+-- | The lots parameter: whether lot detail is shown, each holding's
+-- individual lots as lot subaccounts. The L key toggles it (hledger.js).
+lotsParam :: Param Bool
+lotsParam = flagParam "lots"
+  -- TRANSLATORS: the label before a report's lot detail links, and the links' text and tooltips.
+  (\trs -> tr trs "Lots:")
+  (\trs -> \case
+    False -> (trc trs "lots" "Hidden", tr trs "Aggregate each account's lots")
+    True  -> (trc trs "lots" "Shown", tr trs "Show each lot separately (--lots)"))
+
+-- | The balance sheet's equity parameter: whether it shows an equity
+-- section, as the balancesheetequity command does, or not, as
+-- balancesheet does. Absent, the page follows the remembered choice, so
+-- its links always name one ('paramLinksExplicit').
+equityParam :: Param Bool
+equityParam = flagParam "equity"
+  -- TRANSLATORS: the label before the balance sheet's links that hide or show equity, and the links' tooltips.
+  (\trs -> tr trs "Equity:")
+  (\trs -> \case
+    False -> (tr trs "Hidden", tr trs "Show assets, liabilities, and net worth, as the balancesheet command does")
+    True  -> (tr trs "Shown",  tr trs "Show assets, liabilities, and equity, as the balancesheetequity command does"))
+
+-- | The empty parameter: whether accounts with zero balances are hidden
+-- (True). Its words go the direction of the command line's -E: 1 shows
+-- them, 0 hides them; without it, the page follows the startup options
+-- (see hideEmptyAccounts). The z key follows the other link (hledger.js).
+emptyParam :: Param Bool
+emptyParam = Param
+  { paramName  = "empty"
+  , paramModes = [True, False]
+  , paramWord  = \case
+      True  -> "0"
+      False -> "1"
+  -- TRANSLATORS: the label before the links that show or hide zero balances, and the links' text and tooltips.
+  , paramRowLabel = \trs -> tr trs "Zero balances:"
+  , paramLabel = \trs -> \case
+      True  -> (tr trs "Hidden", tr trs "Hide accounts whose balances are zero")
+      False -> (tr trs "Shown", tr trs "Show accounts whose balances are zero")
+  }
+
+-- | The holdings page's closed parameter: whether fully closed positions
+-- (commodities no longer held, with realized gains to show) are hidden
+-- (True), with words going the direction of -E, like the empty parameter,
+-- which keeps meaning zero balances. On this page the z key follows the
+-- other link (hledger.js).
+closedParam :: Param Bool
+closedParam = Param
+  { paramName  = "closed"
+  , paramModes = [True, False]
+  , paramWord  = \case
+      True  -> "0"
+      False -> "1"
+  -- TRANSLATORS: the label before the holdings page's closed-position links, and the links' text and tooltips.
+  , paramRowLabel = \trs -> tr trs "Closed positions:"
+  , paramLabel = \trs -> \case
+      True  -> (trc trs "closed" "Hidden", tr trs "Show only open positions")
+      False -> (trc trs "closed" "Shown", tr trs "Also show fully disposed positions and their realized gains (-E)")
+  }
+
 -- | Of the parameters the page links keep, those the sidebar's register
 -- links keep: the states the register reads, ie the depth limit (which
 -- clips its sidebar), the amounts mode, the accounts mode, inferred
@@ -584,7 +696,7 @@ sortPercentCalcParams sortAmt pct calc =
 sortPercentCalcLinks :: Translations -> r -> [(Text, Text)] -> Bool -> Bool -> BalanceCalculation -> [HtmlUrl r]
 sortPercentCalcLinks trs here kept sortAmt pct calc =
   [ paramLinks sortParam trs here kept False sortAmt
-  , percentLinks trs here (removeAttributes ["pct"] kept) pct
+  , paramLinks pctParam trs here kept False pct
   , paramLinks calcParam trs here kept CalcChange calc ]
 
 -- | The value parameter, mirroring --value's WHEN[,COMM] syntax:

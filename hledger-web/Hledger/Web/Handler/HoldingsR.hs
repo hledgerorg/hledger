@@ -29,10 +29,10 @@ import Hledger.Web.ReportPage
 import Hledger.Web.WebOptions
 import Hledger.Web.Widget.Chart (reportChart)
 import Hledger.Web.Widget.Common
-  (accountParams, closedLinks, commodityLinks, controlsToggle,
+  (accountParams, commodityLinks, controlsToggle,
    depthLinks, holdingsValueLinks,
-   lotsLinks, pricesLinks, realLinks, removeDates, searchTerms,
-   statusLinks, zeroBalanceLinks)
+   realLinks, removeDates, searchTerms,
+   statusLinks)
 
 -- | The holdings view: investment holdings and their performance at the
 -- report end date, as the holdings command shows them. In tree mode the
@@ -383,10 +383,10 @@ getHoldingsR = do
               [ depthLinks trs HoldingsR pageParams qparam deepest | deepest > 1 ] ++
               [ paramLinks listParam trs HoldingsR (qParams ++ pageParams) (accountlistmode_ roptsOrig) (accountlistmode_ ropts)
               , holdingsValueLinks trs HoldingsR (qParams ++ removeAttributes ["value"] pageParams) (isJust $ value_ ropts)
-              , pricesLinks trs HoldingsR (qParams ++ removeAttributes ["infer"] pageParams) (infer_prices_ ropts)
-              , zeroBalanceLinks trs HoldingsR (qParams ++ removeAttributes ["empty"] pageParams) (empty_ roptsOrig) hideEmpty
-              , lotsLinks trs HoldingsR (qParams ++ removeAttributes ["lots"] pageParams) lotsShown
-              , closedLinks trs HoldingsR (qParams ++ removeAttributes ["closed"] pageParams) (not $ empty_ roptsOrig) (not closedShown)
+              , paramLinks inferParam trs HoldingsR (qParams ++ pageParams) False (infer_prices_ ropts)
+              , paramLinks emptyParam trs HoldingsR (qParams ++ pageParams) (empty_ roptsOrig) hideEmpty
+              , paramLinks lotsParam trs HoldingsR (qParams ++ pageParams) False lotsShown
+              , paramLinks closedParam trs HoldingsR (qParams ++ pageParams) (not $ empty_ roptsOrig) (not closedShown)
               , paramLinks sortParam trs HoldingsR (qParams ++ pageParams) False (sort_amount_ ropts) ]
         Yesod.toWidget controlRows
         Yesod.toWidget $ H.h2 $ H.toHtml $ withFilter title

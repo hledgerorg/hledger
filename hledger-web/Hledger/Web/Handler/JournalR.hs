@@ -16,14 +16,13 @@ import Hledger.Web.Paging
 import Hledger.Web.WebOptions
 import Hledger.Web.Widget.AddForm (addModal)
 import Hledger.Web.Param (lookupParam, paramLinks, paramSettings)
-import Hledger.Web.ReportPage (amountModeOf, calcParam, deepestDepth, depthParams, intervalLinks, listParam, optionsSummary, parseInterval, parseValue, removeAttributes, setAmountMode, sortParam, sortPercentCalcLinks, sortPercentCalcParams, valueParams)
+import Hledger.Web.ReportPage (amountModeOf, calcParam, deepestDepth, depthParams, intervalLinks, listParam, optionsSummary, parseInterval, parseValue, removeAttributes, setAmountMode, sortParam, emptyParam, inferParam, lotsParam, sortPercentCalcLinks, sortPercentCalcParams, valueParams)
 import Hledger.Web.Widget.Common
             (accountParams, amountLinks, columnsLinks, commodityLinks,
              controlsHint, controlsToggle, searchHeading,
-             depthLinks, inertControls, lotsLinks,
-             mixedAmountAsHtml, pricesLinks, realLinks,
+             depthLinks, inertControls, mixedAmountAsHtml, realLinks,
              statusLinks, typeLinks,
-             transactionFragment, journalDayQuery, zeroBalanceLinks)
+             transactionFragment, journalDayQuery)
 
 -- | The formatted journal view, with sidebar.
 getJournalR :: Handler Html
@@ -109,12 +108,12 @@ getJournalR = do
       -- entries always show as written.
       amountsRow = amountLinks trs JournalR (qps ++ removeAttributes ["value"] carried)
         (amountModeOf roptsStartup) (amountModeOf $ maybe id setAmountMode mmode roptsStartup)
-      pricesRow = pricesLinks trs JournalR (qps ++ removeAttributes ["infer"] carried) inferOn
-      zeroRow = zeroBalanceLinks trs JournalR (qps ++ removeAttributes ["empty"] carried) dfltHidden hideEmpty
+      pricesRow = paramLinks inferParam trs JournalR (qps ++ carried) False inferOn
+      zeroRow = paramLinks emptyParam trs JournalR (qps ++ carried) dfltHidden hideEmpty
       -- Lot detail shows in the entries and the sidebar; row hidden
       -- when the journal has no lots.
       lotsRow = if jHasLots
-        then lotsLinks trs JournalR (qps ++ removeAttributes ["lots"] carried) lotsShown
+        then paramLinks lotsParam trs JournalR (qps ++ carried) False lotsShown
         else const mempty
       -- The report-shaping controls, operative on the report pages,
       -- shown dimmed with the url's state marked.
