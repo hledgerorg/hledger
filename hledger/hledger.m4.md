@@ -2121,6 +2121,18 @@ This gives nearby aliases precedence over distant ones, and helps
 provide semantic stability - aliases will keep working the same way
 independent of which files are being read and in which order.
 
+So an alias that normalises account names for the others, such as one letting you write `.` instead of `:`,
+usually belongs last, just above the entries, where it is applied first.
+The other aliases then see normalised names, and should use `:` in their replacements:
+
+```journal
+alias ow = w:ow
+alias /\./ = :
+
+2025-01-01
+  (ow.aaa)  1   ; -> w:ow:aaa
+```
+
 In case of trouble, adding `--debug=6` to the command line will show which aliases are being applied when.
 
 ### Aliases and multiple files
