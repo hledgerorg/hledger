@@ -77,11 +77,14 @@ market value is the usual name for units x price.
 
 Notes:
 - On rows aggregating multiple lots, Date and Age are blank,
-  and Unit cost shows the average cost. The column's title matches what
-  is shown: "Avg cost" on aggregating rows and when the displayed lots
-  all belong to AVERAGE/AVERAGEALL pools (whose per-lot rows show the
-  pool average); "Unit cost" with `--lots` when each lot shows its own
-  cost; "Unit/Avg cost" when both kinds are displayed.
+  and Unit cost shows the average cost. The column's title matches the
+  rows displayed (`unitCostHeading`): "Unit cost" when they are all lots
+  showing their own cost; "Avg cost" when none are (position rows,
+  including depth-clipped ones, and lots of AVERAGE/AVERAGEALL pools,
+  whose per-lot rows show the pool average); "Unit/Avg cost" when both
+  kinds are displayed, eg in tree mode with `--lots`, which shows
+  position rows above their lots. Account heading rows and the totals
+  row, averages in every mode, don't affect it (#2789).
   The pool average is computed from all of the pool's lot postings up to
   the report date, whatever the query (`journalAveragePoolTotals`, shared
   with close): so an AVERAGEALL pool's average is the same when the query

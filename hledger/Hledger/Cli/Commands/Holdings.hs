@@ -504,6 +504,25 @@ holdingsReport hro0 rspec@ReportSpec{_rsReportOpts=ropts'} j'
     -- filling its cache, is costly with many prices)
     hro = hro0{hroPriceOracle = hroPriceOracle hro0 <|> Just (journalPriceOracle (infer_prices_ ropts') j')}
 
+-- | The cost column's heading, describing the figures on the displayed
+-- holding lines: "Unit cost" when they are all lots shown at their own
+-- cost; "Avg cost" when none are (position lines, which aggregate an
+-- account's lots, including depth-clipped ones; and lots of
+-- AVERAGE/AVERAGEALL pools, which show the pool's average cost);
+-- "Unit/Avg cost" when both kinds are shown (eg in tree mode with lots).
+-- Account heading lines and the totals row show averages in every mode,
+-- so they don't affect it.
+-- TRANSLATORS: the holdings table's cost column heading, translated where it is displayed.
+unitCostHeading :: Journal -> [HoldingsLine] -> T.Text
+unitCostHeading j ls
+  | not (or atowncost) = I18n.i18n "Avg cost"
+  | and atowncost      = I18n.i18n "Unit cost"
+  | otherwise          = I18n.i18n "Unit/Avg cost"
+  where
+    atowncost =
+      [ islot && fst (resolveReductionMethodForAccount j (lotBaseAccount a) (hCommodity h)) `notElem` [AVERAGE, AVERAGEALL]
+      | HoldingsPosition{hlAccount=a, hlIsLot=islot, hlHolding=h} <- ls ]
+
 -- | -S's sort key for a holding, or an account's holdings, with this
 -- market value (empty if unpriced) and cost: priced things first, largest
 -- value first, then unpriced things, largest cost first; or at cost
@@ -519,14 +538,15 @@ holdingsSortKey atcost val cost
 -- | The tree-mode holdings report: the flat report, with its display
 -- lines grouped into account sections. With hroLots, a second flat
 -- report gives each position's lots, shown beneath it, and provides
--- the flat records and unit cost heading, as list mode would.
+-- the flat records, as list mode would.
 treeHoldingsReport :: HoldingsReportOpts -> ReportSpec -> Journal -> HoldingsReport
 treeHoldingsReport hro rspec@ReportSpec{_rsReportOpts=ropts'} j' =
-  prpt{ hrLines = holdingsTreeLines ropts' prpt mlrpt
+  prpt{ hrLines = treelines
       , hrRows  = hrRows mrpt
-      , hrUnitCostHeading = hrUnitCostHeading mrpt
+      , hrUnitCostHeading = unitCostHeading j' treelines
       }
   where
+    treelines = holdingsTreeLines ropts' prpt mlrpt
     flatrspec = rspec{_rsReportOpts = ropts'{accountlistmode_ = ALFlat}}
     prpt = flatHoldingsReport hro{hroLots = False} flatrspec j'
     mlrpt | hroLots hro = Just $ flatHoldingsReport hro{hroLots = True} flatrspec j'
@@ -753,7 +773,7 @@ flatHoldingsReportAt mkeeplot HoldingsReportOpts{hroLots=showlots, hroRounding=r
     , hrAccountTotals   = accountTotalsExcluding []
     , hrTotalsExcluding = totalsExcluding
     , hrAccountTotalsExcluding = accountTotalsExcluding
-    , hrUnitCostHeading = unitcostheading
+    , hrUnitCostHeading = unitCostHeading j displaylines
     , hrStyles          = pctstyles
     , hrGainsPeriod     = Nothing
     , hrKeepLot         = keeplot
@@ -1221,24 +1241,6 @@ flatHoldingsReportAt mkeeplot HoldingsReportOpts{hroLots=showlots, hroRounding=r
           , hlIsLot   = isJust $ lotSubaccountName $ prrFullName r
           , hlHolding = h }
       | (r, h) <- rowlines ]
-
-    -- The cost column's heading matches what's shown: "Avg cost" on rows
-    -- aggregating multiple lots (the default) or when the lots shown all
-    -- belong to AVERAGE/AVERAGEALL pools (whose per-lot rows show the
-    -- pool's average cost); "Unit cost" when each lot shows its own cost;
-    -- "Unit/Avg cost" when both kinds of lot are shown.
-    -- TRANSLATORS: the holdings table's cost column heading, translated where it is displayed.
-    unitcostheading :: T.Text
-    unitcostheading
-      | not showlots || allavg = I18n.i18n "Avg cost"
-      | anyavg = I18n.i18n "Unit/Avg cost"
-      | otherwise = I18n.i18n "Unit cost"
-      where
-        avgs = [ fst (resolveReductionMethodForAccount j (lotBaseAccount sub) c)
-                 `elem` [AVERAGE, AVERAGEALL]
-               | (sub, c) <- M.keys lotmap ]
-        allavg = not (null avgs) && and avgs
-        anyavg = or avgs
 
     -- Sum amounts per commodity, keeping an empty list empty
     -- (unlike amounts . mixed, which would make it a single zero).
