@@ -72,6 +72,21 @@ $ hledger -f - reg
 >2 //
 >= 1
 
+# ** 7. A huge exponent, which would take excessive time and memory, is rejected (#2490).
+<
+2025-10-29
+    asset     $0.00 = $0.004e111111111
+$ hledger -f - bal
+>2 /this number is too large: we limit exponents to 1000000/
+>= 1
+
+# ** 8. An exponent of 1000000 is still accepted.
+<
+2025-10-29
+    (a)     1e1000000
+$ hledger -f - reg | wc -c | awk '{print ($1 > 2000000)}'
+1
+
 # different digit group separator chars before and after decimal point, not supported
 # 2018/1/4
 #     (d)  1,000,000.123 456 789
