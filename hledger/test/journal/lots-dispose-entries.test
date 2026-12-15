@@ -457,3 +457,36 @@ $ hledger -f- print -x desc:sell -c '$1.0000000' --round=soft
     revenues:gains                              $-13.3333333
 
 >=
+
+# *** 23. An error about a sale from several lots shows the sale's posting once, as written,
+# and reads it as one disposal.
+<
+commodity VTI  ; lots:
+
+2026-02-10 buy
+    assets:brokerage    3 VTI @ $300
+    assets:cash
+
+2026-04-06 buy
+    assets:brokerage    2 VTI @ $320
+    assets:cash
+
+2026-06-12 sell
+    assets:cash         $1360
+    assets:brokerage    -4 VTI @ $340
+    revenues:gains      $0
+
+$ hledger -f- check
+>2
+hledger: Error: -:11:
+11 | 2026-06-12 sell
+   |     assets:cash                                $1360
+   |     assets:brokerage                              -4 VTI @ $340
+   |     revenues:gains                                $0
+
+This disposal's realised gain amount is wrong.
+  written:    $0
+  calculated: $-140
+
+Postings were read as: unclassified, dispose, gain.
+>= 1
