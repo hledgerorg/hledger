@@ -167,7 +167,7 @@ msgstr "Подробности отчёта"
 
 #: hledger/Hledger/Cli/Chart.hs
 msgid "Total"
-msgstr "Итог"
+msgstr "Итого"
 
 #. Key term
 #. the report title, with its reporting interval if any. Each is a whole phrase, so put the words in the order and form your language needs.
@@ -213,7 +213,7 @@ msgstr "Прочее"
 # machine-translated, please review
 #: hledger/Hledger/Cli/Chart.hs
 msgid "Balance"
-msgstr "Баланс"
+msgstr "Остаток"
 
 #. the hint below the commodity filter row.
 #: hledger/Hledger/Cli/Chart.hs hledger/Hledger/Cli/Commands/Balance.hs
@@ -284,7 +284,7 @@ msgstr "(Исторический прирост)"
 
 #: hledger/Hledger/Cli/CompoundBalanceCommand.hs
 msgid "(Balance Changes)"
-msgstr "(Изменения баланса)"
+msgstr "(Изменения остатков)"
 
 #: hledger/Hledger/Cli/CompoundBalanceCommand.hs
 msgid "(Cumulative Ending Balances)"
@@ -331,11 +331,11 @@ msgstr "Отчёт по бюджету"
 
 #: hledger/Hledger/Cli/Commands/Balance.hs
 msgid "Multi-period Balance Report"
-msgstr "Отчёт о балансе по периодам"
+msgstr "Отчёт об остатках по периодам"
 
 #: hledger/Hledger/Cli/Commands/Balance.hs
 msgid "Balance Report"
-msgstr "Отчёт о балансе"
+msgstr "Отчёт об остатках"
 
 #. the multi-period balance report title, eg "Balance changes in 2024, valued at period ends:".
 #: hledger/Hledger/Cli/Commands/Balance.hs
@@ -390,7 +390,7 @@ msgstr "Количество транзакций"
 #: hledger/Hledger/Cli/Commands/Balance.hs
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Balance changes"
-msgstr "Изменения баланса"
+msgstr "Изменения остатков"
 
 #: hledger/Hledger/Cli/Commands/Balance.hs
 msgid "Ending balances (cumulative)"
@@ -633,7 +633,7 @@ msgstr "Стоимость приобретения"
 # machine-translated, please review
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "No market price"
-msgstr "Без рыночной цены"
+msgstr "Нет рыночной цены"
 
 # machine-translated, please review
 #. Key term
@@ -652,13 +652,13 @@ msgstr "Средняя стоимость приобретения"
 #. the holdings table's cost column heading, translated where it is displayed.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Unit/Avg cost"
-msgstr "Стоимость единицы/средняя"
+msgstr "Стоимость приобретения единицы/средняя"
 
 # machine-translated, please review
 #. the holdings table's cost column heading, translated where it is displayed.
 #: hledger/Hledger/Cli/Commands/Holdings.hs
 msgid "Unit cost"
-msgstr "Стоимость единицы"
+msgstr "Стоимость приобретения единицы"
 
 # machine-translated, please review
 #. a note below the holdings table; {commodities} is a list of commodity symbols, like "AAPL, VTI".
@@ -971,19 +971,19 @@ msgstr "Всё"
 #. ---- Entries for hledger-ui. ----
 #: hledger-ui/Hledger/UI/AccountsScreen.hs
 msgid "account balances"
-msgstr "балансы счетов"
+msgstr "остатки по счетам"
 
 #: hledger-ui/Hledger/UI/AccountsScreen.hs
 msgid "account changes"
-msgstr "изменения балансов счетов"
+msgstr "изменения остатков по счетам"
 
 #: hledger-ui/Hledger/UI/AccountsScreen.hs
 msgid "cash balances"
-msgstr "денежные балансы"
+msgstr "остатки денежных средств"
 
 #: hledger-ui/Hledger/UI/AccountsScreen.hs
 msgid "balance sheet balances"
-msgstr "остатки по счетам"
+msgstr "остатки по балансовым счетам"
 
 #: hledger-ui/Hledger/UI/AccountsScreen.hs
 msgid "income statement changes"
@@ -1044,13 +1044,13 @@ msgstr "Сумма всех счетов. Не равна нулю, если ч�
 #: hledger-web/Hledger/Web/App.hs
 #, python-brace-format
 msgid "Balances on {date}"
-msgstr "Балансы на {date}"
+msgstr "Остатки на {date}"
 
 # machine-translated, please review
 #. above the sidebar's accounts, the date of their balances (eg "Balances on 2024-12-31"), and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
 msgid "Each account's balance at the end of this day: the end of the search's dates, or else the journal's last date"
-msgstr "Баланс каждого счёта на конец этого дня: конца дат поиска или, если их нет, последней даты журнала"
+msgstr "Остаток по каждому счёту на конец этого дня: последнего дня периода поиска или, если период не задан, последнего дня журнала"
 
 #. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
@@ -1102,7 +1102,7 @@ msgstr "Показать инвестиционные позиции, лоты �
 #. the report links above each report page and in the sidebar: each link's text, and its tooltip.
 #: hledger-web/Hledger/Web/App.hs
 msgid "Show the balances of all accounts, by period, like the balance command"
-msgstr "Показать балансы всех счетов по периодам, как команда balance"
+msgstr "Показать остатки по всем счетам по периодам, как в команде balance"
 
 #: hledger-web/Hledger/Web/Paging.hs
 #, python-brace-format
@@ -1200,7 +1200,7 @@ msgstr "Показать столбец на каждый день"
 #. the label before a report's accumulation mode links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Show how much each balance changed in each period"
-msgstr "Показать, насколько изменилca каждый баланс в каждом периоде"
+msgstr "Показать, насколько изменился каждый остаток в каждом периоде"
 
 # machine-translated, please review
 #. the label before a report's accumulation mode links, and the links' text and tooltips.
@@ -1212,7 +1212,7 @@ msgstr "Накопленные итоги"
 #. the label before a report's accumulation mode links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Show each balance's change since the start of the report (--cumulative)"
-msgstr "Показать изменение каждого баланса с начала отчёта (--cumulative)"
+msgstr "Показать изменение каждого остатка с начала отчёта (--cumulative)"
 
 #. Key term
 #. the label before a report's accumulation mode links, and the links' text and tooltips.
@@ -1223,7 +1223,7 @@ msgstr "Конечные остатки"
 #. the label before a report's accumulation mode links, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Show each balance at the end of each period, including everything before it"
-msgstr "Показать каждый баланс на конец каждого периода, включая всё, что было до него"
+msgstr "Показать каждый остаток на конец каждого периода с учётом всего, что было до него"
 
 # machine-translated, please review
 #. the label before a report's calculation links, and the links' text and tooltips.
@@ -1442,13 +1442,13 @@ msgstr "Выведенные цены"
 #. options in effect, listed on the closed options disclosure.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Zero balances hidden"
-msgstr "Нулевые балансы скрыты"
+msgstr "Нулевые остатки скрыты"
 
 # machine-translated, please review
 #. options in effect, listed on the closed options disclosure.
 #: hledger-web/Hledger/Web/ReportPage.hs
 msgid "Zero balances shown"
-msgstr "Нулевые балансы показаны"
+msgstr "Нулевые остатки показаны"
 
 # machine-translated, please review
 #. options in effect, listed on the closed options disclosure.
@@ -1541,7 +1541,7 @@ msgstr "{title}, с фильтром"
 #. the browser tab title of this page.
 #: hledger-web/Hledger/Web/Handler/BalanceR.hs
 msgid "balance - hledger-web"
-msgstr "баланс - hledger-web"
+msgstr "остатки - hledger-web"
 
 # machine-translated, please review
 #. the name of a depth 0 report's one row, all accounts in one.
@@ -1701,13 +1701,13 @@ msgstr "Итого (за период)"
 #. the hint below the commodity filter row.
 #: hledger-web/Hledger/Web/Handler/RegisterR.hs
 msgid "Click to show the running balance from the start of this period"
-msgstr "Нажмите, чтобы показать нарастающий баланс с начала этого периода"
+msgstr "Нажмите, чтобы показать остаток нарастающим итогом с начала этого периода"
 
 # machine-translated, please review
 #. the hint below the commodity filter row.
 #: hledger-web/Hledger/Web/Handler/RegisterR.hs
 msgid "Click to show the running balance including everything before this period"
-msgstr "Нажмите, чтобы показать нарастающий баланс с учётом всего, что было до этого периода"
+msgstr "Нажмите, чтобы показать остаток нарастающим итогом с учётом всего, что было до этого периода"
 
 #. the browser tab title of this page.
 #: hledger-web/Hledger/Web/Handler/RegisterR.hs
@@ -1744,7 +1744,7 @@ msgstr "отчёт о движении денежных средств - hledger
 # machine-translated, please review
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
 msgid "All the accounts this report shows have zero balances, which are hidden. Press z to show them."
-msgstr "Все счета в этом отчёте имеющее нулевой баланс скрыты. Нажмите z, чтобы показать их."
+msgstr "Все счета в этом отчёте имеют нулевые остатки и скрыты. Нажмите z, чтобы показать их."
 
 #: hledger-web/Hledger/Web/Handler/StatementsR.hs
 msgid "No accounts of the types this report shows were found. Declare account types, or use hledger's standard top-level account names. "
@@ -1985,13 +1985,13 @@ msgstr "Показать суммы, пересчитанные по рыноч�
 #: hledger-web/Hledger/Web/Widget/Common.hs
 #: hledger-web/templates/default-layout.hamlet
 msgid "Zero balances:"
-msgstr "Нулевые балансы:"
+msgstr "Нулевые остатки:"
 
 # machine-translated, please review
 #. the label before the links that show or hide zero balances, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Hide accounts whose balances are zero"
-msgstr "Скрыть счета с нулевым балансом"
+msgstr "Скрыть счета с нулевыми остатками"
 
 # machine-translated, please review
 #. the label before the links that show or hide zero balances, and the links' text and tooltips.
@@ -2004,7 +2004,7 @@ msgstr "Скрыты"
 #. the label before the links that show or hide zero balances, and the links' text and tooltips.
 #: hledger-web/Hledger/Web/Widget/Common.hs
 msgid "Show accounts whose balances are zero"
-msgstr "Показать счета с нулевым балансом"
+msgstr "Показать счета с нулевыми остатками"
 
 # machine-translated, please review
 #. the label before the links that show or hide zero balances, and the links' text and tooltips.
@@ -2486,12 +2486,12 @@ msgstr "Развернуть счета ещё на один уровень"
 # machine-translated, please review
 #: hledger-web/templates/balance-report.hamlet
 msgid "Show or hide the balances"
-msgstr "Показать/скрыть балансы"
+msgstr "Показать/скрыть остатки"
 
 # machine-translated, please review
 #: hledger-web/templates/balance-report.hamlet
 msgid "Balances"
-msgstr "Балансы"
+msgstr "Остатки"
 
 #: hledger-web/templates/balance-report.hamlet
 msgid "Show transactions affecting this account and subaccounts"
@@ -2508,7 +2508,7 @@ msgstr "только"
 # machine-translated, please review
 #: hledger-web/templates/balance-report.hamlet
 msgid "Show the transactions behind this balance"
-msgstr "Показать транзакции, из которых складывается этот баланс"
+msgstr "Показать транзакции, из которых складывается этот остаток"
 
 # machine-translated, please review
 #: hledger-web/templates/balance-report.hamlet
@@ -2603,7 +2603,7 @@ msgstr "задать глубину счетов боковой панели"
 # machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "show or hide the sidebar's balances"
-msgstr "показать/скрыть балансы боковой панели"
+msgstr "показать/скрыть остатки в боковой панели"
 
 # machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
@@ -2659,7 +2659,7 @@ msgstr "Параметры отчёта"
 # machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "historical end balances / balance changes"
-msgstr "исторические конечные остатки / изменения балансов"
+msgstr "исторические конечные остатки / изменения остатков"
 
 # machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
@@ -2742,7 +2742,7 @@ msgstr "по рыночной стоимости"
 # machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "show / hide zero balances"
-msgstr "показать/скрыть нулевые балансы"
+msgstr "показать/скрыть нулевые остатки"
 
 # machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
@@ -2823,7 +2823,7 @@ msgstr "найти суммы по абсолютной величине или,
 # machine-translated, please review
 #: hledger-web/templates/default-layout.hamlet
 msgid "match report rows (accounts, periods, transactions) by their change or balance, like amt:. N may have a commodity symbol."
-msgstr "найти строки отчёта (счета, периоды, транзакции) по их изменению или балансу, как amt:. N может содержать символ единицы учёта."
+msgstr "найти строки отчёта (счета, периоды, транзакции) по изменению или остатку, как amt:. N может содержать символ единицы учёта."
 
 #: hledger-web/templates/default-layout.hamlet
 msgid "match currencies/commodities. Must match the whole symbol/name. To match dollar sign, write"
@@ -2972,7 +2972,7 @@ msgstr "Показать эту и другие записи журнала за
 
 #: hledger-web/templates/register.hamlet
 msgid "Balance brought forward"
-msgstr "Перенесённый баланс"
+msgstr "Входящий остаток"
 
 #: hledger-web/templates/register.hamlet
 msgid "Show the transactions before this period"

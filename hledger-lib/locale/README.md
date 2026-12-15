@@ -352,7 +352,7 @@ Regional tags like `ru-RU` or `ru_RU` select it too.
 | converted to cost / current value | в ценах сделки / по текущей стоимости |
 | Account / Amount | Счёт / Сумма |
 | Journal (hledger-web's view) | Журнал |
-| Balance changes / Ending balances | Изменения сальдо / Конечные сальдо |
+| Balance changes / Ending balances | Изменения остатков / Конечные остатки |
 | Budget performance | Исполнение бюджета |
 
 ## Simplified Chinese
