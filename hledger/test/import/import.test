@@ -80,3 +80,17 @@ $ d=$(mktemp -d); printf 'commodity A  ; lots:\n\n2020-01-01 buy\n    assets:sha
     assets:shares                                 -2 A @ $15
     revenues:gains
                 $-10  revenues:gains
+
+# ** 13. A file argument can be a glob pattern, which hledger expands itself, since Windows shells don't (#2053).
+# The matched files are read in alphabetical order.
+$ d=$(mktemp -d); touch $d/main.journal; printf '2020-01-01,1\n' >$d/a.csv; printf '2020-01-02,2\n' >$d/b.csv; for f in a b; do printf 'fields date,amount\naccount1 a\n' >$d/$f.csv.rules; done; (cd $d && hledger -f main.journal import --dry-run '*.csv' 2>&1 >/dev/null | head -1); rm -rf $d
+would import 2 new transactions from a.csv, b.csv:
+
+# ** 14. A glob pattern which matches no files is an error.
+$ d=$(mktemp -d); touch $d/main.journal; (cd $d && hledger -f main.journal import 'nomatch*.csv'); e=$?; rm -rf $d; exit $e
+>2 /glob pattern "nomatch\*.csv" matched no files/
+>=1
+
+# ** 15. An existing file whose name contains glob characters is read as named, not as a pattern.
+$ d=$(mktemp -d); touch $d/main.journal; printf '2020-01-01,1\n' >$d/'x[1].csv'; printf '2020-01-02,2\n' >$d/x1.csv; for f in 'x[1]' x1; do printf 'fields date,amount\naccount1 a\n' >"$d/$f.csv.rules"; done; (cd $d && hledger -f main.journal import --dry-run 'x[1].csv' 2>&1 >/dev/null | head -1); rm -rf $d
+would import 1 new transactions from x[1].csv:

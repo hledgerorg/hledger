@@ -79,6 +79,7 @@ module Hledger.Cli.CliOptions (
   -- | These do the extra processing required for some options.
   journalFilePathFromOpts,
   journalFilePathFromOptsNoDefault,
+  expandFileArgs,
   rulesFilePathFromOpts,
   outputFileFromOpts,
   outputFormatFromOpts,
@@ -696,7 +697,10 @@ rawOptsToCliOpts rawopts = do
     command = stringopt "command" rawopts
   usecolor <- useColorOnStdout
   let iopts = rawOptsToInputOpts day usecolor rawopts
-  rspec0 <- either error' pure $ rawOptsToReportSpec day usecolor rawopts  -- PARTIAL:
+  let
+    -- import's arguments are data files, not a query; a file name like *.csv is not a valid regex (#2053)
+    queryrawopts = if command == "import" then dropRawOpt "args" rawopts else rawopts
+  rspec0 <- either error' pure $ rawOptsToReportSpec day usecolor queryrawopts  -- PARTIAL:
   trs <- translationsForLangOption $ maybestringopt "lang" rawopts
   let rspec = rspec0{_rsReportOpts = (_rsReportOpts rspec0){translations_ = trs}}
   mtermwidth <- getTerminalWidth
@@ -846,6 +850,24 @@ journalFilePathFromOptsNoDefault opts = do
   case NE.nonEmpty $ file_ opts of
     Nothing -> return Nothing
     Just paths -> Just <$> mapM (expandPathPreservingPrefix d) paths
+
+-- | Expand data file arguments which are glob patterns into the files they match,
+-- alphabetically sorted, as unix shells do. Windows shells don't, leaving it to the program (#2053).
+-- An argument which names an existing file, or has no glob metacharacters, is kept as it is.
+-- A reader prefix (like @csv:@) is kept on each matched file.
+-- Raises an error if a glob pattern matches no files.
+expandFileArgs :: FilePath -> [PrefixedFilePath] -> IO [PrefixedFilePath]
+expandFileArgs d = fmap concat . mapM expandFileArg
+  where
+    expandFileArg prefixedf = do
+      let (mp, f) = splitReaderPrefix prefixedf
+      exists <- expandPath d f >>= doesFileExist
+      if exists || not (hasGlobChars f)
+        then return [prefixedf]
+        else do
+          matches <- expandGlob d f `C.catch` (\(_ :: C.IOException) -> return [])
+          when (null matches) $ error' $ "glob pattern \"" <> f <> "\" matched no files"  -- PARTIAL:
+          return [maybe m (\p -> show p <> ":" <> m) mp | m <- matches]
 
 expandPathPreservingPrefix :: FilePath -> PrefixedFilePath -> IO PrefixedFilePath
 expandPathPreservingPrefix d prefixedf = do

@@ -45,6 +45,7 @@ module Hledger.Utils.IO (
   expandPath,
   expandGlob,
   expandPathOrGlob,
+  hasGlobChars,
   sortByModTime,
   openFileOrStdin,
   withFileOrStdout,
@@ -482,9 +483,8 @@ expandGlob curdir p = expandPath curdir p >>= glob <&> sort  -- PARTIAL:
 -- - accept non-existent files (for commands like add/import that create them)
 -- - expand glob patterns and error if they don't match anything
 expandPathOrGlob :: FilePath -> FilePath -> IO FilePath
-expandPathOrGlob curdir p = do
-  let hasGlobChars = any (`elem` p) ("*?[{" :: [Char])
-  if hasGlobChars
+expandPathOrGlob curdir p =
+  if hasGlobChars p
     then do
       matches <- expandGlob curdir p `catch` (\(_::IOException) -> return [])
       case headMay matches of
@@ -492,6 +492,10 @@ expandPathOrGlob curdir p = do
         Nothing -> error' $ "glob pattern \"" <> p <> "\" matched no files"
     else
       expandPath curdir p
+
+-- | Does this path contain glob metacharacters (* ? [ {), making it a glob pattern ?
+hasGlobChars :: FilePath -> Bool
+hasGlobChars = any (`elem` ("*?[{" :: [Char]))
 
 -- | Given a list of existing file paths, sort them by modification time (from oldest to newest).
 sortByModTime :: [FilePath] -> IO [FilePath]

@@ -22,7 +22,7 @@ import Hledger.Cli.Commands.Add (journalAddTransaction, journalFileTextAfterAppe
 import Hledger.Cli.Utils (journalCheckChange)
 import Hledger.Cli.Commands.Get (getcmd)
 import Hledger.Cli.Commands.Print (layoutFlag, layoutFromRawOpts)
-import System.Directory (doesDirectoryExist, listDirectory)
+import System.Directory (doesDirectoryExist, getCurrentDirectory, listDirectory)
 import System.IO (stderr)
 import System.FilePath (takeDirectory, takeFileName, (</>))
 
@@ -71,7 +71,7 @@ importcmd opts@CliOpts{rawopts_=rawopts,inputopts_=iopts} j = do
 
   inputfiles <- case argfiles of
     [] -> discoverRulesFiles rulesdir
-    fs -> return fs
+    fs -> getCurrentDirectory >>= flip expandFileArgs fs
   let inputstr = intercalate ", " $ map (quoteIfNeeded.takeFileName) inputfiles
 
   case inputfiles of

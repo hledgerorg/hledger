@@ -38,6 +38,11 @@ $ hledger import bank1-checking.csv bank1-savings.csv
 $ hledger import *.csv
 ```
 
+A file argument can be a [glob pattern](#include-directive), which hledger expands itself.
+So `import *.csv` works on Windows too, where CMD and PowerShell leave wildcards to the program.
+On unix the shell usually expands them first; you can quote a pattern to let hledger do it instead.
+A pattern which matches no files is an error.
+
 ### Default import sources
 
 If `import` is run with no file arguments, it looks in the journal's
