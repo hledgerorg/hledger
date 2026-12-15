@@ -79,6 +79,11 @@ packages*.svg
 !/hx.toml
 !/hx.lock
 
+# nix build output, direnv
+/result
+/result-*
+/.direnv/
+
 /test*
 
 # hledger-web stuff
