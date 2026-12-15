@@ -537,7 +537,9 @@ balanceTransactionInJournal t j bopts = do
       -- Gain postings and exclude them from balancing (#2572).
       bopts' = bopts{account_types_ = jaccounttypes j}
   -- Try to balance and check the whole journal, and specifically the new transaction.
-  Journal{jtxns=ts} <- journalBalanceTransactions bopts' j'
+  -- First tag any equity conversion postings and the costs they make redundant, as when reading a journal (#2056).
+  j'' <- journalTagCostsAndEquityAndMaybeInferCosts False False $ journalAddAccountTypes j'  -- (recomputing types so new accounts are seen)
+  Journal{jtxns=ts} <- journalBalanceTransactions bopts' j''
   -- Extract the balanced & checked transaction.
   maybe
     (Left "balanceTransactionInJournal: unexpected empty journal") -- should not happen
@@ -545,7 +547,10 @@ balanceTransactionInJournal t j bopts = do
     (lastMay ts)
 
 postingsAreBalanced :: Journal -> [Posting] -> Bool
-postingsAreBalanced j ps = isRight $ balanceSingleTransaction bopts nulltransaction{tpostings = ps}
+postingsAreBalanced j ps = isRight $ do
+  Journal{jtxns=ts} <- journalTagCostsAndEquityAndMaybeInferCosts False False (journalAddAccountTypes j{jtxns=[nulltransaction{tpostings = ps}]})  -- as when reading a journal (#2056)
+  t <- maybe (Left "no transaction") Right $ headMay ts
+  balanceSingleTransaction bopts t
   where bopts = defbalancingopts{account_types_ = jaccounttypes j}
 
 -- | In a background thread, check that the journal will be readable with this text
