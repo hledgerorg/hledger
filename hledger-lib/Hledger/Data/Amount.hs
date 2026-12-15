@@ -518,11 +518,13 @@ amountIsZero :: Amount -> Bool
 amountIsZero = testAmountAndTotalCost (\Amount{aquantity=Decimal _ q} -> q == 0)
 
 -- | Does this amount's internal Decimal representation have the
--- maximum number of decimal places (or digits), suggesting that it probably is
--- representing an infinite decimal ?
--- (Checking the number of digits alone would miss small amounts, like 0.000277.. from 1/3600.)
+-- maximum number of decimal places (or digits, if it has decimal places),
+-- suggesting that it probably is representing an infinite decimal ?
+-- (Checking the number of digits alone would miss small amounts, like 0.000277.. from 1/3600,
+-- and would catch large whole numbers, like 1E300.)
 amountHasMaxDigits :: Amount -> Bool
-amountHasMaxDigits Amount{aquantity=q} = decimalPlaces q >= 255 || numDigitsInteger (decimalMantissa q) >= 255
+amountHasMaxDigits Amount{aquantity=q} =
+  decimalPlaces q >= 255 || (decimalPlaces q > 0 && numDigitsInteger (decimalMantissa q) >= 255)
 -- XXX this seems not always right. Eg:
 -- ghci> let n = 100 / (3.0 :: Decimal)
 -- decimalPlaces n
