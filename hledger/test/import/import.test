@@ -157,3 +157,8 @@ Include it (and if it's included by a glob pattern, create it first) or choose o
 main.journal
 new.csv
 new.csv.rules
+
+# ** 23. An archived data file is named by its local modification date, not the UTC one.
+# (Modified at 09:00 UTC on 2020-01-02, which is 23:00 on 2020-01-01 in Honolulu.)
+$ d=$(mktemp -d); mkdir -p $d/rules $d/data; printf '2020-01-01 x\n  (a)  1\n' >$d/main.journal; printf 'source foo*.csv\narchive\nskip 1\nfields date,description,amount\naccount1 a\naccount2 b\n' >$d/rules/foo.rules; printf 'date,description,amount\n2020-01-02,x,1\n' >$d/data/foo.csv; touch -d 2020-01-02T09:00:00Z $d/data/foo.csv; TZ=Pacific/Honolulu hledger -f $d/main.journal import >/dev/null 2>&1; ls $d/data/archive; rm -rf $d
+foo.2020-01-01.csv
