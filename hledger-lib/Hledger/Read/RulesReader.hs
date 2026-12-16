@@ -79,7 +79,8 @@ import Data.Text.Encoding qualified as T
 import Data.Text.IO qualified as T
 import Data.Word (Word8, Word64)
 import Data.Time ( Day, TimeZone, UTCTime, LocalTime, ZonedTime(ZonedTime), fromGregorian, toGregorian, utc,
-  defaultTimeLocale, getCurrentTimeZone, localDay, parseTimeM, utcToLocalTime, localTimeToUTC, zonedTimeToUTC, utctDay)
+  defaultTimeLocale, getCurrentTimeZone, localDay, parseTimeM, utcToLocalTime, localTimeToUTC, zonedTimeToUTC,
+  utcToLocalZonedTime, zonedTimeToLocalTime)
 import Safe (atMay, headDef, headMay, lastDef, lastMay, readDef, readMay)
 import System.Directory (canonicalizePath, createDirectoryIfMissing, doesDirectoryExist, doesFileExist, getHomeDirectory, getModificationTime, listDirectory, removeFile)
 import System.Exit      (ExitCode(..))
@@ -430,7 +431,8 @@ archiveFileName rulesfile mdatafile = do
   let base = takeBaseName rulesfile
   case mdatafile of
     Just datafile -> do
-      moddate <- (show . utctDay) <$> getModificationTime datafile
+      -- the local date, as with getCurrentDay below (not the UTC date, which can be a day off)
+      moddate <- show . localDay . zonedTimeToLocalTime <$> (utcToLocalZonedTime =<< getModificationTime datafile)
       let ext = takeExtension datafile
       return (
          base <.> "orig" <.> moddate <.> ext
