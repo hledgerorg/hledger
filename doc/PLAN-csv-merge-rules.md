@@ -2,7 +2,7 @@
 
 Working plan for grouping a variable number of CSV records into one transaction,
 and generating postings per record. Discussed with zmre (Patrick) on #2883, 2026-12-07 to 12-14.
-Status: design agreed on the issue (2026-12-14), nothing implemented.
+Status: design agreed on the issue (2026-12-14). merge by implemented; merge while and each row in progress.
 
 ## Goals
 
@@ -150,15 +150,18 @@ real exports may have title lines and a trailing timestamp line (only a screensh
 
 ### print -O csv example
 
+(The posting columns get names that aren't hledger fields, so `fields` doesn't assign them;
+`amount` would make postings 1 and 2.)
+
 ```rules
 skip 1
-fields txnidx, date, d2, status, code, description, comment, account, amount, commodity, credit, debit, pstatus, pcomment
+fields txnidx, date, d2, status, code, description, comment, acct, amt, comm, debit, credit, pstatus, pcomment
 merge by %txnidx
 
 each row
- account  %account
- amount   %amount
- currency %commodity
+ account  %acct
+ amount   %amt
+ currency %comm
  comment  %pcomment
 ```
 

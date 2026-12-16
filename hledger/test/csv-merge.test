@@ -1,0 +1,237 @@
+# * CSV merge rules: merge by, merge while, each row
+# (merge N is tested in csv.test)
+
+# ** 1. merge by %field joins the following records with the same value in that field.
+<
+1,2026-01-01,groceries,expenses:food,10
+1,2026-01-01,groceries,assets:cash,-10
+2,2026-01-02,salary,income:job,-100
+2,2026-01-02,salary,assets:bank,100
+RULES
+fields id, date, desc, acct, amt
+merge by %id
+description %desc
+account1 %acct
+amount1  %amt
+account2 %acct_2
+amount2  %amt_2
+$  ./csvtest.sh
+2026-01-01 groceries
+    expenses:food                                 10
+    assets:cash                                  -10
+
+2026-01-02 salary
+    income:job                                  -100
+    assets:bank                                  100
+
+>=0
+
+# ** 2. With several references, records join when all the values are the same.
+<
+2026-01-01,shop,expenses:food,10
+2026-01-01,shop,assets:cash,-10
+2026-01-01,cafe,expenses:food,3
+2026-01-01,cafe,assets:cash,-3
+RULES
+fields date, desc, acct, amt
+merge by %date %desc
+description %desc
+account1 %acct
+amount1  %amt
+account2 %acct_2
+amount2  %amt_2
+$  ./csvtest.sh
+2026-01-01 shop
+    expenses:food                                 10
+    assets:cash                                  -10
+
+2026-01-01 cafe
+    expenses:food                                  3
+    assets:cash                                   -3
+
+>=0
+
+# ** 3. A record whose referenced values are all empty is not merged, even with
+# a following record that is also empty there.
+<
+,2026-01-01,a,expenses:food,10
+,2026-01-01,b,expenses:food,20
+RULES
+fields id, date, desc, acct, amt
+merge by %id
+description %desc
+account1 %acct
+amount1  %amt
+account2 assets:cash
+$  ./csvtest.sh
+2026-01-01 a
+    expenses:food                                 10
+    assets:cash
+
+2026-01-01 b
+    expenses:food                                 20
+    assets:cash
+
+>=0
+
+# ** 4. A partly empty key is still compared: here the records' second values differ.
+<
+1,,2026-01-01,a,expenses:food,10
+1,x,2026-01-01,b,expenses:food,20
+RULES
+fields id, sub, date, desc, acct, amt
+merge by %id %sub
+description %desc
+account1 %acct
+amount1  %amt
+account2 assets:cash
+$  ./csvtest.sh
+2026-01-01 a
+    expenses:food                                 10
+    assets:cash
+
+2026-01-01 b
+    expenses:food                                 20
+    assets:cash
+
+>=0
+
+# ** 5. Only consecutive records join: a key seen again later starts a new group.
+<
+1,2026-01-01,a,10
+2,2026-01-02,b,20
+1,2026-01-03,c,30
+RULES
+fields id, date, desc, amt
+merge by %id
+description %desc
+account1 expenses:food
+amount1  %amt
+account2 assets:cash
+$  ./csvtest.sh
+2026-01-01 a
+    expenses:food                                 10
+    assets:cash
+
+2026-01-02 b
+    expenses:food                                 20
+    assets:cash
+
+2026-01-03 c
+    expenses:food                                 30
+    assets:cash
+
+>=0
+
+# ** 6. merge by in an if block applies when the group's first record matches;
+# following records join if their key is the same, whether or not they match.
+<
+INV1,invoice,2026-01-01,sale,income:sales,-100
+INV1,line,2026-01-01,,assets:receivable,100
+INV2,payment,2026-01-02,paid,assets:bank,100
+INV2,line,2026-01-02,,assets:receivable,-100
+RULES
+fields id, type, date, desc, acct, amt
+description %desc
+account1 %acct
+amount1  %amt
+account2 assets:suspense
+if %type invoice
+ merge by %id
+ account2 %acct_2
+ amount2  %amt_2
+$  ./csvtest.sh
+2026-01-01 sale
+    income:sales                                -100
+    assets:receivable                            100
+
+2026-01-02 paid
+    assets:bank                                  100
+    assets:suspense
+
+2026-01-02
+    assets:receivable                           -100
+    assets:suspense
+
+>=0
+
+# ** 7. A reference can be a %{...} expression, eg to ignore case.
+<
+abc,2026-01-01,a,expenses:food,10
+ABC,2026-01-01,a,assets:cash,-10
+RULES
+fields id, date, desc, acct, amt
+merge by %{lower(%id)}
+description %desc
+account1 %acct
+amount1  %amt
+account2 %acct_2
+amount2  %amt_2
+$  ./csvtest.sh
+2026-01-01 a
+    expenses:food                                 10
+    assets:cash                                  -10
+
+>=0
+
+# ** 8. merge by with no references is an error, reported at the rule.
+<
+1,2026-01-01
+RULES
+fields id, date
+merge by
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:2:1:
+  |
+2 | merge by
+  | ^
+merge by needs one or more CSV field references, eg: merge by %id
+>=1
+
+# ** 9. Each of merge by's references must be a CSV field reference or %{...} expression.
+<
+1,2026-01-01
+RULES
+fields id, date
+if %id 1
+ merge by %id date
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:3:2:
+  |
+3 |  merge by %id date
+  |  ^
+merge by should be followed by CSV field references (%name or %{...}) separated by spaces, not: %id date
+>=1
+
+# ** 10. merge by %txnidx reads print -O csv's output back as the same transactions
+# (except for costs, which print -O csv doesn't show).
+<
+"txnidx","date","date2","status","code","description","comment","account","amount","commodity","debit","credit","posting-status","posting-comment"
+"1","2026-01-01","","","","shop","note","expenses:food","10","USD","10","","",""
+"1","2026-01-01","","","","shop","note","assets:cash","-10","USD","","10","",""
+"2","2026-01-02","","","","pay","","income:job","-100","USD","","100","",""
+"2","2026-01-02","","","","pay","","assets:bank","60","USD","60","","",""
+"2","2026-01-02","","","","pay","","assets:cash","40","USD","40","","",""
+RULES
+skip 1
+fields txnidx, date, d2, status, code, description, comment, acct, amt, comm, debit, credit, pstatus, pcomment
+merge by %txnidx
+account1 %acct
+amount1  %amt %comm
+account2 %acct_2
+amount2  %amt_2 %comm_2
+account3 %acct_3
+amount3  %amt_3 %comm_3
+$  ./csvtest.sh
+2026-01-01 shop  ; note
+    expenses:food                                 10 USD
+    assets:cash                                  -10 USD
+
+2026-01-02 pay
+    income:job                                  -100 USD
+    assets:bank                                   60 USD
+    assets:cash                                   40 USD
+
+>=0
