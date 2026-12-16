@@ -3,9 +3,14 @@
 env LEDGER_FILE=~/main.journal
 
 $ hledger init --layout=simple
+$ hledger import checking.csv
+$ hledger areg checking -b 2026-05
+$ hledger is -M --chart
 $ echo 'commodity VTI  ; lots:' >> main.journal
-$ hledger import checking.csv brokerage.csv
-$ hledger bal -M --chart expenses
-$ hledger print -x --lots desc:sell
-$ echo 'P 2026-12-01 VTI $350' >> main.journal
+$ hledger import brokerage.csv
+$ hledger bs -Q
+$ echo 'P 2026-01-01 VTI $300' >> main.journal
+$ echo 'P 2026-06-30 VTI $350' >> main.journal
+$ hledger bs -V -Q
 $ hledger holdings
+$ hledger holdings --chart -Q
