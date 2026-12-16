@@ -3471,6 +3471,7 @@ The following kinds of rule can appear in the rules file, in any order.
 | [**`ifs`**](#ifs)                               | declare multiple if rules in a compact table format                                      |
 | [**`end`**](#end)                               | (inside an if rule) skip the current and all remaining records                           |
 | [**`merge`**](#merge)                           | combine this record with the following one(s) - N, same key, or matching - into one txn  |
+| [**`each row`**](#each-row)                     | generate postings from each row of a merged record                                       |
 | [**`include`**](#include)                       | inline another CSV rules file                                                            |
 
 [Working with CSV](#working-with-csv) tips
@@ -4798,9 +4799,10 @@ the next N records are joined onto the matched record, forming a group of rows.
 Conversion then proceeds as usual, with the whole group generating one transaction.
 
 Fields of the later rows are referenced by adding a `_ROWNUM` suffix
-(row number 2 or greater) to the usual field name or number:
-`%amt_2` or `%4_2` is row 2's `amt`/fourth field.
-Unsuffixed references (`%amt`, `%4`) always mean the first row,
+to the usual field name or number:
+`%amt_2` or `%4_2` is row 2's `amt`/fourth field (and `%amt_1` is the first row's).
+Unsuffixed references (`%amt`, `%4`) mean the first row
+(except in an [`each row`](#each-row) block, where they mean the current row),
 so the same [`fields`](#fields) list describes every row.
 A reference to a row that isn't there (eg in an unmerged record)
 just has an empty value.
@@ -4877,21 +4879,50 @@ Use it when each transaction's rows share an id, and the number of rows varies.
 - Each reference must be a whole field, not text around one. To change a value before comparing, use an expression,
   eg `merge by %{lower(%id)}`.
 
-For example, `hledger print -O csv` writes a row for each posting, with the transaction's number in the `txnidx` field.
-These rules read transactions of up to three postings back
-(costs are lost, since `print -O csv` doesn't show them):
+For example, `hledger print -O csv` writes a row for each posting, with the transaction's number in the `txnidx` field:
+
+```csv
+"txnidx","date","date2","status","code","description","comment","account","amount","commodity","debit","credit","posting-status","posting-comment"
+"1","2026-01-01","2026-01-03","*","2102","Invoice | Company Inc.","qbid:10350","assets:receivable","5555.00","$","5555.00","","",""
+"1","2026-01-01","2026-01-03","*","2102","Invoice | Company Inc.","qbid:10350","revenues:sales","-5555.00","$","","5555.00","","Some Company"
+"2","2026-01-02","","","","Payment","","assets:checking","60","€","60","","",""
+"2","2026-01-02","","","","Payment","","assets:receivable","-60","€","","60","",""
+```
+
+These rules (in `print.csv.rules`) read its transactions back, with an [`each row`](#each-row) block making a posting from each row:
 
 ```rules
 skip 1
 fields txnidx, date, d2, status, code, description, comment, acct, amt, comm, debit, credit, pstatus, pcomment
 merge by %txnidx
-account1 %acct
-amount1  %amt %comm
-account2 %acct_2
-amount2  %amt_2 %comm_2
-account3 %acct_3
-amount3  %amt_3 %comm_3
+
+# date2 is often empty, which the date2 field doesn't accept
+if %d2 .
+ date2 %d2
+
+each row
+ account  %acct
+ amount   %amt
+ currency %comm
+ comment  %pcomment
 ```
+
+```cli
+$ hledger print -f print.csv
+2026-01-01=2026-01-03 * (2102) Invoice | Company Inc.  ; qbid:10350
+    assets:receivable                          $5555.00
+    revenues:sales                            $-5555.00  ; Some Company
+
+2026-01-02 Payment
+    assets:checking                              €60
+    assets:receivable                           €-60
+
+```
+
+The `fields` rule names the date, status, code, description and comment columns after the hledger fields,
+so it assigns them directly, from the first row.
+The posting columns get other names, such as `amt` rather than `amount`, so that it doesn't assign those (see [`each row`](#each-row)).
+Costs and posting statuses are lost: `print -O csv` doesn't show costs, and CSV rules can't set a posting's status.
 
 ### `merge while`
 
@@ -4925,10 +4956,10 @@ if %desc ^Total for
  skip
 merge while %id ^$
 description %desc
-account1 %acct_2
-amount1  %amt_2
-account2 %acct_3
-amount2  %amt_3
+# a posting from each row; the header row has no account, so it makes none
+each row
+ account %acct
+ amount  %amt
 ```
 
 ```cli
@@ -4944,6 +4975,156 @@ $ hledger -f report.csv print
 
 To stop earlier, add conditions: eg `merge while %id ^$ && ! %kind new`
 stops at a row whose `kind` field contains `new`.
+
+## `each row`
+
+```rules
+each row
+ RULES
+```
+
+An `each row` block generates postings from each row of a record group, however many rows it has.
+Use it with [`merge`](#merge) rules, when transactions have varying numbers of rows.
+There can be one `each row` block, at top level, with its rules indented below it.
+A record that wasn't merged is a group of one row, so `each row` works without a merge rule too.
+
+In its simplest form, the block's rules make one posting for each row:
+
+```rules
+fields id, date, description, account, debit, credit
+merge by %id
+each row
+ account    %account
+ amount-in  %debit
+ amount-out %credit
+```
+
+The rules allowed in `each row` are `account`, `amount`, `amount-in`, `amount-out`, `balance`, `comment` and `currency`,
+plus `if`, `ifs` and `posting`.
+They work like the numbered rules (`account1`, `amount1`, ...), but set only the posting being generated.
+(The special treatment of unnumbered `amount` rules, for postings 1 and 2, doesn't apply.)
+As with numbered postings:
+
+- An empty account generates no posting. Header and memo rows usually have no account, so they generate nothing.
+- An amount (or balance) with no account rule goes to `expenses:unknown`, or `income:unknown` if negative.
+- An account with no amount makes a posting whose amount is found by balancing.
+  A transaction can have only one such posting.
+
+Inside `each row`, a CSV field reference like `%account` means the current row's field.
+`%FIELD_N` still means row N's field, and `%FIELD_1` means the first row's, eg a header row's id.
+A whole-record matcher tests just the current row.
+When `each row` sets no currency, the top-level `currency` rule is used, also evaluated for the current row;
+so eg `currency %cur` gives each row's posting the currency in that row.
+In `%{...}` expressions, `amount`, `balance`, `comment` and `currency` refer to the posting's own fields
+(transaction fields like `description` are empty there).
+
+The postings made by numbered rules come first,
+then the postings from each row in turn, in the order they are written.
+
+Don't name the posting columns `amount`, `amount-in`, `amount-out` or `balance` in the `fields` list.
+The `fields` rule assigns a column with an hledger field's name to that field, and these fields set postings 1 and 2.
+So eg an `amount` column gives every transaction two extra postings before the `each row` ones,
+with the first row's amount, to `expenses:unknown` and `income:unknown`.
+Name them something else, such as `amt`, and refer to that name in `each row`.
+
+### Several postings for each row
+
+To generate more than one posting from each row, write `posting` blocks inside `each row`:
+
+```rules
+each row
+ posting
+  account income:sales
+  amount  -%net
+ posting
+  account liabilities:sales-tax
+  amount  -%tax
+```
+
+Rules written directly in `each row` are then defaults for all of its postings,
+and a posting's own rule for the same field wins.
+In that rule, the field's own name in a `%{...}` expression gives the default it replaces,
+eg `comment %{comment}, with tax`.
+`amount`, `amount-in` and `amount-out` count as one field here:
+a posting with its own `amount-in` doesn't use a default `amount`.
+
+### `if` and `ifs` in `each row`
+
+`if` rules and `ifs` tables can be used directly in `each row`, and in `posting` blocks.
+They test the current row, and as at top level, they override the unconditional rules beside them.
+An `if` rule can also contain `posting` blocks, which are generated only for the rows it matches.
+It can't contain both `posting` blocks and other rules, or another `if` rule or `ifs` table.
+
+```rules
+each row
+ if %type Invoice
+  posting
+   account %account
+   amount  %net
+  posting
+   account liabilities:sales-tax
+   amount  %tax
+ if %type Payment
+  posting
+   account    %account
+   amount-in  %debit
+   amount-out %credit
+```
+
+Indentation shows what is inside what:
+a `posting` block or `if` rule contains the following lines which are indented more than it is.
+An `if` rule's further matchers go on the lines below it, indented as much as `if`.
+As at top level, an `ifs` table ends at a blank line;
+without one, the lines after it would be read as more table rows.
+A tab counts as one space, so it's best not to mix tabs and spaces.
+
+### `each row` example
+
+A QuickBooks "Journal" report has a row with each transaction's number, then a row for each posting,
+then a total row:
+
+```csv
+Trans #,Date,Transaction Type,Num,Name,Memo/Description,Account #,Account,Debit,Credit
+10350,,,,,,,,,
+,1/1/26,Invoice,2102,Customer A,,1200,Accounts Receivable,"100,000.00",
+,1/1/26,Invoice,2102,Customer A,Some Company,4000,Sales,,"100,000.00"
+,,,,,Purchase Order #12,,,,
+Total for 10350,,,,,,,,"100,000.00","100,000.00"
+```
+
+```rules
+skip 1
+fields id, date, type, num, name, description, acctnum, account, debit, credit
+date-format %-m/%-d/%y
+currency $
+
+if %id ^Total
+ skip
+
+# a transaction number starts a transaction; the rows below it, with no number, join it
+if %id ^[0-9]+$
+ merge while %id ^$
+
+# the transaction fields come from the first posting row, row 2
+date        %date_2
+code        %num_2
+description %type_2 %name_2
+comment     qbid:%id
+
+# a posting from each row; the header and memo rows have no account, so they make none
+each row
+ account    %acctnum %account
+ amount-in  %debit
+ amount-out %credit
+ comment    %description
+```
+
+```cli
+$ hledger -f journal.csv print
+2026-01-01 (2102) Invoice Customer A  ; qbid:10350
+    1200 Accounts Receivable                $100,000.00
+    4000 Sales                             $-100,000.00  ; Some Company
+```
 
 ## `include`
 
@@ -5099,6 +5280,8 @@ If you get a confusing error while reading a CSV file, it may help to try to und
 
    - Generate a hledger transaction from the hledger field values,
      parsing them if needed (eg from text to an amount).
+     If there is an `each row` block, evaluate its rules for each row of the record in turn,
+     adding the postings they generate after the numbered ones.
 
 This is all done by the CSV reader, one of several readers hledger can use to read transactions from an input file.
 When all input files have been read successfully,
