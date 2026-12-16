@@ -3470,7 +3470,7 @@ The following kinds of rule can appear in the rules file, in any order.
 | [**`if`**](#if)                                 | conditionally assign values to hledger fields, or skip one or more records               |
 | [**`ifs`**](#ifs)                               | declare multiple if rules in a compact table format                                      |
 | [**`end`**](#end)                               | (inside an if rule) skip the current and all remaining records                           |
-| [**`merge`**](#merge)                           | combine this record with the next one(s), to be converted to a single transaction        |
+| [**`merge`**](#merge)                           | combine this record with the next N, or those with the same key, into one transaction    |
 | [**`include`**](#include)                       | inline another CSV rules file                                                            |
 
 [Working with CSV](#working-with-csv) tips
@@ -4859,6 +4859,40 @@ Things to note:
   and field matchers can use `%FIELD_ROWNUM` references.
 - If fewer than N records remain in the file, just those are merged.
 
+### `merge by`
+
+```rules
+merge by REFS
+```
+
+`merge by` joins the following records which have the same key as this one.
+REFS is one or more CSV field references (eg `%id`) or [`%{...}` expressions](#functions), separated by spaces,
+and the key is their values.
+Use it when each transaction's rows share an id, and the number of rows varies.
+
+- The rows must be consecutive. A key seen again after a different one starts a new transaction.
+- A record whose referenced values are all empty is not merged. If only some are empty, the key is compared as usual.
+- In an `if` rule, `merge by` applies when the group's first record matches.
+  Following records join if their key is the same, whether or not they match.
+- Each reference must be a whole field, not text around one. To change a value before comparing, use an expression,
+  eg `merge by %{lower(%id)}`.
+
+For example, `hledger print -O csv` writes a row for each posting, with the transaction's number in the `txnidx` field.
+These rules read transactions of up to three postings back
+(costs are lost, since `print -O csv` doesn't show them):
+
+```rules
+skip 1
+fields txnidx, date, d2, status, code, description, comment, acct, amt, comm, debit, credit, pstatus, pcomment
+merge by %txnidx
+account1 %acct
+amount1  %amt %comm
+account2 %acct_2
+amount2  %amt_2 %comm_2
+account3 %acct_3
+amount3  %amt_3 %comm_3
+```
+
 ## `include`
 
 ```rules
@@ -4993,7 +5027,8 @@ If you get a confusing error while reading a CSV file, it may help to try to und
      Otherwise...
 
    - Is there a `merge` rule that applies for this record (top level or conditional) ?
-     If so, join the next N CSV records onto this record, making one combined record.
+     If so, join the next N CSV records (or with `merge by`, the following records with the same key)
+     onto this record, making one combined record.
  
    - Do some basic validation on this CSV record (eg, check that it has at least two fields).
 

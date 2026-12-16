@@ -990,7 +990,19 @@ rulesp = do
   eof
   rules <- mkrules <$> get
   checkFieldReferenceLoops input rules
+  checkMergeByRules input rules
   return rules
+
+-- | Check that each merge by rule's references can be parsed,
+-- reporting the first that can't at its line.
+checkMergeByRules :: Text -> CsvRules -> CsvRulesParser ()
+checkMergeByRules input rules =
+  case [ (a, e) | a <- sortOn (fmap snd . faPos) $ rassignments rules ++ concatMap cbAssignments (rconditionalblocks rules)
+                , faName a == "merge"
+                , Just refs <- [mergeByRefs $ faTemplate a]
+                , Left e <- [parseMergeByRefs refs] ] of
+    []       -> return ()
+    (a, e):_ -> customFailure $ parseErrorAt (ruleLineOffset input $ maybe 1 snd $ faPos a) e
 
 -- | Check that the hledger field references in %{...} expressions don't form a loop,
 -- where a field's value would depend on itself through other fields.
@@ -1002,7 +1014,7 @@ checkFieldReferenceLoops :: Text -> CsvRules -> CsvRulesParser ()
 checkFieldReferenceLoops input rules =
   case [loop | CyclicSCC loop <- stronglyConnComp graph] of
     [] -> return ()
-    loop:_ -> customFailure $ parseErrorAt (lineOffset $ maybe 1 snd $ faPos =<< lastassignment) $
+    loop:_ -> customFailure $ parseErrorAt (ruleLineOffset input $ maybe 1 snd $ faPos =<< lastassignment) $
       "these hledger fields' values depend on each other in a loop: " <> T.unpack (T.intercalate ", " $ sort loop)
       where
         lastassignment = lastMay $ sortOn (fmap snd . faPos)
@@ -1012,9 +1024,12 @@ checkFieldReferenceLoops input rules =
     otherRefs a = filter (/= faName a) $ templateHledgerFieldRefs $ faTemplate a
     graph = [ (f, f, nub $ concatMap otherRefs as)
             | as@(a:_) <- groupOn faName $ sortOn faName assignments, let f = faName a ]
-    -- the offset of the first non-space character on this line of the input
-    lineOffset l = sum (map ((+1) . T.length) before) + maybe 0 (T.length . T.takeWhile isSpace) (headMay rest)
-      where (before, rest) = splitAt (l-1) $ T.lines input
+
+-- | The offset of the first non-space character on this line of the rules text,
+-- for reporting an error found after parsing at a rule's line.
+ruleLineOffset :: Text -> Int -> Int
+ruleLineOffset input l = sum (map ((+1) . T.length) before) + maybe 0 (T.length . T.takeWhile isSpace) (headMay rest)
+  where (before, rest) = splitAt (l-1) $ T.lines input
 
 blankorcommentlinep :: CsvRulesParser ()
 blankorcommentlinep = lift (dbgparse 8 "trying blankorcommentlinep") >> choiceInState [blanklinep, commentlinep]
@@ -2158,35 +2173,76 @@ applyConditionalSkips rules (lr@(_, r):rest) = do
     _                -> (lr:) <$> applyConditionalSkips rules rest
 
 -- | Scan for csv records where a `merge` rule applies
--- (conditionally or unconditionally), and apply that rule:
--- the next N records are appended to the current record's group,
+-- (conditionally or unconditionally), and apply that rule,
+-- appending some of the following records to the current record's group,
 -- to be converted to a single transaction located at
--- the whole group's range of file lines.
--- If fewer than N records remain in the file, merge just appends those.
--- Return an error message if a rule's value can't be parsed as a positive number.
+-- the whole group's range of file lines:
+--
+-- - merge N appends the next N records (or as many as remain).
+--
+-- - merge by REFS appends the run of following records whose key is the same.
+--   The key is the referenced values, each record's rendered on its own.
+--   A record whose referenced values are all empty is not merged.
+--
+-- Return an error message if a rule's value can't be parsed.
 applyMergeRules :: CsvRules -> [LocatedCsvRecord] -> Either String [LocatedCsvRecordGroup]
 applyMergeRules _ [] = Right []
 applyMergeRules rules (((l1,l2), r):rest) = do
-  mmerge <- ruleRecordCount rules r "merge"
-  case mmerge of
-    Just cnt -> (((l1, l2'), r : map snd merged) :) <$> applyMergeRules rules rest'
-      where
-        (merged, rest') = splitAt cnt rest
-        l2' = lastDef l2 $ map (snd . fst) merged
-    Nothing  -> (((l1,l2), [r]) :) <$> applyMergeRules rules rest
+  mmerge <- traverse (\(a, arules) -> (,arules) <$> parseMergeRule (faTemplate a)) $
+            lastMay $ hledgerFieldAssignments rules [r] "merge"
+  let (merged, rest') = case mmerge of
+        Nothing                     -> ([], rest)
+        Just (MergeCount cnt, _)    -> splitAt cnt rest
+        Just (MergeBy refs, arules)
+          | all T.null k            -> ([], rest)
+          | otherwise               -> span ((== k) . key . snd) rest
+          where
+            k = key r
+            key rec = map (renderTemplate arules [rec] (fromMaybe "" . hledgerFieldValue rules [rec])) refs
+      l2' = lastDef l2 $ map (snd . fst) merged
+  (((l1, l2'), r : map snd merged) :) <$> applyMergeRules rules rest'
 
--- | The value of this record's skip or merge rule, if any:
+-- | Which following records a merge rule appends to a record's group.
+data MergeRule
+  = MergeCount Int           -- ^ merge [N]: the next N records
+  | MergeBy [FieldTemplate]  -- ^ merge by REFS: the following records with the same values for these references
+  deriving (Show, Eq)
+
+-- | Parse a merge rule's value, or return an error message.
+parseMergeRule :: Text -> Either String MergeRule
+parseMergeRule v = case mergeByRefs v of
+  Just refs -> MergeBy <$> parseMergeByRefs refs
+  Nothing   -> MergeCount <$> parseRecordCount "merge" v
+
+-- | If this merge rule value is a merge by, the text after "by".
+mergeByRefs :: Text -> Maybe Text
+mergeByRefs v = case T.break isSpace $ T.strip v of
+  ("by", refs) -> Just $ T.strip refs
+  _            -> Nothing
+
+-- | Parse merge by's references: one or more CSV field references (%name)
+-- or %{...} expressions, separated by spaces.
+parseMergeByRefs :: Text -> Either String [FieldTemplate]
+parseMergeByRefs refs = maybe (Left err) Right $ parseMaybe (refp `sepBy1` skipNonNewlineSpaces1) refs
+  where
+    refp = fst <$> P.match templateexprp <|> templatefieldrefp :: SimpleTextParser Text
+    err | T.null refs = "merge by needs one or more CSV field references, eg: merge by %id"
+        | otherwise   = "merge by should be followed by CSV field references (%name or %{...}) separated by spaces, not: "
+                        <> T.unpack refs
+
+-- | The value of this record's skip rule, if any:
 -- a positive record count (with no value meaning 1),
 -- or an error message if the value can't be parsed as a positive number.
 ruleRecordCount :: CsvRules -> CsvRecord -> HledgerFieldName -> Either String (Maybe Int)
-ruleRecordCount rules r name =
-  case hledgerField rules [r] name of
-    Nothing -> Right Nothing
-    Just "" -> Right $ Just 1
-    Just x  ->
-      case readMay $ T.unpack x of
-        Just n | n >= 1 -> Right $ Just n
-        _ -> Left $ printf "could not parse %s value as a positive number: %s" (T.unpack name) (T.unpack x)
+ruleRecordCount rules r name = traverse (parseRecordCount name) $ hledgerField rules [r] name
+
+-- | Parse a skip or merge rule's record count (with no value meaning 1),
+-- or return an error message if it's not a positive number.
+parseRecordCount :: HledgerFieldName -> Text -> Either String Int
+parseRecordCount _ "" = Right 1
+parseRecordCount name x = case readMay $ T.unpack x of
+  Just n | n >= 1 -> Right n
+  _ -> Left $ printf "could not parse %s value as a positive number: %s" (T.unpack name) (T.unpack x)
 
 -- | Do some validation on the parsed CSV records (from the named file, read with the named rules file):
 -- check that they all have at least two fields.
@@ -2795,6 +2851,16 @@ tests_RulesReader = testGroup "RulesReader" [
       parseWithState' defrules conditionalblockp "if a\n account2 b\n \n" @?=
         (Right $ CB{cbMatchers=[RecordMatcher Or $ toRegexCI' "a"],cbAssignments=[fa "account2" "b"],cbPos=Nothing})
   ],
+
+  testGroup "parseMergeRule" [
+     testCase "no value"   $ parseMergeRule ""  @?= Right (MergeCount 1)
+    ,testCase "count"      $ parseMergeRule "2" @?= Right (MergeCount 2)
+    ,testCase "by"         $ parseMergeRule "by %id %(date)" @?= Right (MergeBy ["%id", "%(date)"])
+    ,testCase "by, expression with spaces" $ parseMergeRule "by  %{lower(%id)}   %2 " @?= Right (MergeBy ["%{lower(%id)}", "%2"])
+    ,testCase "by, not a reference" $ assertLeft $ parseMergeRule "by %id date"
+    ,testCase "by, no references"   $ assertLeft $ parseMergeRule "by"
+    ,testCase "bye is a count"      $ parseMergeRule "bye" @?= Left "could not parse merge value as a positive number: bye"
+   ],
 
   testGroup "csvfieldreferencep" [
     testCase "number" $ parseWithState' defrules csvfieldreferencep "%1" @?= (Right "%1")
