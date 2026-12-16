@@ -1,42 +1,42 @@
 ; ~/.hledger.journal (or $LEDGER_FILE)
 
-2025-12-01 declare starting balances
+2026-12-01 declare starting balances
     equity
     assets:checking    $1000     ; the assets:checking account started with $1000
     assets:wallet         $0     ; the assets:wallet account started empty
 
-2025-12-01 cash gift received
+2026-12-01 cash gift received
     income:gifts        $-50     ; $50 moved from the income:gifts account (- means from)
     assets:wallet        $50     ; to the assets:wallet account            (+ means to)
 
-2025-12-02 rent paid
+2026-12-02 rent paid
     assets:checking    $-800     ; from checking
     expenses:rent       $800     ; to rent
 
-2025-12-03 Client payment received
+2026-12-03 Client payment received
     income:consulting            ; a missing amount is inferred ($-1500 here)
     assets:checking    $1500
 
-2025-12-04 Grocery store
+2026-12-04 Grocery store
     assets:checking              ; ($-64.50 here)
     expenses:groceries   $54.50
     expenses:home care    $7
     expenses:snacks       $3
 
-; VTI shares are tracked as lots, each remembering its cost
+; the lots: tag makes hledger track VTI purchases as lots, each remembering its cost
 commodity VTI  ; lots:
 
-2025-12-05 buy shares
+2026-12-05 buy shares
     assets:checking     $-900
     assets:brokerage    3 VTI @ $300    ; a lot of 3 shares, costing $300 each
 
-2025-12-08 buy more shares
+2026-12-08 buy more shares
     assets:checking     $-640
     assets:brokerage    2 VTI @ $320    ; a second lot
 
-2025-12-10 sell some shares             ; the oldest lots are sold first
+2026-12-10 sell some shares             ; the oldest lots are sold first
     assets:brokerage    -4 VTI @ $340
     assets:checking     $1360
     income:gains                        ; the capital gain is calculated ($-140 here)
 
-P 2025-12-12 VTI $350                   ; a market price
+P 2026-12-12 VTI $350                   ; a market price
