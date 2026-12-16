@@ -2,7 +2,7 @@
 
 Working plan for grouping a variable number of CSV records into one transaction,
 and generating postings per record. Discussed with zmre (Patrick) on #2883, 2026-12-07 to 12-14.
-Status: design agreed on the issue (2026-12-14). merge by and merge while implemented; each row in progress.
+Status: design agreed on the issue (2026-12-14). Implemented (merge by, merge while, each row) on zmre's csv-merge-rules branch, for review.
 
 ## Goals
 
@@ -81,6 +81,10 @@ each row
 - `if` is allowed anywhere inside the block, and can contain whatever could appear in its place
   (postings, or a posting's fields). It tests the current row. Nested, indentation is significant.
 - Inside the block, `%field` is the current row's value; `%field_ROWNUM` must also work there, for transaction-level conditions.
+- When the block sets no currency, the top-level `currency` rule (and `if` rules setting it) is used, evaluated for the
+  current row, so `currency %cur` gives each row its own currency (decided 2026-12-18; it had used row 1).
+- A posting block's fields fall back to the block's defaults, and so do `%{...}` references:
+  a field's own name gives the default it replaces, and another field's name gives the posting's final value.
 - A second `each row` block in a file is an error (pointing to `posting` sub-blocks).
 - Postings from top-level numbered rules (`account1`...) come first, then the per-row postings.
 - Maximum indentation: each row > if > posting > assignment (3 levels), or 4 with an `if` inside a posting.

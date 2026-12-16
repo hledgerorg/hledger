@@ -417,3 +417,688 @@ It should be a date in YYYY-MM-DD format, eg: < 2025-01-31
 or a plain number, with an optional sign, no digit group marks, and period as decimal mark, eg: > -1000.50
 (Or to match a leading <, > or = as text, write it in brackets, eg: [<])
 >=1
+
+# ** 19. each row, short form: the block's rules make one posting for each row of the group.
+<
+1,2026-01-01,salary,income:job,-100
+1,2026-01-01,salary,assets:bank,60
+1,2026-01-01,salary,assets:cash,40
+RULES
+fields id, date, desc, acct, amt
+merge by %id
+description %desc
+each row
+ account %acct
+ amount  %amt
+$  ./csvtest.sh
+2026-01-01 salary
+    income:job                                  -100
+    assets:bank                                   60
+    assets:cash                                   40
+
+>=0
+
+# ** 20. With posting blocks, each row generates several postings, in the order written.
+<
+1,2026-01-01,sale,100,8
+1,2026-01-01,sale,50,4
+RULES
+fields id, date, desc, net, tax
+merge by %id
+description %desc
+account1 assets:receivable
+each row
+ posting
+  account income:sales
+  amount  -%net
+ posting
+  account liabilities:sales-tax
+  amount  -%tax
+$  ./csvtest.sh
+2026-01-01 sale
+    assets:receivable
+    income:sales                                -100
+    liabilities:sales-tax                         -8
+    income:sales                                 -50
+    liabilities:sales-tax                         -4
+
+>=0
+
+# ** 21. A posting block inside an if rule is generated for the rows it matches.
+<
+1,2026-01-01,invoice,,
+1,,item,income:sales,-100
+1,,tax,liabilities:tax,-8
+1,,total,assets:receivable,108
+RULES
+fields id, date, kind, acct, amt
+merge by %id
+description %kind
+each row
+ if %kind item|tax
+  posting
+   account %acct
+   amount  %amt
+ if %kind total
+  posting
+   account %acct
+   amount  %amt
+   comment total
+$  ./csvtest.sh
+2026-01-01 invoice
+    income:sales                                -100
+    liabilities:tax                               -8
+    assets:receivable                            108  ; total
+
+>=0
+
+# ** 22. In a posting block inside an if rule, match groups come from the if rule's matchers.
+<
+1,2026-01-01,food,3
+1,2026-01-01,travel,2
+RULES
+fields id, date, cat, amt
+merge by %id
+each row
+ if %cat ^(food|travel)$
+  posting
+   account expenses:\1
+   amount  %amt
+ posting
+  account assets:cash
+  amount  -%amt
+$  ./csvtest.sh
+2026-01-01
+    expenses:food                                  3
+    assets:cash                                   -3
+    expenses:travel                                2
+    assets:cash                                   -2
+
+>=0
+
+# ** 23. An if rule inside a posting block sets that posting's fields for the rows it matches.
+<
+1,2026-01-01,coffee,food,-3
+1,2026-01-01,bus,travel,-2
+RULES
+fields id, date, desc, cat, amt
+merge by %id
+description %desc
+account1 assets:cash
+each row
+ posting
+  account expenses:misc
+  amount  %{negate(%amt)}
+  if %cat travel
+   account expenses:travel
+$  ./csvtest.sh
+2026-01-01 coffee
+    assets:cash
+    expenses:misc                                  3
+    expenses:travel                                2
+
+>=0
+
+# ** 24. As with numbered postings: a row with no account and no amount generates no posting
+# (eg a header row), an amount with no account goes to expenses:unknown or income:unknown,
+# and a posting with an account but no amount is amountless, its amount found by balancing.
+<
+1,2026-01-01,,
+1,2026-01-01,assets:bank,100
+1,2026-01-01,,-30
+1,2026-01-01,assets:cash,
+RULES
+fields id, date, acct, amt
+merge by %id
+each row
+ amount %amt
+ if %acct .
+  account %acct
+$  ./csvtest.sh
+2026-01-01
+    assets:bank                                  100
+    income:unknown                               -30
+    assets:cash
+
+>=0
+
+# ** 25. Two amountless postings can't be balanced; the error shows the rows.
+<
+1,2026-01-01,assets:bank,100
+1,2026-01-01,assets:cash,
+1,2026-01-01,assets:savings,
+RULES
+fields id, date, acct, amt
+merge by %id
+each row
+ account %acct
+ amount  %amt
+$  ./csvtest.sh
+>2 /There can't be more than one real posting with no amount/
+>=1
+
+# ** 26. amount-in and amount-out work as for numbered postings: amount-out is negated,
+# and a zero is ignored when the other is non-zero.
+<
+1,2026-01-01,assets:bank,100,0
+1,2026-01-01,income:job,0,100
+RULES
+fields id, date, acct, in, out
+merge by %id
+each row
+ account    %acct
+ amount-in  %in
+ amount-out %out
+$  ./csvtest.sh
+2026-01-01
+    assets:bank                                  100
+    income:job                                  -100
+
+>=0
+
+# ** 27. But both non-zero is an error, naming the each row posting and the row.
+<
+1,2026-01-01,assets:bank,100,5
+RULES
+fields id, date, acct, in, out
+each row
+ account    %acct
+ amount-in  %in
+ amount-out %out
+$  ./csvtest.sh
+>2 /Multiple non-zero amounts were assigned for an amount field, for each row posting 1, row 1\./
+>=1
+
+# ** 28. Inside each row, %FIELD is the current row's field; %FIELD_N is still row N's,
+# and %FIELD_1 is row 1's, eg a header row's.
+<
+1001,2026-01-05,invoice,,
+,,,assets:receivable,100
+,,,income:sales,-100
+RULES
+fields id, date, desc, acct, amt
+merge while %id ^$
+description %desc
+each row
+ account %acct
+ amount  %amt
+ comment invoice %id_1, row 2 has %acct_2
+$  ./csvtest.sh
+2026-01-05 invoice
+    assets:receivable                            100  ; invoice 1001, row 2 has assets:receivable
+    income:sales                                -100  ; invoice 1001, row 2 has assets:receivable
+
+>=0
+
+# ** 29. A whole-record matcher inside each row tests only the current row.
+<
+1,2026-01-01,assets:bank,100
+1,2026-01-01,income:job,-100
+RULES
+fields id, date, acct, amt
+merge by %id
+each row
+ account %acct
+ amount  %amt
+ if bank
+  comment bank row
+$  ./csvtest.sh
+2026-01-01
+    assets:bank                                  100  ; bank row
+    income:job                                  -100
+
+>=0
+
+# ** 30. Each row postings come after the numbered postings,
+# and work without a merge rule, one row at a time.
+<
+2026-01-01,coffee,3
+2026-01-02,tea,2
+RULES
+fields date, desc, amt
+description %desc
+account1 assets:cash
+amount1  -%amt
+each row
+ account expenses:food
+ amount  %amt
+$  ./csvtest.sh
+2026-01-01 coffee
+    assets:cash                                   -3
+    expenses:food                                  3
+
+2026-01-02 tea
+    assets:cash                                   -2
+    expenses:food                                  2
+
+>=0
+
+# ** 31. With posting blocks, the block's own rules are defaults for every posting,
+# and a posting's own rule wins. The currency is the posting's, or the block's,
+# or the top-level currency rule's. Comments can have tags, as usual.
+<
+1,2026-01-01,sale,100,8,EUR
+RULES
+fields id, date, desc, net, tax, cur
+description %desc
+currency $
+each row
+ currency %cur
+ comment  order:%id
+ posting
+  account income:sales
+  amount  -%net
+ posting
+  account liabilities:tax
+  amount  -%tax
+  currency USD
+ posting
+  account assets:receivable
+  comment total
+$  ./csvtest.sh
+2026-01-01 sale
+    income:sales                             EUR-100  ; order:1
+    liabilities:tax                            USD-8  ; order:1
+    assets:receivable                                 ; total
+
+>=0
+
+# ** 32. In %{...} expressions, amount and comment are the posting's own, wherever they are set:
+# in a posting's rule, the field's own name gives the default it replaces,
+# and in a default, another field's name gives each posting's value.
+<
+1,2026-01-01,sale,100
+RULES
+fields id, date, desc, net
+description %desc
+each row
+ amount  %net
+ comment order:%id, amount %{amount}
+ posting
+  account income:sales
+  amount  -%{amount}
+  comment %{comment}, sales
+ posting
+  account assets:receivable
+$  ./csvtest.sh
+2026-01-01 sale
+    income:sales                                -100  ; order:1, amount -100, sales
+    assets:receivable                            100  ; order:1, amount 100
+
+>=0
+
+# ** 33. The top-level currency rule applies when the block doesn't set one.
+<
+1,2026-01-01,assets:bank,100
+1,2026-01-01,income:job,-100
+RULES
+fields id, date, acct, amt
+merge by %id
+currency $
+each row
+ account %acct
+ amount  %amt
+$  ./csvtest.sh
+2026-01-01
+    assets:bank                                 $100
+    income:job                                 $-100
+
+>=0
+
+# ** 34. Like the block's rules, the top-level currency rule is evaluated for the current row.
+<
+1,2026-01-01,assets:usd,10,USD
+1,2026-01-01,assets:eur,-9,EUR
+RULES
+fields id, date, acct, amt, cur
+merge by %id
+currency %cur
+each row
+ account %acct
+ amount  %amt
+ comment from %{currency}
+$  ./csvtest.sh
+2026-01-01
+    assets:usd                                 USD10  ; from USD
+    assets:eur                                 EUR-9  ; from EUR
+
+>=0
+
+# ** 35. ifs tables can be used in the block (here setting a default account)
+# and in posting blocks. As at top level, a blank line ends a table.
+<
+1,2026-01-01,food,10
+1,2026-01-01,travel,20
+RULES
+fields id, date, cat, amt
+merge by %id
+each row
+ amount %amt
+ ifs | account
+ %cat food   | expenses:food
+ %cat travel | expenses:travel
+
+ posting
+  comment expense
+ posting
+  account assets:cash
+  amount  -%amt
+  ifs | comment
+  %cat travel | business
+$  ./csvtest.sh
+2026-01-01
+    expenses:food                                 10  ; expense
+    assets:cash                                  -10
+    expenses:travel                               20  ; expense
+    assets:cash                                  -20  ; business
+
+>=0
+
+# ** 36. A balance rule in each row asserts each row's balance.
+<
+1,2026-01-01,assets:bank,100,100
+1,2026-01-01,income:job,-100,
+RULES
+fields id, date, acct, amt, bal
+merge by %id
+each row
+ account %acct
+ amount  %amt
+ balance %bal
+$  ./csvtest.sh
+2026-01-01
+    assets:bank                                  100 = 100
+    income:job                                  -100
+
+>=0
+
+# ** 37. A numbered field name in each row is an error, suggesting the unnumbered one.
+<
+2026-01-01,x
+RULES
+fields date, x
+each row
+ account1 assets:a
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:3:2:
+  |
+3 |  account1 assets:a
+  |  ^
+account1 can't be used in an each row block; use account
+>=1
+
+# ** 38. So is a rule that can't be used there.
+<
+2026-01-01,x
+RULES
+fields date, x
+each row
+ account assets:a
+ date %date
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:4:2:
+  |
+4 |  date %date
+  |  ^
+date can't be used in an each row block. The rules allowed there are account, amount, amount-in, amount-out, balance, comment, currency, if, ifs and posting
+>=1
+
+# ** 39. A posting block can't contain another.
+<
+2026-01-01,x
+RULES
+fields date, x
+each row
+ posting
+  account assets:a
+  posting
+   account assets:b
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:5:3:
+  |
+5 |   posting
+  |   ^
+a posting block can't contain another posting block
+>=1
+
+# ** 40. An if rule in each row can't contain another if rule.
+<
+2026-01-01,x
+RULES
+fields date, x
+each row
+ if %date .
+  if %date .
+   account assets:a
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:4:3:
+  |
+4 |   if %date .
+  |   ^
+an if rule in an each row block can't contain another if rule or ifs table
+>=1
+
+# ** 41. each row must be at top level.
+<
+2026-01-01,x
+RULES
+fields date, x
+if %date .
+ each row
+  account assets:a
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:3:2:
+  |
+3 |  each row
+  |  ^
+each row must be at top level, not inside an if rule
+>=1
+
+# ** 42. each row must contain some rules.
+<
+2026-01-01,x
+RULES
+fields date, x
+each row
+account1 assets:a
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:2:1:
+  |
+2 | each row
+  | ^
+start of each row block found, but no rules afterward
+(the rules in an each row block should be indented)
+>=1
+
+# ** 43. "each row" must be alone on its line.
+<
+2026-01-01,x
+RULES
+fields date, x
+each row  ; postings
+ account assets:a
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:2:1:
+  |
+2 | each row  ; postings
+  | ^
+"each row" should be alone on its line, with the block's rules indented below it
+>=1
+
+# ** 44. So must a posting block.
+<
+2026-01-01,x
+RULES
+fields date, x
+each row
+ posting
+ account assets:a
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:3:2:
+  |
+3 |  posting
+  |  ^
+start of posting block found, but no rules afterward
+(the rules in a posting block should be indented more than posting)
+>=1
+
+# ** 45. Only one each row block is allowed.
+<
+2026-01-01,x
+RULES
+fields date, x
+each row
+ account assets:a
+each row
+ account assets:b
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:4:1:
+  |
+4 | each row
+  | ^
+only one each row block is allowed; use posting blocks inside it
+>=1
+
+# ** 46. An if rule can't contain both posting fields and posting blocks.
+<
+2026-01-01,x
+RULES
+fields date, x
+each row
+ if %date .
+  account assets:a
+  posting
+   account assets:b
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:3:2:
+  |
+3 |  if %date .
+  |  ^
+this if rule contains both posting fields and posting blocks; split it in two
+>=1
+
+# ** 47. An ifs table in each row can only assign the fields allowed there.
+<
+2026-01-01,x
+RULES
+fields date, x
+each row
+ ifs | amount1
+ %date . | 1
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:3:8:
+  |
+3 |  ifs | amount1
+  |        ^
+amount1 can't be used in an each row block; use amount
+>=1
+
+# ** 48. The manual's example: a QuickBooks "Journal" report, with a header row
+# starting each transaction, a row for each posting, memo rows, and total rows.
+<
+Trans #,Date,Transaction Type,Num,Name,Memo/Description,Account #,Account,Debit,Credit
+10350,,,,,,,,,
+,1/1/26,Invoice,2102,Customer A,,1200,Accounts Receivable,"100,000.00",
+,1/1/26,Invoice,2102,Customer A,Some Company,4000,Sales,,"100,000.00"
+,,,,,Purchase Order #12,,,,
+Total for 10350,,,,,,,,"100,000.00","100,000.00"
+10351,,,,,,,,,
+,1/2/26,Payment,,Customer A,,1000,Checking,"60,000.00",
+,1/2/26,Payment,,Customer A,,1200,Accounts Receivable,,"60,000.00"
+Total for 10351,,,,,,,,"60,000.00","60,000.00"
+RULES
+skip 1
+fields id, date, type, num, name, description, acctnum, account, debit, credit
+date-format %-m/%-d/%y
+currency $
+
+if %id ^Total
+ skip
+
+if %id ^[0-9]+$
+ merge while %id ^$
+
+date        %date_2
+code        %num_2
+description %type_2 %name_2
+comment     qbid:%id
+
+each row
+ account    %acctnum %account
+ amount-in  %debit
+ amount-out %credit
+ comment    %description
+$  ./csvtest.sh
+2026-01-01 (2102) Invoice Customer A  ; qbid:10350
+    1200 Accounts Receivable                $100,000.00
+    4000 Sales                             $-100,000.00  ; Some Company
+
+2026-01-02 Payment Customer A  ; qbid:10351
+    1000 Checking                            $60,000.00
+    1200 Accounts Receivable                $-60,000.00
+
+>=0
+
+# ** 49. The manual's merge by example: print -O csv's output read back with each row,
+# keeping date2 when there is one, and each row's commodity.
+<
+"txnidx","date","date2","status","code","description","comment","account","amount","commodity","debit","credit","posting-status","posting-comment"
+"1","2026-01-01","2026-01-03","*","2102","Invoice | Company Inc.","qbid:10350","assets:receivable","5555.00","$","5555.00","","",""
+"1","2026-01-01","2026-01-03","*","2102","Invoice | Company Inc.","qbid:10350","revenues:sales","-5555.00","$","","5555.00","","Some Company"
+"2","2026-01-02","","","","Payment","","assets:checking","60","€","60","","",""
+"2","2026-01-02","","","","Payment","","assets:receivable","-60","€","","60","",""
+RULES
+skip 1
+fields txnidx, date, d2, status, code, description, comment, acct, amt, comm, debit, credit, pstatus, pcomment
+merge by %txnidx
+
+# date2 is often empty, which the date2 field doesn't accept
+if %d2 .
+ date2 %d2
+
+each row
+ account  %acct
+ amount   %amt
+ currency %comm
+ comment  %pcomment
+$  ./csvtest.sh
+2026-01-01=2026-01-03 * (2102) Invoice | Company Inc.  ; qbid:10350
+    assets:receivable                          $5555.00
+    revenues:sales                            $-5555.00  ; Some Company
+
+2026-01-02 Payment
+    assets:checking                              €60
+    assets:receivable                           €-60
+
+>=0
+
+# ** 50. Naming a column amount in the fields list assigns postings 1 and 2,
+# which appear before the each row postings, as the manual warns.
+<
+1,2026-01-01,assets:cash,10
+1,2026-01-01,income:job,-10
+RULES
+fields id, date, acct, amount
+merge by %id
+each row
+ account %acct
+ amount  %amount
+$  ./csvtest.sh
+2026-01-01
+    expenses:unknown                              10
+    income:unknown                               -10
+    assets:cash                                   10
+    income:job                                   -10
+
+>=0

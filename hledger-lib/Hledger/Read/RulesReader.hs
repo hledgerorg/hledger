@@ -61,7 +61,7 @@ import Data.ByteString.Lazy qualified as BL
 import Data.Csv qualified as Cassava
 import Data.Csv.Parser.Megaparsec qualified as CassavaMegaparsec
 import Data.Encoding (encodingFromStringExplicit, DynEncoding)
-import Data.Either (fromRight, isLeft)
+import Data.Either (fromRight, isLeft, partitionEithers)
 import Data.Functor ((<&>))
 import Data.Graph (SCC(..), stronglyConnComp)
 import Data.List (elemIndex, find, nub, sort, sortOn, isInfixOf, isPrefixOf)
@@ -579,9 +579,14 @@ translateRulePositions sourcelines rules =
   rules{ rassignments       = map translate $ rassignments rules
        , rconditionalblocks = cbs
        , rblocksassigning   = mkBlocksAssigning cbs
+       , reachrow           = translateEachRow <$> reachrow rules
        }
   where
-    cbs = [cb{cbAssignments = map translate $ cbAssignments cb, cbPos = translatePos $ cbPos cb} | cb <- rconditionalblocks rules]
+    cbs = map translateBlock $ rconditionalblocks rules
+    translateBlock cb = cb{cbAssignments = map translate $ cbAssignments cb, cbPos = translatePos $ cbPos cb}
+    translateEachRow er = er{erFields = translateFields $ erFields er, erPostings = map translatePosting $ erPostings er, erPos = translatePos $ erPos er}
+    translatePosting rp = rp{rpFields = translateFields $ rpFields rp, rpPos = translatePos $ rpPos rp}
+    translateFields (RowFields as bs) = RowFields (map translate as) (map translateBlock bs)
     translate a = a{faPos = translatePos $ faPos a}
     translatePos p = p >>= \(_,l) -> atMay sourcelines (l-1)
 
@@ -642,8 +647,17 @@ data CsvRules' a = CsvRules' {
     -- ^ top-level assignments to hledger fields
   rconditionalblocks :: [ConditionalBlock],
     -- ^ conditional blocks (AKA "if rules"), which containing additional assignments/rules to apply to matched csv records
-  rblocksassigning :: a -- (String -> [ConditionalBlock])
+  rblocksassigning :: a, -- (String -> [ConditionalBlock])
     -- ^ all conditional blocks which can potentially assign field with a given name (memoized)
+  reachrow           :: Maybe EachRow,
+    -- ^ the each row block, if any
+  rcurrentrow        :: Maybe Int,
+    -- ^ when evaluating an each row block's rules, the row being evaluated (1-based);
+    --   unsuffixed CSV field references and whole-record matchers then refer to that row
+  rbelow             :: Maybe (CsvRules' a)
+    -- ^ when evaluating an each row posting's rules, the layer of rules below these
+    --   (a posting block's defaults, then the top-level currency rule), giving the fields
+    --   these don't assign (see hledgerFieldValue)
 }
 
 -- | Type used by parsers. Directives, assignments and conditional blocks
@@ -666,6 +680,7 @@ instance Show CsvRules where
            ", rcsvfieldindexes = "     ++ show (rcsvfieldindexes r) ++
            ", rassignments = "         ++ show (rassignments r) ++
            ", rconditionalblocks = "   ++ show (rconditionalblocks r) ++
+           ", reachrow = "             ++ show (reachrow r) ++
            " }"
 
 type CsvRulesParser a = StateT CsvRulesParsed SimpleTextParser a
@@ -840,6 +855,30 @@ data ConditionalBlock = CB {
 instance Eq ConditionalBlock where
   a == b = (cbMatchers a, cbAssignments a) == (cbMatchers b, cbAssignments b)
 
+-- | An each row block: rules which generate postings from each row of a record group,
+-- in addition to the postings from the numbered rules.
+data EachRow = EachRow {
+   erFields   :: RowFields     -- ^ the block's own assignments: with no posting blocks, the fields of
+                               --   the one posting for each row; otherwise defaults for all postings
+  ,erPostings :: [RowPosting]  -- ^ its posting blocks, in the order written
+  ,erPos      :: Maybe (FilePath, Int)
+  } deriving (Show, Eq)
+
+-- | The assignments to one posting's fields, or to its defaults:
+-- unconditional ones, and the if rules (and ifs table rows) which can override them.
+data RowFields = RowFields {
+   rfAssignments :: [FieldAssignment]
+  ,rfBlocks      :: [ConditionalBlock]
+  } deriving (Show, Eq)
+
+-- | A posting block in an each row block. The matchers are those of the if rule
+-- containing it, if any; the posting is generated for the rows they match.
+data RowPosting = RowPosting {
+   rpMatchers :: [Matcher]
+  ,rpFields   :: RowFields
+  ,rpPos      :: Maybe (FilePath, Int)
+  } deriving (Show, Eq)
+
 dbgShowConditionalBlock :: ConditionalBlock -> String
 dbgShowConditionalBlock cb =
   maybe "" (\(f,l) -> f ++ ":" ++ show l ++ ": ") (cbPos cb)
@@ -851,7 +890,10 @@ defrules = CsvRules' {
   rcsvfieldindexes=[],
   rassignments=[],
   rconditionalblocks=[],
-  rblocksassigning = ()
+  rblocksassigning = (),
+  reachrow = Nothing,
+  rcurrentrow = Nothing,
+  rbelow = Nothing
   }
 
 -- | Create CsvRules from the content parsed out of the rules file
@@ -864,7 +906,10 @@ mkrules rules =
     rcsvfieldindexes=rcsvfieldindexes rules,
     rassignments=reverse $ rassignments rules,
     rconditionalblocks=conditionalblocks,
-    rblocksassigning = mkBlocksAssigning conditionalblocks
+    rblocksassigning = mkBlocksAssigning conditionalblocks,
+    reachrow = reachrow rules,
+    rcurrentrow = Nothing,
+    rbelow = Nothing
     }
 
 -- | Make the (possibly memoized) function looking up the conditional blocks
@@ -986,6 +1031,11 @@ rulesp = do
     ,try (conditionalblockp >>= modify' . addConditionalBlock)          <?> "if rule"
     -- 'reverse' is there to ensure that conditions are added in the order they listed in the file
     ,(conditionaltablep >>= modify' . addConditionalBlocks . reverse)   <?> "ifs table"
+    ,(do off <- getOffset
+         er <- eachrowp
+         seen <- gets $ isJust . reachrow
+         when seen $ customFailure $ parseErrorAt off "only one each row block is allowed; use posting blocks inside it"
+         modify' (\r -> r{reachrow = Just er}))                         <?> "each row block"
     ]
   eof
   rules <- mkrules <$> get
@@ -1157,10 +1207,14 @@ getRulesPos = do
   return $ Just (f, unPos l)
 
 fieldassignmentp :: CsvRulesParser FieldAssignment
-fieldassignmentp = do
+fieldassignmentp = fieldassignmentp' journalfieldnamep
+
+-- | Parse a field assignment, whose field name is parsed by the given parser.
+fieldassignmentp' :: CsvRulesParser HledgerFieldName -> CsvRulesParser FieldAssignment
+fieldassignmentp' namep = do
   lift $ dbgparse 8 "trying fieldassignmentp"
   pos <- getRulesPos
-  f <- journalfieldnamep
+  f <- namep
   v <- choiceInState [ assignmentseparatorp >> fieldvalp
                      , lift eolof >> return ""
                      ]
@@ -1411,6 +1465,9 @@ conditionalblockp = do
           [ blankorcommentlinep >> return Nothing
           , lift skipNonNewlineSpaces1 >>
             choice [ lift eolof >> return Nothing
+                   , do off <- getOffset
+                        try $ lookAhead eachrowheaderp
+                        customFailure $ parseErrorAt off "each row must be at top level, not inside an if rule"
                    , fmap Just fieldassignmentp
                    ]
           ])
@@ -1425,7 +1482,13 @@ conditionalblockp = do
 -- one matcher, followed by field assignments (as many as there were fields in the header).
 -- A blank line (possibly containing spaces) or end of file ends the table.
 conditionaltablep :: CsvRulesParser [ConditionalBlock]
-conditionaltablep = do
+conditionaltablep = conditionaltablep' journalfieldnamep 0
+
+-- | Parse an ifs table, whose field names are parsed by the given parser,
+-- and which is indented this much (eg in an each row block).
+-- An indented table's rows are indented at least as much, and a less indented line also ends it.
+conditionaltablep' :: CsvRulesParser HledgerFieldName -> Int -> CsvRulesParser [ConditionalBlock]
+conditionaltablep' namep indent = do
   lift $ dbgparse 8 "trying conditionaltablep"
   start <- getOffset
   string "if"
@@ -1435,11 +1498,11 @@ conditionaltablep = do
   when ifs $ lift skipNonNewlineSpaces
   sep <- lift (satisfy (\c -> not (isAlphaNum c || isSpace c)) <?> "delimiter (a punctuation character)")
   -- spaces are allowed around the field names
-  fields <-(lift skipNonNewlineSpaces *> journalfieldnamep <* lift skipNonNewlineSpaces) `sepBy1` (char sep)
+  fields <-(lift skipNonNewlineSpaces *> namep <* lift skipNonNewlineSpaces) `sepBy1` (char sep)
   newline
-  body <- catMaybes <$> (flip manyTill (try blanklinep <|> lift eof) $
+  body <- catMaybes <$> (flip manyTill (try blanklinep <|> lift eof <|> lessindented) $
           choice [ try commentlinep >> return Nothing
-                 , fmap Just $ bodylinep sep fields
+                 , fmap Just $ rowindent >> bodylinep sep fields
                  ])
   when (null body) $
     customFailure $ parseErrorAt start $ "start of ifs table found, but no table rows afterward"
@@ -1448,6 +1511,9 @@ conditionaltablep = do
     CB{cbMatchers=ms, cbAssignments=[FieldAssignment f v pos | (f, v) <- zip fields (map T.strip vs), not $ T.null v], cbPos=pos}
   <?> "ifs table"
   where
+    lessindented | indent > 0 = try $ lookAhead $ lineindentp >>= guard . (< indent)
+                 | otherwise  = empty
+    rowindent = when (indent > 0) $ lift skipNonNewlineSpaces
     bodylinep :: Char -> [Text] -> CsvRulesParser ([Matcher],[FieldTemplate],Maybe (FilePath,Int))
     bodylinep sep fields = do
       off <- getOffset
@@ -1463,6 +1529,140 @@ conditionaltablep = do
         values 1 = "1 value"
         values n = show n <> " values"
 
+
+-- | The names of the fields which can be assigned in an each row block.
+-- Names must precede any other name they contain, for the parser (as in journalfieldnames).
+rowfieldnames :: [HledgerFieldName]
+rowfieldnames = ["account", "amount-in", "amount-out", "amount", "balance", "comment", "currency"]
+
+-- | Parse the name of a field which can be assigned in an each row block,
+-- or report an error for another name.
+rowfieldnamep :: CsvRulesParser HledgerFieldName
+rowfieldnamep = do
+  off <- getOffset
+  name <- takeWhile1P (Just "field name") (\c -> isAlphaNum c || c == '-' || c == '_')
+  let unnumbered = T.filter (not . isDigit) name  -- eg amount2-in -> amount-in
+      err = customFailure . parseErrorAt off . T.unpack
+  if name `elem` rowfieldnames then return name
+  else if unnumbered `elem` rowfieldnames && name `elem` journalfieldnames
+  then err $ name <> " can't be used in an each row block; use " <> unnumbered
+  else err $ name <> " can't be used in an each row block. The rules allowed there are "
+             <> T.intercalate ", " (sort rowfieldnames) <> ", if, ifs and posting"
+
+-- | Parse the start of an each row block: the words each row, alone on a line.
+-- No other rule starts with the word each, so after it anything else is an error.
+eachrowheaderp :: CsvRulesParser ()
+eachrowheaderp = do
+  off <- getOffset
+  _ <- try $ string "each" >> notFollowedBy (satisfy isAlphaNum)
+  rest <- takeWhileP Nothing (/= '\n')
+  unless (T.words rest == ["row"]) $
+    customFailure $ parseErrorAt off "\"each row\" should be alone on its line, with the block's rules indented below it"
+  lift eolof
+
+-- | Parse an each row block: "each row", then rules indented below it,
+-- giving the fields of one posting for each row, or posting blocks, possibly in if rules.
+-- Indentation shows what is inside what: posting blocks and if rules contain
+-- the following lines indented more than they are.
+eachrowp :: CsvRulesParser EachRow
+eachrowp = do
+  lift $ dbgparse 8 "trying eachrowp"
+  start <- getOffset
+  pos <- getRulesPos
+  eachrowheaderp
+  items <- rowitemsp 0
+  when (null items) $ customFailure $ parseErrorAt start
+    "start of each row block found, but no rules afterward\n(the rules in an each row block should be indented)"
+  (fields, postings) <- partitionEithers <$> mapM blockitem items
+  return $ EachRow (mconcatFields fields) (concat postings) pos
+  where
+    -- something directly in the block: some of its own fields, or posting blocks
+    blockitem (off, item) = case item of
+      RowAssignment a     -> return $ Left $ RowFields [a] []
+      RowTable cbs        -> return $ Left $ RowFields [] cbs
+      RowPostingBlock pos body -> (\fs -> Right [RowPosting [] fs pos]) <$> postingfields off body
+      RowIf ms pos body   -> do
+        nonesting body
+        let as = [a | (_, RowAssignment a) <- body]
+            ps = [(o, ppos, pbody) | (o, RowPostingBlock ppos pbody) <- body]
+        case (as, ps) of
+          (_:_, _:_) -> customFailure $ parseErrorAt off "this if rule contains both posting fields and posting blocks; split it in two"
+          (_, [])    -> return $ Left $ RowFields [] [CB{cbMatchers=ms, cbAssignments=as, cbPos=pos}]
+          ([], _)    -> Right <$> sequence [(\fs -> RowPosting ms fs ppos) <$> postingfields o pbody | (o, ppos, pbody) <- ps]
+    -- the fields of a posting block
+    postingfields off body = do
+      when (null body) $ customFailure $ parseErrorAt off
+        "start of posting block found, but no rules afterward\n(the rules in a posting block should be indented more than posting)"
+      mconcatFields <$> mapM postingitem body
+    postingitem (off, item) = case item of
+      RowAssignment a   -> return $ RowFields [a] []
+      RowTable cbs      -> return $ RowFields [] cbs
+      RowPostingBlock _ _ -> customFailure $ parseErrorAt off "a posting block can't contain another posting block"
+      RowIf ms pos body -> do
+        nonesting body
+        case [o | (o, RowPostingBlock _ _) <- body] of
+          o:_ -> customFailure $ parseErrorAt o "a posting block can't contain another posting block"
+          []  -> return $ RowFields [] [CB{cbMatchers=ms, cbAssignments=[a | (_, RowAssignment a) <- body], cbPos=pos}]
+    -- an if rule can't contain another if rule or ifs table
+    nonesting body = case [o | (o, i) <- body, isif i] of
+      o:_ -> customFailure $ parseErrorAt o "an if rule in an each row block can't contain another if rule or ifs table"
+      []  -> return ()
+    isif RowIf{}    = True
+    isif RowTable{} = True
+    isif _          = False
+    mconcatFields fs = RowFields (concatMap rfAssignments fs) (concatMap rfBlocks fs)
+
+-- | Something in an each row block, posting block, or if rule there.
+data RowItem
+  = RowAssignment FieldAssignment
+  | RowTable [ConditionalBlock]                            -- ^ an ifs table, as if rules
+  | RowIf [Matcher] (Maybe (FilePath, Int)) [(Int, RowItem)]
+  | RowPostingBlock (Maybe (FilePath, Int)) [(Int, RowItem)]
+
+-- | Parse the items on the following lines which are indented more than this,
+-- and any blank or comment lines among them, each paired with its offset (for error messages).
+rowitemsp :: Int -> CsvRulesParser [(Int, RowItem)]
+rowitemsp parent = catMaybes <$> many (Nothing <$ try blankorcommentlinep <|> Just <$> itemlinep)
+  where
+    itemlinep = do
+      indent <- try $ do
+        n <- lineindentp
+        guard $ n > parent
+        return n
+      off <- getOffset
+      (off,) <$> rowitemp indent
+
+-- | Parse an item in an each row block, whose line is indented this much
+-- (the indentation has been parsed).
+rowitemp :: Int -> CsvRulesParser RowItem
+rowitemp indent = choice
+  [ do pos <- getRulesPos
+       try $ string "posting" >> lift skipNonNewlineSpaces >> lift eolof
+       RowPostingBlock pos <$> rowitemsp indent
+  , try (lookAhead $ string "ifs" <|> (string "if" <* satisfy (\c -> not $ isAlphaNum c || isSpace c)))
+    >> RowTable <$> conditionaltablep' rowfieldnamep indent
+  , try (lookAhead $ string "if" >> satisfy isSpace) >> rowifp
+  , RowAssignment <$> fieldassignmentp' rowfieldnamep
+  ]
+  where
+    -- An if rule, like a top-level one, except that matchers on the lines below it
+    -- are indented as much as it is, and the rules it contains are indented more.
+    rowifp = do
+      start <- getOffset
+      pos <- getRulesPos
+      onifline <- string "if" >> ((newline >> return False) <|> (lift skipNonNewlineSpaces1 >> isNothing <$> optional newline))
+      let matcherlinep = try (skipMany (try commentlinep) >> lineindentp >>= guard . (== indent) >> lookAhead (void $ lift nonspace)) >> matcherp
+      ms <- if onifline then (:) <$> matcherp <*> many matcherlinep else many matcherlinep
+      when (null ms) $ customFailure $ parseErrorAt start
+        "start of if rule found, but no matchers afterward\n(matchers should be on the same line as \"if\", or on the following lines, indented as much as \"if\")"
+      body <- rowitemsp indent
+      when (null body) $ customFailure $ parseErrorAt start
+        "start of if rule found, but no rules afterward\n(the rules in an if rule should be indented more than \"if\")"
+      return $ RowIf ms pos body
+
+-- | Parse a line's indentation (spaces or tabs, each counting as one), returning its width.
+lineindentp :: CsvRulesParser Int
+lineindentp = T.length <$> lift (takeWhileP Nothing (\c -> c == ' ' || c == '\t'))
 
 -- A single matcher, on one line: an optional prefix (&, !..), then either a field matcher
 -- (a csv field reference followed by a comparison, a day or month test, or a pattern), or a whole-record matcher (a pattern).
@@ -1621,23 +1821,50 @@ hledgerField rules record f = faTemplate <$> hledgerFieldAssignment rules record
 -- In an assignment's %{...} expressions, the name of the field being assigned
 -- gives the value from its previous assignment, and another hledger field's name
 -- gives that field's final value. Both give "" if the field has no assignment.
+--
+-- With layers of rules (see rbelow), a field's value comes from the first layer
+-- which assigns it (see fieldLayer), and the previous value of its first assignment
+-- there comes from the layers below. Other fields' names still give their final values.
 hledgerFieldValue :: CsvRules -> CsvRecordGroup -> HledgerFieldName -> Maybe Text
 hledgerFieldValue rules record = fieldValue S.empty
   where
     -- The value of field f. seen holds the fields whose values are being computed,
     -- so that a reference loop (which checkFieldReferenceLoops rejects) can't hang.
-    fieldValue seen f = valueFrom $ reverse $ hledgerFieldAssignments rules record f
+    fieldValue seen f = layerValue $ fieldLayer rules record f
       where
         seen' = S.insert f seen
-        -- the value from the first of these assignments, which are latest first
-        valueFrom [] = Nothing
-        valueFrom ((a, arules) : earlier) = Just $ renderTemplate arules record lookupField (faTemplate a)
+        -- the value from this layer's assignments
+        layerValue layer = valueFrom $ reverse $ hledgerFieldAssignments layer record f
           where
-            previous = fromMaybe "" $ valueFrom earlier
-            lookupField g
-              | g == f             = previous
-              | g `S.member` seen' = ""
-              | otherwise          = fromMaybe "" $ fieldValue seen' g
+            -- the value from the first of these assignments, which are latest first
+            valueFrom [] = Nothing
+            valueFrom ((a, arules) : earlier) = Just $ renderTemplate arules record lookupField (faTemplate a)
+              where
+                previous = fromMaybe "" $ case earlier of
+                  [] -> rbelow layer >>= \below -> layerValue (fieldLayer below record f)
+                  _  -> valueFrom earlier
+                lookupField g
+                  | g == f             = previous
+                  | g `S.member` seen' = ""
+                  | otherwise          = fromMaybe "" $ fieldValue seen' g
+
+-- | The layer of these rules (see rbelow) which gives a hledger field's value:
+-- the first which assigns it, or a field counted with it (see layerFieldGroup),
+-- or else the bottom layer. Without layers, just these rules.
+fieldLayer :: CsvRules -> CsvRecordGroup -> HledgerFieldName -> CsvRules
+fieldLayer rules record f = case rbelow rules of
+  Just below | not assigns -> fieldLayer below record f
+  _                        -> rules
+  where assigns = any (not . null . hledgerFieldAssignments rules record) $ layerFieldGroup f
+
+-- | The fields which count as one when choosing a field's layer of rules (see fieldLayer):
+-- amount, amount-in and amount-out, so that eg a posting block's own amount-in
+-- isn't combined with a default amount.
+layerFieldGroup :: HledgerFieldName -> [HledgerFieldName]
+layerFieldGroup f
+  | f `elem` amountfields = amountfields
+  | otherwise             = [f]
+  where amountfields = ["amount", "amount-in", "amount-out"]
 
 maybeNegate :: MatcherPrefix -> Bool -> Bool
 maybeNegate Not origbool = not origbool
@@ -1686,7 +1913,7 @@ isBlockActive rules record CB{..} = any (all matcherMatches) $ groupedMatchers c
     --
     matcherMatches :: Matcher -> Bool
     matcherMatches = \case
-      RecordMatcher prefix             pat -> maybeNegate prefix $ match pat $ recordAsApproximateText record
+      RecordMatcher prefix             pat -> maybeNegate prefix $ match pat $ matchedRecordText rules record
       FieldMatcher  prefix csvfieldref pat -> maybeNegate prefix $ match pat $
         fromMaybe "" $ replaceCsvFieldReference rules record csvfieldref
         -- (warn msg "") where msg = "if "<>T.unpack csvfieldref<>": this should be a name declared with 'fields', or %NUM"
@@ -1719,6 +1946,12 @@ isBlockActive rules record CB{..} = any (all matcherMatches) $ groupedMatchers c
       where
         (andandnots, rest) = span (\a -> matcherPrefix a `elem` [And, AndNot]) ms
         ands = [matcherSetPrefix p a | a <- andandnots, let p = if matcherPrefix a == AndNot then Not else And]
+
+-- | The text a whole-record matcher tests: the record group's,
+-- or in an each row block, just the current row's.
+matchedRecordText :: CsvRules -> CsvRecordGroup -> Text
+matchedRecordText rules record =
+  recordAsApproximateText $ maybe record (\k -> take 1 $ drop (k-1) record) $ rcurrentrow rules
 
 -- | Convert a CSV record group to text, for whole-record matching.
 -- This will be only an approximation of the original record(s);
@@ -1819,8 +2052,8 @@ regexMatchValue rules record sgroup = let
   in atMay matchgroups group
 
 getMatchGroups :: CsvRules -> CsvRecordGroup -> Matcher -> [Text]
-getMatchGroups _ record (RecordMatcher _ regex) =
-  regexMatchTextGroups regex $ recordAsApproximateText record  -- groups might be wrong
+getMatchGroups rules record (RecordMatcher _ regex) =
+  regexMatchTextGroups regex $ matchedRecordText rules record  -- groups might be wrong
 getMatchGroups rules record (FieldMatcher _ fieldref regex) =
   regexMatchTextGroups regex $ fromMaybe "" $ replaceCsvFieldReference rules record fieldref
 getMatchGroups _ _ FieldComparison{} = []
@@ -1857,14 +2090,14 @@ replaceCsvFieldReference rules record s = case T.uncons s of
 
 -- | Get the (whitespace-stripped) value of a CSV field from a group of one
 -- or more merged CSV records. The field is identified by its name or column
--- number ("date" or "1"), referring to the group's first record; or with a
--- _ROWNUM suffix ("date_2" or "1_2", where ROWNUM is 2 or greater), referring
--- to a later record in the group. An explicitly declared field name always
--- takes precedence over the _ROWNUM interpretation.
+-- number ("date" or "1"), referring to the group's first record (or in an
+-- each row block, the row being evaluated); or with a _ROWNUM suffix
+-- ("date_2" or "1_2"), referring to that record of the group.
+-- An explicitly declared field name always takes precedence over the _ROWNUM interpretation.
 csvFieldValue :: CsvRules -> CsvRecordGroup -> CsvFieldName -> Maybe Text
 csvFieldValue rules rows fieldname =
   case fieldindex fieldname of
-    Just i  -> valueat 1 i
+    Just i  -> valueat (fromMaybe 1 $ rcurrentrow rules) i
     Nothing -> do
       (base, rownum) <- splitRowSuffix fieldname
       i <- fieldindex base
@@ -1879,7 +2112,7 @@ csvFieldValue rules rows fieldname =
       T.strip <$> atMay row (i-1)
 
 -- | Split a csv field reference of the form NAME_ROWNUM into its parts,
--- if it looks like one; the row number must be 2 or greater.
+-- if it looks like one; the row number must be 1 or greater.
 -- Eg "date_2" -> ("date", 2).
 splitRowSuffix :: CsvFieldName -> Maybe (CsvFieldName, Int)
 splitRowSuffix f = do
@@ -1887,7 +2120,7 @@ splitRowSuffix f = do
   base <- T.stripSuffix "_" base'
   guard $ not (T.null base) && not (T.null digits) && T.all isDigit digits
   rownum <- readMay $ T.unpack digits
-  guard $ rownum >= 2
+  guard $ rownum >= 1
   return (base, rownum)
 
 _CSV_READING__________________________________________ = undefined
@@ -1986,9 +2219,9 @@ readJournalFromCsv rulesfile rules csvfile csvtext sep = do
           , any ((=="merge").faName) $ cbAssignments b
           , Just ref <- map matcherFieldRef $ cbMatchers b
           , isRowRef ref ]
-        -- a reference to a later row, by a name which isn't declared with that suffix (see csvFieldValue)
+        -- a reference to row 2 or later, by a name which isn't declared with that suffix (see csvFieldValue)
         isRowRef ref = isNothing (lookup (T.toLower name) $ rcsvfieldindexes rules)
-                       && isJust (splitRowSuffix name)
+                       && maybe False ((>= 2) . snd) (splitRowSuffix name)
           where name = T.dropAround (`elem` ("%()"::String)) ref
     unless (null mergeblockrowrefs) $ warnIO $
       rulesfile <> ": an if block containing a merge rule matches on a later row's field ("
@@ -2385,35 +2618,84 @@ transactionFromCsvRecord timesarezoned mtzin tzout rulesfile sourcepospair rules
     -- (possibly indirectly due to an amount or balance assignment)
 
     p1IsVirtual = (accountNamePostingType <$> fieldval "account1") == Just VirtualPosting
-    ps = [p | n <- [1..maxpostings]
-         ,let cmt  = maybe "" unescapeNewlines $ fieldval ("comment"<> T.pack (show n))
-          -- Tags in the comment will be parsed and attached to the posting.
-          -- A posting date, in the date: tag or in brackets, will also be parsed and applied to the posting.
-          -- But it must have a year, or it will be ignored.
-          -- A secondary posting date will also be ignored.
-         ,let (tags,mdate) =
-                fromRight ([],Nothing) $
-                fmap (\(_,ts,md,_)->(ts,md)) $
-                rtp (postingcommentp Nothing) $
-                textToFollowingComment cmt
-         ,let currency = fromMaybe "" (fieldval ("currency"<> T.pack (show n)) <|> fieldval "currency")
+    ps = [mkPosting cmt mamount mbalance a
+         | n <- [1..maxpostings]
+         ,let n' = T.pack (show n)
+         ,let cmt  = maybe "" unescapeNewlines $ fieldval ("comment"<> n')
+         ,let currency = fromMaybe "" (fieldval ("currency"<> n') <|> fieldval "currency")
          ,let mamount  = getAmount errpfx rules record currency p1IsVirtual n
-         ,let mbalance = getBalance errpfx rules record currency n
-         ,Just (acct,isfinal) <- [getAccount errpfx rules record mamount mbalance n]  -- skips Nothings
-         ,let acct' | not isfinal && acct==unknownExpenseAccount &&
-                      fromMaybe False (mamount >>= isNegativeMixedAmount) = unknownIncomeAccount
-                    | otherwise = acct
-         ,let p = nullposting{pdate             = mdate
-                             -- read a lot subaccount name's cost with the decimal-mark rule (#2882)
-                             ,paccount          = lotNameWithoutDigitGroups nulljournal{jparsedecimalmark=parseDecimalMark rules} $ accountNameWithoutPostingType acct'
-                             ,pamount           = fromMaybe missingmixedamt mamount
-                             ,ptransaction      = Just t
-                             ,pbalanceassertion = mkBalanceAssertion errpfx rules record (fst sourcepospair) <$> mbalance
-                             ,pcomment          = cmt
-                             ,ptags             = tags
-                             ,preal             = accountNamePostingType acct
-                             }
+         ,let mbalance = getBalance errpfx rules record currency n'
+         ,Just a <- [getAccount errpfx rules record mamount mbalance n' ("posting " <> n')]  -- skips Nothings
          ]
+
+    -- Make a posting from its comment, amount, balance and account (see getAccount).
+    mkPosting cmt mamount mbalance (acct,isfinal) =
+      nullposting{pdate             = mdate
+                 -- read a lot subaccount name's cost with the decimal-mark rule (#2882)
+                 ,paccount          = lotNameWithoutDigitGroups nulljournal{jparsedecimalmark=parseDecimalMark rules} $ accountNameWithoutPostingType acct'
+                 ,pamount           = fromMaybe missingmixedamt mamount
+                 ,ptransaction      = Just t
+                 ,pbalanceassertion = mkBalanceAssertion errpfx rules record (fst sourcepospair) <$> mbalance
+                 ,pcomment          = cmt
+                 ,ptags             = tags
+                 ,preal             = accountNamePostingType acct
+                 }
+      where
+        -- Tags in the comment will be parsed and attached to the posting.
+        -- A posting date, in the date: tag or in brackets, will also be parsed and applied to the posting.
+        -- But it must have a year, or it will be ignored.
+        -- A secondary posting date will also be ignored.
+        (tags,mdate) =
+          fromRight ([],Nothing) $
+          fmap (\(_,ts,md,_)->(ts,md)) $
+          rtp (postingcommentp Nothing) $
+          textToFollowingComment cmt
+        acct' | not isfinal && acct==unknownExpenseAccount &&
+                fromMaybe False (mamount >>= isNegativeMixedAmount) = unknownIncomeAccount
+              | otherwise = acct
+
+    -- The postings generated by the each row block, if any: for each row in turn,
+    -- its postings in the order written (see EachRow).
+    rowps = case reachrow rules of
+      Nothing -> []
+      Just er ->
+        [p | k <- [1..length record]
+           , let defaults = rowRules k (erFields er) topcurrency
+           , (m, prules) <- if null (erPostings er)
+                            then [(1, defaults)]
+                            else [(m, rowRules k (RowFields as (enclosing ++ bs)) defaults)
+                                 | (m, RowPosting ms (RowFields as bs) pos) <- zip [1..] (erPostings er)
+                                 -- the if rule containing the posting block, if any;
+                                 -- kept with the posting's rules for its match groups
+                                 , let enclosing = [CB{cbMatchers=ms, cbAssignments=[], cbPos=pos} | not $ null ms]
+                                 , all (isBlockActive defaults record) enclosing]
+           , Just p <- [rowPosting k m prules]]
+
+    -- The rules for evaluating some each row assignments for row k, above this layer of rules.
+    rowRules k (RowFields as bs) below =
+      rules{rassignments=as, rconditionalblocks=bs, rblocksassigning=mkBlocksAssigning bs, rcurrentrow=Just k, rbelow=Just below{rcurrentrow=Just k}}
+
+    -- The top-level currency rules: the bottom layer of each row posting rules.
+    topcurrency = rules{rassignments     = filter ((== "currency") . faName) $ rassignments rules
+                       ,rblocksassigning = \f -> if f == "currency" then rblocksassigning rules f else []}
+
+    -- Make an each row posting from its layers of rules (see rbelow), if it has an account,
+    -- for row k (posting m in the block).
+    rowPosting :: Int -> Int -> CsvRules -> Maybe Posting
+    rowPosting k m prules = mkPosting cmt mamount mbalance <$> getAccount errpfx prules record mamount mbalance "" plabel
+      where
+        plabel   = "each row posting " <> T.pack (show (m::Int)) <> ", row " <> T.pack (show k)
+        rowval   = hledgerFieldValue prules record
+        cmt      = maybe "" unescapeNewlines $ rowval "comment"
+        currency = fromMaybe "" $ rowval "currency"
+        -- the layer giving the amount, for error messages
+        amountrules = fieldLayer prules record "amount"
+        mamount  = chooseAmount errpfx amountrules record plabel
+                     [(f, parseAmount errpfx amountrules record currency v)
+                     | f <- ["amount", "amount-in", "amount-out"]
+                     , Just v <- [T.strip <$> rowval f]
+                     , not $ T.null v]
+        mbalance = getBalance errpfx prules record currency ""
 
     ----------------------------------------------------------------------
     -- 4. Build the transaction (and name it, so the postings can reference it).
@@ -2429,7 +2711,7 @@ transactionFromCsvRecord timesarezoned mtzin tzout rulesfile sourcepospair rules
           ,tcomment          = comment
           ,ttags             = ttags
           ,tprecedingcomment = ""
-          ,tpostings         = ps
+          ,tpostings         = ps ++ rowps
           }
 
 -- | Parse the date string using the specified date-format, or if unspecified
@@ -2524,6 +2806,16 @@ getAmount errpfx rules record currency p1IsVirtual n =
       where
         numbered = filter (T.any isDigit . fst) xs
 
+  in chooseAmount errpfx rules record ("posting " <> T.pack (show n)) $ discardUnnumbered assignments
+
+-- | Choose a posting's amount from the amounts assigned to its amount fields
+-- (with non-empty values; and labelled with their field names).
+-- Zero amounts are ignored, unless all are zero, when the first is used.
+-- An amount from an -out field is negated.
+-- More than one non-zero amount is an error; the label names the posting in the message.
+chooseAmount :: Text -> CsvRules -> CsvRecordGroup -> Text -> [(HledgerFieldName, MixedAmount)] -> Maybe MixedAmount
+chooseAmount errpfx rules record plabel assignments =
+  let
     -- discard all zero amounts, unless all amounts are zero, in which case discard all but the first
     discardExcessZeros xs = if null nonzeros then take 1 xs else nonzeros
       where
@@ -2532,11 +2824,11 @@ getAmount errpfx rules record currency p1IsVirtual n =
     -- for -out fields, flip the sign  XXX unless it's already negative ? back compat issues / too confusing ?
     negateIfOut f = if "-out" `T.isSuffixOf` f then maNegate else id
 
-  in case discardExcessZeros $ discardUnnumbered assignments of
+  in case discardExcessZeros assignments of
       []      -> Nothing
       [(f,a)] -> Just $ negateIfOut f a
       fs      -> error' . T.unpack . (errpfx <>) . textChomp . T.unlines $
-        ["Multiple non-zero amounts were assigned for an amount field, for posting " <> T.pack (show n) <> "."
+        ["Multiple non-zero amounts were assigned for an amount field, for " <> plabel <> "."
         ,showRecordFields rules record
         ] ++
         [withRulesPos
@@ -2553,11 +2845,12 @@ getAmount errpfx rules record currency p1IsVirtual n =
         ,"(hledger manual -> CSV format -> Tips -> Setting amounts)"
         ]
 -- | Figure out the expected balance (assertion or assignment) specified for posting N, if any.
-getBalance :: Text -> CsvRules -> CsvRecordGroup -> Text -> Int -> Maybe Amount
+-- N is given as the balance field name's suffix (empty for an each row posting).
+getBalance :: Text -> CsvRules -> CsvRecordGroup -> Text -> Text -> Maybe Amount
 getBalance errpfx rules record currency n = do
-  v <- (fieldval ("balance"<> T.pack (show n))
+  v <- (fieldval ("balance"<> n)
         -- for posting 1, also recognise the old field name
-        <|> if n==1 then fieldval "balance" else Nothing)
+        <|> if n=="1" then fieldval "balance" else Nothing)
   case v of
     "" -> Nothing
     s  -> Just $ parseBalanceAmount errpfx rules record currency n s
@@ -2586,7 +2879,7 @@ parseAmount errpfx rules record currency s =
       ]
 
 -- | Show the values assigned to each journal field.
-showRules rules record = T.unlines $ "hledger field assignment rules:" : concatMap showfieldrules journalfieldnames
+showRules rules record = T.unlines $ "hledger field assignment rules:" : concatMap showfieldrules ("account" : journalfieldnames)
   where
     -- the field's effective rule, and below it any earlier-declared rules it overrides
     showfieldrules fld =
@@ -2616,14 +2909,14 @@ withRulesPos txt =
 -- Given a non-empty amount string (from CSV) to parse, along with a
 -- possibly non-empty currency symbol to prepend,
 -- parse as a hledger Amount (as in journal format), or raise an error.
--- The CSV record and the field's numeric suffix are provided for the error message.
-parseBalanceAmount :: Text -> CsvRules -> CsvRecordGroup -> Text -> Int -> Text -> Amount
+-- The CSV record and the field's numeric suffix (if any) are provided for the error message.
+parseBalanceAmount :: Text -> CsvRules -> CsvRecordGroup -> Text -> Text -> Text -> Amount
 parseBalanceAmount errpfx rules record currency n s =
   either (mkerror n s) id $
     runCsvAmountParser rules (parseCurrency errpfx rules record currency) amountp (simplifySign s)
   where
     mkerror n' s' e = error' . T.unpack $ errpfx <> T.unlines
-      ["could not parse \"" <> s' <> "\" as balance"<> T.pack (show n') <> " amount"
+      ["could not parse \"" <> s' <> "\" as balance"<> n' <> " amount"
       ,showRecordFields rules record
       ,showRules rules record
       -- ,"the default-currency is: "++fromMaybe "unspecified" mdefaultcurrency
@@ -2740,12 +3033,14 @@ parseBalanceAssertionType = \case
 -- | Figure out the account name specified for posting N, if any.
 -- And whether it is the default unknown account (which may be
 -- improved later) or an explicitly set account (which may not).
--- The error message prefix is used if the account name is invalid.
-getAccount :: Text -> CsvRules -> CsvRecordGroup -> Maybe MixedAmount -> Maybe Amount -> Int -> Maybe (AccountName, Bool)
-getAccount errpfx rules record mamount mbalance n =
+-- N is given as the account field name's suffix (empty for an each row posting),
+-- and the posting's label is used in error messages,
+-- along with the error message prefix, if the account name is invalid.
+getAccount :: Text -> CsvRules -> CsvRecordGroup -> Maybe MixedAmount -> Maybe Amount -> Text -> Text -> Maybe (AccountName, Bool)
+getAccount errpfx rules record mamount mbalance n plabel =
   let
     fieldval = hledgerFieldValue rules record :: HledgerFieldName -> Maybe Text
-    maccount = T.strip <$> fieldval ("account"<> T.pack (show n))
+    maccount = T.strip <$> fieldval ("account"<> n)
   in case maccount of
     -- accountN is set to the empty string - no posting will be generated
     Just "" -> Nothing
@@ -2755,11 +3050,11 @@ getAccount errpfx rules record mamount mbalance n =
       -- to set an amount or comment along with the account name.
       case parsewith (accountnamep >> eof) a of
         Left e  -> error' . T.unpack $ errpfx <> T.unlines
-          ["could not use \"" <> a <> "\" as the account name for posting " <> T.pack (show n)
+          ["could not use \"" <> a <> "\" as the account name for " <> plabel
           ,showRecordFields rules record
           ,showRules rules record
           ,"the parse error is:      " <> T.pack (customErrorBundlePretty e)
-          ,"you may need to change your account" <> T.pack (show n) <> " rules"
+          ,"you may need to change your account" <> n <> " rules"
            <> (if accountNameHasEmptyPart a then ", or add an if rule for empty fields" else "")
           ]
         Right _ -> Just (a, True)
