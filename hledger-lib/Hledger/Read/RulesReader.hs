@@ -990,17 +990,18 @@ rulesp = do
   eof
   rules <- mkrules <$> get
   checkFieldReferenceLoops input rules
-  checkMergeByRules input rules
+  checkMergeRules input rules
   return rules
 
--- | Check that each merge by rule's references can be parsed,
+-- | Check that each merge by or merge while rule can be parsed,
 -- reporting the first that can't at its line.
-checkMergeByRules :: Text -> CsvRules -> CsvRulesParser ()
-checkMergeByRules input rules =
+-- (merge N is checked only when it is used, as it always has been.)
+checkMergeRules :: Text -> CsvRules -> CsvRulesParser ()
+checkMergeRules input rules =
   case [ (a, e) | a <- sortOn (fmap snd . faPos) $ rassignments rules ++ concatMap cbAssignments (rconditionalblocks rules)
                 , faName a == "merge"
-                , Just refs <- [mergeByRefs $ faTemplate a]
-                , Left e <- [parseMergeByRefs refs] ] of
+                , isJust $ mergeKeyword $ faTemplate a
+                , Left e <- [parseMergeRule $ faTemplate a] ] of
     []       -> return ()
     (a, e):_ -> customFailure $ parseErrorAt (ruleLineOffset input $ maybe 1 snd $ faPos a) e
 
@@ -1984,11 +1985,26 @@ readJournalFromCsv rulesfile rules csvfile csvtext sep = do
           [ ref | b <- rconditionalblocks rules
           , any ((=="merge").faName) $ cbAssignments b
           , Just ref <- map matcherFieldRef $ cbMatchers b
-          , isJust $ splitRowSuffix $ T.dropAround (`elem` ("%()"::String)) ref ]
+          , isRowRef ref ]
+        -- a reference to a later row, by a name which isn't declared with that suffix (see csvFieldValue)
+        isRowRef ref = isNothing (lookup (T.toLower name) $ rcsvfieldindexes rules)
+                       && isJust (splitRowSuffix name)
+          where name = T.dropAround (`elem` ("%()"::String)) ref
     unless (null mergeblockrowrefs) $ warnIO $
       rulesfile <> ": an if block containing a merge rule matches on a later row's field ("
       <> T.unpack (T.intercalate ", " mergeblockrowrefs)
       <> "); this can not trigger a merge, since these fields are empty until after merging"
+    -- likewise for a merge while matcher, which tests each record on its own
+    let mergewhilerowrefs =
+          [ ref | a <- rassignments rules ++ concatMap cbAssignments (rconditionalblocks rules)
+          , faName a == "merge"
+          , Right (MergeWhile ms) <- [parseMergeRule $ faTemplate a]
+          , Just ref <- map matcherFieldRef ms
+          , isRowRef ref ]
+    unless (null mergewhilerowrefs) $ warnIO $
+      rulesfile <> ": a merge while rule matches on a later row's field ("
+      <> T.unpack (T.intercalate ", " mergewhilerowrefs)
+      <> "); this never matches, since merge while tests each record on its own"
 
     -- XXX identify header lines some day ?
     -- let (headerlines, datalines) = identifyHeaderLines csvrecords'
@@ -2184,6 +2200,9 @@ applyConditionalSkips rules (lr@(_, r):rest) = do
 --   The key is the referenced values, each record's rendered on its own.
 --   A record whose referenced values are all empty is not merged.
 --
+-- - merge while MATCHER appends the run of following records which match,
+--   each tested on its own.
+--
 -- Return an error message if a rule's value can't be parsed.
 applyMergeRules :: CsvRules -> [LocatedCsvRecord] -> Either String [LocatedCsvRecordGroup]
 applyMergeRules _ [] = Right []
@@ -2199,6 +2218,7 @@ applyMergeRules rules (((l1,l2), r):rest) = do
           where
             k = key r
             key rec = map (renderTemplate arules [rec] (fromMaybe "" . hledgerFieldValue rules [rec])) refs
+        Just (MergeWhile ms, _)     -> span (\(_, rec) -> isBlockActive rules [rec] CB{cbMatchers=ms, cbAssignments=[], cbPos=Nothing}) rest
       l2' = lastDef l2 $ map (snd . fst) merged
   (((l1, l2'), r : map snd merged) :) <$> applyMergeRules rules rest'
 
@@ -2206,19 +2226,21 @@ applyMergeRules rules (((l1,l2), r):rest) = do
 data MergeRule
   = MergeCount Int           -- ^ merge [N]: the next N records
   | MergeBy [FieldTemplate]  -- ^ merge by REFS: the following records with the same values for these references
+  | MergeWhile [Matcher]     -- ^ merge while MATCHER: the following records while they match
   deriving (Show, Eq)
 
 -- | Parse a merge rule's value, or return an error message.
 parseMergeRule :: Text -> Either String MergeRule
-parseMergeRule v = case mergeByRefs v of
-  Just refs -> MergeBy <$> parseMergeByRefs refs
-  Nothing   -> MergeCount <$> parseRecordCount "merge" v
+parseMergeRule v = case mergeKeyword v of
+  Just ("by", refs)  -> MergeBy <$> parseMergeByRefs refs
+  Just (_, matchers) -> MergeWhile <$> parseMergeWhileMatchers matchers
+  Nothing            -> MergeCount <$> parseRecordCount "merge" v
 
--- | If this merge rule value is a merge by, the text after "by".
-mergeByRefs :: Text -> Maybe Text
-mergeByRefs v = case T.break isSpace $ T.strip v of
-  ("by", refs) -> Just $ T.strip refs
-  _            -> Nothing
+-- | If this merge rule value begins with by or while, that keyword and the text after it.
+mergeKeyword :: Text -> Maybe (Text, Text)
+mergeKeyword v = case T.break isSpace $ T.strip v of
+  (k, rest) | k `elem` ["by", "while"] -> Just (k, T.strip rest)
+  _                                    -> Nothing
 
 -- | Parse merge by's references: one or more CSV field references (%name)
 -- or %{...} expressions, separated by spaces.
@@ -2229,6 +2251,14 @@ parseMergeByRefs refs = maybe (Left err) Right $ parseMaybe (refp `sepBy1` skipN
     err | T.null refs = "merge by needs one or more CSV field references, eg: merge by %id"
         | otherwise   = "merge by should be followed by CSV field references (%name or %{...}) separated by spaces, not: "
                         <> T.unpack refs
+
+-- | Parse merge while's matchers: one line of matchers, as in an if rule,
+-- possibly combined with && or && !.
+parseMergeWhileMatchers :: Text -> Either String [Matcher]
+parseMergeWhileMatchers t
+  | T.null t  = Left "merge while needs a matcher, eg: merge while %id ^$"
+  | otherwise = first (\e -> "could not parse merge while's matcher: " <> T.unpack (T.strip $ T.pack $ parseErrorTextPretty $ NE.head $ bundleErrors e)) $
+                parseWithState' defrules ((:) <$> matcherp <*> many matcherp <* eof) t
 
 -- | The value of this record's skip rule, if any:
 -- a positive record count (with no value meaning 1),
@@ -2860,6 +2890,9 @@ tests_RulesReader = testGroup "RulesReader" [
     ,testCase "by, not a reference" $ assertLeft $ parseMergeRule "by %id date"
     ,testCase "by, no references"   $ assertLeft $ parseMergeRule "by"
     ,testCase "bye is a count"      $ parseMergeRule "bye" @?= Left "could not parse merge value as a positive number: bye"
+    ,testCase "while" $ parseMergeRule "while %id ^$ && ! %kind new" @?=
+       Right (MergeWhile [FieldMatcher Or "%id" (toRegexCI' "^$"), FieldMatcher AndNot "%kind" (toRegexCI' "new")])
+    ,testCase "while, no matcher" $ assertLeft $ parseMergeRule "while"
    ],
 
   testGroup "csvfieldreferencep" [

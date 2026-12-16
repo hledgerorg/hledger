@@ -235,3 +235,185 @@ $  ./csvtest.sh
     assets:cash                                   40 USD
 
 >=0
+
+# ** 11. merge while MATCHER joins the following records while they match:
+# here a header row with the transaction's details, then detail rows with an empty id.
+<
+1001,2026-01-05,invoice ACME,,
+,,,assets:receivable,100
+,,,income:sales,-100
+1002,2026-01-06,cash sale,,
+,,,assets:cash,20
+,,,income:sales,-20
+RULES
+fields id, date, desc, acct, amt
+merge while %id ^$
+description %desc
+account1 %acct_2
+amount1  %amt_2
+account2 %acct_3
+amount2  %amt_3
+$  ./csvtest.sh
+2026-01-05 invoice ACME
+    assets:receivable                            100
+    income:sales                                -100
+
+2026-01-06 cash sale
+    assets:cash                                   20
+    income:sales                                 -20
+
+>=0
+
+# ** 12. A record followed by one that doesn't match is a group of one.
+<
+2026-01-05,coffee,expenses:food,3
+2026-01-06,tea,expenses:food,2
+RULES
+fields date, desc, acct, amt
+merge while %desc ^$
+description %desc
+account1 %acct
+amount1  %amt
+account2 assets:cash
+$  ./csvtest.sh
+2026-01-05 coffee
+    expenses:food                                  3
+    assets:cash
+
+2026-01-06 tea
+    expenses:food                                  2
+    assets:cash
+
+>=0
+
+# ** 13. Matchers can be combined on the line with && and && !, as in an if rule:
+# here a row with an empty id but marked new starts the next transaction.
+<
+1001,2026-01-05,invoice ACME,,,
+,,,assets:receivable,100,
+,,,income:sales,-100,
+,2026-01-07,adjustment,,,new
+,,,assets:receivable,5,
+,,,income:sales,-5,
+RULES
+fields id, date, desc, acct, amt, kind
+merge while %id ^$ && ! %kind new
+description %desc
+account1 %acct_2
+amount1  %amt_2
+account2 %acct_3
+amount2  %amt_3
+$  ./csvtest.sh
+2026-01-05 invoice ACME
+    assets:receivable                            100
+    income:sales                                -100
+
+2026-01-07 adjustment
+    assets:receivable                              5
+    income:sales                                  -5
+
+>=0
+
+# ** 14. skip rules apply first, so a report's total rows between transactions
+# can be skipped, and don't end or join a group.
+<
+1001,2026-01-05,invoice ACME,,
+,,,assets:receivable,100
+,,,income:sales,-100
+,,Total for 1001,,0
+1002,2026-01-06,cash sale,,
+,,,assets:cash,20
+,,,income:sales,-20
+RULES
+fields id, date, desc, acct, amt
+merge while %id ^$
+description %desc
+account1 %acct_2
+amount1  %amt_2
+account2 %acct_3
+amount2  %amt_3
+if %desc ^Total for
+ skip
+$  ./csvtest.sh
+2026-01-05 invoice ACME
+    assets:receivable                            100
+    income:sales                                -100
+
+2026-01-06 cash sale
+    assets:cash                                   20
+    income:sales                                 -20
+
+>=0
+
+# ** 15. A merge while matcher on a later row's field (%FIELD_N) can never match,
+# since each record is tested on its own; a warning is printed.
+<
+1001,2026-01-05,invoice ACME,,
+RULES
+fields id, date, desc, acct, amt
+merge while %id_2 ^$
+description %desc
+account1 assets:a
+amount1  1
+account2 assets:b
+$  ./csvtest.sh
+2026-01-05 invoice ACME
+    assets:a                                       1
+    assets:b
+
+>2 /a merge while rule matches on a later row's field \(%id_2\); this never matches, since merge while tests each record on its own/
+>=0
+
+# ** 16. But a field declared with a name like NAME_N is that field, not a later row's,
+# so there's no warning.
+<
+1001,2026-01-05,invoice,assets:a,1
+,2026-01-05,more,assets:b,-1
+RULES
+fields id, date, id_2, acct, amt
+merge while %id_2 ^more
+account1 %acct
+amount1  %amt
+account2 %acct_2
+amount2  %amt_2
+$  ./csvtest.sh
+2026-01-05
+    assets:a                                       1
+    assets:b                                      -1
+
+>2
+>=0
+
+# ** 17. merge while with no matcher is an error, reported at the rule.
+<
+1,2026-01-01
+RULES
+fields id, date
+merge while
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:2:1:
+  |
+2 | merge while
+  | ^
+merge while needs a matcher, eg: merge while %id ^$
+>=1
+
+# ** 18. So is a matcher that can't be parsed.
+<
+1,2026-01-01
+RULES
+fields id, date
+if %id 1
+ merge while %id < x
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:3:2:
+  |
+3 |  merge while %id < x
+  |  ^
+could not parse merge while's matcher: in a field matcher, a pattern beginning with <, > or = is a comparison, and this one's value is not valid.
+It should be a date in YYYY-MM-DD format, eg: < 2025-01-31
+or a plain number, with an optional sign, no digit group marks, and period as decimal mark, eg: > -1000.50
+(Or to match a leading <, > or = as text, write it in brackets, eg: [<])
+>=1
