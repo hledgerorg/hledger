@@ -2,7 +2,7 @@
 
 Working plan for grouping a variable number of CSV records into one transaction,
 and generating postings per record. Discussed with zmre (Patrick) on #2883, 2026-12-07 to 12-14.
-Status: design agreed on the issue (2026-12-14). merge by implemented; merge while and each row in progress.
+Status: design agreed on the issue (2026-12-14). merge by and merge while implemented; each row in progress.
 
 ## Goals
 

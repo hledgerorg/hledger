@@ -3470,7 +3470,7 @@ The following kinds of rule can appear in the rules file, in any order.
 | [**`if`**](#if)                                 | conditionally assign values to hledger fields, or skip one or more records               |
 | [**`ifs`**](#ifs)                               | declare multiple if rules in a compact table format                                      |
 | [**`end`**](#end)                               | (inside an if rule) skip the current and all remaining records                           |
-| [**`merge`**](#merge)                           | combine this record with the next N, or those with the same key, into one transaction    |
+| [**`merge`**](#merge)                           | combine this record with the following one(s) - N, same key, or matching - into one txn  |
 | [**`include`**](#include)                       | inline another CSV rules file                                                            |
 
 [Working with CSV](#working-with-csv) tips
@@ -4893,6 +4893,58 @@ account3 %acct_3
 amount3  %amt_3 %comm_3
 ```
 
+### `merge while`
+
+```rules
+merge while MATCHER
+```
+
+`merge while` joins the following records for as long as they match.
+MATCHER is written as in an [`if` rule](#matchers), on one line;
+several can be combined there with `&&` and `&& !`.
+Each following record is tested on its own, so `%FIELD_ROWNUM` references are empty here.
+Use it when a transaction is a header row followed by detail rows that don't repeat its id.
+
+For example, some accounting reports have a row with a transaction's id, date and description,
+then a row for each posting, then a total row:
+
+```csv
+1001,2026-01-05,invoice ACME,,
+,,,assets:receivable,100
+,,,income:sales,-100
+,,Total for 1001,,0
+1002,2026-01-06,cash sale,,
+,,,assets:cash,20
+,,,income:sales,-20
+```
+
+```rules
+fields id, date, desc, acct, amt
+# skip rules apply before merging, so the total rows don't end or join a transaction
+if %desc ^Total for
+ skip
+merge while %id ^$
+description %desc
+account1 %acct_2
+amount1  %amt_2
+account2 %acct_3
+amount2  %amt_3
+```
+
+```cli
+$ hledger -f report.csv print
+2026-01-05 invoice ACME
+    assets:receivable            100
+    income:sales                -100
+
+2026-01-06 cash sale
+    assets:cash                   20
+    income:sales                 -20
+```
+
+To stop earlier, add conditions: eg `merge while %id ^$ && ! %kind new`
+stops at a row whose `kind` field contains `new`.
+
 ## `include`
 
 ```rules
@@ -5027,8 +5079,8 @@ If you get a confusing error while reading a CSV file, it may help to try to und
      Otherwise...
 
    - Is there a `merge` rule that applies for this record (top level or conditional) ?
-     If so, join the next N CSV records (or with `merge by`, the following records with the same key)
-     onto this record, making one combined record.
+     If so, join the next N CSV records (or with `merge by`, the following records with the same key;
+     with `merge while`, the following records which match) onto this record, making one combined record.
  
    - Do some basic validation on this CSV record (eg, check that it has at least two fields).
 
