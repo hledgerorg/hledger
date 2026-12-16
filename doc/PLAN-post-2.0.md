@@ -33,7 +33,9 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 - [x] Add examples/screenshots/demos to whatsnew ?
 - [x] A short terminal demo (site/src/demos/ has asciinema casts): `hledger init`, a couple of entries,
   `bal -M --chart`, then a lot sale with its gain inferred.
-- [ ] home page general cleanup
+- [x] home page general cleanup. Done 2026-12-15: links row under the tagline; the quote after the intro;
+  a short quick example, then "What else it can do" with headings; outputs regenerated; page CSS/JS in site/src/home/,
+  with Gabarito served locally.
 
 ## Release follow-ups
 
@@ -51,7 +53,7 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 - [x] Optional: the manuals' "Since 1.99.x" notes could say "Since 2.0", which means more to hledger 1 users.
 - [x] jj: review the conflicted `csv-currency` bookmark in the main repo.
 - [x] review/update lots issues
-- [ ] general scrub of open issues
+- [x] general scrub of open issues
 
 ## Docs
 
