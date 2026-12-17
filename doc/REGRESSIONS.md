@@ -122,7 +122,8 @@ Fixer  bounties began on 2024-01-01.
 | **1.52** 2026-03-20        | ---            | ---                                                                                                                                                                             | ---                                                                                                     |
 | [#2642]                    |                | Simon Michael (N/A)                                                                                                                                                             | Simon Michael (N/A)                                                                                     |
 | **2.0** 2026-12-01         | ---            | ---                                                                                                                                                                             | ---                                                                                                     |
-| [#2891]                    |                | **Thomas Kam 2026-12-16**                                                                                                                                                       | Simon Michael (N/A)                                                                                     |
+| [#2410]                    |                | ShrykeWindgrace 2026-12-17                                                                                                                                                      | Simon Michael (N/A)                                                                                     |
+| [#2891]                    |                | Thomas Kam 2026-12-16                                                                                                                                                           | Simon Michael (N/A)                                                                                     |
 
 
 - [All regression bugs](https://bugs.hledger.org/regressions)
@@ -147,6 +148,7 @@ Fixer  bounties began on 2024-01-01.
 [#2452]: https://github.com/hledgerorg/hledger/issues/2452
 [#2444]: https://github.com/hledgerorg/hledger/issues/2444
 [#2417]: https://github.com/hledgerorg/hledger/issues/2417
+[#2410]: https://github.com/hledgerorg/hledger/issues/2410
 [#2407]: https://github.com/hledgerorg/hledger/issues/2407
 [#2406]: https://github.com/hledgerorg/hledger/issues/2406
 [#2405]: https://github.com/hledgerorg/hledger/issues/2405
