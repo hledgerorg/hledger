@@ -13,6 +13,9 @@ packages:
 extra-deps:
 # megaparsec 9.8.3 parses about 10% faster than earlier versions (megaparsec#612)
 - megaparsec-9.8.3
+# #2410 haskeline 0.8.4.0+ is needed for correct ANSI display by add on Windows.
+# It is a GHC boot package, so the snapshot always has GHC's bundled (older) version; pin it explicitly.
+- haskeline-0.8.4.1
 
 nix:
   pure: false

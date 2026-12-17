@@ -216,6 +216,9 @@ library
   default-language: GHC2021
   if (flag(debug))
     cpp-options: -DDEBUG
+  if os(windows)
+    build-depends:
+        haskeline >=0.8.4
 
 executable hledger
   main-is: hledger-cli.hs
@@ -270,6 +273,9 @@ executable hledger
   default-language: GHC2021
   if (flag(debug))
     cpp-options: -DDEBUG
+  if os(windows)
+    build-depends:
+        haskeline >=0.8.4
 
 test-suite unittest
   type: exitcode-stdio-1.0
@@ -321,6 +327,9 @@ test-suite unittest
   default-language: GHC2021
   if (flag(debug))
     cpp-options: -DDEBUG
+  if os(windows)
+    build-depends:
+        haskeline >=0.8.4
 
 benchmark bench
   type: exitcode-stdio-1.0
@@ -375,3 +384,6 @@ benchmark bench
   default-language: GHC2021
   if (flag(debug))
     cpp-options: -DDEBUG
+  if os(windows)
+    build-depends:
+        haskeline >=0.8.4

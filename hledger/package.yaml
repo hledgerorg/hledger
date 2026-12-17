@@ -124,12 +124,7 @@ dependencies:
 - extra >=1.7.11
 - filepath
 - githash >=0.1.6.2
-# https://github.com/hledgerorg/hledger/issues/2410
-# haskeline 0.8.4.0+ is needed to fix ANSI display by add on MS Windows (https://github.com/haskell/haskeline/issues/130).
-# But most stackage snapshots have an older haskeline, that can't be upgraded because it's a GHC core lib.
-# Dev builds and the github release builds force the newer haskeline (by using a recent stackage snapshot, or cabal), so are free of the bug.
-# But for older (or older-GHC) stackage snapshots, we must still allow builds with older haskeline,
-# even though they will have the add display bug on Windows. I think this is the best we can do for now.
+# On Windows, haskeline 0.8.4.0+ is required; see the os(windows) condition below.
 - haskeline >=0.6
 - http-client
 - http-types
@@ -174,6 +169,14 @@ when:
 
 - condition: (flag(debug))
   cpp-options: -DDEBUG
+
+# #2410: haskeline 0.8.4.0+ is needed for correct ANSI display by add on Windows (https://github.com/haskell/haskeline/issues/130).
+# It is a GHC boot package, so stackage snapshots provide GHC's bundled version, often older;
+# Windows builds with stack must pin a newer one as an extra-dep (as our stack*.yaml files do).
+# Other platforms can still build with an older haskeline, which keeps hledger buildable in stackage (built on linux).
+- condition: os(windows)
+  dependencies:
+  - haskeline >=0.8.4
 
 # - condition: (flag(ghcdebug))
 #   cpp-options: -DGHCDEBUG
