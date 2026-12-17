@@ -11,8 +11,9 @@ REMOTECIBRANCH=ci
 REMOTEMAINBRANCH=main
 NUMRUNS=3
 NUMCOMMITS=5
-CISTARTDELAY=5   # between ci push and run start
-MAINPUSHDELAY=5  # between run end and main push
+CIWORKFLOW=ci.yml
+CISTARTTIMEOUT=120  # how long to wait for the pushed commit's CI run to appear
+MAINPUSHDELAY=5     # between run end and main push
 
 gitlog() {
     REF=$1
@@ -24,13 +25,27 @@ runlog() {
     gh run list -L$NUMRUNS
 }
 
+# The id of the latest CI run for this commit on the CI branch, if any.
+cirunid() {
+    gh run list --workflow "$CIWORKFLOW" --branch "$REMOTECIBRANCH" --commit "$1" -L1 --json databaseId -q '.[0].databaseId'
+}
+
+# Wait for the CI run for this commit to appear, then watch it, failing (and so stopping) unless it succeeds.
+# (Re-pushing an already-pushed commit starts no new run; its latest run is watched instead.)
 ciwait() {
+    SHA=$1
+    echo "waiting for CI to start on $SHA..."
+    WAITED=0
+    until RUNID=$(cirunid "$SHA") && [[ -n $RUNID ]]; do
+        if (( WAITED >= CISTARTTIMEOUT )); then
+            echo "no $CIWORKFLOW run for $SHA appeared after ${CISTARTTIMEOUT}s; not pushing to $REMOTEMAINBRANCH"
+            exit 1
+        fi
+        sleep 5; WAITED=$((WAITED + 5))
+    done
     runlog
-    echo "waiting for CI to start..."
-    sleep $CISTARTDELAY
-    runlog
-    echo "waiting for CI to finish..."
-    ciwatch "$INTERVAL"
+    echo "waiting for CI run $RUNID to finish..."
+    gh run watch -i"$INTERVAL" "$RUNID" --exit-status
     runlog
     echo "waiting for main to notice CI success..."
     sleep $MAINPUSHDELAY
@@ -43,7 +58,7 @@ echo "latest local commits are:"
 gitlog
 echo "force-pushing $LOCALBRANCH to $REMOTE/$REMOTECIBRANCH"
 git push -f $REMOTE $LOCALBRANCH:$REMOTECIBRANCH
-ciwait
+ciwait "$(git rev-parse $LOCALBRANCH)"
 echo "pushing CI-passing $LOCALBRANCH to $REMOTE/$REMOTEMAINBRANCH"
 git push $REMOTE $LOCALBRANCH:$REMOTEMAINBRANCH
 echo "latest commits on $REMOTE/$REMOTEMAINBRANCH are:"
