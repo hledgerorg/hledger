@@ -6737,6 +6737,9 @@ $ hledger print --infer-equity desc:sell
 
 If you write such an entry yourself, write the conversion postings at cost basis like this,
 and keep the transacted cost (`@`/`@@`) on the disposal posting, since the gain is calculated from it.
+The cost basis on the disposal posting can be written in full, left for hledger to fill in (`{}`), or omitted.
+Include the gain posting; its amount can be omitted.
+Conversion postings which record the sale price instead of the cost basis are reported as an error.
 
 The generated equity conversion accounts need not be [declared](#account-error-checking), even in strict mode.
 (And unlike normal postings, generated equity postings do not inherit tags from account declarations.)
@@ -6779,8 +6782,9 @@ Downsides:
 It will infer costs only in transactions with:
 
 - Two non-equity postings, in different commodities.
-  If one of them is [lotful](#lots-and-capital-gains), the cost will be added to that one;
+  If one of them acquires a [lot](#lots-and-capital-gains), the cost will be added to that one;
   otherwise it will be added to the first (top) one.
+  (A lot disposal's sale price can't be inferred this way, since its conversion postings record the cost basis; write it with `@` or `@@`.)
 
 - Two postings to equity conversion accounts, next to one another, which balance the two non-equity postings.
   This balancing is checked to the same precision (number of decimal places) used in the conversion posting's amount.
@@ -6796,7 +6800,7 @@ When `--infer-costs` fails, it does not infer a cost in that transaction, and do
 
 Reading variant 5 journal entries, combining cost notation and equity postings, has all the same requirements.
 When reading such an entry fails, hledger raises an "unbalanced transaction" error.
-For a [lot](#lots-and-capital-gains) disposal, the conversion postings may balance the disposal's cost basis
+For a [lot](#lots-and-capital-gains) disposal, the conversion postings balance the disposal's cost basis
 instead of its transacted cost, as described [above](#inferring-equity-conversion-postings).
 
 

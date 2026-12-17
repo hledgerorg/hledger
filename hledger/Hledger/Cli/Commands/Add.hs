@@ -567,7 +567,7 @@ transactionTagRedundantCosts :: Journal -> Transaction -> Either String (Transac
 transactionTagRedundantCosts j t = do
   let types = jaccounttypes j <> journalAccountTypes j{jtxns = [t]}
       conversionaccts = M.keys $ M.filter (== Conversion) types
-  t' <- transactionTagCostsAndEquityAndMaybeInferCosts False False conversionaccts t
+  t' <- transactionTagCostsAndEquityAndMaybeInferCosts False False (journalLotsApplyTo j) conversionaccts t
   Right (t', types)
 
 -- | In a background thread, check that the journal will be readable with this text

@@ -1402,7 +1402,68 @@ $ hledger -f- bal --infer-equity
 --------------------
                    0  
 
-# ** 69. An elided amount alongside conversion postings is inferred with the
+# ** 69. A disposal with no basis written, of a lotful commodity, is matched with
+# conversion postings recording its cost basis, like an unspecified {} basis.
+<
+commodity AAPL  ; lots:
+
+2026-01-02 buy
+    assets:stock    10 AAPL @@ $1000
+    assets:cash
+
+2026-01-03 sell
+    assets:stock    -4 AAPL @@ $600
+    equity:conversion  4 AAPL
+    equity:conversion  $-400
+    assets:cash      $600
+    revenues:gain
+$ hledger -f- print -x desc:sell
+2026-01-03 sell
+    assets:stock                                  -4 AAPL {2026-01-02, $100} @@ $600
+    equity:conversion                              4 AAPL
+    equity:conversion                          $-400
+    assets:cash                                 $600
+    revenues:gain                              $-200
+
+>=
+
+# ** 70. Conversion postings recording a disposal's sale price instead of its cost basis
+# are an error, also when the gain posting is generated (it would unbalance the entry).
+<
+commodity AAPL  ; lots:
+
+2026-01-02 buy
+    assets:stock    10 AAPL @@ $1000
+    assets:cash
+
+2026-01-03 sell
+    assets:stock    -4 AAPL @@ $600
+    equity:conversion  4 AAPL
+    equity:conversion  $-600
+    assets:cash      $600
+$ hledger -f- print desc:sell
+>2 /They should record the disposed units at their cost basis, \$400/
+>=1
+
+# ** 71. --infer-costs adds the cost to the lot acquire posting, wherever it is in the entry.
+<
+commodity AAPL  ; lots:
+
+2026-01-02 buy
+    assets:cash          $-1000
+    equity:conversion     $1000
+    equity:conversion  -10 AAPL
+    assets:stock        10 AAPL
+$ hledger -f- print --infer-costs
+2026-01-02 buy
+    assets:cash                               $-1000
+    equity:conversion                          $1000
+    equity:conversion                            -10 AAPL
+    assets:stock                                  10 AAPL {$100} @@ $1000
+
+>=
+
+# ** 72. An elided amount alongside conversion postings is inferred with the
 # cost posting's cost ignored, as when checking balance (previously it counted
 # the cost as well as the conversion postings).
 <
@@ -1420,7 +1481,7 @@ $ hledger -f- print -x
 
 >=
 
-# ** 70. --gain shows value minus cost basis for lot accounts, however the
+# ** 73. --gain shows value minus cost basis for lot accounts, however the
 # costs were written (#2751): here with @@ ...
 <
 commodity AAPL  ; lots:
@@ -1437,7 +1498,7 @@ P 2026-01-04 AAPL $200
 $ hledger -f- bal assets:stock --gain -N
                 $600  assets:stock
 
-# ** 71. ... and the same with @.
+# ** 74. ... and the same with @.
 <
 commodity AAPL  ; lots:
 
@@ -1453,7 +1514,7 @@ P 2026-01-04 AAPL $200
 $ hledger -f- bal assets:stock --gain -N
                 $600  assets:stock
 
-# ** 72. Also after a disposal from several lots, with and without --lots:
+# ** 75. Also after a disposal from several lots, with and without --lots:
 # the remaining 5 AAPL from the second lot cost $60 each and are worth $80.
 <
 commodity AAPL  ; lots:
@@ -1474,7 +1535,7 @@ P 2026-03-01 AAPL $80
 $ hledger -f- bal assets:stock --gain -N
                 $100  assets:stock
 
-# ** 73.
+# ** 76.
 <
 commodity AAPL  ; lots:
 
@@ -1494,7 +1555,7 @@ P 2026-03-01 AAPL $80
 $ hledger -f- bal assets:stock --gain -N --lots
                 $100  assets:stock:{2026-01-02, $60}
 
-# ** 74. A lot selector agrees with a lot's cost at the selector's own
+# ** 77. A lot selector agrees with a lot's cost at the selector's own
 # precision, like a written basis with the transacted cost: buying at
 # {$7.14} @@ $50 stores the exact $50/7 basis, and selling with {$7.14}
 # selects that lot; the gain is computed from the exact basis.
@@ -1511,7 +1572,7 @@ commodity AAA  ; lots:
 $ hledger -f- bal type:G -N
                 $-20  revenues:gain
 
-# ** 75. A total basis {{T}} on a negative posting is unsigned, like a total
+# ** 78. A total basis {{T}} on a negative posting is unsigned, like a total
 # cost: -10 AAPL {{$1000}} selects the $100 lot (not a {$-100} one).
 <
 commodity AAPL  ; lots:
@@ -1536,7 +1597,7 @@ $ hledger -f- print -x
 
 >=
 
-# ** 76. With several accounts declared with the G/Gain type, inferred gain postings use the first one declared.
+# ** 79. With several accounts declared with the G/Gain type, inferred gain postings use the first one declared.
 <
 account revenues:zz gains  ; type:G
 account revenues:aa gains  ; type:G
@@ -1557,7 +1618,7 @@ $ hledger -f- print desc:sell
 
 >=
 
-# ** 77. A disposal written with {} and a total price (@@) which spans several lots
+# ** 80. A disposal written with {} and a total price (@@) which spans several lots
 # apportions the total across the lots (shown as a unit price), like a bare disposal (#2839).
 <
 commodity AAPL  ; lots:
@@ -1584,7 +1645,7 @@ $ hledger -f- print -x --lots desc:sell
 
 >=
 
-# ** 78. And a written gain is checked against the apportioned total (#2839).
+# ** 81. And a written gain is checked against the apportioned total (#2839).
 <
 commodity AAPL  ; lots:
 account revenues:gain  ; type: G
@@ -1610,7 +1671,7 @@ $ hledger -f- print desc:sell
 
 >=
 
-# ** 79. When a disposal spanning several lots is collapsed to one posting
+# ** 82. When a disposal spanning several lots is collapsed to one posting
 # (without --lots), its cost basis keeps the fields all the consumed lots
 # agree on, here the date and cost (only the labels differ); print -x and the
 # data output formats show this, rather than an empty {} (#2843).
@@ -1638,12 +1699,12 @@ $ hledger -f- print -x desc:sell
 
 >=
 
-# ** 80. The same in JSON output.
+# ** 83. The same in JSON output.
 $ hledger -f- print -O json desc:sell | grep -E '"cbDate"|"cbLabel"'
               "cbDate": "2026-01-01",
               "cbLabel": null
 
-# ** 81. Without --lots, the merged posting has no lotsplit-posting tag,
+# ** 84. Without --lots, the merged posting has no lotsplit-posting tag,
 # visible or hidden, so --verbose-tags does not show one (because that 
 # suggests that other commands could match it with tag:lotsplit, which
 # does not work).
@@ -1655,15 +1716,15 @@ $ hledger -f- print --verbose-tags desc:sell
 
 >=
 
-# ** 82.
+# ** 85.
 $ hledger -f- reg tag:lotsplit
 
-# ** 83. With --lots, the per-lot fragments have the tag.
+# ** 86. With --lots, the per-lot fragments have the tag.
 $ hledger -f- reg --lots tag:lotsplit
 2026-03-01 sell                 ..1-01, "0001", $50}      -20 AAPL      -20 AAPL
                                 ..1-01, "0002", $50}      -11 AAPL      -31 AAPL
 
-# ** 84. A sale written before a same-day purchase fails,
+# ** 87. A sale written before a same-day purchase fails,
 # with a hint naming the purchase.
 <
 commodity AAPL  ; lots:
@@ -1683,7 +1744,7 @@ $ hledger -f- check lots
 /
 >=1
 
-# ** 85. A purchase on a later date gets no such hint.
+# ** 88. A purchase on a later date gets no such hint.
 <
 commodity AAPL  ; lots:
 
@@ -1699,7 +1760,7 @@ $ hledger -f- check lots
 >2 !/later entry/
 >=1
 
-# ** 86. Likewise a lot selector's trailing zeros: {$46.00} selects only the
+# ** 89. Likewise a lot selector's trailing zeros: {$46.00} selects only the
 # lot at $46, not one at $45.56 (which rounds to $46 at 0 decimal places).
 <
 commodity AAA  ; lots:
@@ -1718,7 +1779,7 @@ commodity AAA  ; lots:
 $ hledger -f- bal type:G -N
             $-128.00  revenues:gain
 
-# ** 87. A disposal without a price whose units go to non-lot accounts (a gift, a fee, ..)
+# ** 90. A disposal without a price whose units go to non-lot accounts (a gift, a fee, ..)
 # is a disposal at cost basis: each dispose fragment gets its lot's basis as its price,
 # and the receiving postings get, in order, the total basis of the lots they received.
 # So the entry balances at cost, with no gain. A priced disposal is unaffected.
@@ -1762,7 +1823,7 @@ $ hledger -f- print -x date:2018-02
 
 >=
 
-# ** 88. print shows the entries as written.
+# ** 91. print shows the entries as written.
 $ hledger -f- print date:2018-02
 2018-02-01 a gift
     assets:ex1                                FOO -0.01 {2018-01-01, $1000}
@@ -1780,7 +1841,7 @@ $ hledger -f- print date:2018-02
 
 >=
 
-# ** 89. The balance report at cost balances.
+# ** 92. The balance report at cost balances.
 $ hledger -f- bal -B
                $-198  assets:cash
                  $77  assets:ex1
@@ -1790,7 +1851,7 @@ $ hledger -f- bal -B
 --------------------
                    0  
 
-# ** 90. The postings priced at cost have the _atcost-disposal hidden tag, for review.
+# ** 93. The postings priced at cost have the _atcost-disposal hidden tag, for review.
 $ hledger -f- reg tag:_atcost-disposal cur:FOO
 2018-02-01 a gift               assets:ex1               FOO -0.01     FOO -0.01
                                 expenses:gifts            FOO 0.01             0
@@ -1798,7 +1859,7 @@ $ hledger -f- reg tag:_atcost-disposal cur:FOO
                                 expenses:fees             FOO 0.08     FOO -0.03
                                 expenses:gifts            FOO 0.03             0
 
-# ** 91. Units moved without a price into an asset account opted out of lot tracking (lots: NONE)
+# ** 94. Units moved without a price into an asset account opted out of lot tracking (lots: NONE)
 # are also a disposal at cost basis: that account holds no lots.
 <
 commodity FOO  ; lots: FIFO
