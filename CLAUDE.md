@@ -133,7 +133,9 @@ Editing docs:
   If one seems unavoidable, stop and ask for human review.
 - Keep decimal arithmetic exact rather than adding tolerances or hard-coded precision limits
   (below Decimal's 255 places): eg keep totals rather than unit amounts, and divide once, as late as possible.
-- Resource guards should warn on stderr above simple thresholds, not refuse or cap.
+- Resource guards should raise an error above a simple threshold set far beyond realistic use
+  (usually `generatedDataLimit`, one million), so a typo can't make hledger hang or use up all memory.
+  Check it in bounded time (eg `lengthExceeds`), before doing the work.
   Avoid C code, FFI and platform-specific hardware queries, for portability.
 - User-visible errors follow the standard format, with source position and excerpt: see doc/CODE.md#conventions.
 
