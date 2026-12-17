@@ -35,7 +35,7 @@ import Text.Tabular.AsciiWide
 import Hledger
 import Hledger.Cli.CliOptions
 import Hledger.Cli.GitInfo (gitInfo)
-import Hledger.Cli.Utils (writeOutputWithTitle, warnIfLargeMultiPeriodReport)
+import Hledger.Cli.Utils (writeOutputWithTitle, checkReportPeriods)
 import Hledger.Cli.Version (packageversion, versionStringWith)
 
 
@@ -54,7 +54,7 @@ statsmode = hledgerCommandMode
 -- | Print various statistics for the journal.
 stats :: CliOpts -> Journal -> IO ()
 stats opts@CliOpts{rawopts_=rawopts, reportspec_=rspec, progstarttime_} j = do
-  warnIfLargeMultiPeriodReport rspec j
+  checkReportPeriods False rspec j
   -- the first lines - general journal stats for one or more periods
   let
     today = _rsDay rspec

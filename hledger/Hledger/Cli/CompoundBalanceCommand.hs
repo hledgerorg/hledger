@@ -48,7 +48,7 @@ import Hledger.Cli.Anchor (LinkOpts(..), headerDateSpanCell)
 import Hledger.Cli.Chart (compoundChartFlag, chartRequested, chartWidthFlag, compoundBalanceReportAsChart, writeChart)
 import Hledger.Cli.Commands.Balance
 import Hledger.Cli.CliOptions
-import Hledger.Cli.Utils (unsupportedOutputFormatError, writeOutputLazyText, warnIfLargeMultiPeriodReport)
+import Hledger.Cli.Utils (unsupportedOutputFormatError, writeOutputLazyText, checkBalanceReportSize)
 import Hledger.Cli.Commands.Balance.Internal
 import Hledger.Write.Csv (CSV, printCSV, printTSV)
 import Hledger.Write.Html (formatRow, formatTitle, htmlAsLazyText, nl, Html, toHtml)
@@ -150,7 +150,7 @@ compoundBalanceCommandMode CompoundBalanceCommandSpec{..} =
 -- | Generate a runnable command from a compound balance command specification.
 compoundBalanceCommand :: CompoundBalanceCommandSpec -> (CliOpts -> Journal -> IO ())
 compoundBalanceCommand spec@CompoundBalanceCommandSpec{..} opts@CliOpts{reportspec_=rspec, rawopts_=rawopts} j = do
-    warnIfLargeMultiPeriodReport rspec j
+    checkBalanceReportSize rspec j
     if chartRequested opts
     then writeChart opts (Just $ render $ styleAmounts styles cbr) $ compoundBalanceReportAsChart (journalAccountType j) sectiontypes ropts' $ styleAmounts styles cbr
     else writeOutputLazyText opts $ render $ styleAmounts styles cbr

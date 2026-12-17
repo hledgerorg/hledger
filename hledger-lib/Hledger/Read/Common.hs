@@ -154,7 +154,7 @@ import Control.Monad (foldM, forM_, guard, liftM2, when, unless, (>=>), (<=<))
 import Control.Monad.Fail qualified as Fail (fail)
 import Control.Exception (evaluate)
 import Control.Exception.Safe (tryIO)
-import Control.Monad.Except (ExceptT(..), liftEither, runExceptT, withExceptT)
+import Control.Monad.Except (ExceptT(..), liftEither, runExceptT, throwError, withExceptT)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import Control.Monad.State.Strict (MonadState, evalStateT, modify', get)
 import Control.Monad.Trans.Class (lift)
@@ -408,9 +408,6 @@ dbgFastPathStats FastPathStats{..}
 -- | Post-process a parsed Journal: infer missing information, check validity,
 -- and enrich postings with computed metadata.
 -- See doc\/SPEC-finalising.md for the full pipeline specification.
-maxExpectedForecastTxns :: Int
-maxExpectedForecastTxns = 100000
-
 journalFinalise :: InputOpts -> FilePath -> Text -> ParsedJournal -> ExceptT String IO Journal
 journalFinalise InputOpts{_scanfiles=True} f txt pj =
   -- just finding the files read: record the main file's info, put lists in parse order, and stop
@@ -432,15 +429,15 @@ journalFinalise iopts@InputOpts{auto_,balancingopts_,ignore_lots_,infer_costs_,i
     timedE name stage = fmap (dbgTime 1 name) . stage   -- a stage returning an Either error Journal
 
   t <- liftIO getPOSIXTime
-  -- Warn before generating an implausible number of forecast transactions
-  -- (in practice, a mistyped date in a periodic rule or --forecast period), so the user can cancel (#1683).
-  -- They are counted without being generated, in constant memory.
-  forM_ (forecastPeriod iopts pj) $ \forecastspan -> do
-    let n = sum [ length $ periodicTransactionDates pt forecastspan | pt <- jperiodictxns pj ]
-    when (n > maxExpectedForecastTxns) $ warnIO $ printf
-      ("--forecast would generate %d transactions (forecast period %s),\n"
-      <> "using a lot of memory. If not intended, press control-C now, and check for a mistyped date.")
-      n (showDateSpan forecastspan)
+  -- Refuse to generate an implausible number of forecast transactions
+  -- (in practice, because of a mistyped date in a periodic rule or --forecast period) (#1683).
+  -- They are counted without being generated, stopping at the limit, so this is quick.
+  forM_ (forecastPeriod iopts pj) $ \forecastspan ->
+    when (lengthExceeds generatedDataLimit $ concat [ periodicTransactionDates pt forecastspan | pt <- jperiodictxns pj ]) $
+      throwError $ printf
+        ("--forecast would generate too many transactions: we limit forecasts to %d transactions.\n"
+        <> "Check the periodic rules and the forecast period (%s) for a mistyped date.")
+        generatedDataLimit (showDateSpan forecastspan)
   j <- liftEither $
     pj{jglobalcommoditystyles=fromMaybe mempty commodity_styles_}
 

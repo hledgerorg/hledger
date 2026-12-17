@@ -66,7 +66,7 @@ import Hledger.Cli.CliOptions
 import Hledger.Cli.CompoundBalanceCommand (titleInterval)
 import Hledger.Cli.Commands.Balance.Internal (addTotalBorders)
 import Hledger.Cli.Commands.Print (roundFromRawOpts)
-import Hledger.Cli.Utils (unsupportedOutputFormatError, warnIfLargeMultiPeriodReport, writeOutputLazyText)
+import Hledger.Cli.Utils (unsupportedOutputFormatError, checkReportPeriods, writeOutputLazyText)
 import Hledger.Cli.Xirr (xirr)
 import Hledger.Utils.I18n qualified as I18n
 import Hledger.Write.Chart (Chart(..), ChartLabel(..), Mark(..), Panel(..), BarLayout(..), Series(..), SeriesRole(..), XAxis(..))
@@ -1551,7 +1551,7 @@ holdingsIntervalTitle = \case
 -- (see maybePrepareLotDetail); holdingsReport aggregates lots itself.
 holdings :: CliOpts -> Journal -> IO ()
 holdings opts@CliOpts{rawopts_=rawopts, reportspec_=rspec@ReportSpec{_rsReportOpts=ropts}} j = do
-  warnIfLargeMultiPeriodReport rspec j
+  checkReportPeriods False rspec j
   if (case value_ ropts of Just (AtThen _) -> True; _ -> False)
   then error' "holdings: --value=then is not supported"
   else rounding `seq`  -- validate the --round value before any output

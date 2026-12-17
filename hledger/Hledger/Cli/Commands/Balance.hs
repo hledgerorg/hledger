@@ -400,7 +400,7 @@ balance :: CliOpts -> Journal -> IO ()
 balance opts j | chartRequested opts = balanceChart opts j
 balance opts@CliOpts{reportspec_=rspec} j = case balancecalc_ ropts of
     CalcBudget -> do  -- single or multi period budget report
-      warnIfLargeMultiPeriodReport rspec j
+      checkBalanceReportSize rspec j
       let rspan = fst $ reportSpan j rspec
           budgetreport = styleAmounts styles $ budgetReport rspec (balancingopts_ $ inputopts_ opts) rspan j
           render = case fmt of
@@ -415,7 +415,7 @@ balance opts@CliOpts{reportspec_=rspec} j = case balancecalc_ ropts of
       writeOutputLazyText opts $ render budgetreport
 
     _ | multiperiod -> do  -- multi period balance report
-        warnIfLargeMultiPeriodReport rspec j
+        checkBalanceReportSize rspec j
         let report = styleAmounts styles $ multiBalanceReport rspec j
             render = case fmt of
               "txt"  -> multiBalanceReportAsText ropts
@@ -459,7 +459,7 @@ balanceChart opts@CliOpts{reportspec_=rspec} j = case balancecalc_ ropts of
     CalcBudget -> error' "--chart does not yet support --budget"  -- PARTIAL:
     -- with a report interval, or a grouped chart (a bar per account type, which needs the stacked multi-period chart, here with one period)
     _ | interval_ ropts /= NoInterval || caKind (chartArg mempty opts) == "grouped" -> do
-      warnIfLargeMultiPeriodReport rspec j
+      checkBalanceReportSize rspec j
       let report = styleAmounts styles $ multiBalanceReport rspec j
       writeChart opts (Just $ (<>"\n") $ htmlAsLazyText $ multiBalanceReportAsHtml ropts report) $
         multiBalanceReportAsChart (journalAccountType j) ropts (multiBalanceReportTitle ropts report) report

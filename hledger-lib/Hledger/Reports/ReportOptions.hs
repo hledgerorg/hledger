@@ -66,6 +66,7 @@ module Hledger.Reports.ReportOptions (
   reportSpanBothDates,
   reportSpanLazy,
   reportSpanBothDatesLazy,
+  reportSpanAndAdjust,
   reportStartDate,
   reportEndDate,
   reportPeriodStart,
