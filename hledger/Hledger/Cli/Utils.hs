@@ -157,10 +157,7 @@ withJournalDo = withJournal
 -- See 'withJournal' for the note about 'inputOptsSetJournalDir' and secondary reads.
 withPossibleJournal :: CliOpts -> (Journal -> IO a) -> IO a
 withPossibleJournal opts cmd = do
-  journalpaths <- journalFilePathFromOptsNoDefault opts
-  fs <- case journalpaths of
-    Just paths -> return $ NE.toList paths
-    Nothing -> (:[]) <$> defaultJournalPath
+  fs <- NE.toList <$> journalFilePathFromOptsPossible opts
   let iopts = (inputopts_ opts){_journaldir = takeDirectory <$> headMay fs}
   j <- runExceptT $ journalTransform opts <$> readPossibleJournalFiles iopts fs
   either error' cmd j  -- PARTIAL:
@@ -380,7 +377,9 @@ journalCheckChange opts f t = do
 -- | Like 'journalReload', but reading the given replacement text for some files (see 'InputOpts._fileoverrides').
 journalReloadWithOverrides :: CliOpts -> M.Map FilePath T.Text -> ExceptT String IO Journal
 journalReloadWithOverrides opts overrides = do
-  journalpaths <- liftIO $ dbg6 "reloading files" <$> journalFilePathFromOpts opts
+  -- The default file need not exist yet, since it may be overridden;
+  -- the read still requires every file it reads from disk to exist.
+  journalpaths <- liftIO $ dbg6 "reloading files" <$> journalFilePathFromOptsPossible opts
   let iopts = (inputopts_ opts){_journaldir = Just (takeDirectory (NE.head journalpaths)), _fileoverrides = overrides}
   journalTransform opts <$> readJournalFiles iopts (NE.toList journalpaths)
 
