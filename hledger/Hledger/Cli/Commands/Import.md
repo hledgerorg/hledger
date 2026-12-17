@@ -312,6 +312,10 @@ $ hledger print --new -f bank.csv >> $LEDGER_FILE
 
 Amounts in entries added by import will be formatted according to the journal's canonical [commodity styles](#commodity-display-style),
 as declared by [`commodity` directives](#commodity-directive) or inferred from the journal's amounts.
+But their decimal mark is always the one the receiving file will read them with,
+as declared by a [`decimal-mark`](#decimal-mark-directive), `commodity` or [`D`](#d-directive) directive,
+so that they are read back unchanged.
+(And `import` checks this: if an amount would be read back differently, it stops with an error.)
 
 Related: [CSV > Amount decimal places](#amount-decimal-places).
 

@@ -807,6 +807,10 @@ data JournalFile = JournalFile {
                         --   real file; values like "" or "-" can be seen
   ,jftext  :: Text      -- ^ the file's raw text
   ,jfdepth :: Int       -- ^ the file's include depth: 0 for a main file, 1 for a file it includes, and so on
+  ,jfdecimalmark :: Maybe DecimalMark  -- ^ the decimal mark declared by a decimal-mark directive in effect at the end of the file, if any.
+                                       --   Amounts appended to the file will be read with it (eg by import).
+  ,jfdefaultmark :: Maybe DecimalMark  -- ^ the decimal mark of the D directive in effect at the end of the file, if any.
+                                       --   Amounts appended to the file, in commodities not declared with a decimal mark, will be read with it.
   } deriving (Eq, Generic, Show)
 
 -- | A journal in the process of being parsed, not yet finalised.

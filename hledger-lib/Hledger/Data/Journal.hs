@@ -442,7 +442,7 @@ journalAllFilePaths :: Journal -> [FilePath]
 journalAllFilePaths j = nubOrd $ journalFilePaths j <> concatMap snd (jauxfiles j)
 
 mainfile :: Journal -> JournalFile
-mainfile = headDef (JournalFile "(unknown)" "" 0) . jfiles
+mainfile = headDef (JournalFile "(unknown)" "" 0 Nothing Nothing) . jfiles
 
 addTransaction :: Transaction -> Journal -> Journal
 addTransaction t j@Journal{jtxns=ts} = let ts' = t : ts in ts' `seq` j { jtxns = ts' }

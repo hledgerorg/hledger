@@ -395,7 +395,7 @@ includedirectivep iopts = do
     let f = snd $ splitReaderPrefix p
     missing <- liftIO $ not <$> doesFileExist f
     if _scanfiles iopts && missing
-    then modify' $ \pj -> pj{jfiles = JournalFile f T.empty (length $ jparseincludefilestack pj) : jfiles pj}
+    then modify' $ \pj -> pj{jfiles = JournalFile f T.empty (length $ jparseincludefilestack pj) Nothing Nothing : jfiles pj}
     else parseIncludedFile iopts eoff p
 
   where
@@ -518,10 +518,10 @@ includedirectivep iopts = do
       let initChildj = newJournalWithParseStateFrom filepath cfilepath parentj
 
       -- Parse the file (and its own includes, if any) to a Journal
-      -- with file path and source text attached. Or throw an error.
+      -- with file path, source text and end-of-file decimal marks attached. Or throw an error.
       -- Its include depth is the length of the parent's include file stack (which includes the parent).
-      updatedChildj <- journalAddFile (JournalFile filepath childInput (length $ jparseincludefilestack parentj)) <$>
-                        parseIncludeFile parser initChildj filepath childInput
+      childj <- parseIncludeFile parser initChildj filepath childInput
+      let updatedChildj = journalAddFile (parsedJournalFile filepath childInput (length $ jparseincludefilestack parentj) childj) childj
 
       -- Child journal was parsed successfully; now merge it into the parent journal.
       -- Debug logging is provided for troubleshooting account display order (eg).

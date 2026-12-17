@@ -65,6 +65,7 @@ module Hledger.Read.Common (
   addAccountAlias,
   getAccountAliases,
   journalAddFile,
+  parsedJournalFile,
 
   -- * parsers
   -- ** transaction bits
@@ -410,7 +411,7 @@ dbgFastPathStats FastPathStats{..}
 journalFinalise :: InputOpts -> FilePath -> Text -> ParsedJournal -> ExceptT String IO Journal
 journalFinalise InputOpts{_scanfiles=True} f txt pj =
   -- just finding the files read: record the main file's info, put lists in parse order, and stop
-  return $ pj & journalAddFile (JournalFile f txt 0) & journalReverse
+  return $ pj & journalAddFile (parsedJournalFile f txt 0 pj) & journalReverse
 journalFinalise iopts@InputOpts{auto_,balancingopts_,ignore_lots_,infer_costs_,infer_equity_,strict_,verbose_tags_,_contextdecls,_ioDay} f txt pj0 = do
   let
     pj = journalAddReadingDeclarations _contextdecls pj0  -- add any declarations made elsewhere (eg by import's main journal)
@@ -442,7 +443,7 @@ journalFinalise iopts@InputOpts{auto_,balancingopts_,ignore_lots_,infer_costs_,i
 
       -- Setup
       &   timed  "journalSetLastReadTime" (journalSetLastReadTime t)              -- save the last read time
-      &   timed  "journalAddFile" (journalAddFile (JournalFile f txt 0))                    -- save the main file's info
+      &   timed  "journalAddFile" (journalAddFile (parsedJournalFile f txt 0 pj))             -- save the main file's info
       &   timed  "journalReverse" journalReverse                                  -- convert all lists to the order they were parsed
 
       -- Account types and amount styles
@@ -765,6 +766,12 @@ journalAddFile :: JournalFile -> Journal -> Journal
 journalAddFile f j@Journal{jfiles=fs} = j{jfiles=fs++[f]}
   -- append, unlike the other fields, even though we do a final reverse,
   -- to compensate for additional reversal due to including/monoid-concatting
+
+-- | Record a file (its path, text and include depth) which has just been parsed,
+-- with the decimal marks in the parse state at its end.
+parsedJournalFile :: FilePath -> Text -> Int -> ParsedJournal -> JournalFile
+parsedJournalFile f txt depth pj =
+  JournalFile f txt depth (jparsedecimalmark pj) (asdecimalmark . snd =<< jparsedefaultcommodity pj)
 
 -- A version of `match` that is strict in the returned text
 match' :: TextParser m a -> TextParser m (Text, a)

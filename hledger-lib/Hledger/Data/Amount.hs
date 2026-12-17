@@ -122,6 +122,7 @@ module Hledger.Data.Amount (
   setAmountInternalPrecision,
   withInternalPrecision,
   setAmountDecimalPoint,
+  amountWithDecimalMarks,
   withDecimalPoint,
   amountStripCost,
   
@@ -140,6 +141,7 @@ module Hledger.Data.Amount (
   filterMixedAmount,
   filterMixedAmountByCommodity,
   mapMixedAmount,
+  mixedAmountWithDecimalMarks,
   unifyMixedAmount,
   mixedAmountStripCosts,
   -- ** arithmetic
@@ -810,6 +812,22 @@ canonicalStyle a b = a{asprecision = prec, asdecimalmark = decmark, asdigitgroup
 setAmountDecimalPoint :: Maybe Char -> Amount -> Amount
 setAmountDecimalPoint mc a@Amount{ astyle=s } = a{ astyle=s{asdecimalmark=mc} }
 
+-- | Make an amount, and its cost and cost basis if any, use the decimal mark
+-- which the given function returns for their commodity, if any (whatever their display style).
+-- A digit group mark which was that character becomes the other one (period or comma).
+amountWithDecimalMarks :: (CommoditySymbol -> Maybe DecimalMark) -> Amount -> Amount
+amountWithDecimalMarks markfor = amt
+  where
+    amt a = a{astyle = maybe (astyle a) (styleWithMark $ astyle a) $ markfor (acommodity a)
+             ,acost = cost <$> acost a
+             ,acostbasis = (\b -> b{cbCost = amt <$> cbCost b}) <$> acostbasis a}
+    cost (UnitCost a)  = UnitCost $ amt a
+    cost (TotalCost a) = TotalCost $ amt a
+    styleWithMark s m = s{asdecimalmark=Just m, asdigitgroups=groups m <$> asdigitgroups s}
+    groups m g@(DigitGroups c sizes)
+      | c == m    = DigitGroups (if m == '.' then ',' else '.') sizes
+      | otherwise = g
+
 -- | Set (or clear) an amount's display decimal point, flipped.
 withDecimalPoint :: Amount -> Maybe Char -> Amount
 withDecimalPoint = flip setAmountDecimalPoint
@@ -1256,6 +1274,11 @@ mapMixedAmount f (Mixed ma) = mixed . map f $ toList ma
 -- This condition is not checked.
 mapMixedAmountUnsafe :: (Amount -> Amount) -> MixedAmount -> MixedAmount
 mapMixedAmountUnsafe f (Mixed ma) = Mixed $ M.map f ma  -- Use M.map instead of fmap to maintain strictness
+
+-- | Make a mixed amount's component amounts use the decimal mark
+-- which the given function returns for their commodity, if any (see amountWithDecimalMarks).
+mixedAmountWithDecimalMarks :: (CommoditySymbol -> Maybe DecimalMark) -> MixedAmount -> MixedAmount
+mixedAmountWithDecimalMarks = mapMixedAmountUnsafe . amountWithDecimalMarks  -- styles aren't part of the keys
 
 -- | Convert all component amounts to cost where possible (see amountCost).
 mixedAmountCost :: MixedAmount -> MixedAmount
