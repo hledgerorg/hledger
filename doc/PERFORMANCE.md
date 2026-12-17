@@ -697,7 +697,12 @@ The details:
   7 million days in 0.7s and 34 MB. Periodic transaction rules use the same lazy list to generate
   forecast transactions (a daily rule over 300 years: 20s to 0.65s). A multi-period balance report
   needs a column per period by design (about 3 KB each on a small journal), so millions of
-  columns still exhaust memory. Rather than impose a limit, the multi-period commands (balance,
-  bs/is/cf, stats, roi) count the periods first, in constant memory, and warn when there are
-  more than 10,000, which in practice means a mistyped date; likewise reading a journal warns
-  when --forecast would generate more than 100,000 transactions. The user can then cancel.
+  columns still exhaust memory. The multi-period commands at first counted the periods and warned
+  above 10,000 (and --forecast above 100,000 transactions), so the user could cancel. But the
+  warning didn't stop the work, and with a ten-digit year counting the periods itself never ended.
+  Measured (2026-12), a balance report needs about 1 KB per cell (account x period): 1.2 GB for
+  100 accounts x 12,000 periods, or 1,000 accounts x 1,200. So now there is one limit,
+  `generatedDataLimit` (a million), checked in bounded time with `lengthExceeds`: more report periods,
+  balance report cells (rows estimated from the query's matching accounts), forecast transactions
+  or timeclock session days than that is an error (#1683). At the limit, a forecast or timeclock
+  session needs 3-4 GB; a typo like a five-digit year now fails in under a second.

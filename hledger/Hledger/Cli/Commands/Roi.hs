@@ -33,7 +33,7 @@ import Text.Tabular.AsciiWide as Tab
 
 import Hledger
 import Hledger.Cli.CliOptions
-import Hledger.Cli.Utils (warnIfLargeMultiPeriodReport, withTitle, writeOutput)
+import Hledger.Cli.Utils (checkReportPeriods, withTitle, writeOutput)
 import Hledger.Cli.Xirr
 
 
@@ -61,7 +61,7 @@ data OneSpan = OneSpan
 
 roi ::  CliOpts -> Journal -> IO ()
 roi opts@CliOpts{rawopts_=rawopts, reportspec_=rspec@ReportSpec{_rsReportOpts=ropts@ReportOpts{..}}} j = do
-  warnIfLargeMultiPeriodReport rspec j
+  checkReportPeriods False rspec j
   -- We may be converting posting amounts to value, per hledger_options.m4.md "Effect of --value on reports".
   let
     -- lbl = lbl_ "roi"

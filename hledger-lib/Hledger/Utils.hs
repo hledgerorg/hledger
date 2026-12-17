@@ -29,6 +29,8 @@ module Hledger.Utils (
   all1,
   takeUntilFails,
   takeUntilFailsNE,
+  lengthExceeds,
+  generatedDataLimit,
 
   -- * Trees
   treeLeaves,
@@ -201,6 +203,19 @@ takeUntilFailsNE p = NE.fromList . takeUntilFails p . NE.toList  -- Result guara
 -- failing element as well.
 takeUntilFails :: (a -> Bool) -> [a] -> [a]
 takeUntilFails p = foldr (\x -> if p x then (x :) else const [x]) []
+
+-- | Does this list have more than n elements ?
+-- It examines at most n+1 of them, so it's quick even for a huge or infinite list.
+lengthExceeds :: Int -> [a] -> Bool
+lengthExceeds n = not . null . drop n
+
+-- | The most items hledger will generate from a small input:
+-- report periods, balance report cells, forecast transactions, timeclock session days.
+-- It is far beyond realistic use, so in practice it is exceeded only because of a typo
+-- (eg a mistyped year), which would otherwise make hledger hang or use up all memory (#1683).
+-- Exceeding it is an error. (A million items need up to a few GB of memory.)
+generatedDataLimit :: Int
+generatedDataLimit = 1000000
 
 -- Trees
 

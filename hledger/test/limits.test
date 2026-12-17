@@ -1,0 +1,88 @@
+# Limits on generated data, which keep a typo (eg a mistyped year) from making hledger hang
+# or use up all memory (#1683). Each fails quickly.
+
+<
+2021-01-01
+    (a)    1
+
+20211-01-01
+    (b)    1
+
+# ** 1. A report with more than a million periods is an error.
+$ hledger -f- bal -D
+>2 /this report has too many periods: we limit reports to 1000000 periods.
+Check for a mistyped date \(the report spans 2021-01-01..20211-01-01\)/
+>= 1
+
+# ** 2. So is a register report.
+$ hledger -f- reg -D
+>2 /we limit reports to 1000000 periods/
+>= 1
+
+# ** 3. Even with a ten-digit year, the periods are counted quickly.
+<
+2021-01-01
+    (a)    1
+
+2021111111-01-01
+    (b)    1
+$ hledger -f- reg -Y
+>2 /we limit reports to 1000000 periods/
+>= 1
+
+# ** 4. A multi-period balance report with more than a million cells (accounts x periods) is an error,
+# even with fewer periods.
+<
+2021-01-01
+    (a)    1
+    (b)    1
+    (c)    1
+    (d)    1
+    (e)    1
+    (f)    1
+    (g)    1
+    (h)    1
+    (i)    1
+    (j)    1
+
+2300-01-01
+    (k)    1
+$ hledger -f- bal -D
+>2 /this report is too large: we limit balance reports to 1000000 cells \(accounts x periods\),
+and this one would have about 11 accounts x 101903 periods./
+>= 1
+
+# ** 5. Narrowing it with a query avoids that.
+<
+2021-01-01
+    (a)    1
+    (b)    1
+    (c)    1
+    (d)    1
+    (e)    1
+    (f)    1
+    (g)    1
+    (h)    1
+    (i)    1
+    (j)    1
+
+2300-01-01
+    (k)    1
+$ hledger -f- bal -D a -O csv | wc -l | tr -d ' '
+3
+
+# ** 6. A forecast generating more than a million transactions is an error.
+<
+~ daily
+    (a)    1
+$ hledger -f- reg --forecast=2021..20211
+>2 /--forecast would generate too many transactions: we limit forecasts to 1000000 transactions./
+>= 1
+
+# ** 7. A timeclock session spanning more than a million days is an error.
+<
+i 2021-01-01 08:00:00 work
+o 20211-01-01 17:00:00
+$ hledger -f timeclock:- print
+>2 /This session is too long: we limit timeclock sessions to 1000000 days, and this one spans 6643760 days./
+>= 1

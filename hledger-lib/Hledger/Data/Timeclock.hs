@@ -19,7 +19,7 @@ where
 import Data.List (intercalate, partition, sortBy, sortOn, uncons)
 import Data.Maybe (fromMaybe)
 import Data.Text qualified as T
-import Data.Time.Calendar (addDays)
+import Data.Time.Calendar (addDays, diffDays)
 import Data.Time.Clock (addUTCTime, getCurrentTime)
 import Data.Time.Format (defaultTimeLocale, formatTime, parseTimeM)
 import Data.Time.LocalTime (LocalTime(..), TimeOfDay(..), getCurrentTimeZone,
@@ -92,6 +92,7 @@ timeclockToTransactionsOld now [i]
 timeclockToTransactionsOld now (i:o:rest)
   | tlcode i /= In  = errorExpectedCodeButGot In i
   | tlcode o /= Out = errorExpectedCodeButGot Out o
+  | Just err <- sessionTooLongError i o = error' err
   | odate > idate   = entryFromTimeclockInOut True i o' : timeclockToTransactionsOld now (i':o:rest)
   | otherwise       = entryFromTimeclockInOut True i o : timeclockToTransactionsOld now rest
   where
@@ -138,6 +139,7 @@ timeclockToTransactions now entries0 = transactions
     pairClockEntries [] actives sessions1 = Sessions {completed = sessions1, active = actives}
     pairClockEntries (entry:es) actives sessions1
       | tlcode entry == In  = pairClockEntries es inentries sessions1
+      | tlcode entry == Out, Just err <- sessionTooLongError inentry entry = error' err
       | tlcode entry == Out = pairClockEntries es' actives' sessions2
       | otherwise = pairClockEntries es actives sessions1
       where
@@ -190,6 +192,18 @@ errorExpectedCodeButGot expected actual = error' $ printf
   where
     l = show $ unPos $ sourceLine $ tlsourcepos actual
     c = unPos $ sourceColumn $ tlsourcepos actual
+
+-- | An error message if this session (a clockin and its clockout) spans more than 'generatedDataLimit' days.
+-- In practice that means a mistyped date, and splitting the session into daily transactions
+-- would make hledger hang or use up all memory (#1683).
+sessionTooLongError :: TimeclockEntry -> TimeclockEntry -> Maybe String
+sessionTooLongError i o
+  | days > toInteger generatedDataLimit = Just $ timeclockEntryError [i] o $ printf
+      ("This session is too long: we limit timeclock sessions to %d days, and this one spans %d days.\n"
+      ++ "Check its dates for a typo.")
+      generatedDataLimit days
+  | otherwise = Nothing
+  where days = diffDays (localDay $ tldatetime o) (localDay $ tldatetime i)
 
 -- | Make an error message about a timeclock entry, in hledger's standard error format:
 -- its position; an excerpt showing it, marked with ^, after any related earlier entries;

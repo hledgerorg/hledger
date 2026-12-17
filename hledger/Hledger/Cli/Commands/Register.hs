@@ -85,7 +85,10 @@ registermode = hledgerCommandMode
 
 -- | Print a (posting) register report.
 register :: CliOpts -> Journal -> IO ()
-register opts@CliOpts{rawopts_=rawopts, reportspec_=rspec} j
+register opts@CliOpts{reportspec_=rspec} j = checkReportPeriods True rspec j >> register' opts j
+
+register' :: CliOpts -> Journal -> IO ()
+register' opts@CliOpts{rawopts_=rawopts, reportspec_=rspec} j
   -- match mode, print one recent posting most similar to given description, if any
   -- XXX should match similarly to print --match
   | Just desc <- maybestringopt "match" rawopts = do

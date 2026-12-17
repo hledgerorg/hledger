@@ -15,7 +15,8 @@ module Hledger.Cli.Utils
      withPossibleJournal,
      writeOutput,
      writeOutputLazyText,
-     warnIfLargeMultiPeriodReport,
+     checkReportPeriods,
+     checkBalanceReportSize,
      withTitle,
      writeOutputWithTitle,
      journalTransform,
@@ -65,6 +66,7 @@ import Web.Browser (openBrowser)
 import Hledger.Cli.CliOptions
 import Hledger.Cli.Anon
 import Hledger.Data
+import Hledger.Query (filterQuery, matchesPostingExtra, queryDepth, queryIsDateOrDate2, queryIsDepth)
 import Hledger.Read
 import Hledger.Reports
 import Hledger.Utils
@@ -80,27 +82,48 @@ unsupportedOutputFormatError fmt =
      then "\nTo write to a file named " ++ fmt ++ ", use -o (--output-file), not -O (--output-format)."
      else ""
 
--- | If a multi-period report has an implausible number of periods (more than 10,000;
--- in practice this means a mistyped date in the journal, making the report span thousands of years),
--- print a warning on stderr before starting it, so the user can cancel (#1683).
--- Such a report can need a lot of memory (a balance report needs a column per period).
--- The periods are counted without building the report, in constant memory.
+-- | Raise an error if a report has more periods than 'generatedDataLimit'.
+-- In practice that means a mistyped date in the journal or report period, making the report
+-- span thousands of years, which would make hledger hang or use up all memory (#1683).
+-- The periods are counted lazily, stopping at the limit, so this is quick.
+-- The first argument says whether to consider secondary dates too, as the register report does.
 --
--- This is called explicitly by each command that runs such a report (balance, the compound
--- balance commands, stats, roi, activity), rather than living in the report code: the report functions
--- are pure, so warning from them would need unsafePerformIO or trace, with no guarantee the
--- message appears before the work starts. Doing it in the command's IO, before the report is
--- forced, keeps the ordering reliable. New multi-period report commands should call this too.
-warnIfLargeMultiPeriodReport :: ReportSpec -> Journal -> IO ()
-warnIfLargeMultiPeriodReport rspec@ReportSpec{_rsReportOpts=ropts} j =
-  when (interval_ ropts /= NoInterval && nperiods > maxExpectedPeriods) $ warnIO $ printf
-    ("this report has %d periods (%s), and may use a lot of memory.\n"
-    <> "If not intended, press control-C now, and check for a mistyped date, or narrow the report.")
-    nperiods (showDateSpan rspan)
+-- This is called explicitly by each command that runs a multi-period report (balance, the compound
+-- balance commands, register, activity, stats, roi, holdings), rather than living in the report code:
+-- the report functions are pure, and raising the error in the command's IO, before the report is forced,
+-- keeps it reliable. New multi-period report commands should call this (or 'checkBalanceReportSize') too.
+checkReportPeriods :: Bool -> ReportSpec -> Journal -> IO ()
+checkReportPeriods bothdates rspec@ReportSpec{_rsReportOpts=ropts} j =
+  when (interval_ ropts /= NoInterval && lengthExceeds generatedDataLimit spans) $ error' $ printf
+    ("this report has too many periods: we limit reports to %d periods.\n"
+    <> "Check for a mistyped date (the report spans %s), or narrow the report period.")
+    generatedDataLimit (showDateSpan $ fst $ reportSpanAndAdjust bothdates j rspec)
   where
-    (rspan, spans) = reportSpanLazy j rspec
-    nperiods = length spans  -- constant memory: the lazy spans are counted, not kept
-    maxExpectedPeriods = 10000 :: Int
+    spans = snd $ (if bothdates then reportSpanBothDatesLazy else reportSpanLazy) j rspec
+
+-- | Like 'checkReportPeriods', and also raise an error if a multi-period balance report
+-- would have more cells (rows times periods) than 'generatedDataLimit', since each cell can need
+-- about 1 KB of memory. The rows are estimated as the accounts of the postings matching the query
+-- (at any date), clipped to the report's depth, plus their parent accounts.
+-- Finding those needs a pass over the postings, which is skipped when the journal has too few accounts
+-- to reach the limit.
+checkBalanceReportSize :: ReportSpec -> Journal -> IO ()
+checkBalanceReportSize rspec@ReportSpec{_rsQuery=q, _rsReportOpts=ropts} j = do
+  checkReportPeriods False rspec j
+  when (interval_ ropts /= NoInterval && mightExceed && nrows * nperiods > generatedDataLimit) $ error' $ printf
+    ("this report is too large: we limit balance reports to %d cells (accounts x periods),\n"
+    <> "and this one would have about %d accounts x %d periods.\n"
+    <> "Check for a mistyped date (the report spans %s), or narrow the report,\n"
+    <> "eg with a shorter period, a longer interval, a depth limit, or a query.")
+    generatedDataLimit nrows nperiods (showDateSpan $ fst $ reportSpanAndAdjust False j rspec)
+  where
+    nperiods = length $ snd $ reportSpanLazy j rspec  -- no more than the limit, as checked above
+    mightExceed = length (journalAccountNames j) * nperiods > generatedDataLimit
+    nrows = length $ expandAccountNames
+      [ clipOrEllipsifyAccountName depthspec $ paccount p
+      | p <- journalPostings j, matchesPostingExtra (journalAccountType j) datelessq p ]
+    datelessq = filterQuery (\t -> not $ queryIsDateOrDate2 t || queryIsDepth t) q
+    depthspec = queryDepth $ filterQuery queryIsDepth q
 
 -- | Parse the user's specified journal file(s) as a Journal, maybe apply some
 -- transformations according to options, and run a hledger command with it.
