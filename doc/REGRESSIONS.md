@@ -6,12 +6,13 @@ something that used to work, that broke without notice, in a released version of
 We aim for zero regressions; but in a project with this level of features, flexibility, and level of funding, that's not easy!
 So we try to detect them quickly, repair them quickly, and reduce their frequency.
 
-Here are all the regressions found since 2020
-(and old related bounties, discussed [below](#old-regression-bounties)).
+Here are all the regressions found since 2020, with who found and fixed them.
+Until 2026-07, finders and fixers could claim a bounty (see [below](#old-regression-bounties)); a linked name shows one that was paid.
 This page has a shortcut url: [regressions.hledger.org](https://regressions.hledger.org).
 
 <!-- 
-This table keeps evolving. Bold things are unresolved. The formatting evolves like this:
+Bounties ended in 2026-07; newer entries are just names, with no (N/A) or links.
+Before then, bold things were unresolved, and the formatting evolved like this:
      (unclaimed)                (submitted)               (paid)
 **NAME FINDORFIXDATE** -> **[NAME](EXPENSEPAGE)** -> [NAME](EXPENSEPAGE)
                                                or -> NAME donated
@@ -20,7 +21,7 @@ Fixer  bounties began on 2024-01-01.
 
 -->
 
-| New&nbsp;regressions&nbsp; | Fixed&nbsp;in  | Finder bounty                                                                                                                                                                   | Fixer bounty                                                                                            |
+| New&nbsp;regressions&nbsp; | Fixed&nbsp;in  | Finder                                                                                                                                                                          | Fixer                                                                                                   |
 |----------------------------|----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
 | **1.19** 2020-09-01        | ---            | ---                                                                                                                                                                             | ---                                                                                                     |
 | [#1568]                    | 1.22           | jolmg         (N/A)                                                                                                                                                             | N/A                                                                                                     |
@@ -121,9 +122,10 @@ Fixer  bounties began on 2024-01-01.
 | [#2553]                    | 1.52           | [pierovera](https://opencollective.com/hledger/expenses/287130)                                                                                                                 | Simon Michael (N/A)                                                                                     |
 | **1.52** 2026-03-20        | ---            | ---                                                                                                                                                                             | ---                                                                                                     |
 | [#2642]                    |                | Simon Michael (N/A)                                                                                                                                                             | Simon Michael (N/A)                                                                                     |
+| End of bounties 2026-07-01 |                |                                                                                                                                                                                 |                                                                                                         |
 | **2.0** 2026-12-01         | ---            | ---                                                                                                                                                                             | ---                                                                                                     |
-| [#2410]                    |                | ShrykeWindgrace 2026-12-17                                                                                                                                                      | Simon Michael (N/A)                                                                                     |
-| [#2891]                    |                | Thomas Kam 2026-12-16                                                                                                                                                           | Simon Michael (N/A)                                                                                     |
+| [#2410]                    |                | ShrykeWindgrace                                                                                                                                                                 | Simon Michael                                                                                           |
+| [#2891]                    |                | Thomas Kam                                                                                                                                                                      | Simon Michael                                                                                           |
 
 
 - [All regression bugs](https://bugs.hledger.org/regressions)
