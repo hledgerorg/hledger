@@ -843,9 +843,23 @@ written. `--infer-equity` generates such pairs (after lot processing, so the
 basis is known; one pair per disposal, after all its per-lot fragments), and
 the balancer's pair matching accepts a conversion amount equal to the
 disposal's cost basis as well as its transacted cost (or, for an unspecified
-`{}` basis, any amount in the cost's commodity - the balancer and the gain
-check verify it afterwards). The transacted cost must stay written on the
-disposal, since the gain is calculated from it.
+`{}` basis, or no written basis on a negative amount of a lotful commodity
+in an account not opted out with `lots: NONE`, any amount in the cost's
+commodity - the balancer and the gain check verify it afterwards). The
+transacted cost must stay written on the disposal, since the gain is
+calculated from it.
+
+After lot matching, `journalAddOrCheckGainPostings` checks that such an entry's
+other postings sum to the calculated gain, before adding, filling or checking
+the gain posting; so conversion postings recording the sale price rather than
+the cost basis are an error, also when the gain posting is generated or
+amountless (which the balancer can't catch). A gain posting, possibly
+amountless, must be written: without one the entry doesn't balance.
+
+`--infer-costs` adds a cost inferred from conversion postings to the lot
+acquire posting, if there is one, rather than to the first matching posting
+(it runs after lot classification). It can't infer a disposal's sale price,
+since the conversion postings record the basis.
 
 Cost reports follow the same convention: `-B`/`--value=cost` converts an
 amount with a cost basis to that basis (`amountCostBasis`), else to its

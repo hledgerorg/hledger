@@ -143,10 +143,10 @@ import Text.Printf (printf)
 
 import Hledger.Data.AccountName (accountNameType, parentAccountNames)
 import Hledger.Data.AccountType (LotDirection(..), accountTypeLotDirection, isAssetType, isEquityType, isLiabilityType, lotDirectionSign)
-import Hledger.Data.Amount (AmountFormat(..), mixed, maPlus, mixedAmountStripCosts, amountRoundedQuantity, amountSetFullPrecisionUpTo, amountSetPrecisionMin, amountSetQuantity, amountsRaw, divideAmountAndUpdatePrecision, isNegativeAmount, maNegate, maSum, mapMixedAmount, mixedAmount, mixedAmountCost, mixedAmountIsZero, mixedAmountLooksZero, multiplyQuantities, nullmixedamt, noCostFmt, oneLineNoCostFmt, showAmountWith, showAmountsDistinctly, showMixedAmountOneLine, showMixedAmountsDistinctly)
+import Hledger.Data.Amount (AmountFormat(..), mixed, maPlus, mixedAmountStripCosts, amountRoundedQuantity, amountSetFullPrecisionUpTo, amountSetPrecisionMin, amountSetQuantity, amountsRaw, divideAmountAndUpdatePrecision, isNegativeAmount, maNegate, maSum, mapMixedAmount, mixedAmount, mixedAmountCost, mixedAmountCostBasis, mixedAmountIsZero, mixedAmountLooksZero, multiplyQuantities, nullmixedamt, noCostFmt, oneLineNoCostFmt, showAmountWith, showAmountsDistinctly, showMixedAmountOneLine, showMixedAmountsDistinctly)
 import Hledger.Data.Errors (makeAccountTagErrorExcerpt, makeCommodityTagErrorExcerpt, makePostingErrorExcerptByIndex, makeTransactionErrorExcerpt, transactionFindPostingIndex)
 import Hledger.Data.Journal (journalAccountLotsTags, journalAccountType, journalAccountUsesNoLots, journalBaseGainAccount, journalCommodityLotsMethod, journalCommodityStylesWith, journalCommodityUsesLots, journalInheritedAccountTags, journalLotfulCommodities, journalMapPostings, journalMapTransactions, journalPostings, journalTieTransactions, parseReductionMethod)
-import Hledger.Data.Posting (atcostDisposalTagName, conversionPostingTagName, generatedPostingTagName, hasAmount, isReal, isVirtual, lotParentAssertionTagName, lotsplitPostingTagName, nullposting, originalPosting, postingAddHiddenAndMaybeVisibleTag, postingCostIsRedundant, postingRemoveHiddenAndVisibleTag, postingDate, postingHasTag, postingStripCosts, feesplitPostingTagName)
+import Hledger.Data.Posting (atcostDisposalTagName, isAcquirePosting, conversionPostingTagName, generatedPostingTagName, hasAmount, isReal, isVirtual, lotParentAssertionTagName, lotsplitPostingTagName, nullposting, originalPosting, postingAddHiddenAndMaybeVisibleTag, postingCostIsRedundant, postingRemoveHiddenAndVisibleTag, postingDate, postingHasTag, postingStripCosts, feesplitPostingTagName)
 import Hledger.Data.Transaction (transactionCommodityStyles, txnTieKnot)
 import Hledger.Data.Types
 import Hledger.Utils (dbg5, dbg5With)
@@ -1352,16 +1352,12 @@ transactionTagGainPostings tagamountless verbosetags lookupAccountType commodity
       && (if transactionHasCostPostings t
             -- with equity conversion postings, the gain counts (see isSetAsideGainPosting):
             -- the whole entry, candidates included, nets to zero
-            then mixedAmountIsZero (residual `maPlus` foldMap balancingAmount candidates)
+            then mixedAmountIsZero (residual `maPlus` foldMap postingBalancingAmount candidates)
             else mixedAmountIsZero residual   -- well-formed disposal: net zero
               || isPricelessClose nonzeroresidual)  -- unpriced sale: cost inference will resolve
       where
         (candidates, noncandidates) = partition isCandidate realps
-        residual = foldMap balancingAmount noncandidates
-        -- as the balancer counts it: at cost, unless the cost is represented by conversion postings
-        balancingAmount p
-          | postingCostIsRedundant p = mixedAmountStripCosts (pamount p)
-          | otherwise                = mixedAmountCost (pamount p)
+        residual = foldMap postingBalancingAmount noncandidates
         nonzeroresidual = filter ((/= 0) . aquantity) (amountsRaw residual)
         -- The residual is a lot commodity net closed (sold; or bought, to
         -- cover a short) and one other commodity net received (or paid).
@@ -1396,6 +1392,19 @@ amountlessErr t =
   ++ "This disposal has an amountless gain posting, which can't be inferred here.\n"
   ++ "Write the amount explicitly, or omit the posting entirely\n"
   ++ "(hledger will then infer the realised gain from the cost basis)."
+
+-- | Error for a disposal whose equity conversion postings don't record its cost basis.
+conversionBasisErr :: Transaction -> String
+conversionBasisErr t =
+  txnErrPrefix t
+  ++ "This disposal's equity conversion postings don't match its cost basis.\n"
+  ++ "They should record the disposed units at their cost basis, " ++ basisStr ++ "\n"
+  ++ "(the sale price is " ++ priceStr ++ "; the difference is the realised gain, in the gain posting)."
+  where
+    disposed = foldMap pamount $ filter postingCostIsRedundant (tpostings t)
+    (basisStr, priceStr) =
+      showMixedAmountsDistinctly oneLineNoCostFmt{displayZeroCommodity=True}
+        (maNegate $ mixedAmountCostBasis disposed) (maNegate $ mixedAmountCost disposed)
 
 -- | Error for a disposal with more than one amountless gain posting.
 multipleAmountlessErr :: Transaction -> String
@@ -1501,7 +1510,25 @@ journalAddOrCheckGainPostings verbosetags j = do
     isGain p = isReal p && (isGainPosting p || isGainTyped p)
     disposeHasPrice p = isDisposePosting p && any (isJust . acost) (amountsRaw (pamount p))
 
-    addOrCheck t
+    addOrCheck t = checkConversionPostings t >> addOrCheckGain t
+
+    -- With equity conversion postings, a disposal's gain posting is not set
+    -- aside by the balancer (see 'isSetAsideGainPosting'): the entry sums to
+    -- zero with the gain included, so the conversion postings must record the
+    -- disposed units at cost basis. The balancer could not check that where
+    -- the basis or the gain amount was not yet known, so check it now: the
+    -- other postings should sum to the calculated gain (within the precision
+    -- chosen by setLocalGainPrecision, as in checkGain).
+    checkConversionPostings t
+      | not (transactionHasCostPostings t) || mixedAmountIsZero gain = Right ()
+      | mixedAmountLooksZero (setLocalGainPrecision t (residual <> maNegate gain)) = Right ()
+      | otherwise = Left (conversionBasisErr t)
+      where
+        ps       = tpostings t
+        gain     = foldMap postingDisposalGain ps
+        residual = foldMap postingBalancingAmount (filter (\p -> isReal p && not (isGain p)) ps)
+
+    addOrCheckGain t
       | any isGainPosting ps           = fillOrCheck t  -- tagged gain posting(s), possibly in a non-disposal (then the gain is zero)
       | not (any disposeHasPrice ps)   = Right t
       | any isAmountlessGain ps        = Left (amountlessErr t)
@@ -1783,10 +1810,6 @@ isLotPosting p = isAcquirePosting p || isDisposePosting p
 isClassifiedPosting :: Posting -> Bool
 isClassifiedPosting p = any ((== "_ptype") . fst) (ptags p)
 
--- | Check if a posting is an acquire posting (has _ptype:acquire tag).
-isAcquirePosting :: Posting -> Bool
-isAcquirePosting p = ("_ptype", "acquire") `elem` ptags p
-
 -- | Check if a posting is a dispose posting (has _ptype:dispose tag).
 isDisposePosting :: Posting -> Bool
 isDisposePosting p = ("_ptype", "dispose") `elem` ptags p
@@ -1820,6 +1843,13 @@ isSetAsideGainPosting t = \p -> isGainPosting p && not hascostpostings  -- parti
 -- ie one whose cost is represented by equity conversion postings ?
 transactionHasCostPostings :: Transaction -> Bool
 transactionHasCostPostings = any postingCostIsRedundant . tpostings
+
+-- | This posting's amount as the transaction balancer counts it: at
+-- transacted cost, unless that cost is represented by equity conversion postings.
+postingBalancingAmount :: Posting -> MixedAmount
+postingBalancingAmount p
+  | postingCostIsRedundant p = mixedAmountStripCosts (pamount p)
+  | otherwise                = mixedAmountCost (pamount p)
 
 -- | Does this posting carry a cost basis annotation that was copied into it
 -- by the transaction balancer, rather than written by the user ?

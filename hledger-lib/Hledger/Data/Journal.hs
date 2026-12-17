@@ -42,6 +42,7 @@ module Hledger.Data.Journal (
   journalToCost,
   journalInferEquityFromCosts,
   journalTagCostsAndEquityAndMaybeInferCosts,
+  journalLotsApplyTo,
   journalReverse,
   journalSetLastReadTime,
   journalRenumberAccountDeclarations,
@@ -1652,9 +1653,18 @@ journalTagCostsAndEquityAndMaybeInferCosts :: Bool -> Bool -> Journal -> Either 
 journalTagCostsAndEquityAndMaybeInferCosts verbosetags addcosts j
   | null conversionaccts = Right j  -- no conversion accounts, so no conversion postings: nothing to do
   | otherwise = do
-      ts <- mapM (transactionTagCostsAndEquityAndMaybeInferCosts verbosetags addcosts conversionaccts) $ jtxns j
+      ts <- mapM (transactionTagCostsAndEquityAndMaybeInferCosts verbosetags addcosts (journalLotsApplyTo j) conversionaccts) $ jtxns j
       return j{jtxns=ts}
   where conversionaccts = journalConversionAccounts j
+
+-- | Could amounts of this commodity in this account be lot-tracked ?
+-- True if the commodity is declared lotful and the account doesn't opt out
+-- with lots: NONE. A shape check, usable before lot classification.
+journalLotsApplyTo :: Journal -> AccountName -> CommoditySymbol -> Bool
+journalLotsApplyTo j = \a c -> c `S.member` lotfulcomms && not (usesnolots a)
+  where
+    lotfulcomms = journalLotfulCommodities j
+    usesnolots  = journalAccountUsesNoLots j
 
 -- | Add equity postings inferred from costs, where needed and possible.
 -- See hledger manual > Cost reporting.

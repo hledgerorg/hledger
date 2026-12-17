@@ -85,7 +85,7 @@ import Hledger.Data.Valuation
 import Data.Decimal (normalizeDecimal, decimalPlaces, roundTo)
 import Data.Functor ((<&>))
 import Data.Function ((&))
-import Data.List (union)
+import Data.List (sortOn, union)
 
 
 -- | How to determine the precision used for checking that transactions are balanced,
@@ -338,7 +338,9 @@ transactionAddHiddenAndMaybeVisibleTag verbosetags ht t@Transaction{tcomment=c, 
 
 -- | Find, associate, and tag the corresponding equity conversion postings and costful or potentially costful postings in this transaction.
 -- With a true addcosts argument, also generate and add any equivalent costs that are missing.
--- The (previously detected) names of all equity conversion accounts should be provided.
+-- The (previously detected) names of all equity conversion accounts should be provided,
+-- and a predicate saying whether a commodity in an account could be lot-tracked
+-- (so that a costful negative amount there, with no cost basis written, could be a lot disposal).
 --
 -- For every pair of adjacent conversion postings, this first searches for a posting with equivalent cost (1).
 -- If no such posting is found, it then searches the costless postings, for one matching one of the conversion amounts (2).
@@ -347,8 +349,8 @@ transactionAddHiddenAndMaybeVisibleTag verbosetags ht t@Transaction{tcomment=c, 
 --
 -- The name reflects the complexity of this and its helpers; clarification is ongoing.
 --
-transactionTagCostsAndEquityAndMaybeInferCosts :: Bool -> Bool -> [AccountName] -> Transaction -> Either String Transaction
-transactionTagCostsAndEquityAndMaybeInferCosts verbosetags1 addcosts conversionaccts t
+transactionTagCostsAndEquityAndMaybeInferCosts :: Bool -> Bool -> (AccountName -> CommoditySymbol -> Bool) -> [AccountName] -> Transaction -> Either String Transaction
+transactionTagCostsAndEquityAndMaybeInferCosts verbosetags1 addcosts lotsApplyTo conversionaccts t
   -- Without conversion postings there is nothing to tag or infer, so skip the work (and the rebuild) below.
   | not $ any ((`elem` conversionaccts) . paccount) $ tpostings t = Right t
   | otherwise = first (annotateErrorWithTransaction t . T.unpack) $ do
@@ -410,10 +412,12 @@ transactionTagCostsAndEquityAndMaybeInferCosts verbosetags1 addcosts conversiona
         -- In dry run mode: all other costless, single-commodity postings.
         -- In add costs mode: all other costless, single-commodity postings whose amount matches at least one of the conversion postings,
         -- with the equivalent cost added to one of them. (?)
+        -- Lot acquire postings come first (otherwise keeping their order), since a lot needs the cost;
+        -- not dispose postings, whose conversion postings record the cost basis rather than the sale price.
         matchingCostlessPs =
           dbg7With (label "matched costless postings".show.length) $
           if addcosts'
-          then mapMaybe (mapM $ addCostIfMatchesOneAmount ca1 ca2) otherps
+          then sortOn (not . isAcquirePosting . fst . snd) $ mapMaybe (mapM $ addCostIfMatchesOneAmount ca1 ca2) otherps
           else [(n,(p, a)) | (n,p) <- otherps, Just a <- [postingSingleAmount p]]
 
         -- A function that adds a cost and/or tag to a numbered posting if appropriate.
@@ -471,12 +475,16 @@ transactionTagCostsAndEquityAndMaybeInferCosts verbosetags1 addcosts conversiona
             -- when a cost basis is written but not yet known (an unspecified
             -- {} basis, filled in by lot matching later), when it is in the
             -- cost's commodity. The balancer and the post-lot gain check
-            -- verify the amounts afterwards.
+            -- verify the amounts afterwards. A possible lot disposal with no
+            -- basis written (a negative amount of a lotful commodity, see
+            -- journalLotsApplyTo) is treated like an unspecified {} basis.
             costMatches c a =
                  amountsMatch c (amountCost a)
               || amountsMatch c (amountCostBasis a)
               || (hasUnspecifiedBasis a && acommodity c == acommodity (amountCost a))
-            hasUnspecifiedBasis a = maybe False (isNothing . cbCost) (acostbasis a)
+            hasUnspecifiedBasis a = case acostbasis a of
+              Just cb -> isNothing (cbCost cb)
+              Nothing -> aquantity a < 0 && lotsApplyTo (paccount costfulp) (acommodity a)
             dbgamtmatch  n a b = dbg7 ("conversion posting "     <>show n<>" "<>showAmount a<>" balances amount "<>showAmountWithoutCost b <>" of costful posting "<>showAmount b<>" at precision "<>dbgShowAmountPrecision a<>" ?")
             dbgcostmatch n a b = dbg7 ("and\nconversion posting "<>show n<>" "<>showAmount a<>" matches cost "   <>showAmount (amountCost b)<>" of costful posting "<>showAmount b<>" at precision "<>dbgShowAmountPrecision a<>" ?") 
 
