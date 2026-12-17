@@ -79,6 +79,7 @@ module Hledger.Cli.CliOptions (
   -- | These do the extra processing required for some options.
   journalFilePathFromOpts,
   journalFilePathFromOptsNoDefault,
+  journalFilePathFromOptsPossible,
   expandFileArgs,
   rulesFilePathFromOpts,
   outputFileFromOpts,
@@ -107,7 +108,7 @@ import Control.Monad (when)
 import Data.Char
 import Data.Default
 import Data.List.Extra (intercalate, nubSort)
-import Data.List.NonEmpty qualified as NE (NonEmpty, fromList, nonEmpty)
+import Data.List.NonEmpty qualified as NE (NonEmpty(..), fromList, nonEmpty)
 import Data.List.Split (splitOn)
 import Data.Maybe
 --import Data.String.Here
@@ -842,6 +843,12 @@ journalFilePathFromOpts opts = do
     Nothing -> do
       f <- defaultExistingJournalPath
       return $ NE.fromList [f]
+
+-- | Like journalFilePathFromOpts, but the default file need not exist yet
+-- (for commands like add and import, which create it).
+journalFilePathFromOptsPossible :: CliOpts -> IO (NE.NonEmpty String)
+journalFilePathFromOptsPossible opts =
+  journalFilePathFromOptsNoDefault opts >>= maybe ((NE.:| []) <$> defaultJournalPath) return
 
 -- | Like journalFilePathFromOpts, but does not use defaultJournalPath
 journalFilePathFromOptsNoDefault :: CliOpts -> IO (Maybe (NE.NonEmpty String))

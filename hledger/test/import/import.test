@@ -162,3 +162,9 @@ new.csv.rules
 # (Modified at 09:00 UTC on 2020-01-02, which is 23:00 on 2020-01-01 in Honolulu.)
 $ d=$(mktemp -d); mkdir -p $d/rules $d/data; printf '2020-01-01 x\n  (a)  1\n' >$d/main.journal; printf 'source foo*.csv\narchive\nskip 1\nfields date,description,amount\naccount1 a\naccount2 b\n' >$d/rules/foo.rules; printf 'date,description,amount\n2020-01-02,x,1\n' >$d/data/foo.csv; touch -d 2020-01-02T09:00:00Z $d/data/foo.csv; TZ=Pacific/Honolulu hledger -f $d/main.journal import >/dev/null 2>&1; ls $d/data/archive; rm -rf $d
 foo.2020-01-01.csv
+
+# ** 24. With no -f or LEDGER_FILE, import creates the default journal file (#2891).
+$ d=$(mktemp -d); printf '2020-01-01,1\n' >$d/new.csv; printf 'fields date,amount\naccount1 a\n' >$d/new.csv.rules; env -u LEDGER_FILE HOME=$d hledger -n import $d/new.csv >/dev/null 2>&1; tail -3 $d/.hledger.journal; rm -rf $d
+2020-01-01
+    a                                              1
+    income:unknown                                -1
