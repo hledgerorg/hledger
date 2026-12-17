@@ -10,9 +10,13 @@ module Hledger.Cli.Commands.Import (
 )
 where
 
+import Control.Applicative ((<|>))
 import Control.Monad
+import Data.Containers.ListUtils (nubOrd)
 import Data.List
-import Data.Maybe (isJust)
+import Data.Map qualified as M
+import Data.Maybe (isJust, isNothing)
+import Data.Text qualified as T
 import Data.Text.IO qualified as T
 import System.Console.CmdArgs.Explicit
 import Text.Printf
@@ -89,7 +93,9 @@ importcmd opts@CliOpts{rawopts_=rawopts,inputopts_=iopts} j = do
       case enewjandstates of
         Left err -> error' err
         Right (newj, states) ->
-          case sortOn tdate $ map transactionWithRuleAmounts $ jtxns newj of
+          -- Amounts are written with the decimal mark the target file will read them with,
+          -- whatever their display style (#2892).
+          case sortOn tdate $ map (transactionWithDecimalMarks (appendedAmountDecimalMark j target) . transactionWithRuleAmounts) $ jtxns newj of
             [] -> hPrintf stderr "no new transactions found in %s\n" inputstr
 
             newts | catchup -> do
@@ -132,9 +138,16 @@ importcmd opts@CliOpts{rawopts_=rawopts,inputopts_=iopts} j = do
                 -- appended to the target file, as the next read would check it, with these options
                 -- (balancing, balance assertions, lots, strict checks if enabled..). Or stop with its error.
                 -- (They are appended with appendToJournalFileOrStdout.)
+                -- Also check that their amounts would be read back as they were written.
                 checkImport = do
+                  oldtxt <- journalFileTextAfterAppends target []
                   newtxt <- journalFileTextAfterAppends target $ map (showTransactionWithLayout postinglayout) newts
-                  runExceptT (journalCheckChange opts target newtxt) >>= either error' (const $ return ())
+                  j' <- runExceptT (journalCheckChange opts target newtxt) >>= either error' return
+                  -- the names by which the re-read journal knows the target file
+                  ctarget <- canonicalizePath target
+                  targetnames <- filterM (fmap (== ctarget) . canonicalizePath) $
+                    nubOrd [sourceName $ fst $ tsourcepos t | t <- jtxns j']
+                  either error' return $ checkAmountsReadBack target targetnames (length $ T.lines oldtxt) newts j'
 
 -- | The file to append imported transactions to: the journal's main file,
 -- or the file given with --to, which must be one of the journal's files
@@ -165,6 +178,53 @@ transactionWithRuleAmounts t = t{tpostings = map unInfer $ tpostings t}
       | isMissingMixedAmount (pamount o) && isJust (pbalanceassertion o) = p
       | otherwise = p{pamount = pamount o, pbalanceassertion = pbalanceassertion o}
       where o = originalPosting p
+
+-- | The decimal mark with which amounts of this commodity, appended to this file of the journal, will be read, if known:
+-- the one declared by a decimal-mark directive in effect at the end of the file,
+-- or else by the commodity's commodity directive, or else by a D directive in effect at the end of the file.
+appendedAmountDecimalMark :: Journal -> FilePath -> CommoditySymbol -> Maybe DecimalMark
+appendedAmountDecimalMark j f c = do
+  jf <- find ((== f) . jfpath) $ jfiles j
+  jfdecimalmark jf <|> declaredmark <|> jfdefaultmark jf
+  where declaredmark = M.lookup c (jdeclaredcommodities j) >>= cformat >>= asdecimalmark
+
+-- | Make a transaction's amounts, including balance assertion amounts, use the decimal mark
+-- which the given function returns for their commodity, if any.
+transactionWithDecimalMarks :: (CommoditySymbol -> Maybe DecimalMark) -> Transaction -> Transaction
+transactionWithDecimalMarks markfor t = t{tpostings = map withMarks $ tpostings t}
+  where
+    withMarks p = p{pamount = mixedAmountWithDecimalMarks markfor $ pamount p
+                   ,pbalanceassertion = assertion <$> pbalanceassertion p}
+    assertion ba = ba{baamount = amountWithDecimalMarks markfor $ baamount ba}
+
+-- | Check that the imported transactions, appended to this file (known by these names in the re-read journal)
+-- after its first N lines, have the same amounts in the re-read journal as were written
+-- (eg, that no decimal mark was misread), or return an error message.
+checkAmountsReadBack :: FilePath -> [FilePath] -> Int -> [Transaction] -> Journal -> Either String ()
+checkAmountsReadBack f fnames oldlines newts j =
+  case [(t, p, rp, rt) | (t, rt) <- zip newts readback, (p, rp) <- zip (tpostings t) (written rt), numbers p /= numbers rp] of
+    [] -> Right ()
+    (t, p, rp, rt):_ -> Left $ printf (unlines [
+        "%s:%d:"
+      ,"%sThis amount would be written as %s, but read back as %s:"
+      ,"hledger chose the wrong decimal mark for %s (please report this as a bug)."
+      ,"A decimal-mark directive at the top of the file will avoid it."
+      ]) ef el ex (showMixedAmount $ pamount p) (showMixedAmount $ styleAmounts (styles p) $ pamount rp) (takeFileName f)
+      where
+        -- show the transaction as written, at its position in the re-read journal
+        (ef, el, _, ex) = makePostingErrorExcerpt p{ptransaction = Just t{tsourcepos = tsourcepos rt}} (\_ _ _ -> Nothing)
+        styles = M.fromList . map (\a -> (acommodity a, astyle a)) . amountsRaw . pamount
+  where
+    readback = sortOn (fst . tsourcepos)
+      [t | t <- jtxns j, let SourcePos tf tl _ = fst $ tsourcepos t, tf `elem` fnames, unPos tl > oldlines]
+    -- the re-read transaction's postings as they were written, without any generated by hledger
+    written = map originalPosting . filter (isNothing . lookup generatedPostingTagName . ptags) . tpostings
+    numbers p = concatMap amountNumbers (amountsRaw $ pamount p) ++ maybe [] (amountNumbers . baamount) (pbalanceassertion p)
+    amountNumbers a = aquantity a
+      : maybe [] (amountNumbers . costAmount) (acost a)
+      ++ maybe [] amountNumbers (cbCost =<< acostbasis a)
+    costAmount (UnitCost a)  = a
+    costAmount (TotalCost a) = a
 
 -- | List the .rules files in the given directory, in alphabetical order,
 -- skipping files whose name begins with '.' (hidden) or '_'

@@ -168,3 +168,38 @@ $ d=$(mktemp -d); printf '2020-01-01,1\n' >$d/new.csv; printf 'fields date,amoun
 2020-01-01
     a                                              1
     income:unknown                                -1
+
+# ** 25. Imported amounts are written with the decimal mark declared by the receiving file's decimal-mark directive,
+# whatever their display style, so they are read back unchanged (#2892).
+$ d=$(mktemp -d); printf 'decimal-mark ,\n' >$d/main.journal; printf '2020-01-01,-1000.00\n' >$d/new.csv; printf 'fields date,amount\ncurrency $\naccount1 assets:bank\n' >$d/new.csv.rules; hledger -f $d/main.journal import $d/new.csv 2>/dev/null; tail -3 $d/main.journal; hledger -f $d/main.journal bal -N assets; rm -rf $d
+2020-01-01
+    assets:bank                               $-1000,00
+    expenses:unknown                           $1000,00
+           $-1000,00  assets:bank
+
+# ** 26. Or with the decimal mark of a D directive.
+$ d=$(mktemp -d); printf 'D 1000,00\n' >$d/main.journal; printf '2020-01-01,-1000.00\n' >$d/new.csv; printf 'fields date,amount\ncurrency $\naccount1 assets:bank\n' >$d/new.csv.rules; hledger -f $d/main.journal import $d/new.csv 2>/dev/null; tail -3 $d/main.journal; hledger -f $d/main.journal bal -N assets; rm -rf $d
+2020-01-01
+    assets:bank                               $-1000,00
+    expenses:unknown                           $1000,00
+           $-1000,00  assets:bank
+
+# ** 27. With --to, the decimal mark in effect at the end of that file is used.
+$ d=$(mktemp -d); printf 'include y.journal\n' >$d/main.journal; printf 'decimal-mark ,\n' >$d/y.journal; printf '2020-01-01,-1000.00\n' >$d/new.csv; printf 'fields date,amount\ncurrency $\naccount1 assets:bank\n' >$d/new.csv.rules; hledger -f $d/main.journal import --to $d/y.journal $d/new.csv 2>/dev/null; tail -3 $d/y.journal; hledger -f $d/main.journal bal -N assets; rm -rf $d
+2020-01-01
+    assets:bank                               $-1000,00
+    expenses:unknown                           $1000,00
+           $-1000,00  assets:bank
+
+# ** 28. If an imported amount would still be read back differently, it is an error, and nothing is written.
+# (Here y.journal is read before the commodity directive which import takes the decimal mark from.
+# Relative paths, to check that the re-read journal's names for the file are recognised.)
+$ d=$(mktemp -d); printf 'include y.journal\ncommodity $1000,00\n' >$d/main.journal; printf 'D 1.000\n' >$d/y.journal; printf '2020-01-01,-1000.00\n' >$d/new.csv; printf 'fields date,amount\ncurrency $\naccount1 assets:bank\n' >$d/new.csv.rules; (cd $d; hledger -f main.journal import --to y.journal new.csv 2>&1 | sed 's|^hledger: Error: .*/|hledger: Error: |'; cat y.journal); rm -rf $d
+hledger: Error: y.journal:4:
+  | 2020-01-01
+4 |     assets:bank                               $-1000,00
+  |     expenses:unknown                           $1000,00
+This amount would be written as $-1000,00, but read back as $-100000:
+hledger chose the wrong decimal mark for y.journal (please report this as a bug).
+A decimal-mark directive at the top of the file will avoid it.
+D 1.000
