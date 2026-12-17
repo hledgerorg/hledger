@@ -121,12 +121,15 @@ Fixer  bounties began on 2024-01-01.
 | [#2553]                    | 1.52           | [pierovera](https://opencollective.com/hledger/expenses/287130)                                                                                                                 | Simon Michael (N/A)                                                                                     |
 | **1.52** 2026-03-20        | ---            | ---                                                                                                                                                                             | ---                                                                                                     |
 | [#2642]                    |                | Simon Michael (N/A)                                                                                                                                                             | Simon Michael (N/A)                                                                                     |
+| **2.0** 2026-12-01         | ---            | ---                                                                                                                                                                             | ---                                                                                                     |
+| [#2891]                    |                | **Thomas Kam 2026-12-16**                                                                                                                                                       | Simon Michael (N/A)                                                                                     |
 
 
 - [All regression bugs](https://bugs.hledger.org/regressions)
 - [Open Collective expense requests](https://opencollective.com/hledger/expenses)  <!-- not ?amount=50-100 because other currencies -->
 
 
+[#2891]: https://github.com/hledgerorg/hledger/issues/2891
 [#2642]: https://github.com/hledgerorg/hledger/issues/2642
 [#2564]: https://github.com/hledgerorg/hledger/issues/2564
 [#2553]: https://github.com/hledgerorg/hledger/issues/2553
