@@ -9,3 +9,8 @@ packages:
 
 compiler: ghc-9.14
 resolver: nightly-2026-12-07
+
+extra-deps:
+# #2410 haskeline 0.8.4.0+ is needed for correct ANSI display by add on Windows.
+# It is a GHC boot package, so the snapshot always has GHC's bundled (older) version; pin it explicitly.
+- haskeline-0.8.4.1
