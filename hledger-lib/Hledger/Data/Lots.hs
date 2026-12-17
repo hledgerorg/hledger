@@ -146,7 +146,7 @@ import Hledger.Data.AccountType (LotDirection(..), accountTypeLotDirection, isAs
 import Hledger.Data.Amount (AmountFormat(..), mixed, maPlus, mixedAmountStripCosts, amountRoundedQuantity, amountSetFullPrecisionUpTo, amountSetPrecisionMin, amountSetQuantity, amountsRaw, divideAmountAndUpdatePrecision, isNegativeAmount, maNegate, maSum, mapMixedAmount, mixedAmount, mixedAmountCost, mixedAmountCostBasis, mixedAmountIsZero, mixedAmountLooksZero, multiplyQuantities, nullmixedamt, noCostFmt, oneLineNoCostFmt, showAmountWith, showAmountsDistinctly, showMixedAmountOneLine, showMixedAmountsDistinctly)
 import Hledger.Data.Errors (makeAccountTagErrorExcerpt, makeCommodityTagErrorExcerpt, makePostingErrorExcerptByIndex, makeTransactionErrorExcerpt, transactionFindPostingIndex)
 import Hledger.Data.Journal (journalAccountLotsTags, journalAccountType, journalAccountUsesNoLots, journalBaseGainAccount, journalCommodityLotsMethod, journalCommodityStylesWith, journalCommodityUsesLots, journalInheritedAccountTags, journalLotfulCommodities, journalMapPostings, journalMapTransactions, journalPostings, journalTieTransactions, parseReductionMethod)
-import Hledger.Data.Posting (atcostDisposalTagName, isAcquirePosting, conversionPostingTagName, generatedPostingTagName, hasAmount, isReal, isVirtual, lotParentAssertionTagName, lotsplitPostingTagName, nullposting, originalPosting, postingAddHiddenAndMaybeVisibleTag, postingCostIsRedundant, postingRemoveHiddenAndVisibleTag, postingDate, postingHasTag, postingStripCosts, feesplitPostingTagName)
+import Hledger.Data.Posting (atcostDisposalTagName, isAcquirePosting, isDisposePosting, isGainPosting, conversionPostingTagName, generatedPostingTagName, hasAmount, isReal, isVirtual, lotParentAssertionTagName, lotsplitPostingTagName, nullposting, originalPosting, postingAddHiddenAndMaybeVisibleTag, postingCostIsRedundant, postingRemoveHiddenAndVisibleTag, postingDate, postingHasTag, postingStripCosts, feesplitPostingTagName)
 import Hledger.Data.Transaction (transactionCommodityStyles, txnTieKnot)
 import Hledger.Data.Types
 import Hledger.Utils (dbg5, dbg5With)
@@ -1341,15 +1341,20 @@ transactionTagGainPostings tagamountless verbosetags lookupAccountType commodity
       where tag p = if isReal p && isgain p then tagGain verbosetags p else p
 
     -- Heuristic gain candidates, and whether the other postings balance without them.
-    isCandidate p = hasAmount p && notALE p && not (hasLotfulOrBasisAmount p)
+    -- With equity conversion postings, expense postings are not candidates:
+    -- there the whole entry nets to zero, so the balance test below can't
+    -- tell a loss from an ordinary expense, such as a fee.
+    isCandidate p = hasAmount p && notALE p && not (hasLotfulOrBasisAmount p) && not (hascostpostings && isExpense p)
       where
         notALE q = case lookupAccountType (paccount q) of
           Just ty -> not (isAssetType ty || isLiabilityType ty || isEquityType ty)
           Nothing -> True
+        isExpense q = lookupAccountType (paccount q) == Just Expense
+    hascostpostings = transactionHasCostPostings t
     heuristicOk =
          all hasAmount realps          -- with an elided amount, leave it to the balancer
       && not (null candidates)
-      && (if transactionHasCostPostings t
+      && (if hascostpostings
             -- with equity conversion postings, the gain counts (see isSetAsideGainPosting):
             -- the whole entry, candidates included, nets to zero
             then mixedAmountIsZero (residual `maPlus` foldMap postingBalancingAmount candidates)
@@ -1394,17 +1399,19 @@ amountlessErr t =
   ++ "(hledger will then infer the realised gain from the cost basis)."
 
 -- | Error for a disposal whose equity conversion postings don't record its cost basis.
-conversionBasisErr :: Transaction -> String
-conversionBasisErr t =
+-- The amount they do record is shown if known.
+conversionBasisErr :: Transaction -> Maybe MixedAmount -> String
+conversionBasisErr t mrecorded =
   txnErrPrefix t
   ++ "This disposal's equity conversion postings don't match its cost basis.\n"
-  ++ "They should record the disposed units at their cost basis, " ++ basisStr ++ "\n"
-  ++ "(the sale price is " ++ priceStr ++ "; the difference is the realised gain, in the gain posting)."
+  ++ "They should record the disposed units at their cost basis, " ++ basisStr
+  ++ maybe "." (const $ ",\nbut they record " ++ recordedStr ++ ".") mrecorded ++ "\n"
+  ++ "(Any difference from the sale price is the realised gain, which belongs in a gain posting.)"
   where
-    disposed = foldMap pamount $ filter postingCostIsRedundant (tpostings t)
-    (basisStr, priceStr) =
+    disposed = foldMap pamount $ filter (\p -> postingCostIsRedundant p && isDisposePosting p) (tpostings t)
+    (basisStr, recordedStr) =
       showMixedAmountsDistinctly oneLineNoCostFmt{displayZeroCommodity=True}
-        (maNegate $ mixedAmountCostBasis disposed) (maNegate $ mixedAmountCost disposed)
+        (maNegate $ mixedAmountCostBasis disposed) (maybe nullmixedamt maNegate mrecorded)
 
 -- | Error for a disposal with more than one amountless gain posting.
 multipleAmountlessErr :: Transaction -> String
@@ -1519,14 +1526,27 @@ journalAddOrCheckGainPostings verbosetags j = do
     -- the basis or the gain amount was not yet known, so check it now: the
     -- other postings should sum to the calculated gain (within the precision
     -- chosen by setLocalGainPrecision, as in checkGain).
+    -- And when the conversion postings all belong to disposals, check them
+    -- against the basis directly: this also catches a wrong amount on a
+    -- disposal with no price, which has no gain.
     checkConversionPostings t
-      | not (transactionHasCostPostings t) || mixedAmountIsZero gain = Right ()
-      | mixedAmountLooksZero (setLocalGainPrecision t (residual <> maNegate gain)) = Right ()
-      | otherwise = Left (conversionBasisErr t)
+      | not (transactionHasCostPostings t) = Right ()
+      | not (null disposes), all isDisposePosting costps
+      , not (looksZero (recorded <> maNegate basis)) = Left (conversionBasisErr t (Just recorded))
+      | mixedAmountIsZero gain || looksZero (residual <> maNegate gain) = Right ()
+      | otherwise = Left (conversionBasisErr t Nothing)
       where
-        ps       = tpostings t
-        gain     = foldMap postingDisposalGain ps
-        residual = foldMap postingBalancingAmount (filter (\p -> isReal p && not (isGain p)) ps)
+        ps        = filter isReal (tpostings t)
+        looksZero = mixedAmountLooksZero . setLocalGainPrecision t
+        gain      = foldMap postingDisposalGain (tpostings t)
+        residual  = foldMap postingBalancingAmount (filter (not . isGain) ps)
+        -- the postings whose cost is represented by conversion postings, and the disposals among them
+        costps    = filter postingCostIsRedundant ps
+        disposes  = filter isDisposePosting costps
+        -- what the conversion postings say the disposed units cost, and what they did cost
+        recorded  = foldMap pamount (filter (postingHasTag conversionPostingTagName) ps)
+                    <> foldMap (mixedAmountStripCosts . pamount) disposes
+        basis     = foldMap (mixedAmountCostBasis . pamount) disposes
 
     addOrCheckGain t
       | any isGainPosting ps           = fillOrCheck t  -- tagged gain posting(s), possibly in a non-disposal (then the gain is zero)
@@ -1810,10 +1830,6 @@ isLotPosting p = isAcquirePosting p || isDisposePosting p
 isClassifiedPosting :: Posting -> Bool
 isClassifiedPosting p = any ((== "_ptype") . fst) (ptags p)
 
--- | Check if a posting is a dispose posting (has _ptype:dispose tag).
-isDisposePosting :: Posting -> Bool
-isDisposePosting p = ("_ptype", "dispose") `elem` ptags p
-
 -- | Check if a posting is a transfer-from posting (has _ptype:transfer-from tag).
 isTransferFromPosting :: Posting -> Bool
 isTransferFromPosting p = ("_ptype", "transfer-from") `elem` ptags p
@@ -1825,9 +1841,6 @@ isTransferToPosting p = ("_ptype", "transfer-to") `elem` ptags p
 -- | Check if a posting is a gain posting (has _ptype:gain tag):
 -- user-written and tagged by transactionTagGainPostings, or generated by
 -- journalAddOrCheckGainPostings.
-isGainPosting :: Posting -> Bool
-isGainPosting p = ("_ptype", "gain") `elem` ptags p
-
 -- | Is this a gain posting which the transaction balancer should set aside ?
 -- A disposal's gain posting is set aside so that the entry, with the disposal
 -- counted at transacted cost, balances at cost basis (see

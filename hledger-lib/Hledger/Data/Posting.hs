@@ -65,6 +65,8 @@ module Hledger.Data.Posting (
   atcostDisposalTagName,
   postingHasTag,
   isAcquirePosting,
+  isDisposePosting,
+  isGainPosting,
   postingCostIsRedundant,
   costPostingTagName,
   conversionPostingTagName,
@@ -154,6 +156,14 @@ postingHasTag name p = any ((==name) . fst) (ptags p)
 -- | Check if a posting is an acquire posting (has _ptype:acquire tag, from lot classification).
 isAcquirePosting :: Posting -> Bool
 isAcquirePosting p = ("_ptype", "acquire") `elem` ptags p
+
+-- | Check if a posting is a dispose posting (has _ptype:dispose tag, from lot classification).
+isDisposePosting :: Posting -> Bool
+isDisposePosting p = ("_ptype", "dispose") `elem` ptags p
+
+-- | Check if a posting is a realised gain posting in a lot disposal (has _ptype:gain tag).
+isGainPosting :: Posting -> Bool
+isGainPosting p = ("_ptype", "gain") `elem` ptags p
 
 -- | Is this posting's cost represented by nearby equity conversion postings (it's tagged as a cost posting) ?
 -- Then its cost is redundant, and is ignored when balancing the transaction:

@@ -409,16 +409,20 @@ transactionTagCostsAndEquityAndMaybeInferCosts verbosetags1 addcosts lotsApplyTo
           dbg7With (label "matched costful postings".show.length) $ 
           mapMaybe (mapM $ costfulPostingIfMatchesBothAmounts ca1 ca2) costps
 
-        -- In dry run mode: all other costless, single-commodity postings.
+        -- In dry run mode: all other costless, single-commodity postings whose amount matches at least one of the conversion postings,
+        -- those which could be lot postings first (so that a lot disposal with no price is the one tagged, and can be checked later).
         -- In add costs mode: all other costless, single-commodity postings whose amount matches at least one of the conversion postings,
         -- with the equivalent cost added to one of them. (?)
-        -- Lot acquire postings come first (otherwise keeping their order), since a lot needs the cost;
-        -- not dispose postings, whose conversion postings record the cost basis rather than the sale price.
+        -- Lot acquire and dispose postings come first (otherwise keeping their order), since they need the cost.
         matchingCostlessPs =
           dbg7With (label "matched costless postings".show.length) $
           if addcosts'
-          then sortOn (not . isAcquirePosting . fst . snd) $ mapMaybe (mapM $ addCostIfMatchesOneAmount ca1 ca2) otherps
-          else [(n,(p, a)) | (n,p) <- otherps, Just a <- [postingSingleAmount p]]
+          then sortOn (not . isLotPosting . fst . snd) $ mapMaybe (mapM $ addCostIfMatchesOneAmount ca1 ca2) otherps
+          else sortOn (not . couldBeLotPosting . snd)
+                 [(n,(p, a)) | (n,p) <- otherps, Just a <- [postingSingleAmount p], amountsMatch (-ca1) a || amountsMatch (-ca2) a]
+        -- (before lot classification, so a shape check)
+        couldBeLotPosting (p, a) = lotsApplyTo (paccount p) (acommodity a)
+        isLotPosting p = isAcquirePosting p || isDisposePosting p
 
         -- A function that adds a cost and/or tag to a numbered posting if appropriate.
         postingAddCostAndOrTag np costp (n,p) =
@@ -489,15 +493,34 @@ transactionTagCostsAndEquityAndMaybeInferCosts verbosetags1 addcosts lotsApplyTo
             dbgcostmatch n a b = dbg7 ("and\nconversion posting "<>show n<>" "<>showAmount a<>" matches cost "   <>showAmount (amountCost b)<>" of costful posting "<>showAmount b<>" at precision "<>dbgShowAmountPrecision a<>" ?") 
 
     -- Add a cost to a posting if it matches (negative) one of the
-    -- supplied conversion amounts, adding the other amount as the cost.
+    -- supplied conversion amounts, adding the other amount as the cost
+    -- (or for a lot disposal, the sale price calculated from it; if that can't be calculated, no cost is added).
     addCostIfMatchesOneAmount :: Amount -> Amount -> Posting -> Maybe (Posting, Amount)
     addCostIfMatchesOneAmount a1 a2 p = do
         a <- postingSingleAmount p
-        let newp cost = p{pamount = mixedAmount a{acost = Just $ TotalCost cost}}
+        let addcost c = do
+              cost <- if isDisposePosting p then disposalPrice c else Just c
+              Just (p{pamount = mixedAmount a{acost = Just $ TotalCost cost}}, cost)
         if
-           | amountsMatch (-a1) a -> Just (newp a2, a2)
-           | amountsMatch (-a2) a -> Just (newp a1, a1)
+           | amountsMatch (-a1) a -> addcost a2
+           | amountsMatch (-a2) a -> addcost a1
            | otherwise            -> Nothing
+
+    -- A lot disposal's conversion postings record the disposed units' cost basis, not the sale price,
+    -- the difference being the realised gain. So the sale price is the conversion amount plus the
+    -- transaction's gain postings (which are negative for a profit).
+    -- This can be calculated if there are no gain postings (a disposal at cost);
+    -- or if this is the transaction's only disposal, and the gain postings all have amounts in the conversion amount's commodity.
+    disposalPrice :: Amount -> Maybe Amount
+    disposalPrice c
+      | null gainps = Just c
+      | [_] <- filter isDisposePosting realps
+      , Just gains <- mapM postingSingleAmount gainps
+      , all ((== acommodity c) . acommodity) gains = Just c{aquantity = aquantity c + sum (map aquantity gains)}
+      | otherwise = Nothing
+      where
+        realps = filter isReal $ tpostings t
+        gainps = filter isGainPosting realps
 
     -- Get the single-commodity costless amount from a conversion posting, or raise an error.
     conversionPostingAmountNoCost p = case postingSingleAmount p of
