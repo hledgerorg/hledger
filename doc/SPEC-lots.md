@@ -849,17 +849,35 @@ commodity - the balancer and the gain check verify it afterwards). The
 transacted cost must stay written on the disposal, since the gain is
 calculated from it.
 
-After lot matching, `journalAddOrCheckGainPostings` checks that such an entry's
-other postings sum to the calculated gain, before adding, filling or checking
-the gain posting; so conversion postings recording the sale price rather than
-the cost basis are an error, also when the gain posting is generated or
-amountless (which the balancer can't catch). A gain posting, possibly
-amountless, must be written: without one the entry doesn't balance.
+After lot matching, `journalAddOrCheckGainPostings` checks such entries
+(`checkConversionPostings`), before adding, filling or checking the gain
+posting. When the entry's cost postings are all disposals, their conversion
+postings must record the disposals' cost basis, whether or not they have a
+price; otherwise (eg a currency conversion in the same entry) the other
+postings must sum to the calculated gain. So conversion postings recording
+the sale price rather than the cost basis are an error, also when the gain
+posting is generated or amountless (which the balancer can't catch). A gain
+posting, possibly amountless, must be written when there is a gain: without
+one the entry doesn't balance.
+
+For this, the pre-balancing tagging marks as the cost posting a costless
+posting matching one of the conversion amounts, preferring one which could
+be a lot posting (`journalLotsApplyTo`); so a priceless disposal, rather
+than its cash posting, is tagged.
+
+With conversion postings, the heuristic gain posting detection
+(`transactionTagGainPostings`) does not consider expense postings: the whole
+entry nets to zero there, so it can't tell a loss from a fee. A loss posted
+to an expense account needs that account declared as type `G`.
 
 `--infer-costs` adds a cost inferred from conversion postings to the lot
-acquire posting, if there is one, rather than to the first matching posting
-(it runs after lot classification). It can't infer a disposal's sale price,
-since the conversion postings record the basis.
+acquire or dispose posting, if there is one, rather than to the first
+matching posting (it runs after lot classification). For a disposal, whose
+conversion postings record the basis, the cost added is the sale price: the
+conversion amount plus the entry's gain postings (`disposalPrice` in
+Transaction.hs). That needs the entry to have just one dispose posting and
+gain postings with amounts in the cost's commodity, or no gain postings;
+otherwise no cost is added, and the price must be written.
 
 Cost reports follow the same convention: `-B`/`--value=cost` converts an
 amount with a cost basis to that basis (`amountCostBasis`), else to its

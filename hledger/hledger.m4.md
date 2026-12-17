@@ -6738,7 +6738,13 @@ If you write such an entry yourself, write the conversion postings at cost basis
 and keep the transacted cost (`@`/`@@`) on the disposal posting, since the gain is calculated from it.
 The cost basis on the disposal posting can be written in full, left for hledger to fill in (`{}`), or omitted.
 Include the gain posting; its amount can be omitted.
-Conversion postings which record the sale price instead of the cost basis are reported as an error.
+Conversion postings which don't match the cost basis (eg recording the sale price instead) are reported as an error.
+Or, with [`--infer-costs`](#requirements-for-detecting-equity-conversion-postings), you can write the gain amount(s)
+and omit the transacted cost; it will be inferred as the cost basis plus the gain.
+(This requires that the entry has just one lot disposal, and that its gain postings are in the cost's commodity.
+Without gain postings, the disposal is assumed to be at cost.)
+With conversion postings, declare the gain account's type (`G`) if it is an expense account;
+otherwise it is taken for an ordinary expense, such as a fee.
 
 The generated equity conversion accounts need not be [declared](#account-error-checking), even in strict mode.
 (And unlike normal postings, generated equity postings do not inherit tags from account declarations.)
@@ -6781,9 +6787,10 @@ Downsides:
 It will infer costs only in transactions with:
 
 - Two non-equity postings, in different commodities.
-  If one of them acquires a [lot](#lots-and-capital-gains), the cost will be added to that one;
+  If one of them acquires or disposes of a [lot](#lots-and-capital-gains), the cost will be added to that one;
   otherwise it will be added to the first (top) one.
-  (A lot disposal's sale price can't be inferred this way, since its conversion postings record the cost basis; write it with `@` or `@@`.)
+  (A lot disposal's conversion postings record its cost basis, so its cost is inferred as that plus any gain postings,
+  as described [above](#inferring-equity-conversion-postings).)
 
 - Two postings to equity conversion accounts, next to one another, which balance the two non-equity postings.
   This balancing is checked to the same precision (number of decimal places) used in the conversion posting's amount.
