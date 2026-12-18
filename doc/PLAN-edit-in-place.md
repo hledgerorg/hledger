@@ -1,6 +1,6 @@
 # PLAN: edit-in-place API
 
-Status: design agreed 2026-12-18. Steps 1 and 2 done (branch edit-in-place); steps 3-4 to do.
+Status: design agreed 2026-12-18. Steps 1-3 done (branch edit-in-place); step 4 to do.
 Issue: [#632](https://github.com/hledgerorg/hledger/issues/632) "change transaction statuses in hledger-ui / random access editing".
 
 ## Goal
@@ -142,7 +142,19 @@ Each step is a separate commit, discussed before starting.
    new lines get the file's first line ending (so a mixed-ending file stays mixed, outside the edit);
    two edits may not start at the same line (so two inserts at one line are refused, as their order would be ambiguous).
    `journalApplyEdits` is not yet tested end to end; step 3's functional tests will do that.
-3. **Item layer and `setStatus`.** Region lookup for transactions and periodic rules, editability check, the status transformer. Unit tests.
+3. **Item layer and `setStatus`.** Done, in Hledger/Write/Edit.hs and hledger/Hledger/Cli/Utils.hs:
+   - `transactionEdit :: Journal -> Transaction -> Either EditError FileEdit` gives an edit of the transaction's entry that initially changes nothing.
+     A transaction is editable if `jitems` has a `JITransaction` at its start position (only the journal reader makes these);
+     otherwise it is refused with a `CantEdit` message saying it was generated, not read from a file, or read from a non-journal file.
+     The expected old text is sliced from `jftext`, so no extra read is needed.
+   - `entrySetStatus` rewrites only the mark on the entry's first line. Posting marks are left alone.
+   - `journalApplyEdits` now also takes a check of the re-read journal, run before writing; `applyFileEdits`'s check returns an `EditError`.
+   - `journalSetTransactionStatus opts j t status` ties these together, refusing the edit unless the re-read transaction
+     at the same position differs only in its status (comparing `showTransaction` renderings).
+   - Tested with unit tests (18 for `entrySetStatus`) and end-to-end IO tests in `tests_Cli_Utils`, using temporary files:
+     main file, included file, unmarking, a file changed after reading, forecast and CSV transactions refused.
+     No CLI command uses it yet, so there are no shelltests.
+   - Messages are not translatable, like other hledger-lib errors.
 4. **hledger-ui keys.** Plus docs.
 
 ## Tests to write

@@ -1,3 +1,4 @@
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-|
@@ -24,6 +25,7 @@ module Hledger.Cli.Utils
      journalReload,
      journalCheckChange,
      journalApplyEdits,
+     journalSetTransactionStatus,
      journalReloadIfChanged,
      journalFileIsNewer,
      maybeFileModificationTime,
@@ -49,7 +51,7 @@ import Data.Text.IO qualified as T
 import Data.Text.Lazy qualified as TL
 import Data.Text.Lazy.Builder qualified as TB
 import Data.Text.Lazy.IO qualified as TL
-import Data.Time (Day)
+import Data.Time (Day, fromGregorian)
 import Data.Time.Clock.POSIX (POSIXTime, getPOSIXTime, utcTimeToPOSIXSeconds)
 import Lens.Micro ((^.))
 import Safe (readMay, headMay)
@@ -59,6 +61,7 @@ import System.Exit
 import System.FilePath ((</>), splitFileName, takeDirectory)
 import System.Info (os)
 import System.IO (hClose, openTempFile, hPutStrLn, stderr)
+import System.IO.Temp (withSystemTempDirectory)
 import System.Process (readProcessWithExitCode)
 import Text.Printf
 import Text.Regex.TDFA ((=~))
@@ -71,7 +74,7 @@ import Hledger.Query (filterQuery, matchesPostingExtra, queryDepth, queryIsDateO
 import Hledger.Read
 import Hledger.Reports
 import Hledger.Utils
-import Hledger.Write.Edit (EditError, FileEdit, applyFileEdits)
+import Hledger.Write.Edit (EditError(..), FileEdit(..), applyFileEdits, entrySetStatus, transactionEdit)
 import Control.Monad (when)
 import Data.Functor ((<&>))
 
@@ -410,13 +413,32 @@ journalCheckChange opts f t = do
   journalReloadWithOverrides opts $ M.singleton cf t
 
 -- | Edit some of the journal's files in place (see 'applyFileEdits'),
--- if the journal would still read without error afterward (checked as 'journalCheckChange' does).
--- Return the journal as re-read, marked as read now, or why no file was changed.
-journalApplyEdits :: CliOpts -> [FileEdit] -> IO (Either EditError Journal)
-journalApplyEdits opts edits = do
-  r <- applyFileEdits (runExceptT . journalReloadWithOverrides opts) edits
+-- if the journal would still read without error afterward (checked as 'journalCheckChange' does)
+-- and the given check of that re-read journal passes.
+-- Return the re-read journal, marked as read now, or why no file was changed.
+journalApplyEdits :: CliOpts -> (Journal -> Either EditError ()) -> [FileEdit] -> IO (Either EditError Journal)
+journalApplyEdits opts check edits = do
+  r <- applyFileEdits reread edits
   t <- getPOSIXTime
   return $ journalSetLastReadTime t <$> r
+  where
+    reread overrides = either (Left . JournalWouldBreak) (\j -> j <$ check j) <$>
+      runExceptT (journalReloadWithOverrides opts overrides)
+
+-- | Set the status mark of a transaction (from this journal) in its journal file, changing nothing else
+-- (see 'entrySetStatus'). Return the re-read journal, or why no file was changed.
+journalSetTransactionStatus :: CliOpts -> Journal -> Transaction -> Status -> IO (Either EditError Journal)
+journalSetTransactionStatus opts j t st =
+  either (return . Left) (journalApplyEdits opts onlyStatusChanged . pure) $ do
+    e <- transactionEdit j t
+    new <- entrySetStatus st (feOld e)
+    return e{feNew = new}
+  where
+    -- the transaction at this position, as re-read, should differ only in its status
+    atPos = find ((== fst (tsourcepos t)) . fst . tsourcepos) . jtxns
+    onlyStatusChanged j' = case (atPos j, atPos j') of
+      (Just old, Just new) | showTransaction new == showTransaction old{tstatus = st} -> Right ()
+      _ -> Left $ CantEdit "the change was not made, since it would have changed the transaction unexpectedly"
 
 -- | Like 'journalReload', but reading the given replacement text for some files (see 'InputOpts._fileoverrides').
 journalReloadWithOverrides :: CliOpts -> M.Map FilePath T.Text -> ExceptT String IO Journal
@@ -565,6 +587,51 @@ postingsOrTransactionsReportAsText alignAll opts itemAsText itemamt itembal repo
 
 tests_Cli_Utils = testGroup "Utils" [
 
+   testGroup "journalSetTransactionStatus" [
+     testCase "in the main file, only the mark changes" $ inTempDir $ \d -> do
+        let f = d </> "a.journal"
+        T.writeFile f "2024-01-01 a\n    a  1\n    b\n\n2024-01-02 b\n    a  1\n    b\n"
+        r <- setStatusOfFirst (opts f) Cleared
+        fmap (map tstatus . jtxns) r @?= Right [Cleared, Unmarked]
+        T.readFile f >>= (@?= "2024-01-01 * a\n    a  1\n    b\n\n2024-01-02 b\n    a  1\n    b\n")
+    ,testCase "unmark" $ inTempDir $ \d -> do
+        let f = d </> "a.journal"
+        T.writeFile f "2024-01-01 * a\n    a  1\n    b\n"
+        _ <- setStatusOfFirst (opts f) Unmarked
+        T.readFile f >>= (@?= "2024-01-01 a\n    a  1\n    b\n")
+    ,testCase "in an included file" $ inTempDir $ \d -> do
+        let (f, g) = (d </> "a.journal", d </> "b.journal")
+        T.writeFile f "include b.journal\n"
+        T.writeFile g "2024-01-01 a\n    a  1\n    b\n"
+        r <- setStatusOfFirst (opts f) Pending
+        fmap (map tstatus . jtxns) r @?= Right [Pending]
+        T.readFile g >>= (@?= "2024-01-01 ! a\n    a  1\n    b\n")
+        T.readFile f >>= (@?= "include b.journal\n")
+    ,testCase "not if the file has changed since it was read" $ inTempDir $ \d -> do
+        let f = d </> "a.journal"
+        T.writeFile f "2024-01-01 a\n    a  1\n    b\n"
+        j <- readOrFail (opts f)
+        T.writeFile f "; new\n2024-01-01 a\n    a  1\n    b\n"
+        r <- case jtxns j of
+          t:_ -> journalSetTransactionStatus (opts f) j t Cleared
+          []  -> assertFailure "no transaction"
+        either (\case FileChanged _ -> True; _ -> False) (const False) r @? "should fail with FileChanged"
+        T.readFile f >>= (@?= "; new\n2024-01-01 a\n    a  1\n    b\n")
+    ,testCase "not a forecast transaction" $ inTempDir $ \d -> do
+        let f = d </> "a.journal"
+            o = (opts f){inputopts_ = (inputopts_ defcliopts){forecast_ = Just $ DateSpan (Just $ Exact $ fromGregorian 2024 1 1) (Just $ Exact $ fromGregorian 2024 3 1)}}
+        T.writeFile f "~ monthly from 2024-01 to 2024-03\n    a  1\n    b\n"
+        j <- readOrFail o
+        case filter (isJust . lookup generatedTransactionTagName . ttags) $ jtxns j of
+          t:_ -> journalSetTransactionStatus o j t Cleared >>= assertCantEdit "generated"
+          []  -> assertFailure "no forecast transaction"
+    ,testCase "not a CSV transaction" $ inTempDir $ \d -> do
+        let f = d </> "a.csv"
+        T.writeFile f "2024-01-01,1\n"
+        T.writeFile (f <> ".rules") "fields date, amount\naccount1 a\n"
+        setStatusOfFirst (opts f) Cleared >>= assertCantEdit "not a journal file"
+    ]
+
   --  testGroup "journalApplyValue" [
   --    -- Print the time required to convert one of the sample journals' amounts to value.
   --    -- Pretty clunky, but working.
@@ -589,3 +656,16 @@ tests_Cli_Utils = testGroup "Utils" [
   -- ]
 
  ]
+  where
+    opts f = defcliopts{file_ = [f]}
+    inTempDir = withSystemTempDirectory "hledger-test"
+    readOrFail o = runExceptT (journalReload o) >>= either assertFailure return
+    -- read the journal and set the status of its first transaction
+    setStatusOfFirst o st = do
+      j <- readOrFail o
+      case jtxns j of
+        t:_ -> journalSetTransactionStatus o j t st
+        []  -> assertFailure "no transaction"
+    assertCantEdit msgpart r = case r of
+      Left (CantEdit msg) -> (msgpart `isInfixOf` msg) @? ("unexpected message: " <> msg)
+      _                   -> assertFailure "should fail with CantEdit"
