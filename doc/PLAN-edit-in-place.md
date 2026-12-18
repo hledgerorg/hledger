@@ -1,6 +1,6 @@
 # PLAN: edit-in-place API
 
-Status: design agreed 2026-12-18. Step 1 done; steps 2-4 to do.
+Status: design agreed 2026-12-18. Steps 1 and 2 done (branch edit-in-place); steps 3-4 to do.
 Issue: [#632](https://github.com/hledgerorg/hledger/issues/632) "change transaction statuses in hledger-ui / random access editing".
 
 ## Goal
@@ -62,7 +62,8 @@ The write sequence, for a batch of edits that may span several files:
 3. Re-read the whole journal with the edited texts overriding those files, without writing
    (`journalReloadWithOverrides` / `journalCheckChange` in hledger/Hledger/Cli/Utils.hs do this for one file today;
    note they want `\n` line endings). If that fails, write nothing and return its error.
-4. Just before writing each file, check its size and modification time are unchanged since step 1; if not, write nothing and return "file has changed".
+4. Just before writing, re-read each file and check its bytes are unchanged since step 1 (more reliable than size and modification time,
+   whose resolution varies); if any changed, write nothing and return "file has changed".
 5. Write in place (not temp file + rename, which would break hard links and symlinks and upset watchers and sync tools).
    No numbered backup files: one per keypress would litter the directory.
 6. Return the journal from step 3, so the caller need not read again.
@@ -134,7 +135,13 @@ Each step is a separate commit, discussed before starting.
    Measured with hyperfine against the previous build, `stats` on examples/100ktxns-1kaccts.journal (100k transactions and 100k P lines):
    time +0.7% (within noise), peak memory +1.0%; on a file of 100k P lines only: time +3.1% (within noise), memory +4.6%.
    An INLINE pragma on `recordItemWith` was needed: without it the 100k sample was 5% slower.
-2. **Region layer.** The edit type, the pure apply function, the write sequence. Unit tests.
+2. **Region layer.** Done: hledger-lib/Hledger/Write/Edit.hs (`FileEdit`, `EditError`, `applyEditsToText`, `applyFileEdits`, with unit tests),
+   and `journalApplyEdits` in hledger/Hledger/Cli/Utils.hs, which checks with `journalReloadWithOverrides` (already multi-file)
+   and returns the re-read journal with its last-read time set, so hledger-ui won't reload it again.
+   Details decided while implementing: files must be UTF-8 (others are refused); a byte order mark is kept;
+   new lines get the file's first line ending (so a mixed-ending file stays mixed, outside the edit);
+   two edits may not start at the same line (so two inserts at one line are refused, as their order would be ambiguous).
+   `journalApplyEdits` is not yet tested end to end; step 3's functional tests will do that.
 3. **Item layer and `setStatus`.** Region lookup for transactions and periodic rules, editability check, the status transformer. Unit tests.
 4. **hledger-ui keys.** Plus docs.
 

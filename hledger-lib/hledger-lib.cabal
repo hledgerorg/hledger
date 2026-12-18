@@ -129,6 +129,7 @@ library
       Hledger.Write.Chart.Svg
       Hledger.Write.Chart.Text
       Hledger.Write.Csv
+      Hledger.Write.Edit
       Hledger.Write.Html
       Hledger.Write.Html.Attribute
       Hledger.Write.Journal
