@@ -58,8 +58,8 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 ## Docs
 
 - [x] clean up AI.md
-- [ ] release notes rewrite pass
 - [ ] analyse the three release note renderings' readability
+- [ ] release notes rewrite pass
 - [ ] move the PTA benchmarks to pta.o, and update
 - [ ] link PTA app benchmarks/overviews/comparisons in a central "PTA apps" place
 - [ ] update the hledger UI overview

@@ -789,19 +789,32 @@ data DedupMethod
 -- Text fields hold verbatim source text, including the trailing newline.
 -- Blank lines are recorded only as separators (one JIBlank for each run of them),
 -- since print --export normalises blank lines.
+-- Items other than transactions and blank lines also record the lines they occupy
+-- (a transaction's are in its tsourcepos), so that they can be edited in place.
 -- Fields are strict so that recording items doesn't retain parse-time thunks.
 data JournalItem
-  = JITransaction !SourcePos      -- ^ a transaction: the one in jtxns whose tsourcepos starts here
-  | JIComment !Text               -- ^ a single top-level comment line (starting with ; # or *)
-  | JICommentBlock !Text          -- ^ a comment ... end comment block
-  | JIDirective !Text             -- ^ a directive which should be reproduced when exporting
-                                  --   (including P, ~ and = rules), without any ! or @ prefix
-  | JINonExportedDirective !Text  -- ^ a directive which should not be reproduced when exporting:
-                                  --   apply account, alias and their end forms, whose effect is
-                                  --   already applied to the data; and the Ledger directives hledger ignores
-  | JIInclude !Text               -- ^ an include directive line; the included file's items follow it
-  | JIBlank                       -- ^ one or more blank lines
+  = JITransaction !SourcePos                                -- ^ a transaction: the one in jtxns whose tsourcepos starts here
+  | JIComment {-# UNPACK #-} !ItemLines !Text               -- ^ a single top-level comment line (starting with ; # or *)
+  | JICommentBlock {-# UNPACK #-} !ItemLines !Text          -- ^ a comment ... end comment block
+  | JIDirective {-# UNPACK #-} !ItemLines !Text             -- ^ a directive which should be reproduced when exporting
+                                                            --   (including P, ~ and = rules), without any ! or @ prefix
+  | JINonExportedDirective {-# UNPACK #-} !ItemLines !Text  -- ^ a directive which should not be reproduced when exporting:
+                                                            --   apply account, alias and their end forms, whose effect is
+                                                            --   already applied to the data; and the Ledger directives hledger ignores
+  | JIInclude {-# UNPACK #-} !ItemLines !Text               -- ^ an include directive line; the included file's items follow it
+  | JIBlank                                                 -- ^ one or more blank lines
   deriving (Eq, Generic, Show)
+
+-- | The lines a journal item occupies in its file: the file path, as in the item's
+-- source positions, the item's first line, and the line after its last line (both 1-based).
+-- So an item of N lines starting at line L has ilStart L and ilEnd L+N, like a transaction's tsourcepos,
+-- whether or not its last line ends with a newline.
+-- The first line may begin with text that is not part of the item's text, such as a directive's ! or @ prefix.
+data ItemLines = ItemLines {
+   ilFile  :: !FilePath
+  ,ilStart :: {-# UNPACK #-} !Int
+  ,ilEnd   :: {-# UNPACK #-} !Int
+  } deriving (Eq, Generic, Show)
 
 -- | One of the files a journal was read from.
 data JournalFile = JournalFile {
@@ -961,6 +974,7 @@ instance NFData Interval
 instance NFData Journal
 instance NFData JournalFile
 instance NFData JournalItem
+instance NFData ItemLines
 instance NFData ParsePos
 instance NFData LotId
 instance NFData MarketPrice
