@@ -31,7 +31,7 @@ import Hledger.UI.UIState
 import Hledger.UI.UIUtils
 import Hledger.UI.UIScreens
 import Hledger.UI.Editor
-import Hledger.UI.ErrorScreen (uiReload, uiReloadIfFileChanged, uiToggleBalanceAssertions)
+import Hledger.UI.ErrorScreen (statusMarkKey, uiReload, uiReloadIfFileChanged, uiToggleBalanceAssertions, uiToggleTransactionStatus)
 
 tsDraw :: TransactionScreenState -> UIState -> [Widget Name]
 tsDraw TSS{_tssTransaction=(i,t')
@@ -159,6 +159,10 @@ tsHandle TSS{_tssTransaction=(i,t), _tssTransactions=nts} ev = do
                   ExitSuccess   -> return ()
                   ExitFailure c -> error' $ "running the text editor failed with exit code " ++ show c
               tsReloadIfFileChanged copts d j ui
+
+            -- * or !: toggle the transaction's cleared or pending mark, in its file
+            VtyEvent (EvKey (KChar c) []) | Just st <- statusMarkKey c ->
+              uiToggleTransactionStatus copts d st t ui >>= put'
 
             AppEvent (DateChange old _) | isStandardPeriod p && p `periodContainsDate` old ->
               put' $ regenerateScreens d $ setReportPeriod (DayPeriod d) ui

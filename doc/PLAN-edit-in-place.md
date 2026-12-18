@@ -1,6 +1,6 @@
 # PLAN: edit-in-place API
 
-Status: design agreed 2026-12-18. Steps 1-3 done (branch edit-in-place); step 4 to do.
+Status: design agreed 2026-12-18. Steps 1-4 done (branch edit-in-place).
 Issue: [#632](https://github.com/hledgerorg/hledger/issues/632) "change transaction statuses in hledger-ui / random access editing".
 
 ## Goal
@@ -155,7 +155,23 @@ Each step is a separate commit, discussed before starting.
      main file, included file, unmarking, a file changed after reading, forecast and CSV transactions refused.
      No CLI command uses it yet, so there are no shelltests.
    - Messages are not translatable, like other hledger-lib errors.
-4. **hledger-ui keys.** Plus docs.
+4. **hledger-ui keys.** Done:
+   - `*` and `!` on the register and transaction screens toggle cleared and pending (the same key again unmarks); both were unbound.
+   - The register may show a collapsed or pivoted journal, so `uiToggleTransactionStatus` (ErrorScreen.hs, beside `uiReload`)
+     looks the transaction up by `tsourcepos` in `auncollapsedjournal`, and calls `journalSetTransactionStatus`
+     with the options hledger-ui loads with (`uiLoadOpts $ uiAdjustOpts (astartupopts ui) copts`).
+   - Success: `regenerateScreens d ui{auncollapsedjournal = j'}`, no second reload. `FileChanged`: reload, and say nothing was edited.
+     Other errors (eg forecast transactions): show the reason in `aWarnings`, joined into one line, until the next keypress.
+   - No switch to disable writing: hledger-ui's `a` already writes without one.
+   - Found while testing:
+     - Watch mode is on by default, and its reload (after an outside change, arriving late on macOS) replaced `aWarnings`,
+       hiding the "nothing was edited" message. Reloads now add to the warnings being shown (`uiAddWarnings`), which still clear at the next keypress.
+     - A file included from stdin got as far as the re-read, which can't read stdin twice. `journalApplyEdits` now refuses
+       when any input is `-`, and `transactionEdit` refuses a stdin transaction up front.
+     - The `FileChanged` message now starts "nothing was edited:", since the overlay cuts off long paths.
+   - Docs: hledger-ui/hledger-ui.m4.md (Other keys, and the stdin note) and the help dialog.
+   - Tested by driving hledger-ui in tmux with a scratch journal (main file, included file, forecast rule, stdin):
+     marking and unmarking on both screens, an outside change just before a keypress, forecast and stdin refusals; plus 2 more unit tests.
 
 ## Tests to write
 

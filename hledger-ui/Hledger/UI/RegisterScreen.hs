@@ -43,7 +43,7 @@ import Hledger.UI.UIState
 import Hledger.UI.UIUtils
 import Hledger.UI.UIScreens
 import Hledger.UI.Editor
-import Hledger.UI.ErrorScreen (uiReload, uiReloadIfFileChanged, uiToggleBalanceAssertions)
+import Hledger.UI.ErrorScreen (statusMarkKey, uiReload, uiReloadIfFileChanged, uiToggleBalanceAssertions, uiToggleTransactionStatus)
 
 rsDraw :: RegisterScreenState -> UIState -> [Widget Name]
 rsDraw RSS{..} UIState{aopts=uopts@UIOpts{uoCliOpts=copts@CliOpts{reportspec_=rspec}}
@@ -255,6 +255,12 @@ rsHandle sst@RSS{..} ev = do
                             Nothing -> (endPosition, journalFilePath j)
                             Just (_, RegisterScreenItem{
                               rsItemTransaction=Transaction{tsourcepos=(SourcePos f' l c,_)}}) -> (Just (unPos l, Just $ unPos c),f')
+            -- * or !: toggle the selected transaction's cleared or pending mark, in its file
+            VtyEvent (EvKey (KChar c) [])
+              | Just st <- statusMarkKey c
+              , sel@(Just (_, RegisterScreenItem{rsItemTransaction=t})) <- listSelectedElement _rssList
+              , not $ isBlankElement sel
+              -> uiToggleTransactionStatus copts d st t ui >>= put'
 
             -- display mode/query toggles
             VtyEvent (EvKey (KChar 'B') []) -> rsCenterSelection (regenerateScreens d $ toggleConversionOp ui) >>= put'

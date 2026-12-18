@@ -14,6 +14,8 @@ module Hledger.UI.ErrorScreen
  ,uiReload
  ,uiReloadIfFileChanged
  ,uiToggleBalanceAssertions
+ ,uiToggleTransactionStatus
+ ,statusMarkKey
  ,uiAdjustOpts
  )
 where
@@ -23,7 +25,8 @@ import Brick
 import Control.Exception (ErrorCall, IOException, catch)
 import Control.Monad.IO.Class (liftIO)
 import Data.Function ((&))
-import Data.Maybe (isNothing)
+import Data.List (find)
+import Data.Maybe (fromMaybe, isNothing)
 import Data.Time.Calendar (Day)
 import Data.Void (Void)
 import Graphics.Vty (Event(..),Key(..),Modifier(..))
@@ -32,6 +35,7 @@ import Text.Megaparsec
 import Text.Megaparsec.Char
 
 import Hledger.Cli hiding (mode, progname,prognameandversion)
+import Hledger.Write.Edit (EditError(..), showEditError)
 import Hledger.UI.UIOptions
 import Hledger.UI.UITypes
 import Hledger.UI.UIState
@@ -181,7 +185,7 @@ uiReload copts d ui0 = do
        else catchLoadErrors $ runExceptT $ journalReload loadopts
   -- dbg1IO "uiReload before reload" (map tdescription $ jtxns $ ajournal ui0)
   -- show any warnings collected during the reload (until the next keypress)
-  ui <- liftIO $ (\ws -> ui0{aWarnings=ws}) <$> uiTakeWarnings
+  ui <- liftIO $ uiAddWarnings ui0
   -- The reload may have written to the terminal, eg output from third-party code
   -- not using our warning handler; repaint the whole screen to repair any disruption.
   redraw
@@ -212,7 +216,7 @@ uiReloadIfFileChanged copts d j ui0 = do
     let loadopts = uiLoadOpts $ uiAdjustOpts (astartupopts ui0) copts
     in catchLoadErrors $ runExceptT $ journalReloadIfChanged loadopts d j
   -- show any warnings collected during the reload (until the next keypress)
-  ui <- (\ws -> ui0{aWarnings=ws}) <$> uiTakeWarnings
+  ui <- uiAddWarnings ui0
   return $ case ej of
     -- changed: save the uncollapsed journal; regenerateScreens derives the display journal from it
     Right (jraw, True)  -> regenerateScreens d ui{auncollapsedjournal = jraw}
@@ -221,6 +225,36 @@ uiReloadIfFileChanged copts d j ui0 = do
     Left err -> case aScreen ui of
         ES _ -> ui{aScreen=esNew err}
         _    -> pushScreen (esNew err) ui
+
+-- | The status mark a key toggles: * for cleared, ! for pending.
+statusMarkKey :: Char -> Maybe Status
+statusMarkKey '*' = Just Cleared
+statusMarkKey '!' = Just Pending
+statusMarkKey _   = Nothing
+
+-- | Toggle a transaction's status mark in its journal file, then update the ui app state:
+-- the transaction gets the given status, or is unmarked if it has it already.
+-- It is looked up by source position in the journal as loaded,
+-- since the one displayed may have been changed, eg by valuation or pivoting.
+-- If the file has changed since it was read, this edits nothing, reloads, and says so;
+-- if the transaction can't be edited (eg it is a forecast transaction), it says why.
+-- These messages are shown until the next keypress.
+uiToggleTransactionStatus :: CliOpts -> Day -> Status -> Transaction -> UIState -> EventM Name UIState UIState
+uiToggleTransactionStatus copts d st t ui0 = do
+  r <- liftIO $ either (Left . JournalWouldBreak) id <$>
+    catchLoadErrors (Right <$> journalSetTransactionStatus loadopts jraw tloaded st')
+  ui <- liftIO $ uiAddWarnings ui0
+  case r of
+    Right j'               -> return $ regenerateScreens d ui{auncollapsedjournal = j'}
+    Left e@(FileChanged _) -> addWarning e <$> uiReload copts d ui
+    Left e                 -> return $ addWarning e ui
+  where
+    jraw     = auncollapsedjournal ui0
+    loadopts = uiLoadOpts $ uiAdjustOpts (astartupopts ui0) copts
+    tloaded  = fromMaybe t $ find ((== fst (tsourcepos t)) . fst . tsourcepos) $ jtxns jraw
+    st'      = if tstatus tloaded == st then Unmarked else st
+    -- the warning overlay shows just one line
+    addWarning e u = u{aWarnings = aWarnings u ++ [unwords $ lines $ showEditError e]}
 
 -- Re-check any balance assertions in the current journal,
 -- and if any fail, enter (or update) the error screen.

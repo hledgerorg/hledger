@@ -46,7 +46,7 @@ sometimes quicker and more convenient than the web interface.
 Like hledger, it _inputfileswithptr_
 
 On unix-like systems, it can also read from standard input (`-f-`).
-In that case the data can't be re-read or edited, so the `g`, `a`, `A` and `E` keys and watch mode have no effect.
+In that case the data can't be re-read or edited, so the `g`, `a`, `A`, `E`, `*` and `!` keys and watch mode have no effect.
 
 Unlike hledger, hledger-ui hides all future-dated transactions by default.
 They can be revealed, along with any rule-generated periodic transactions,
@@ -178,6 +178,14 @@ This key will be available if `hledger-iadd` is installed in `$PATH`.
 With some editors, the cursor will be positioned at the current transaction
 when invoked from the register and transaction screens, and at the error location (if possible)
 when invoked from the error screen.
+
+`*`, on the register and transaction screens, marks the current transaction as cleared,
+or unmarks it if it is cleared already (see [hledger manual > Status](hledger.md#status)).
+`!` does the same with pending.
+This edits the transaction's journal file, changing only the mark.
+Transactions with no journal entry of their own, such as forecast transactions or those read from CSV files, can't be marked this way.
+If the file has been changed by something else since hledger-ui read it, nothing is edited,
+and the file is reloaded, so you can see the change and try again.
 
 `B` toggles cost mode, showing amounts converted to their cost's commodity
 (see [hledger manual > Cost reporting](hledger.md#cost-reporting)).
