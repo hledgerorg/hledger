@@ -80,11 +80,11 @@ journalItemsAsText ItemRenderer{..} items txns =
           _           -> (m, [Break])
         where k = posKey pos
       JIBlank                  -> (m, [Break])
-      JIComment t              -> (m, [linesBlock $ irComment t])
-      JICommentBlock t         -> (m, [linesBlock $ irCommentBlock t])
-      JIDirective t            -> (m, map linesBlock $ maybe [] pure $ irDirective t)
-      JINonExportedDirective _ -> (m, [])
-      JIInclude _              -> (m, [Break])  -- the included file's items begin a new block
+      JIComment _ t              -> (m, [linesBlock $ irComment t])
+      JICommentBlock _ t         -> (m, [linesBlock $ irCommentBlock t])
+      JIDirective _ t            -> (m, map linesBlock $ maybe [] pure $ irDirective t)
+      JINonExportedDirective _ _ -> (m, [])
+      JIInclude _ _              -> (m, [Break])  -- the included file's items begin a new block
 
 -- | An output block: a group of directive/comment lines, a transaction, or a break between groups.
 data Block = Lines TB.Builder | Txn TB.Builder | Break

@@ -260,8 +260,10 @@ addJournalItemP iopts = (<?> "transaction or directive") $ do
      | otherwise                         -> anyitem
   where
     transactionitem    = transactionOrFastp >>= modify' . addTransactionItem   -- (fastPathEnabled disables the fast path)
-    priceitem          = recordItem JIDirective marketpriceOrFastp >>= modify' . addPriceDirective
-    blankorcommentitem = recordItem commentOrBlankItem $ lift emptyorcommentlinep
+    priceitem          = recordItemWith priceItem marketpriceOrFastp >>= modify' . addPriceDirective
+    -- a price directive's lines are known from its source position, saving a position calculation
+    priceItem pd txt   = pure $ JIDirective (itemLinesStartingAt (pdsourcepos pd) txt) txt
+    blankorcommentitem = recordItemWith commentOrBlankItem $ lift emptyorcommentlinep
     anyitem = choice [
         directivep iopts
       , transactionitem
@@ -271,11 +273,38 @@ addJournalItemP iopts = (<?> "transaction or directive") $ do
       , blankorcommentitem
       , recordItem JICommentBlock $ lift multilinecommentp
       ]
-    commentOrBlankItem txt = if T.all isSpace txt then JIBlank else JIComment txt
+    -- blank lines are only separators, so their position isn't needed
+    commentOrBlankItem _ txt
+      | T.all isSpace txt = pure JIBlank
+      | otherwise         = (`JIComment` txt) <$> itemLinesEndingHere txt
 
--- | Run a parser, also recording the text it consumed as a journal item of the given kind.
-recordItem :: (Text -> JournalItem) -> JournalParser m a -> JournalParser m a
-recordItem mkitem p = do
+-- | Run a parser, also recording the text it consumed, and the lines it occupies,
+-- as a journal item of the given kind.
+recordItem :: (ItemLines -> Text -> JournalItem) -> JournalParser m a -> JournalParser m a
+recordItem mkitem = recordItemWith $ \_ txt -> (`mkitem` txt) <$> itemLinesEndingHere txt
+
+-- | The lines occupied by an item with this text, starting at this source position.
+itemLinesStartingAt :: SourcePos -> Text -> ItemLines
+itemLinesStartingAt (SourcePos f l _) txt = ItemLines f (unPos l) (unPos l + nlines)
+  where
+    -- the number of lines, counting a last line without a newline
+    nlines = T.count "\n" txt + if "\n" `T.isSuffixOf` txt || T.null txt then 0 else 1
+
+-- | The lines occupied by an item with this text, which the parser has just consumed.
+-- This needs only one source position calculation, at the item's end.
+itemLinesEndingHere :: Text -> JournalParser m ItemLines
+itemLinesEndingHere txt = do
+  SourcePos f l c <- getSourcePos'
+  let
+    -- usually the parser is now at the start of the next line, unless the item's last line had no newline (at end of file)
+    nextline = if unPos c == 1 then unPos l else unPos l + 1
+  return $ ItemLines f (unPos l - T.count "\n" txt) nextline
+
+-- | Run a parser, also recording the text it consumed as the journal item made by the given function
+-- from the parser's result and that text.
+{-# INLINE recordItemWith #-}
+recordItemWith :: (a -> Text -> JournalParser m JournalItem) -> JournalParser m a -> JournalParser m a
+recordItemWith mkitem p = do
   -- This is like megaparsec's `match`, but written out; `match` was found to allocate
   -- ~20KB per item here, costing ~9% of total run time on a 100k-transaction journal.
   -- Note T.take does not copy bytes: it returns a small Text value (array pointer, offset, length)
@@ -286,7 +315,8 @@ recordItem mkitem p = do
   s <- getInput
   a <- p
   o' <- getOffset
-  modify' $ addJournalItem $ mkitem $ T.take (o' - o) s
+  item <- mkitem a $ T.take (o' - o) s
+  modify' $ addJournalItem item
   return a
 
 --- *** directives
@@ -2325,6 +2355,47 @@ tests_JournalReader = testGroup "JournalReader" [
 
   ,testGroup "journalp" [
     testCase "empty file" $ assertParseEqE (journalp definputopts) "" nulljournal
+
+    ,testCase "items record the lines they occupy" $ do
+      let
+        src = T.unlines [
+           "; a comment"              -- 1
+          ,"account a"                -- 2
+          ,""                         -- 3
+          ,"comment"                  -- 4
+          ,"a comment block"          -- 5
+          ,"end comment"              -- 6
+          ,"P 2024-01-01 X 1 USD"     -- 7
+          ,"~ monthly"                -- 8
+          ,"    a  1"                 -- 9
+          ,"    b"                    -- 10
+          ,""                         -- 11
+          ,"2024-01-01 a transaction" -- 12
+          ,"    a  1"                 -- 13
+          ,"    b"                    -- 14
+          ,"alias a = b"              -- 15
+          ] <> "!account b"           -- 16, with no final newline
+        itemLines i = case i of
+          JIComment l _              -> Just ("comment", l)
+          JICommentBlock l _         -> Just ("comment block", l)
+          JIDirective l _            -> Just ("directive", l)
+          JINonExportedDirective l _ -> Just ("non-exported directive", l)
+          JIInclude l _              -> Just ("include", l)
+          _                          -> Nothing
+      r <- rejp (journalp definputopts) src
+      case r of
+        Right (Right j) ->
+          assertEqual "" [
+             ("comment",                ItemLines "" 1 2)
+            ,("directive",              ItemLines "" 2 3)
+            ,("comment block",          ItemLines "" 4 7)
+            ,("directive",              ItemLines "" 7 8)
+            ,("directive",              ItemLines "" 8 11)
+            ,("non-exported directive", ItemLines "" 15 16)
+            ,("directive",              ItemLines "" 16 17)
+            ]
+            (mapMaybe itemLines $ reverse $ jitems j)
+        _ -> assertFailure "parse failed"
     ]
 
    -- these are defined here rather than in Common so they can use journalp

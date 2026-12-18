@@ -75,3 +75,5 @@ Also: recording journal items (jitems, for print --export) only on request. Meas
 keep_items_ input option: the items cost about 60 bytes per transaction plus 70 per top-level
 comment or directive line, so skipping them saved 5% of live data on the 100k journal (which has a
 P directive per transaction) but only 2% without those directives; not worth a new option.
+(Since 2026-12 the items also hold their line positions, for editing in place, adding 24 bytes per
+comment or directive item; see PLAN-edit-in-place.md.)

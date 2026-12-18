@@ -1,6 +1,6 @@
 # PLAN: edit-in-place API
 
-Status: design agreed 2026-12-18, not yet implemented.
+Status: design agreed 2026-12-18. Step 1 done; steps 2-4 to do.
 Issue: [#632](https://github.com/hledgerorg/hledger/issues/632) "change transaction statuses in hledger-ui / random access editing".
 
 ## Goal
@@ -83,10 +83,13 @@ Keep the pure core and the file IO in hledger-lib, taking the validation step as
 Find the region of an item from its recorded positions, and fetch its current source text to use as the expected text.
 
 - Transactions: `tsourcepos`. Periodic rules: `ptsourcepos`.
-- Other top-level items: give every `JournalItem` (Types.hs, `jitems`) a start and end position.
-  Today only `JITransaction` has one (a start position). Auto posting rules, most directives and comments have none.
-- Check exactly what the end position means before relying on it: for transactions it appears to be line N+1, column 1, for an entry of N lines
-  (see the `tsourcepos` unit test in JournalReader.hs, "8 because there are 7 lines").
+- Other top-level items (directives, including auto posting and periodic rules; comment lines; comment blocks; includes):
+  the `ItemLines` in their `JournalItem` constructor (step 1). It holds the file path, the first line and the line after the last,
+  like `tsourcepos`'s lines, whether or not the last line ends with a newline.
+  The first line may begin with a directive's `!` or `@` prefix, which is not in the item's text.
+  Blank-line items (`JIBlank`) have no position; a gap between items can be located from its neighbours.
+- A transaction's region is from `tsourcepos`'s start line to the line before its end line
+  (its end position is line N+1, column 1, for an entry of N lines; check the no-final-newline case).
   The region must cover the item's own lines and not a following blank line.
 - An item is editable only if it was read from a journal-format file that exists on disk.
   Not editable: forecast (generated) transactions, CSV, timeclock and timedot entries, stdin. Return an error saying which.
@@ -124,9 +127,13 @@ These ui details (keys, posting marks, whether hledger-ui needs a switch to disa
 
 Each step is a separate commit, discussed before starting.
 
-1. **Positions for all journal items.** Add start and end positions to every `JournalItem`; keep `print --export` (Hledger/Write/Journal.hs) working.
-   Benchmark time and memory before and after as doc/PERFORMANCE.md describes. This was agreed on condition that it doesn't hurt performance.
-   Fallback if it does: store only start and end line numbers per item.
+1. **Line positions for all journal items.** Done. Agreed on condition that it doesn't hurt performance.
+   Lines only, not columns: items are whole lines, and line numbers survive the reader's CRLF and BOM normalisation.
+   Each non-blank item records an unpacked `ItemLines` (24 bytes), computed with one `getSourcePos'` call at its end
+   (price directives reuse their `pdsourcepos` instead).
+   Measured with hyperfine against the previous build, `stats` on examples/100ktxns-1kaccts.journal (100k transactions and 100k P lines):
+   time +0.7% (within noise), peak memory +1.0%; on a file of 100k P lines only: time +3.1% (within noise), memory +4.6%.
+   An INLINE pragma on `recordItemWith` was needed: without it the 100k sample was 5% slower.
 2. **Region layer.** The edit type, the pure apply function, the write sequence. Unit tests.
 3. **Item layer and `setStatus`.** Region lookup for transactions and periodic rules, editability check, the status transformer. Unit tests.
 4. **hledger-ui keys.** Plus docs.
