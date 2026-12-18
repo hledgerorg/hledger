@@ -468,7 +468,7 @@ addTransactionItem t j@Journal{jitems=is} =
   case span isCommentItem is of
     ([], _)    -> addTransactionAndItem t j
     (cs, rest) -> rest `seq` addTransactionAndItem t' j{jitems=rest}
-      where t' = txnTieKnot t{tprecedingcomment = T.concat $ reverse [c | JIComment c <- cs]}
+      where t' = txnTieKnot t{tprecedingcomment = T.concat $ reverse [c | JIComment _ c <- cs]}
   where
     addTransactionAndItem t' = addJournalItem (JITransaction $ fst $ tsourcepos t') . addTransaction t'
     isCommentItem JIComment{} = True
