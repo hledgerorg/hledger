@@ -173,6 +173,24 @@ Each step is a separate commit, discussed before starting.
    - Tested by driving hledger-ui in tmux with a scratch journal (main file, included file, forecast rule, stdin):
      marking and unmarking on both screens, an outside change just before a keypress, forecast and stdin refusals; plus 2 more unit tests.
 
+## Future uses
+
+User features the API could support, roughly by value. Reconciling and recategorising seem the most requested,
+and with the safety and validation layer done, they are mostly UI work.
+
+- Reconciling: a reconcile mode (hledger-ui, or a command) to tick off transactions against a statement,
+  marking them cleared and adding a balance assertion at the end. Builds directly on status toggling.
+- Recategorising: change a posting's account in hledger-ui or hledger-web, for one transaction or all matching a query
+  (eg after an import, fixing `expenses:unknown`); an in-place `rewrite`/`--alias`.
+- Renaming an account across all files: postings, `account` directives and assertions, checked by the re-read.
+- Small edits to one transaction: description, date, amount or comment; adding or removing a tag
+  (eg `reviewed:`, a receipt link); deleting or duplicating it. Each touches only its own lines.
+- Posting status: the same `*`/`!` toggle for one posting (eg a transaction spanning two statements).
+- Fixes for `check` errors: insert missing `account` or `commodity` directives (strict mode), fix out-of-order dates.
+- Editing directives: a `P` price, a periodic or budget rule, an account's type or tags (using the item positions from step 1).
+- hledger-web: per-transaction edit and delete, instead of editing the whole file; and a JSON API for these edits,
+  so GUIs like Ledgeline could use hledger's own parser and checks rather than reimplementing them.
+
 ## Tests to write
 
 Unit tests (pure):
