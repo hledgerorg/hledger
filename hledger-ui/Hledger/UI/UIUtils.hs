@@ -32,6 +32,7 @@ module Hledger.UI.UIUtils (
   ,redraw
   ,uiInstallWarningCollector
   ,uiTakeWarnings
+  ,uiAddWarnings
   ,journalIsFromStdin
   ,reportSpecAddQuery
   ,reportSpecSetFutureAndForecast
@@ -158,6 +159,12 @@ uiInstallWarningCollector = setWarningHandler $ \msg ->
 uiTakeWarnings :: IO [String]
 uiTakeWarnings = atomicModifyIORef' uiWarningsRef $ \ws -> ([], ws)
 
+-- | Add any warnings collected since last time to those being shown, without repeating one.
+-- Those being shown are kept until the next keypress, so that a reload caused by a file change
+-- doesn't hide a message not yet seen.
+uiAddWarnings :: UIState -> IO UIState
+uiAddWarnings ui = (\ws -> ui{aWarnings = nub $ aWarnings ui ++ ws}) <$> uiTakeWarnings
+
 -- | Wrap a widget in the default hledger-ui screen layout.
 defaultLayout :: Widget Name -> Widget Name -> Widget Name -> Widget Name
 defaultLayout toplabel bottomlabel =
@@ -220,6 +227,7 @@ helpDialog =
                   ,renderKey ("A   ", "add transaction (hledger-iadd)")
                   ,renderKey ("B   ", "show amounts/costs")
                   ,renderKey ("E   ", "open editor")
+                  ,renderKey ("*/! ", "mark txn cleared/pending")
                   ,renderKey ("I   ", "toggle balance assertions")
                   ,renderKey ("L   ", "show/hide lot detail")
                   ,renderKey ("V   ", "show amounts/market values")

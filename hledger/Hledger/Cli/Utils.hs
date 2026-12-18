@@ -416,14 +416,19 @@ journalCheckChange opts f t = do
 -- if the journal would still read without error afterward (checked as 'journalCheckChange' does)
 -- and the given check of that re-read journal passes.
 -- Return the re-read journal, marked as read now, or why no file was changed.
+-- A journal read partly from standard input can't be re-read, so it can't be edited.
 journalApplyEdits :: CliOpts -> (Journal -> Either EditError ()) -> [FileEdit] -> IO (Either EditError Journal)
 journalApplyEdits opts check edits = do
   r <- applyFileEdits reread edits
   t <- getPOSIXTime
   return $ journalSetLastReadTime t <$> r
   where
-    reread overrides = either (Left . JournalWouldBreak) (\j -> j <$ check j) <$>
-      runExceptT (journalReloadWithOverrides opts overrides)
+    reread overrides = do
+      paths <- journalFilePathFromOptsPossible opts
+      if any ((== "-") . snd . splitReaderPrefix) paths
+      then return $ Left $ CantEdit "part of the journal was read from standard input, which can't be read again to check the change, so nothing was edited"
+      else either (Left . JournalWouldBreak) (\j -> j <$ check j) <$>
+        runExceptT (journalReloadWithOverrides opts overrides)
 
 -- | Set the status mark of a transaction (from this journal) in its journal file, changing nothing else
 -- (see 'entrySetStatus'). Return the re-read journal, or why no file was changed.
@@ -630,6 +635,19 @@ tests_Cli_Utils = testGroup "Utils" [
         T.writeFile f "2024-01-01,1\n"
         T.writeFile (f <> ".rules") "fields date, amount\naccount1 a\n"
         setStatusOfFirst (opts f) Cleared >>= assertCantEdit "not a journal file"
+    ,testCase "not a transaction read from standard input" $ do
+        j <- readJournal'' "2024-01-01 a\n    a  1\n    b\n"
+        case jtxns j of
+          t:_ -> journalSetTransactionStatus (opts "-") j t Cleared >>= assertCantEdit "not read from a file"
+          []  -> assertFailure "no transaction"
+    ,testCase "not in a file included from standard input" $ inTempDir $ \d -> do
+        let f = d </> "a.journal"
+        T.writeFile f "2024-01-01 a\n    a  1\n    b\n"
+        j <- readOrFail (opts f)
+        case jtxns j of
+          t:_ -> journalSetTransactionStatus (opts "-") j t Cleared >>= assertCantEdit "standard input"
+          []  -> assertFailure "no transaction"
+        T.readFile f >>= (@?= "2024-01-01 a\n    a  1\n    b\n")
     ]
 
   --  testGroup "journalApplyValue" [
