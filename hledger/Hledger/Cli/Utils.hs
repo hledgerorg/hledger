@@ -23,6 +23,7 @@ module Hledger.Cli.Utils
      journalPrepareLotDetail,
      journalReload,
      journalCheckChange,
+     journalApplyEdits,
      journalReloadIfChanged,
      journalFileIsNewer,
      maybeFileModificationTime,
@@ -49,7 +50,7 @@ import Data.Text.Lazy qualified as TL
 import Data.Text.Lazy.Builder qualified as TB
 import Data.Text.Lazy.IO qualified as TL
 import Data.Time (Day)
-import Data.Time.Clock.POSIX (POSIXTime, utcTimeToPOSIXSeconds)
+import Data.Time.Clock.POSIX (POSIXTime, getPOSIXTime, utcTimeToPOSIXSeconds)
 import Lens.Micro ((^.))
 import Safe (readMay, headMay)
 import System.Console.CmdArgs
@@ -70,6 +71,7 @@ import Hledger.Query (filterQuery, matchesPostingExtra, queryDepth, queryIsDateO
 import Hledger.Read
 import Hledger.Reports
 import Hledger.Utils
+import Hledger.Write.Edit (EditError, FileEdit, applyFileEdits)
 import Control.Monad (when)
 import Data.Functor ((<&>))
 
@@ -406,6 +408,15 @@ journalCheckChange :: CliOpts -> FilePath -> T.Text -> ExceptT String IO Journal
 journalCheckChange opts f t = do
   cf <- liftIO $ canonicalizePath f
   journalReloadWithOverrides opts $ M.singleton cf t
+
+-- | Edit some of the journal's files in place (see 'applyFileEdits'),
+-- if the journal would still read without error afterward (checked as 'journalCheckChange' does).
+-- Return the journal as re-read, marked as read now, or why no file was changed.
+journalApplyEdits :: CliOpts -> [FileEdit] -> IO (Either EditError Journal)
+journalApplyEdits opts edits = do
+  r <- applyFileEdits (runExceptT . journalReloadWithOverrides opts) edits
+  t <- getPOSIXTime
+  return $ journalSetLastReadTime t <$> r
 
 -- | Like 'journalReload', but reading the given replacement text for some files (see 'InputOpts._fileoverrides').
 journalReloadWithOverrides :: CliOpts -> M.Map FilePath T.Text -> ExceptT String IO Journal

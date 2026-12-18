@@ -35,6 +35,7 @@ import           Hledger.Write.Chart (tests_Hledger_Write_Chart)
 import           Hledger.Write.Chart.Palette (tests_Hledger_Write_Chart_Palette)
 import           Hledger.Write.Chart.Svg (tests_Hledger_Write_Chart_Svg)
 import           Hledger.Write.Chart.Text (tests_Hledger_Write_Chart_Text)
+import           Hledger.Write.Edit (tests_Hledger_Write_Edit)
 import           Hledger.Write.Html (tests_Hledger_Write_Html)
 
 tests_Hledger = testGroup "Hledger" [
@@ -47,6 +48,7 @@ tests_Hledger = testGroup "Hledger" [
   ,tests_Hledger_Write_Chart_Palette
   ,tests_Hledger_Write_Chart_Svg
   ,tests_Hledger_Write_Chart_Text
+  ,tests_Hledger_Write_Edit
   ,tests_Hledger_Write_Html
   ]
 
