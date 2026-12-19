@@ -870,6 +870,10 @@ With conversion postings, the heuristic gain posting detection
 entry nets to zero there, so it can't tell a loss from a fee. A loss posted
 to an expense account needs that account declared as type `G`.
 
+Conversion postings never hold or move lots: the lot classifier ignores them
+(`hasLotRelevantAmount`), so two of them with opposite, equal amounts of a
+lot commodity are not mistaken for a lot transfer (#2894).
+
 `--infer-costs` adds a cost inferred from conversion postings to the lot
 acquire or dispose posting, if there is one, rather than to the first
 matching posting (it runs after lot classification). For a disposal, whose
