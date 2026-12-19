@@ -60,13 +60,177 @@ h2, h2:last-child > h3 { margin-top:4em; }
 
 User-visible changes in the core hledger tools.
 
-hledger 2 is the current release; for a quick overview, see [What's new in hledger 2](whatsnew.md)
-(its preview releases, 1.99.1 to 1.99.6, are described in [Preview release notes](relnotes199.md)).
+hledger 2 is the current release; for a quick overview, see [What's new in hledger 2](whatsnew.md).
+(What's new since the preview releases, 1.99.1 to 1.99.6, can be seen in [Preview release notes](relnotes199.md)).
 If you have been using hledger 1, [upgrading to hledger 2](upgrading.md) normally requires no changes to your data.
 
 hledger 2 is the first hledger developed with AI assistance
-(it does not use AI at runtime; hledger 1 up to 1.52.1 had no AI-assisted development).
+(hledger 1 up to 1.52.1 had no AI-assisted development).
 For a summary, see [hledger 2 and AI](whatsnew.md#hledger-2-and-ai); for the details, our [AI policy](AI.md).
+
+### Highlights
+
+First, here is an overview of the major releases since 1.0.
+
+- **[2.0](#2026-12-01-hledger-20)** (2026-12) - hledger 2: lot tracking and capital gains, a holdings report, charts, twelve UI languages, assert rules, new queries, easier setup and importing, journal format improvements, custom commands, a much more capable hledger-web, auto-reloading hledger-ui, and 2-3x more speed
+- **[1.52](#2026-03-20-hledger-152)** (2026-03) - More robust paging, faster valuation, commodity tags, and cost basis annotations which are preserved and can be exported (examples provided)
+- **[1.51](#2025-12-05-hledger-151)** (2025-12) - Small improvements, doc updates
+- **[1.50](#2025-09-03-hledger-150)** (2025-09) - Better transaction balancing, include improvements, auto posting account interpolation, csv data commands, import archiving, timeclock improvements, fixes
+- **[1.43](#2025-06-01-hledger-143)** (2025-06) - new `setup` command, better boolean queries, `add` assertions, timeclock concurrent sessions, CSV if rules debug output
+- **[1.42](#2025-03-07-hledger-142)** (2025-03) - run & repl commands, non-UTF8 CSV, same-line if matchers, more pivot targets, fixes
+- **[1.41](#2024-12-09-hledger-141)** (2024-12) - Valuation fix, improved HTML and FODS output, multiple depths, terminal pagination, robust export to Beancount, 
+- **[1.40](#2024-09-09-hledger-140)** (2024-09) - Config file support, sortable register, FODS output, prettier tables
+- **[1.34](#2024-06-01-hledger-134)** (2024-06) - --tldr (short command examples), reorganised commands list, ghc-debug support
+- **[1.33](#2024-04-18-hledger-133)** (2024-04) - `close` enhancements, hledger-ui 'dark' theme, GHC 9.8 support, Apple ARM binaries
+- **[1.32](#2023-12-01-hledger-132)** (2023-12) - More precision control, beancount output, TSV output, --summary-only, strict/idempotent import, CSV rule enhancements, timedot letters, fixes
+- **[1.31](#2023-09-03-hledger-131)** (2023-09) - More tolerant equity/cost matching; print amounts in original style; multi-pivot
+- **[1.30](#2023-06-01-hledger-130)** (2023-06) - Boolean queries, easier CSV file management, built-in demos, hledger-ui cash accounts screen, fixes
+- **[1.29](#2023-03-11-hledger-129)** (2023-03) - Tag checking, flexible multi-period start dates, flexible cost/conversion posting combining, new commands list, hledger manual reorg, easier close command, 10% more Ledger file compatible
+- **[1.28](#2022-12-01-hledger-128)** (2022-12) - new hledger-ui screens, better debug output; accounts, print, csv-reading improvements; new hledger-move, watchaccounts scripts
+- **[1.27](#2022-09-01-hledger-127)** (2022-09) - Infer costs from equity postings, new error checks, improved error messages, fixes
+- **[1.26](#2022-06-04-hledger-126)** (2022-06) - Miscellaneous improvements
+- **[1.25](#2022-03-04-hledger-125)** (2022-03) - Account type and tag querying, infer equity postings from @ notation, easily-consumed "tidy" CSV output
+- **[1.24](#2021-12-01-hledger-124)** (2021-12) - New report layout options with less eliding, hledger-ui mouse support, misc fixes and improvements
+- **[1.23](#2021-09-21-hledger-123)** (2021-09) - Capital gains report, separate symbol/number display, command line commodity styling, budget selection, weekday/weekend recurrence, 10% speedup, fixes
+- **[1.22](#2021-07-03-hledger-122)** (2021-07) - Optimisations, bugfixes
+- **[1.21](#2021-03-10-hledger-121)** (2021-03) - More speed; more cli-accessible docs; value change report; improvements to balance reports, valuation and more
+- **[1.20](#2020-12-05-hledger-120)** (2020-12) - Strict mode; check command; rendering, speed, and valuation fixes
+- **[1.19](#20200901-hledger-119)** (2020-09) - New aregister and codes commands, more powerful CSV conditional rules, new sql output format, consistently default to flat mode, better colour control, cashflow report customisable like the others, more number/date/regexp parsing/validation, more speed
+- **[1.18](#20200607-hledger-118)** (2020-06) - Fixed JSON output; market prices inferred from transactions; more Ledger file compatibility; more flexible journal entries from CSV; misc. fixes and improvements
+- **[1.17](#20200301-hledger-117)** (2020-03) - CSV single-field matching; easier SSV/TSV conversion; fixed/enhanced close command; undo in add command; more JSON output; org headline support in timedot format; GHC 8.10 support
+- **[1.16](#20191201-hledger-116)** (2019-12) - GHC 8.8 support, much more powerful CSV conversion rules, percentage balance reports, misc improvements
+- **[1.15](#20190901-hledger-115)** (2019-09) - new website, faster and more flexible valuation, more accurate close command, tags `--values`, new descriptions/payees/notes/diff commands, misc. fixes
+- **[1.14](#20190301-hledger-114)** (2019-03) - inclusive balance assertions, commodities command, `--invert` option, JSON get/add support in hledger-web
+- **[1.13](#20190201-hledger-113)** (2019-02) - Unified command CLI help/manuals, bash completions, docker support, improved budget report, `--transpose`, new account types syntax, usability & bug fixes
+- **[1.12](#20181202-hledger-112)** (2018-12) - Account type declarations, complete balance assertions, GHC 8.6 support, hledger-ui usability updates, misc fixes
+- **[1.11](#2018930-hledger-111)** (2018-09) - Customisable account display order, support for other delimiter-separated formats (eg semicolon-separated), new files and roi commands, fixes
+- **[1.10](#2018630-hledger-110)** (2018-06) - hledger-web edit/upload/download and permissions, more expressive periodic transactions, more informative parse errors, misc fixes
+- **[1.9](#2018331-hledger-19)** (2018-03) - Report cleanups, normal-positive reports, HTML output, account sort codes, budget improvements
+- **[1.5](#20171231-hledger-15)** (2017-12) - built-in automated postings (`--auto`), forecasting (`--forecast`), and budget reports (`bal --budget`)
+- **[1.4](#2017930-hledger-14)** (2017-09) - easy install script, simpler help commands, experimental addon commands now built in, new balancesheetequity/tags commands, new import command for easy CSV merging, print can detect new transactions, balance reports can sort by amount, cli conveniences
+- **[1.3](#2017630-hledger-13)** (2017-06) - terminology/UI improvements for the status field, selection/scrolling/movement improvements in hledger-ui, negative amounts shown in red, bugfixes
+- **[1.2](#2017331-hledger-12)** (2017-03) - new commands list, more powerful balancesheet/incomestatement/cashflow commands, more parseable print output, better `--pivot`, basic automated postings and periodic transactions support, more and easier addons, bugfixes
+- **[1.1](#20161231-hledger-11)** (2016-12) - more robust file format detection, integration of WIP ledger4 parser, balance assignments, `hledger-ui --watch`, `hledger-iadd` integration, bugfixes
+- **[1.0](#20161026-hledger-10)** (2016-10) - More hledger-ui features, better hledger-web layout, new hledger-api server, new timedot format, `--pivot` & `--anon`, reorganized multi-format docs, built-in help
+
+## Breaking changes
+
+Here are all the breaking changes that might require changes in your data, configuration, scripts or workflow.
+
+- **[2.0](#2026-12-01-hledger-20)** (2026-12)
+  - See also [Upgrading to hledger 2](upgrading.md).
+  - Account names with an empty part (`a::b`, `a:`), and unquoted commodity symbols beginning with `(` (before the number) or `/` (after it), are errors.
+  - With a `decimal-mark` declared, numbers using the other mark (`1,000.00` with `decimal-mark ,`), or the declared mark twice, are errors.
+  - Cost basis annotations like `{$50}`, previously ignored, are interpreted and checked (`--ignore-lots` disables this).
+  - Ledger-style `assert EXPR` directives must use hledger's assert syntax; an unmatched `end apply year` is an error.
+  - In CSV rules, `*` no longer begins a comment, and more than one `source` rule is an error.
+  - Config files can no longer select the command with a bare first word.
+  - Sales with a cost basis and no gain posting get an inferred gain posting.
+  - `alias` applies before `apply account`; `apply year` is scoped; a repeated `commodity` declaration adds to the earlier one.
+  - Inferred amounts no longer affect display precision, or the precision used to balance the entry.
+  - In CSV rules, a repeated setting like `date-format` takes the last value; `source` and `archive` use a `data/` directory.
+  - A date range like `2026-13` is an error, not "2026 to the 13th"; account names beginning with `find:`, `change:` or `balance:` need `acct:` in queries.
+  - `import` imports nothing if the result would fail a check, such as a balance assertion.
+  - `print` aligns amounts by decimal mark; `register` hides zero amounts; `activity` is a chart; `accounts`/`payees` respect `date:` and `desc:`.
+  - Renamed: `--tldr` (`--examples`), `stats -1` (`--oneline`), `--txn-balancing` (`--txn-tolerance`), `hledger test` (`hledger --test`), JSON `ptype` (`preal`). Removed: `demo`.
+  - hledger-ui reloads automatically; hledger-web on a non-local address is read-only by default, and some of its keys changed.
+- **[1.52.1](#2026-04-28-hledger-1521)** (2026-04)
+  - The `G` (gain) account type is no longer detected from names like `revenue:gains`; declare it with `; type: G`.
+- **[1.52](#2026-03-20-hledger-152)** (2026-03)
+  - Postings generated by `--infer-equity` no longer inherit the source posting's tags or comment.
+  - hledger-ui's `default` theme is renamed to `light`.
+- **[1.51](#2025-12-05-hledger-151)** (2025-12)
+  - `accounts --positions` and `print --location` are renamed to `--locations`.
+  - `accounts --types` and `--pivot=type` show account types differently.
+- **[1.50.3](#2025-11-18-hledger-1503)** (2025-11)
+  - A `LEDGER_FILE` naming a nonexistent file is an error; the `LEDGER` variable is no longer used.
+- **[1.50](#2025-09-03-hledger-150)** (2025-09)
+  - Transactions must balance at the precision of their own amounts, not the display precision (`--txn-tolerance=display` keeps the old behaviour).
+  - Timeclock: clock-ins need an account name; `;` always begins a comment.
+  - `all:` queries need at least one matching posting; some `--declared`, `--flat --empty` balance report edge cases changed.
+  - `import`'s informational messages go to stderr.
+- **[1.43](#2025-06-01-hledger-143)** (2025-06)
+  - Timeclock: a clock-out naming an account ends that session, not the most recent one (`--timeclock-old` keeps the old behaviour).
+- **[1.42](#2025-03-07-hledger-142)** (2025-03)
+  - `close --migrate` is renamed to `--clopen`, and its tags to `clopen:` and `assign:`; `close --infer-costs` no longer implies `-x`.
+  - Terminal width is detected from the terminal, not `$COLUMNS`.
+- **[1.41](#2024-12-09-hledger-141)** (2024-12)
+  - `P` directives need a space after the commodity symbol.
+  - `equity:conversion`-like accounts are typed `E`, not `V`, when another account is declared as `V`.
+  - Hidden tags are renamed (`_modified` to `_modified-transaction`, `_cost-matched` to `_cost-posting`, ...).
+  - Long output in the terminal goes through a pager (`--pager=no` disables this).
+- **[1.34](#2024-06-01-hledger-134)** (2024-06)
+  - `check ordereddates` no longer supports `--date2`; `-s`/`--strict` overrides `-I`.
+- **[1.33](#2024-04-18-hledger-133)** (2024-04)
+  - `expr:` queries no longer allow `date:` inside `OR`.
+  - `close` excludes equity accounts by default; `stats` hides file paths and commodities unless `-v`; some error messages changed.
+- **[1.32.3](#2024-01-28-hledger-1323)** (2024-01)
+  - `--anon` is an error; `--obfuscate` replaces it.
+- **[1.32](#2023-12-01-hledger-132)** (2023-12)
+  - Display precision is handled more consistently, so some reports, especially cost and value reports, show different decimal places.
+  - `--infer-reverse-prices` is renamed to `--show-reverse`.
+- **[1.31](#2023-09-03-hledger-131)** (2023-09)
+  - `print` always shows a decimal mark in numbers with digit group marks.
+  - The `balancedwithautoconversion` and `balancednoautoconversion` checks are renamed to `autobalanced` and `balanced`.
+- **[1.30](#2023-06-01-hledger-130)** (2023-06)
+  - CSV: all empty lines are skipped, so some `skip` counts need adjusting.
+  - Timeclock descriptions can't contain `;`.
+  - Timedot generates one multi-posting transaction per date line.
+  - Generated and modified transactions no longer get visible tags (`--verbose-tags` adds them).
+- **[1.29.2](#2023-04-07-hledger-1292)** (2023-04)
+  - `close` prints just a closing transaction by default, and closes only asset, liability and equity accounts; `--migrate` prints both; `--closing`/`--opening` are renamed `--close`/`--open`.
+- **[1.29](#2023-03-11-hledger-129)** (2023-03)
+  - The `pop` directive is no longer supported.
+  - Multi-period reports start on the date given (`-M -b 2023/1/15`), and weekly reports are not moved to a Monday.
+  - Removed: `register-match` (use `register --match`), `print-unique`, `check adjacentconversionpostings`.
+- **[1.26](#2022-06-04-hledger-126)** (2022-06)
+  - CSV rules: interpolating a nonexistent field like `%999` gives nothing, not the literal text.
+- **[1.25](#2022-03-04-hledger-125)** (2022-03)
+  - `account NAME  TYPECODE` is no longer supported (deprecated since 1.13); use `account NAME  ; type:TYPECODE`.
+  - Cash accounts are detected differently in `cashflow` (declaring `type:C` avoids this).
+  - CSV output has no digit group marks.
+- **[1.24](#2021-12-01-hledger-124)** (2021-12)
+  - Balance reports no longer elide wide multicommodity amounts; `--commodity-column` is deprecated in favour of `--layout`.
+- **[1.23](#2021-09-21-hledger-123)** (2021-09)
+  - `--forecast`'s default period, and `close`'s default date, changed.
+  - JSON object attributes are ordered alphabetically.
+- **[1.22.2](#2021-08-07-hledger-1222)** (2021-08)
+  - `aregister` no longer hides future transactions.
+- **[1.22](#2021-07-03-hledger-122)** (2021-07)
+  - In JSON output, amount precision (`asprecision`) is a plain number.
+- **[1.21](#2021-03-10-hledger-121)** (2021-03)
+  - Removed: command aliases `txns`, `equity`, `a`, `b`, `p`, `r`; the `checkdates` and `checkdupes` commands (use `check`); `help --cat`; `ordereddates --unique`.
+  - `help`'s `--info/--man/--pager` are renamed `-i/-m/-p`.
+- **[1.19](#20200901-hledger-119)** (2020-09)
+  - Dates need a four-digit year.
+  - Flat mode is the default in all balance reports.
+- **[1.17](#20200301-hledger-117)** (2020-03)
+  - File formats are no longer auto-detected: files with unusual extensions, standard input and `include`d files are read as journal unless prefixed (eg `timeclock:FILE`) or suitably named.
+  - A `D` directive limits display precision, like `commodity`.
+  - `--separator` is replaced by the CSV `separator` rule; `close` no longer preserves costs unless `--show-costs`.
+- **[1.13](#20190201-hledger-113)** (2019-02)
+  - Account sort codes (`account 1000 NAME`) are no longer supported.
+  - Budget amounts aggregate hierarchically; `--show-budgeted` is removed.
+- **[1.12](#20181202-hledger-112)** (2018-12)
+  - Periodic transaction rules need two spaces between the period expression and a description.
+  - Periodic transaction rules respect `Y` default year directives.
+- **[1.11](#2018930-hledger-111)** (2018-09)
+  - Accounts are displayed in the order of their `account` directives.
+- **[1.10](#2018630-hledger-110)** (2018-06)
+  - Amounts in `commodity`, `format` and `D` directives must include a decimal mark.
+  - A single space in a number is a digit group mark, not a decimal mark.
+- **[1.9](#2018331-hledger-19)** (2018-03)
+  - `bs`/`is`/`cf` show normal liability, equity and income balances as positive.
+  - The `equity` command is renamed `close`.
+- **[1.5](#20171231-hledger-15)** (2017-12)
+  - `-V` uses today's market prices by default, not those on the last transaction's date.
+  - Numbers are parsed more strictly, and their decimal mark is inferred from `commodity` and `D` directives.
+- **[1.4](#2017930-hledger-14)** (2017-09)
+  - The `info` and `man` commands are merged into `help`; the `convert` command is removed.
+- **[1.3](#2017630-hledger-13)** (2017-06)
+  - `-U` matches only unmarked items, not pending ones; `--uncleared` is removed.
+- **[1.0](#20161026-hledger-10)** (2016-10)
+  - With several `-f` files, directives like `Y` and `alias` no longer carry over from one file to the next.
 
 ## 2026-12-01 hledger-2.0
 
@@ -9564,6 +9728,8 @@ ignores `--date2`.
 
 
 ## 2017/12/31 hledger 1.5
+
+**built-in automated postings (`--auto`), forecasting (`--forecast`), and budget reports (`bal --budget`)**
 
 ([mail](https://groups.google.com/forum/#!topic/hledger/CyNifndzZxk))
 

@@ -126,7 +126,10 @@ changelogHeadingToRelnotesHeading pkgname heading =
 
 relnotesSections alltext = (unlines preamble, firstsectionver, firstsectionhighlights, firstsectionbody, rest)
   where
-    isReleaseHeading = isPrefixOf "## "
+    -- release headings begin with a date; other h2 sections at the top (eg Breaking changes) stay in the preamble
+    isReleaseHeading s = case stripPrefix "## " s of
+      Just (c:_) -> isDigit c
+      _          -> False
     (preamble, (firstsectionheading:ls)) = span (not.isReleaseHeading) $ lines alltext
     firstsectionver = drop 8 $ (!!2) $ words firstsectionheading
     ls2 = dropWhile null ls
