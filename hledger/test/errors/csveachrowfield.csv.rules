@@ -1,0 +1,4 @@
+skip 2
+fields date, amount
+each row
+ description %date

@@ -1,0 +1,8 @@
+$ hledger check -f csveachrowfield.csv
+>2 /hledger: Error: .*csveachrowfield\.csv\.rules:4:2:
+  \|
+4 \|  description %date
+  \|  \^
+description can't be used in an each row block\. The rules allowed there are .*
+/
+>= 1

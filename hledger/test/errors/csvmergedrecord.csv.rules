@@ -1,0 +1,3 @@
+skip 2
+fields id, date, amount
+merge while %id ^$

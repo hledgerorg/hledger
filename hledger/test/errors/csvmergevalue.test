@@ -1,0 +1,8 @@
+$ hledger check -f csvmergevalue.csv
+>2 /hledger: Error: .*csvmergevalue\.csv\.rules:3:1:
+  \|
+3 \| merge by date
+  \| \^
+merge by should be followed by CSV field references \(%name or %\{...\}\) separated by spaces, not: date
+/
+>= 1
