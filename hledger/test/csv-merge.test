@@ -1102,3 +1102,43 @@ $  ./csvtest.sh
     income:job                                   -10
 
 >=0
+
+# ** 51. An error about a merged record shows each of its rows on its own line,
+# numbered with its line in the CSV file (here a skipped line is between them),
+# and labels the whole-record view as the rows joined.
+<
+1001,,
+,skipped,
+,2026-01-05,1
+RULES
+fields id, date, amt
+if %date skipped
+ skip
+merge while %id ^$
+$  ./csvtest.sh
+>2 /input:1-3:
+1 \| 1001,,
+3 \| ,2026-01-05,1
+
+While converting this record.*
+.*
+record \(rows joined\): 1001,,,,2026-01-05,1
+/
+>=1
+
+# ** 52. When the date rule refers to a row the record doesn't have, the error says so.
+# Here skip removes the row that starts the merge, so the next row is a record on its own.
+<
+1001,,
+,2026-01-05,1
+RULES
+skip 1
+fields id, date, amt
+if %id ^[0-9]+$
+ merge while %id ^$
+date %date_2
+$  ./csvtest.sh
+>2 /the date rule is:   %date_2 .*
+%date_2 is empty because this record has only 1 row; check that the merge rules join it with the rows after it
+/
+>=1
