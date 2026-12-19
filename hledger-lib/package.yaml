@@ -81,6 +81,7 @@ dependencies:
 - encoding >=0.10
 - file-embed >=0.0.10
 - filepath
+- hashable >=1.2.4
 - hashtables >=1.2.3.1 && <1.3 || >=1.4.0
 - megaparsec >=7.0.0 && <9.8 || >=9.8.1 && <9.9   # avoid https://github.com/mrkkrp/megaparsec/issues/572; 9.8.3+ is ~10% faster (#612)
 - microlens >=0.4

@@ -1,6 +1,6 @@
 # PLAN: edit-in-place API
 
-Status: design agreed 2026-12-18. Steps 1-4 done (branch edit-in-place).
+Status: design agreed 2026-12-18. Steps 1-4 done and merged (#2893). Undo (steps 5-6) in progress.
 Issue: [#632](https://github.com/hledgerorg/hledger/issues/632) "change transaction statuses in hledger-ui / random access editing".
 
 ## Goal
@@ -172,6 +172,18 @@ Each step is a separate commit, discussed before starting.
    - Docs: hledger-ui/hledger-ui.m4.md (Other keys, and the stdin note) and the help dialog.
    - Tested by driving hledger-ui in tmux with a scratch journal (main file, included file, forecast rule, stdin):
      marking and unmarking on both screens, an outside change just before a keypress, forecast and stdin refusals; plus 2 more unit tests.
+5. **Undo, library part.** Done:
+   - `applyFileEdits` (and `journalApplyEdits`, `journalSetTransactionStatus`) also return an `Undo`:
+     for each edited file, one edit restoring the original lines, and a hash (hashable) of the bytes written.
+     One edit per file, spanning the first to the last edited line, since reversing each edit separately
+     can give two edits starting at the same line, which `applyEditsToText` refuses.
+   - `undoFileEdits` / `journalUndoEdits` apply it through the same path (expected text, re-read check, changed-file check),
+     and also refuse with `FileChanged` unless each file's bytes still have the hash: line positions alone
+     would not notice an outside edit that shifted lines, where identical text could match at the wrong place.
+     They return an `Undo` too, which redoes.
+   - Memory per undo step is the edited lines plus one hash per file, not a copy of the files.
+6. **Undo, hledger-ui part.** To do: an undo stack in `UIState` (bounded, this session only), `u` to undo the last edit
+   from any screen, and a transient message after each edit or undo, cleared after a few seconds.
 
 ## Future uses
 
