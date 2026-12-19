@@ -25,6 +25,7 @@ module Hledger.Cli.Utils
      journalReload,
      journalCheckChange,
      journalApplyEdits,
+     journalUndoEdits,
      journalSetTransactionStatus,
      journalReloadIfChanged,
      journalFileIsNewer,
@@ -74,7 +75,7 @@ import Hledger.Query (filterQuery, matchesPostingExtra, queryDepth, queryIsDateO
 import Hledger.Read
 import Hledger.Reports
 import Hledger.Utils
-import Hledger.Write.Edit (EditError(..), FileEdit(..), applyFileEdits, entrySetStatus, transactionEdit)
+import Hledger.Write.Edit (EditError(..), FileEdit(..), Undo, applyFileEdits, entrySetStatus, transactionEdit, undoFileEdits)
 import Control.Monad (when)
 import Data.Functor ((<&>))
 
@@ -415,24 +416,35 @@ journalCheckChange opts f t = do
 -- | Edit some of the journal's files in place (see 'applyFileEdits'),
 -- if the journal would still read without error afterward (checked as 'journalCheckChange' does)
 -- and the given check of that re-read journal passes.
--- Return the re-read journal, marked as read now, or why no file was changed.
+-- Return the re-read journal, marked as read now, and how to undo the edits; or why no file was changed.
 -- A journal read partly from standard input can't be re-read, so it can't be edited.
-journalApplyEdits :: CliOpts -> (Journal -> Either EditError ()) -> [FileEdit] -> IO (Either EditError Journal)
-journalApplyEdits opts check edits = do
-  r <- applyFileEdits reread edits
+journalApplyEdits :: CliOpts -> (Journal -> Either EditError ()) -> [FileEdit] -> IO (Either EditError (Journal, Undo))
+journalApplyEdits opts check edits = applyFileEdits (journalRereadChecked opts check) edits >>= markedReadNow
+
+-- | Undo some edits made by 'journalApplyEdits', if their files are still exactly as the edits left them
+-- and the journal would still read without error afterward.
+-- Return the re-read journal, marked as read now, and how to redo the edits; or why no file was changed.
+journalUndoEdits :: CliOpts -> Undo -> IO (Either EditError (Journal, Undo))
+journalUndoEdits opts u = undoFileEdits (journalRereadChecked opts (const $ Right ())) u >>= markedReadNow
+
+-- Mark an edit's re-read journal as read now.
+markedReadNow :: Either EditError (Journal, Undo) -> IO (Either EditError (Journal, Undo))
+markedReadNow r = do
   t <- getPOSIXTime
-  return $ journalSetLastReadTime t <$> r
-  where
-    reread overrides = do
-      paths <- journalFilePathFromOptsPossible opts
-      if any ((== "-") . snd . splitReaderPrefix) paths
-      then return $ Left $ CantEdit "part of the journal was read from standard input, which can't be read again to check the change, so nothing was edited"
-      else either (Left . JournalWouldBreak) (\j -> j <$ check j) <$>
-        runExceptT (journalReloadWithOverrides opts overrides)
+  return $ (\(j, u) -> (journalSetLastReadTime t j, u)) <$> r
+
+-- Re-read the journal with some files' new text (as 'journalCheckChange' does), and check the result.
+journalRereadChecked :: CliOpts -> (Journal -> Either EditError ()) -> M.Map FilePath T.Text -> IO (Either EditError Journal)
+journalRereadChecked opts check overrides = do
+  paths <- journalFilePathFromOptsPossible opts
+  if any ((== "-") . snd . splitReaderPrefix) paths
+  then return $ Left $ CantEdit "part of the journal was read from standard input, which can't be read again to check the change, so nothing was edited"
+  else either (Left . JournalWouldBreak) (\j -> j <$ check j) <$>
+    runExceptT (journalReloadWithOverrides opts overrides)
 
 -- | Set the status mark of a transaction (from this journal) in its journal file, changing nothing else
--- (see 'entrySetStatus'). Return the re-read journal, or why no file was changed.
-journalSetTransactionStatus :: CliOpts -> Journal -> Transaction -> Status -> IO (Either EditError Journal)
+-- (see 'entrySetStatus'). Return the re-read journal and how to undo the change, or why no file was changed.
+journalSetTransactionStatus :: CliOpts -> Journal -> Transaction -> Status -> IO (Either EditError (Journal, Undo))
 journalSetTransactionStatus opts j t st =
   either (return . Left) (journalApplyEdits opts onlyStatusChanged . pure) $ do
     e <- transactionEdit j t
@@ -597,7 +609,7 @@ tests_Cli_Utils = testGroup "Utils" [
         let f = d </> "a.journal"
         T.writeFile f "2024-01-01 a\n    a  1\n    b\n\n2024-01-02 b\n    a  1\n    b\n"
         r <- setStatusOfFirst (opts f) Cleared
-        fmap (map tstatus . jtxns) r @?= Right [Cleared, Unmarked]
+        fmap (map tstatus . jtxns . fst) r @?= Right [Cleared, Unmarked]
         T.readFile f >>= (@?= "2024-01-01 * a\n    a  1\n    b\n\n2024-01-02 b\n    a  1\n    b\n")
     ,testCase "unmark" $ inTempDir $ \d -> do
         let f = d </> "a.journal"
@@ -609,9 +621,20 @@ tests_Cli_Utils = testGroup "Utils" [
         T.writeFile f "include b.journal\n"
         T.writeFile g "2024-01-01 a\n    a  1\n    b\n"
         r <- setStatusOfFirst (opts f) Pending
-        fmap (map tstatus . jtxns) r @?= Right [Pending]
+        fmap (map tstatus . jtxns . fst) r @?= Right [Pending]
         T.readFile g >>= (@?= "2024-01-01 ! a\n    a  1\n    b\n")
         T.readFile f >>= (@?= "include b.journal\n")
+    ,testCase "can be undone" $ inTempDir $ \d -> do
+        let f = d </> "a.journal"
+            txt = "2024-01-01 a\n    a  1\n    b\n"
+        T.writeFile f txt
+        r <- setStatusOfFirst (opts f) Cleared
+        case r of
+          Right (_, u) -> do
+            r' <- journalUndoEdits (opts f) u
+            fmap (map tstatus . jtxns . fst) r' @?= Right [Unmarked]
+            T.readFile f >>= (@?= txt)
+          Left e -> assertFailure $ show e
     ,testCase "not if the file has changed since it was read" $ inTempDir $ \d -> do
         let f = d </> "a.journal"
         T.writeFile f "2024-01-01 a\n    a  1\n    b\n"

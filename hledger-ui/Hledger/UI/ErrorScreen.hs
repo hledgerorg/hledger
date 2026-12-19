@@ -245,7 +245,7 @@ uiToggleTransactionStatus copts d st t ui0 = do
     catchLoadErrors (Right <$> journalSetTransactionStatus loadopts jraw tloaded st')
   ui <- liftIO $ uiAddWarnings ui0
   case r of
-    Right j'               -> return $ regenerateScreens d ui{auncollapsedjournal = j'}
+    Right (j', _)          -> return $ regenerateScreens d ui{auncollapsedjournal = j'}
     Left e@(FileChanged _) -> addWarning e <$> uiReload copts d ui
     Left e                 -> return $ addWarning e ui
   where
