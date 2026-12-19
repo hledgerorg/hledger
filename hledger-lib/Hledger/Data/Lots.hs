@@ -143,7 +143,7 @@ import Text.Printf (printf)
 
 import Hledger.Data.AccountName (accountNameType, parentAccountNames)
 import Hledger.Data.AccountType (LotDirection(..), accountTypeLotDirection, isAssetType, isEquityType, isLiabilityType, lotDirectionSign)
-import Hledger.Data.Amount (AmountFormat(..), mixed, maPlus, mixedAmountStripCosts, amountRoundedQuantity, amountSetFullPrecisionUpTo, amountSetPrecisionMin, amountSetQuantity, amountsRaw, divideAmountAndUpdatePrecision, isNegativeAmount, maNegate, maSum, mapMixedAmount, mixedAmount, mixedAmountCost, mixedAmountCostBasis, mixedAmountIsZero, mixedAmountLooksZero, multiplyQuantities, nullmixedamt, noCostFmt, oneLineNoCostFmt, showAmountWith, showAmountsDistinctly, showMixedAmountOneLine, showMixedAmountsDistinctly)
+import Hledger.Data.Amount (AmountFormat(..), mixed, mixedAmountStripCosts, amountRoundedQuantity, amountSetFullPrecisionUpTo, amountSetPrecisionMin, amountSetQuantity, amountsRaw, divideAmountAndUpdatePrecision, isNegativeAmount, maNegate, maSum, mapMixedAmount, mixedAmount, mixedAmountCost, mixedAmountCostBasis, mixedAmountIsZero, mixedAmountLooksZero, multiplyQuantities, nullmixedamt, noCostFmt, oneLineNoCostFmt, showAmountWith, showAmountsDistinctly, showMixedAmountOneLine, showMixedAmountsDistinctly)
 import Hledger.Data.Errors (makeAccountTagErrorExcerpt, makeCommodityTagErrorExcerpt, makePostingErrorExcerptByIndex, makeTransactionErrorExcerpt, transactionFindPostingIndex)
 import Hledger.Data.Journal (journalAccountLotsTags, journalAccountType, journalAccountUsesNoLots, journalBaseGainAccount, journalCommodityLotsMethod, journalCommodityStylesWith, journalCommodityUsesLots, journalInheritedAccountTags, journalLotfulCommodities, journalMapPostings, journalMapTransactions, journalPostings, journalTieTransactions, parseReductionMethod)
 import Hledger.Data.Posting (atcostDisposalTagName, isAcquirePosting, isDisposePosting, isGainPosting, conversionPostingTagName, generatedPostingTagName, hasAmount, isReal, isVirtual, lotParentAssertionTagName, lotsplitPostingTagName, nullposting, originalPosting, postingAddHiddenAndMaybeVisibleTag, postingCostIsRedundant, postingRemoveHiddenAndVisibleTag, postingDate, postingHasTag, postingStripCosts, feesplitPostingTagName)
@@ -1314,6 +1314,9 @@ postingHasDisposeShape lookupAccountType commodityIsLotful accountUsesNoLots p =
 --    cash fee posting is not mistaken for a disposal with a gain.
 --    This lets a gain posting be written on any account without declaring
 --    it type:G, for simple entries.
+--    It is not used in entries with equity conversion postings: there the
+--    whole entry, gain included, nets to zero, so there is no such balance
+--    test to tell a gain posting from any other revenue or expense posting.
 --
 -- Virtual (parenthesised) postings are ignored throughout, as the balancer
 -- and the lot machinery ignore them. A transaction which already has a
@@ -1343,25 +1346,17 @@ transactionTagGainPostings tagamountless verbosetags lookupAccountType commodity
       where tag p = if isReal p && isgain p then tagGain verbosetags p else p
 
     -- Heuristic gain candidates, and whether the other postings balance without them.
-    -- With equity conversion postings, expense postings are not candidates:
-    -- there the whole entry nets to zero, so the balance test below can't
-    -- tell a loss from an ordinary expense, such as a fee.
-    isCandidate p = hasAmount p && notALE p && not (hasLotfulOrBasisAmount p) && not (hascostpostings && isExpense p)
+    isCandidate p = hasAmount p && notALE p && not (hasLotfulOrBasisAmount p)
       where
         notALE q = case lookupAccountType (paccount q) of
           Just ty -> not (isAssetType ty || isLiabilityType ty || isEquityType ty)
           Nothing -> True
-        isExpense q = lookupAccountType (paccount q) == Just Expense
-    hascostpostings = transactionHasCostPostings t
     heuristicOk =
-         all hasAmount realps          -- with an elided amount, leave it to the balancer
+         not (transactionHasCostPostings t)  -- not with equity conversion postings (see above)
+      && all hasAmount realps          -- with an elided amount, leave it to the balancer
       && not (null candidates)
-      && (if hascostpostings
-            -- with equity conversion postings, the gain counts (see isSetAsideGainPosting):
-            -- the whole entry, candidates included, nets to zero
-            then mixedAmountIsZero (residual `maPlus` foldMap postingBalancingAmount candidates)
-            else mixedAmountIsZero residual   -- well-formed disposal: net zero
-              || isPricelessClose nonzeroresidual)  -- unpriced sale: cost inference will resolve
+      && (mixedAmountIsZero residual   -- well-formed disposal: net zero
+          || isPricelessClose nonzeroresidual)  -- unpriced sale: cost inference will resolve
       where
         (candidates, noncandidates) = partition isCandidate realps
         residual = foldMap postingBalancingAmount noncandidates
@@ -1414,6 +1409,16 @@ conversionBasisErr t mrecorded =
     (basisStr, recordedStr) =
       showMixedAmountsDistinctly oneLineNoCostFmt{displayZeroCommodity=True}
         (maNegate $ mixedAmountCostBasis disposed) (maybe nullmixedamt maNegate mrecorded)
+
+-- | Error for a disposal with equity conversion postings and a realised gain,
+-- but no posting to a Gain account (the gain heuristic is not used there).
+noGainPostingErr :: Transaction -> MixedAmount -> String
+noGainPostingErr t gain =
+  txnErrPrefix t
+  ++ "This disposal has a realised gain of " ++ gainStr ++ ", but no gain posting.\n"
+  ++ "With equity conversion postings, the gain posting must use a Gain account\n"
+  ++ "(declare it with \"type: G\")."
+  where gainStr = showMixedAmountOneLine gain
 
 -- | Error for a disposal with more than one amountless gain posting.
 multipleAmountlessErr :: Transaction -> String
@@ -1536,6 +1541,7 @@ journalAddOrCheckGainPostings verbosetags j = do
       | not (null disposes), all isDisposePosting costps
       , not (looksZero (recorded <> maNegate basis)) = Left (conversionBasisErr t (Just recorded))
       | mixedAmountIsZero gain || looksZero (residual <> maNegate gain) = Right ()
+      | not (any isGain ps) = Left (noGainPostingErr t gain)
       | otherwise = Left (conversionBasisErr t Nothing)
       where
         ps        = filter isReal (tpostings t)

@@ -6747,8 +6747,8 @@ Or, with [`--infer-costs`](#requirements-for-detecting-equity-conversion-posting
 and omit the transacted cost; it will be inferred as the cost basis plus the gain.
 (This requires that the entry has just one lot disposal, and that its gain postings are in the cost's commodity.
 Without gain postings, the disposal is assumed to be at cost.)
-With conversion postings, declare the gain account's type (`G`) if it is an expense account;
-otherwise it is taken for an ordinary expense, such as a fee.
+With conversion postings, the gain posting must use a [Gain account](#gain-accounts) (type `G`, declared or inferred from its name);
+a posting to any other account is taken for an ordinary revenue or expense, such as a fee.
 
 The generated equity conversion accounts need not be [declared](#account-error-checking), even in strict mode.
 (And unlike normal postings, generated equity postings do not inherit tags from account declarations.)
