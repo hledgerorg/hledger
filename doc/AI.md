@@ -236,6 +236,7 @@ A few informative AI-related links - resources, experience reports, discussions,
 - Donald Knuth: <https://cs.stanford.edu/~knuth/papers/claude-cycles.pdf>
 - Raffael Schneider: <https://raskell.io/articles/looking-back-on-2025>
 - <https://news.ycombinator.com/item?id=47648828> Eight years of wanting, three months of building with AI
+- <https://www.courtbouillon.org/blog/00079-impact-of-ai-on-opensource-maintainers/>
 
 ### Policies
 - [Perspectiva Kogui / An Urgent Message On Artificial Intelligence From The Kogui People](https://sonidoselva.com/perspectiva-kogui)
