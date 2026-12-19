@@ -2015,3 +2015,116 @@ $ hledger -f- print -x date:2026-01-20
     equity:conversion                              3 EUR
 
 >=
+
+# ** 100. With equity conversion postings, a gain posting is recognised only by
+# a Gain account, not heuristically. Here it has the calculated amount filled in.
+<
+commodity STOCK  ; lots:
+account assets:shares      ; type: A
+account equity:conversion  ; type: V
+account profit             ; type: G
+
+2026-01-10 buy
+    assets:bank            -6 EUR
+    assets:shares           2 STOCK @ 3 EUR
+    equity:conversion      -2 STOCK
+    equity:conversion       6 EUR
+
+2026-01-20 sell at a loss
+    assets:shares          -1 STOCK {2026-01-10} @ 1.80 EUR
+    equity:conversion       1 STOCK
+    equity:conversion      -3 EUR
+    assets:bank             1.80 EUR
+    profit
+
+$ hledger -f- print -x date:2026-01-20
+2026-01-20 sell at a loss
+    assets:shares                                 -1 STOCK {2026-01-10, 3.00 EUR} @ 1.80 EUR
+    equity:conversion                              1 STOCK
+    equity:conversion                             -3 EUR
+    assets:bank                                    1.80 EUR
+    profit                                         1.20 EUR
+
+>=
+
+# ** 101. Without a Gain account, such a disposal with a gain is an error (#2894).
+<
+commodity STOCK  ; lots:
+account assets:shares      ; type: A
+account equity:conversion  ; type: V
+account profit             ; type: R
+
+2026-01-10 buy
+    assets:bank            -6 EUR
+    assets:shares           2 STOCK @ 3 EUR
+    equity:conversion      -2 STOCK
+    equity:conversion       6 EUR
+
+2026-01-20 sell at a loss
+    assets:shares          -1 STOCK {2026-01-10} @ 1.80 EUR
+    equity:conversion       1 STOCK
+    equity:conversion      -3 EUR
+    assets:bank             1.80 EUR
+    profit                  1.20 EUR
+
+$ hledger -f- check
+>2
+hledger: Error: -:12:
+12 | 2026-01-20 sell at a loss
+   |     assets:shares                                 -1 STOCK {2026-01-10} @ 1.80 EUR
+   |     equity:conversion                              1 STOCK
+   |     equity:conversion                             -3 EUR
+   |     assets:bank                                    1.80 EUR
+   |     profit                                         1.20 EUR
+
+This disposal has a realised gain of -1.20 EUR, but no gain posting.
+With equity conversion postings, the gain posting must use a Gain account
+(declare it with "type: G").
+
+Postings were read as: dispose, unclassified, unclassified, unclassified, unclassified.
+>= 1
+
+# ** 102. And when the disposal is at cost (no gain), a revenue posting beside it is an
+# ordinary posting, accepted whether its amount is written or inferred (#2894).
+<
+commodity STOCK  ; lots:
+account assets:shares      ; type: A
+account equity:conversion  ; type: V
+account profit             ; type: R
+
+2026-01-10 buy
+    assets:bank            -6 EUR
+    assets:shares           2 STOCK @ 3 EUR
+    equity:conversion      -2 STOCK
+    equity:conversion       6 EUR
+
+2026-01-20 sell at cost, amount written
+    assets:shares          -1 STOCK {2026-01-10} @ 3 EUR
+    equity:conversion       1 STOCK
+    equity:conversion      -3 EUR
+    assets:bank             1.80 EUR
+    profit                  1.20 EUR
+
+2026-01-21 sell at cost, amount inferred
+    assets:shares          -1 STOCK {2026-01-10} @ 3 EUR
+    equity:conversion       1 STOCK
+    equity:conversion      -3 EUR
+    assets:bank             1.80 EUR
+    profit
+
+$ hledger -f- print -x date:2026-01-20-
+2026-01-20 sell at cost, amount written
+    assets:shares                                 -1 STOCK {2026-01-10, 3.00 EUR} @ 3 EUR
+    equity:conversion                              1 STOCK
+    equity:conversion                             -3 EUR
+    assets:bank                                    1.80 EUR
+    profit                                         1.20 EUR
+
+2026-01-21 sell at cost, amount inferred
+    assets:shares                                 -1 STOCK {2026-01-10, 3.00 EUR} @ 3 EUR
+    equity:conversion                              1 STOCK
+    equity:conversion                             -3 EUR
+    assets:bank                                    1.80 EUR
+    profit                                         1.20 EUR
+
+>=

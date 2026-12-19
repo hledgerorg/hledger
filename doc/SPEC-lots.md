@@ -866,9 +866,11 @@ be a lot posting (`journalLotsApplyTo`); so a priceless disposal, rather
 than its cash posting, is tagged.
 
 With conversion postings, the heuristic gain posting detection
-(`transactionTagGainPostings`) does not consider expense postings: the whole
-entry nets to zero there, so it can't tell a loss from a fee. A loss posted
-to an expense account needs that account declared as type `G`.
+(`transactionTagGainPostings`) is not used (#2894): the whole entry nets to
+zero there, so there is no balance test to tell a gain posting from any other
+revenue or expense posting. The gain posting must use a Gain account (type
+`G`, declared or inferred from its name); a disposal with a gain and no such
+posting is an error. A posting to any other account is an ordinary posting.
 
 Conversion postings never hold or move lots: the lot classifier ignores them
 (`hasLotRelevantAmount`), so two of them with opposite, equal amounts of a
@@ -979,6 +981,7 @@ Styles are listed in the same order as the manual, from implicit to explicit.
   See "Gain precision" below).
 
 2. **Only the gain posting written, not using a type:G account.**
+  (Not in entries with equity conversion postings, where the gain posting must use a Gain account; see above.)
   hledger identifies gain posting(s) heuristically: one or more postings 
   whose account type is not Asset, Liability, or Equity (or a subtype of these),
   which have not been classified as a lot movement by the lot classifier,
