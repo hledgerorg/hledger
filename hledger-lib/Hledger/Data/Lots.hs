@@ -784,8 +784,10 @@ transactionClassifyLotPostings verbosetags lookupAccountType commodityIsLotful a
     isShortPosting :: Posting -> Bool
     isShortPosting p = lotDirectionOf lookupAccountType (paccount p) == Just Short
 
+    -- Equity conversion postings record a trade; they never hold or move lots.
     hasLotRelevantAmount :: Posting -> Bool
     hasLotRelevantAmount p = isReal p && not (hasBalancerCopiedBasis p) && not (optedOut p)
+      && not (postingHasTag conversionPostingTagName p)
       && (hasCostBasis p || hasNegativeLotfulAmount p || hasPositiveLotfulAmount p)
 
     hasNegativeLotfulAmount :: Posting -> Bool

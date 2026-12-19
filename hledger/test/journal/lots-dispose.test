@@ -1983,3 +1983,35 @@ $ hledger -f- print -x date:2026-02
     assets:wallet                                  2 FOO @@ $20
 
 >=
+
+# ** 99. Equity conversion postings never move lots: two of them with opposite, equal
+# amounts of a lot commodity are not mistaken for a lot transfer (#2894).
+<
+commodity STOCK  ; lots:
+account assets:shares      ; type: A
+account equity:conversion  ; type: V
+
+2026-01-10 buy
+    assets:bank            -6 EUR
+    assets:shares           2 STOCK @ 3 EUR
+    equity:conversion      -2 STOCK
+    equity:conversion       6 EUR
+
+2026-01-20 sell one, buy one
+    assets:shares          -1 STOCK {2026-01-10} @ 3 EUR
+    equity:conversion       1 STOCK
+    equity:conversion      -3 EUR
+    assets:shares           1 STOCK @ 3 EUR
+    equity:conversion      -1 STOCK
+    equity:conversion       3 EUR
+
+$ hledger -f- print -x date:2026-01-20
+2026-01-20 sell one, buy one
+    assets:shares                                 -1 STOCK {2026-01-10, 3 EUR} @ 3 EUR
+    equity:conversion                              1 STOCK
+    equity:conversion                             -3 EUR
+    assets:shares                                  1 STOCK {3 EUR} @ 3 EUR
+    equity:conversion                             -1 STOCK
+    equity:conversion                              3 EUR
+
+>=
