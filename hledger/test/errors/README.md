@@ -196,11 +196,14 @@ Click error names to see an example. The table headings mean:
 | [csvdateparse](#csvdateparse)                         | ✓          | ✓    | -      | ✓       | ✓        |
 | [csvdaterule](#csvdaterule)                           |            |      |        |         |          |
 | [csvdecimalmarkparse](#csvdecimalmarkparse)           | ✓          | ✓    | ✓      | ✓✓      | ✓        |
+| [csveachrowfield](#csveachrowfield)                   | ✓          | ✓    | ✓      | ✓✓      |          |
 | [csvifblocknomatchers](#csvifblocknomatchers)         |            | ✓    | ✓      | ✓       | ✓        |
 | [csvifblocknonempty](#csvifblocknonempty)             |            | ✓    | ✓      | ✓       | ✓        |
 | [csviftablefieldnames](#csviftablefieldnames)         |            | ✓    | ✓      | ✓✓      | ✓        |
 | [csviftablenonempty](#csviftablenonempty)             |            | ✓    | ✓      | ✓       | ✓        |
 | [csviftablevaluecount](#csviftablevaluecount)         |            | ✓    | ✓      | ✓       | ✓        |
+| [csvmergedrecord](#csvmergedrecord)                   | ✓          | ✓    | -      | ✓       |          |
+| [csvmergevalue](#csvmergevalue)                       | ✓          | ✓    | ✓      | ✓       |          |
 | [csvskipvalue](#csvskipvalue)                         | ✓          | ✓    | ✓      | ✓✓      | ✓        |
 | [csvstatusparse](#csvstatusparse)                     | ✓          | ✓    | -      | ✓       | ✓        |
 | [csvtwofields](#csvtwofields)                         | ✓          | ✓    | -      | ✓       | ✓        |
@@ -211,7 +214,7 @@ Click error names to see an example. The table headings mean:
 
 
 <!-- GENERATED: -->
-hledger 2.0.99-g9d5f6e7bb-20261214 error messages:
+hledger 2.0.99-gcaa352ae4-20261219 error messages:
 
 ### accounts
 ```
@@ -708,6 +711,16 @@ decimal-mark's argument should be "." or "," (not "badmark")
 ```
 
 
+### csveachrowfield
+```
+hledger: Error: /path/to/csveachrowfield.csv.rules:4:2:
+  |
+4 |  description %date
+  |  ^
+description can't be used in an each row block. The rules allowed there are account, amount, amount-in, amount-out, balance, comment, currency, if, ifs and posting
+```
+
+
 ### csvifblocknomatchers
 ```
 hledger: Error: /path/to/csvifblocknomatchers.csv.rules:3:1:
@@ -760,6 +773,40 @@ hledger: Error: /path/to/csviftablevaluecount.csv.rules:4:1:
 4 | one,val1
   | ^
 line of ifs table should have 2 values, but this one has 1
+```
+
+
+### csvmergedrecord
+```
+hledger: Error: /path/to/csvmergedrecord.csv:3-4:
+3 | 1001,,
+4 | ,2026-01-05,1
+
+While converting this record with rules file /path/to/csvmergedrecord.csv.rules:
+could not parse "" as a date using date format "YYYY/M/D", "YYYY-M-D" or "YYYY.M.D"
+record (rows joined): 1001,,,,2026-01-05,1
+row 1:
+  %1 id      1001
+  %2 date    
+  %3 amount  
+row 2:
+  %1_2 id_2      
+  %2_2 date_2    2026-01-05
+  %3_2 amount_2  1
+the date rule is:   %2                       (/path/to/csvmergedrecord.csv.rules:2)
+the date-format is: unspecified
+you may need to change your date rule, add a date-format rule, or change your skip rule
+for m/d/y or d/m/y dates, use date-format %-m/%-d/%Y or date-format %-d/%-m/%Y
+```
+
+
+### csvmergevalue
+```
+hledger: Error: /path/to/csvmergevalue.csv.rules:3:1:
+  |
+3 | merge by date
+  | ^
+merge by should be followed by CSV field references (%name or %{...}) separated by spaces, not: date
 ```
 
 

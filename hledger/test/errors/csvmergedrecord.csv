@@ -1,0 +1,4 @@
+#!/usr/bin/env -S hledger check -f 
+# A merged record has an empty date: the date rule reads its first row, a header row.
+1001,,
+,2026-01-05,1

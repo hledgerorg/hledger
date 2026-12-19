@@ -1,0 +1,12 @@
+$ hledger check -f csvmergedrecord.csv
+>2 /hledger: Error: .*csvmergedrecord\.csv:3-4:
+3 \| 1001,,
+4 \| ,2026-01-05,1
+
+While converting this record with rules file .*csvmergedrecord\.csv\.rules:
+could not parse "" as a date using date format .*
+record \(rows joined\): 1001,,,,2026-01-05,1
+(.*
+)*the date rule is:   %2 +\(.*rules:2\)
+/
+>= 1
