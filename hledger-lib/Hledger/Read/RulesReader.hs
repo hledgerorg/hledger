@@ -1981,6 +1981,15 @@ renderTemplate rules record lookupfield t = maybe t (mconcat . map render) $ tem
     render (TPExpr e)  = evalTemplateExpr rules record lookupfield e
     render (TPField r) = fromMaybe "" $ replaceCsvFieldReference rules record r
 
+-- | The references in a field assignment's template to later rows (%FIELD_N) which this record group doesn't have.
+templateMissingRowRefs :: CsvRules -> CsvRecordGroup -> FieldTemplate -> [CsvFieldReference]
+templateMissingRowRefs rules rows t =
+  [ r | TPField r <- fromMaybe [] $ templateParts t
+  , let name = T.dropAround (`elem` ("%()"::String)) r
+  , isNothing $ lookup (T.toLower name) $ rcsvfieldindexes rules  -- a declared name like date_2 is just that field
+  , Just (_, rownum) <- [splitRowSuffix name]
+  , rownum > length rows ]
+
 -- | The hledger fields referenced by a field assignment's template.
 templateHledgerFieldRefs :: FieldTemplate -> [HledgerFieldName]
 templateHledgerFieldRefs t = [f | TPExpr e <- fromMaybe [] $ templateParts t, f <- exprRefs e]
@@ -2258,8 +2267,8 @@ readJournalFromCsv rulesfile rules csvfile csvtext sep = do
       -- convert CSV records to transactions, saving the CSV line numbers for error positions,
       -- and with deduplication, each record's key in a hidden _uid tag
       txns = dbg7 "csv txns" $
-             [ addkey r $ transactionFromCsvRecord timesarezoned mtzin tzout rulesfile (mkpos l1, mkpos $ l2+1) rules r
-             | ((l1,l2), r) <- csvrecords ]
+             [ addkey r $ transactionFromCsvRecord timesarezoned mtzin tzout rulesfile (mkpos l1, mkpos $ l2+1) (map fst ranges) rules r
+             | (ranges, r) <- csvrecords, let (l1,l2) = groupLineRange ranges ]
         where
           addkey r t
             | dedup == DedupByKey = t{ttags = ttags t ++ [(dedupKeyTagName, csvRecordKey rules mkeytemplate r)]}
@@ -2307,7 +2316,7 @@ readJournalFromCsv rulesfile rules csvfile csvtext sep = do
           -- they are clamped to the entry's source lines, see Errors.hs.)
           mgroup = do
             n <- mlineno
-            headMay [g | ((l1,l2),g) <- csvrecords, l1 <= n, n <= l2]
+            headMay [g | (ranges,g) <- csvrecords, let (l1,l2) = groupLineRange ranges, l1 <= n, n <= l2]
           mlineno =
             case T.breakOn (T.pack $ parsecfilename <> ":") (T.pack errmsg) of
               (_, rest) | not $ T.null rest ->
@@ -2387,8 +2396,13 @@ type LocatedCsvRecord = ((Int, Int), CsvRecord)
 -- the first is the main record, any others were appended by a merge rule.
 type CsvRecordGroup = [CsvRecord]
 
--- | A CSV record group, together with the range of file lines it came from.
-type LocatedCsvRecordGroup = ((Int, Int), CsvRecordGroup)
+-- | A CSV record group, together with the range of file lines each of its records came from.
+type LocatedCsvRecordGroup = ([(Int, Int)], CsvRecordGroup)
+
+-- | The range of file lines a CSV record group came from:
+-- from its first record's first line to its last record's last line.
+groupLineRange :: [(Int, Int)] -> (Int, Int)
+groupLineRange ranges = (headDef 1 $ map fst ranges, lastDef 1 $ map snd ranges)
 
 -- | Pair each parsed csv record with the range of file lines it came from.
 -- The first argument is the original file line numbers of the (non-blank,
@@ -2439,7 +2453,7 @@ applyConditionalSkips rules (lr@(_, r):rest) = do
 -- Return an error message if a rule's value can't be parsed.
 applyMergeRules :: CsvRules -> [LocatedCsvRecord] -> Either String [LocatedCsvRecordGroup]
 applyMergeRules _ [] = Right []
-applyMergeRules rules (((l1,l2), r):rest) = do
+applyMergeRules rules ((range, r):rest) = do
   mmerge <- traverse (\(a, arules) -> (,arules) <$> parseMergeRule (faTemplate a)) $
             lastMay $ hledgerFieldAssignments rules [r] "merge"
   let (merged, rest') = case mmerge of
@@ -2452,8 +2466,7 @@ applyMergeRules rules (((l1,l2), r):rest) = do
             k = key r
             key rec = map (renderTemplate arules [rec] (fromMaybe "" . hledgerFieldValue rules [rec])) refs
         Just (MergeWhile ms, _)     -> span (\(_, rec) -> isBlockActive rules [rec] CB{cbMatchers=ms, cbAssignments=[], cbPos=Nothing}) rest
-      l2' = lastDef l2 $ map (snd . fst) merged
-  (((l1, l2'), r : map snd merged) :) <$> applyMergeRules rules rest'
+  ((range : map fst merged, r : map snd merged) :) <$> applyMergeRules rules rest'
 
 -- | Which following records a merge rule appends to a record's group.
 data MergeRule
@@ -2512,8 +2525,8 @@ parseRecordCount name x = case readMay $ T.unpack x of
 validateCsv :: FilePath -> FilePath -> [LocatedCsvRecordGroup] -> Either String [LocatedCsvRecordGroup]
 validateCsv rulesfile f rs =
   case [g | g@(_, recs) <- rs, any ((<2).length) recs] of
-    ((l1,l2), recs):_ -> Left $ T.unpack $
-      csvRecordErrPrefix rulesfile (mkpos l1, mkpos (l2+1)) recs
+    (ranges, recs):_ -> let (l1,l2) = groupLineRange ranges in Left $ T.unpack $
+      csvRecordErrPrefix rulesfile (mkpos l1, mkpos (l2+1)) (map fst ranges) recs
       <> "This CSV record has less than two fields.\n"
       <> "Perhaps the separator is wrong (it can be set with a separator rule)."
     [] -> Right rs
@@ -2538,8 +2551,8 @@ validateCsv rulesfile f rs =
 
 --- ** converting csv records to transactions
 
-transactionFromCsvRecord :: Bool -> Maybe TimeZone -> TimeZone -> FilePath -> (SourcePos, SourcePos) -> CsvRules -> CsvRecordGroup -> Transaction
-transactionFromCsvRecord timesarezoned mtzin tzout rulesfile sourcepospair rules record =
+transactionFromCsvRecord :: Bool -> Maybe TimeZone -> TimeZone -> FilePath -> (SourcePos, SourcePos) -> [Int] -> CsvRules -> CsvRecordGroup -> Transaction
+transactionFromCsvRecord timesarezoned mtzin tzout rulesfile sourcepospair rowlines rules record =
   -- log the record and all the transaction fields from this record
   -- XXX avoid possibly-pessimising deepseq if not needed for debug output ?
   dbg2Msg (T.unpack $ showRecord record) $ deepseq t
@@ -2550,29 +2563,37 @@ transactionFromCsvRecord timesarezoned mtzin tzout rulesfile sourcepospair rules
     -- 1. Define some helpers:
 
     -- the start of any error message about this record: its position, an excerpt, and the rules file
-    errpfx   = csvRecordErrPrefix rulesfile sourcepospair record
+    errpfx   = csvRecordErrPrefix rulesfile sourcepospair rowlines record
     rule     = csvRule           rules        :: DirectiveName    -> Maybe FieldTemplate
     -- ruleval  = csvRuleValue      rules record :: DirectiveName    -> Maybe String
     fieldval = hledgerFieldValue rules record :: HledgerFieldName -> Maybe Text
     mdateformat = rule "date-format"
     parseDate = parseDateWithCustomOrDefaultFormats timesarezoned mtzin tzout mdateformat
-    mkdateerror datefield datevalue mdateformat' = T.unpack $ errpfx <> T.unlines
+    mkdateerror datefield datevalue mdateformat' = T.unpack $ errpfx <> T.unlines (
       ["could not parse \""<>datevalue<>"\" as a date using date format "
         <>maybe "\"YYYY/M/D\", \"YYYY-M-D\" or \"YYYY.M.D\"" (T.pack . show) mdateformat'
       ,showRecordFields rules record
-      ,let ma = hledgerFieldAssignment rules record datefield
-       in withRulesPos
+      ,withRulesPos
           ("the "<>datefield<>" rule is:   "<>maybe "required, but missing" faTemplate ma)
           (faPos =<< ma)
-      ,"the date-format is: "<>fromMaybe "unspecified" mdateformat'
+      ] ++ missingrowsmsg ++
+      ["the date-format is: "<>fromMaybe "unspecified" mdateformat'
       ,"you may need to "
         <>"change your "<>datefield<>" rule, "
         <>maybe "add a" (const "change your") mdateformat'<>" date-format rule, "
         <>"or "<>maybe "add a" (const "change your") mskip<>" skip rule"
       ,"for m/d/y or d/m/y dates, use date-format %-m/%-d/%Y or date-format %-d/%-m/%Y"
-      ]
+      ])
       where
         mskip = rule "skip"
+        ma = hledgerFieldAssignment rules record datefield
+        -- if the rule refers to rows this record doesn't have, say so; probably it wasn't merged as expected
+        missingrowsmsg = case maybe [] (templateMissingRowRefs rules record . faTemplate) ma of
+          []   -> []
+          refs -> [T.intercalate ", " refs <> " " <> (if length refs > 1 then "are" else "is")
+                   <> " empty because this record has only " <> rowsword (length record)
+                   <> "; check that the merge rules join it with the rows after it"]
+        rowsword n = T.pack (show n) <> if n == 1 then " row" else " rows"
 
     ----------------------------------------------------------------------
     -- 2. Gather values needed for the transaction itself, by evaluating the
@@ -2953,13 +2974,16 @@ parseCurrency errpfx rules record currency
 -- | The start of an error message about a CSV record, in hledger's standard error format:
 -- the record's file position (lines), an excerpt showing (an approximation of) the record,
 -- and a line naming the rules file being used to convert it.
-csvRecordErrPrefix :: FilePath -> (SourcePos, SourcePos) -> CsvRecordGroup -> Text
-csvRecordErrPrefix rulesfile (SourcePos f l1 _, SourcePos _ lend _) record =
+-- A merged record group's excerpt shows each record on its own line, numbered with its first file line.
+csvRecordErrPrefix :: FilePath -> (SourcePos, SourcePos) -> [Int] -> CsvRecordGroup -> Text
+csvRecordErrPrefix rulesfile (SourcePos f l1 _, SourcePos _ lend _) rowlines record =
   T.pack (f ++ ":" ++ show firstline ++ lastline ++ ":\n")
-  <> T.pack (show firstline) <> " | " <> recordAsApproximateText record <> "\n\n"
+  <> T.unlines (zipWith excerptline rowlines record) <> "\n"
   <> "While converting this record with rules file " <> T.pack rulesfile <> ":\n"
   where
     firstline = unPos l1
+    excerptline l row = T.justifyRight numwidth ' ' (T.pack $ show l) <> " | " <> recordAsApproximateText [row]
+    numwidth = length $ show $ maximum $ firstline : rowlines
     -- the end position is the start of the line after the record
     lastline = let l2 = unPos lend - 1 in if l2 > firstline then "-" ++ show l2 else ""
 
@@ -2971,11 +2995,14 @@ showRecord = ("record: "<>) . recordAsApproximateText
 -- troubleshoot whole-record matchers), and below it the field values one
 -- per line, each with its CSV field number and its field name if one was
 -- declared with a fields list; to help troubleshoot rules.
--- A merged record group's rows are shown in turn, with the later rows'
--- references shown with their _ROWNUM suffix.
+-- A merged record group's whole-record view is labelled as its rows joined,
+-- and its rows are shown in turn, with the later rows' references shown with their _ROWNUM suffix.
 showRecordFields :: CsvRules -> CsvRecordGroup -> Text
-showRecordFields rules rows = T.stripEnd $ T.unlines $ showRecord rows : concatMap showrow (zip [1..] rows)
+showRecordFields rules rows = T.stripEnd $ T.unlines $ wholerecord : concatMap showrow (zip [1..] rows)
   where
+    wholerecord
+      | length rows > 1 = "record (rows joined): " <> recordAsApproximateText rows
+      | otherwise       = showRecord rows
     showrow (rownum, row) = heading ++ map showfield (zip [1..] row)
       where
         heading = if length rows > 1 then ["row " <> tshow rownum <> ":"] else []
