@@ -33,6 +33,7 @@ module Hledger.UI.UIUtils (
   ,uiInstallWarningCollector
   ,uiTakeWarnings
   ,uiAddWarnings
+  ,uiShowMessage
   ,journalIsFromStdin
   ,reportSpecAddQuery
   ,reportSpecSetFutureAndForecast
@@ -57,6 +58,7 @@ import Brick.Widgets.Border.Style
 import Brick.Widgets.Dialog
 import Brick.Widgets.Edit
 import Brick.Widgets.List (List, listSelectedL, listNameL, listItemHeightL, listSelected, listMoveTo, listElements)
+import Control.Concurrent (forkIO, threadDelay)
 import Control.Concurrent.STM (atomically, writeTChan)  -- GHC only
 import Control.Monad.IO.Class
 import Data.Bifunctor (second)
@@ -165,6 +167,14 @@ uiTakeWarnings = atomicModifyIORef' uiWarningsRef $ \ws -> ([], ws)
 uiAddWarnings :: UIState -> IO UIState
 uiAddWarnings ui = (\ws -> ui{aWarnings = nub $ aWarnings ui ++ ws}) <$> uiTakeWarnings
 
+-- | Show a transient message on the bottom line, replacing any shown now, for a few seconds
+-- (until a MessageExpired event with its number arrives).
+uiShowMessage :: String -> UIState -> IO UIState
+uiShowMessage msg ui = do
+  _ <- forkIO $ threadDelay 3000000 >> aSendEvent ui (MessageExpired n)
+  return ui{aMessage = Just msg, aMessageNum = n}
+  where n = aMessageNum ui + 1
+
 -- | Wrap a widget in the default hledger-ui screen layout.
 defaultLayout :: Widget Name -> Widget Name -> Widget Name -> Widget Name
 defaultLayout toplabel bottomlabel =
@@ -228,6 +238,7 @@ helpDialog =
                   ,renderKey ("B   ", "show amounts/costs")
                   ,renderKey ("E   ", "open editor")
                   ,renderKey ("*/! ", "mark txn cleared/pending")
+                  ,renderKey ("u   ", "undo the last * or !")
                   ,renderKey ("I   ", "toggle balance assertions")
                   ,renderKey ("L   ", "show/hide lot detail")
                   ,renderKey ("V   ", "show amounts/market values")

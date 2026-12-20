@@ -65,7 +65,7 @@ import Hledger.UI.Theme
 import Hledger.UI.UIOptions
 import Hledger.UI.UITypes
 import Hledger.UI.UIState (uiState, uiDisplayJournal)
-import Hledger.UI.UIUtils (clickFocusStep, dbguiEv, journalIsFromStdin, showScreenStack, showScreenSelection, uiInstallWarningCollector, uiTakeWarnings)
+import Hledger.UI.UIUtils (clickFocusStep, dbguiEv, put', journalIsFromStdin, showScreenStack, showScreenSelection, uiInstallWarningCollector, uiTakeWarnings)
 import Hledger.UI.MenuScreen
 import Hledger.UI.AccountsScreen
 import Hledger.UI.RegisterScreen
@@ -324,8 +324,11 @@ runBrickUi uopts0 j =
   -- show any warnings collected while loading the journal (until the first keypress)
   startupwarnings <- uiTakeWarnings
 
+  -- a channel for sending misc. events to the app
+  eventChan <- newChan
+
   let
-    ui  = (uiInitialState uopts0 j){aWarnings=startupwarnings}
+    ui  = (uiInitialState uopts0 j){aWarnings=startupwarnings, aSendEvent=void . BC.writeBChanNonBlocking eventChan}
     app = brickApp (uoTheme uopts0)
 
   -- print (length (show ui)) >> exitSuccess  -- show any debug output to this point & quit
@@ -346,16 +349,13 @@ runBrickUi uopts0 j =
   if not (uoWatch uopts0)
   then do
 #if MIN_VERSION_brick(3,1,0)
-    void $ customMain (Just makevty) Nothing app ui
+    void $ customMain (Just makevty) (Just eventChan) app ui
 #else
     vty <- makevty
-    void $ customMain vty makevty Nothing app ui
+    void $ customMain vty makevty (Just eventChan) app ui
 #endif
 
   else do
-    -- a channel for sending misc. events to the app
-    eventChan <- newChan
-
     -- start a background thread reporting changes in the current date
     -- use async for proper child termination in GHCI
     let
@@ -441,6 +441,14 @@ uiHandle ev = do
     _ | ignore -> continueWithoutRedraw
     -- C-c: quit, from any screen or mode (vty's raw mode delivers it as a key, not SIGINT)
     (VtyEvent (EvKey (KChar 'c') [MCtrl]), _) -> halt
+    -- clear the transient message when its time is up, unless a newer one has replaced it
+    (AppEvent (MessageExpired n), _)
+      | n == aMessageNum ui -> put ui{aMessage=Nothing}
+      | otherwise           -> continueWithoutRedraw
+    -- u: undo the latest edit, from any screen in normal mode
+    (VtyEvent (EvKey (KChar 'u') []), _) | aMode ui == Normal -> do
+      d <- liftIO getCurrentDay
+      uiUndo (uoCliOpts $ aopts ui) d ui >>= put'
     (_, MS sst) -> msHandle sst ev
     (_, AS sst) -> asHandle sst ev
     (_, RS sst) -> rsHandle sst ev
@@ -448,9 +456,10 @@ uiHandle ev = do
     (_, ES sst) -> esHandle sst ev
 
 uiDraw :: UIState -> [Widget Name]
-uiDraw ui = case reverse $ aWarnings ui of
-    []           -> screenlayers
-    latest:older -> warningOverlay latest (length older) : screenlayers
+uiDraw ui = case (reverse $ aWarnings ui, aMessage ui) of
+    (latest:older, _) -> warningOverlay latest (length older) : screenlayers
+    ([], Just msg)    -> messageOverlay msg : screenlayers
+    ([], Nothing)     -> screenlayers
   where
     screenlayers =
       case aScreen ui of
@@ -472,6 +481,16 @@ warningOverlay msg nolder =
       " Warning: " ++ takeWhile (/='\n') msg ++ morestr ++ " "
   where
     morestr = if nolder > 0 then " (and " ++ show nolder ++ " more)" else ""
+
+-- | An overlay layer showing a transient message on the screen's bottom line.
+messageOverlay :: String -> Widget Name
+messageOverlay msg =
+  Widget Greedy Greedy $ do
+    c <- getContext
+    render $
+      translateLayer (Location (0, c^.availHeightL - 1)) $
+      withAttr (attrName "border" <> attrName "bold") $ padRight Max $ str $
+      " " ++ takeWhile (/='\n') msg
 
 #if !MIN_VERSION_brick(3,0,0)
 -- | brick 3.0 renamed translateBy to translateLayer.

@@ -15,6 +15,7 @@ module Hledger.UI.ErrorScreen
  ,uiReloadIfFileChanged
  ,uiToggleBalanceAssertions
  ,uiToggleTransactionStatus
+ ,uiUndo
  ,statusMarkKey
  ,uiAdjustOpts
  )
@@ -27,6 +28,7 @@ import Control.Monad.IO.Class (liftIO)
 import Data.Function ((&))
 import Data.List (find)
 import Data.Maybe (fromMaybe, isNothing)
+import Data.Text qualified as T
 import Data.Time.Calendar (Day)
 import Data.Void (Void)
 import Graphics.Vty (Event(..),Key(..),Modifier(..))
@@ -239,22 +241,61 @@ statusMarkKey _   = Nothing
 -- If the file has changed since it was read, this edits nothing, reloads, and says so;
 -- if the transaction can't be edited (eg it is a forecast transaction), it says why.
 -- These messages are shown until the next keypress.
+-- If it succeeds, it says what it did, briefly, and the change can be undone (see 'uiUndo').
 uiToggleTransactionStatus :: CliOpts -> Day -> Status -> Transaction -> UIState -> EventM Name UIState UIState
 uiToggleTransactionStatus copts d st t ui0 = do
   r <- liftIO $ either (Left . JournalWouldBreak) id <$>
-    catchLoadErrors (Right <$> journalSetTransactionStatus loadopts jraw tloaded st')
+    catchLoadErrors (Right <$> journalSetTransactionStatus (uiEditOpts copts ui0) jraw tloaded st')
   ui <- liftIO $ uiAddWarnings ui0
   case r of
-    Right (j', _)          -> return $ regenerateScreens d ui{auncollapsedjournal = j'}
-    Left e@(FileChanged _) -> addWarning e <$> uiReload copts d ui
-    Left e                 -> return $ addWarning e ui
+    Right (j', undo) -> do
+      -- keep the list fully evaluated, so dropped edits aren't retained
+      let undos = take undoLimit $ (desc, undo) : aUndos ui
+      liftIO $ uiShowMessage (capitalise desc) $
+        length undos `seq` regenerateScreens d ui{auncollapsedjournal = j', aUndos = undos}
+    Left e@(FileChanged _) -> uiAddEditError e <$> uiReload copts d ui
+    Left e                 -> return $ uiAddEditError e ui
   where
     jraw     = auncollapsedjournal ui0
-    loadopts = uiLoadOpts $ uiAdjustOpts (astartupopts ui0) copts
     tloaded  = fromMaybe t $ find ((== fst (tsourcepos t)) . fst . tsourcepos) $ jtxns jraw
     st'      = if tstatus tloaded == st then Unmarked else st
-    -- the warning overlay shows just one line
-    addWarning e u = u{aWarnings = aWarnings u ++ [unwords $ lines $ showEditError e]}
+    desc     = unwords [action, T.unpack $ showDate $ tdate tloaded, T.unpack $ tdescription tloaded]
+    action   = case st' of
+      Cleared  -> "marked cleared"
+      Pending  -> "marked pending"
+      Unmarked -> "unmarked"
+
+-- | Undo the latest edit made in place during this session (see 'uiToggleTransactionStatus'),
+-- if its files are still as it left them, then update the ui app state, and say what was undone.
+-- If a file has changed since, this edits nothing, forgets that edit, reloads, and says so.
+uiUndo :: CliOpts -> Day -> UIState -> EventM Name UIState UIState
+uiUndo copts d ui0 = case aUndos ui0 of
+  [] -> liftIO $ uiShowMessage "Nothing to undo" ui0
+  (desc, undo) : older -> do
+    r <- liftIO $ either (Left . JournalWouldBreak) id <$>
+      catchLoadErrors (Right <$> journalUndoEdits (uiEditOpts copts ui0) undo)
+    ui <- liftIO $ uiAddWarnings ui0
+    case r of
+      Right (j', _) -> liftIO $ uiShowMessage ("Undone: " <> desc) $
+        regenerateScreens d ui{auncollapsedjournal = j', aUndos = older}
+      Left (FileChanged f) ->
+        uiAddWarning ("can't undo " <> desc <> ", since " <> f <> " has changed since then") <$> uiReload copts d ui{aUndos = older}
+      Left e -> return $ uiAddEditError e ui
+
+-- | How many edits can be undone.
+undoLimit :: Int
+undoLimit = 100
+
+-- | The options to re-read the journal with after an edit: those hledger-ui loads it with.
+uiEditOpts :: CliOpts -> UIState -> CliOpts
+uiEditOpts copts ui = uiLoadOpts $ uiAdjustOpts (astartupopts ui) copts
+
+-- | Add a warning to those shown, on one line (the warning overlay shows just one).
+uiAddWarning :: String -> UIState -> UIState
+uiAddWarning w ui = ui{aWarnings = aWarnings ui ++ [unwords $ lines w]}
+
+uiAddEditError :: EditError -> UIState -> UIState
+uiAddEditError = uiAddWarning . showEditError
 
 -- Re-check any balance assertions in the current journal,
 -- and if any fail, enter (or update) the error screen.

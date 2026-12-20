@@ -186,6 +186,13 @@ This edits the transaction's journal file, changing only the mark.
 Transactions with no journal entry of their own, such as forecast transactions or those read from CSV files, can't be marked this way.
 If the file has been changed by something else since hledger-ui read it, nothing is edited,
 and the file is reloaded, so you can see the change and try again.
+Each change is described briefly on the bottom line, for a few seconds.
+
+`u` undoes the latest of those changes, from any screen; pressing it again undoes the one before,
+and so on, back through the last 100 changes made since hledger-ui started.
+A change can't be undone once its file has been changed in some other way (eg with `E`);
+then it is forgotten, and the file is reloaded.
+Changes made with `a`, `A` or `E` can't be undone this way.
 
 `B` toggles cost mode, showing amounts converted to their cost's commodity
 (see [hledger manual > Cost reporting](hledger.md#cost-reporting)).

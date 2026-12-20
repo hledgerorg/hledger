@@ -58,11 +58,13 @@ import Text.Show.Functions ()
 
 import Hledger
 import Hledger.Cli (HasCliOpts(..))
+import Hledger.Write.Edit (Undo)
 import Hledger.UI.UIOptions
 
 data AppEvent =
     FileChange          -- one of the Journal's files has been added/modified/removed
   | DateChange Day Day  -- the current date has changed since last checked (with the old and new values)
+  | MessageExpired Int  -- the transient message with this number has been shown long enough
   deriving (Eq, Show)
 
 -- | hledger-ui's application state. This holds one or more stateful screens.
@@ -95,6 +97,11 @@ data UIState = UIState {
   ,aWarnings     :: [String]  -- ^ warnings collected during the last journal (re)load, oldest first;
                               --   displayed until the next keypress (see warningOverlay)
   ,aClickFocus   :: ClickFocus  -- ^ tracks the click that brings the terminal window forward, so it can be ignored
+  ,aMessage      :: Maybe String  -- ^ a transient message about the last action, shown on the bottom line for a few seconds
+  ,aMessageNum   :: Int       -- ^ the number of the latest transient message, so that only its own timer clears it
+  ,aUndos        :: [(String, Undo)]  -- ^ edits made in place during this session that can be undone, latest first,
+                                      --   with a description of each, like "marked cleared 2026-01-05 Grocery store"
+  ,aSendEvent    :: AppEvent -> IO ()  -- ^ send an event to the app, to be handled later
   } deriving (Show)
 
 -- | Where we are in recognising a window-activating click (see uiHandle in Main).
