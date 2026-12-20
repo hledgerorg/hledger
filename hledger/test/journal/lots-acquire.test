@@ -580,3 +580,54 @@ commodity AAA  ; lots:
 $ hledger -f- check
 >2 /differs from its transacted cost/
 >=1
+
+# ** 41. print shows an acquisition's generated label, also when its written
+# basis had none (with the lot's date, which a label needs).
+<
+2026-01-15 buy
+    assets:stocks    10 AAPL {$50}
+    assets:checking
+
+2026-02-01 buy more, keeping the first lot's date
+    assets:stocks    5 AAPL {2026-01-15, $55}
+    assets:checking
+
+2026-03-01 sell
+    assets:stocks    -5 AAPL {2026-01-15, "0002"} @ $60
+    assets:checking   $300
+    revenues:gain
+
+$ hledger -f- print
+2026-01-15 buy
+    assets:stocks                                 10 AAPL {2026-01-15, "0001", $50}
+    assets:checking
+
+2026-02-01 buy more, keeping the first lot's date
+    assets:stocks                                  5 AAPL {2026-01-15, "0002", $55}
+    assets:checking
+
+2026-03-01 sell
+    assets:stocks                                 -5 AAPL {2026-01-15, "0002"} @ $60
+    assets:checking                             $300
+    revenues:gain
+
+>=
+
+# ** 42. So the lot keeps its id when print's output is re-read.
+<
+2026-01-15 buy
+    assets:stocks    10 AAPL {$50}
+    assets:checking
+
+2026-02-01 buy more, keeping the first lot's date
+    assets:stocks    5 AAPL {2026-01-15, $55}
+    assets:checking
+
+2026-03-01 sell
+    assets:stocks    -5 AAPL {2026-01-15, "0002"} @ $60
+    assets:checking   $300
+    revenues:gain
+
+$ hledger -f- print | hledger -f- bal --lots -N assets:stocks revenues
+             10 AAPL  assets:stocks:{2026-01-15, "0001", $50}
+                $-25  revenues:gain
