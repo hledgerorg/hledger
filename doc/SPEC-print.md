@@ -12,7 +12,10 @@ Two additions for lot entries: the gain posting inferred for a disposal is
 shown, and lot postings are shown with the cost basis annotation inferred by
 lot processing when the user wrote none (eg `10 AAPL {$50} @ $50`,
 `-5 AAPL {2026-01-15, $50} @ $70`, or `{}` for a disposal from several
-lots). So lot entries are self-describing: the output can be re-read without
+lots). An acquisition whose written basis has no label also shows the
+label generated for it, if any, with the lot's date (eg `{$55}` becomes
+`{2026-01-15, "0002", $55}`), so the lot keeps its id when the output is re-read.
+So lot entries are self-describing: the output can be re-read without
 the commodity's `lots:` declaration, under the default cost basis method.
 (With `--lots`, the lot subaccount name carries the basis instead; and
 `--export` does not add them, since it reproduces the directives and aims

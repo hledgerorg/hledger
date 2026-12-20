@@ -313,11 +313,18 @@ transactionWithMostlyOriginalPostings showinferredbasis t =
         -- be re-read without the commodity's lots: declaration, under the
         -- default method). Not needed with --lots, where the lot subaccount
         -- name already carries it.
+        -- When the user wrote a basis without a label on an acquisition that
+        -- got a generated one, show that label (with the lot's date, which a
+        -- label needs), so the lot keeps its id when the output is re-read.
         withInferredBasis ma
           | not showinferredbasis = ma
           | isJust (lotSubaccountName (paccount p)) = ma
           | otherwise = case (amountsRaw ma, amountsRaw (pamount p)) of
-              ([oa], [ca]) | isNothing (acostbasis oa), Just cb <- acostbasis ca -> mixedAmount oa{acostbasis = Just cb}
+              ([oa], [ca]) | Just cb <- acostbasis ca -> case acostbasis oa of
+                Nothing -> mixedAmount oa{acostbasis = Just cb}
+                Just ocb | isAcquirePosting p, isNothing (cbLabel ocb), isJust (cbLabel cb) ->
+                  mixedAmount oa{acostbasis = Just ocb{cbDate = cbDate cb, cbLabel = cbLabel cb}}
+                _ -> ma
               _ -> ma
     scaleToFragment origAmt curAmt = case (amountsRaw origAmt, amountsRaw curAmt) of
       ([oa], [ca]) -> mixedAmount oa{aquantity = aquantity ca}
