@@ -2,7 +2,8 @@
 
 Working plan for grouping a variable number of CSV records into one transaction,
 and generating postings per record. Discussed with zmre (Patrick) on #2883, 2026-12-07 to 12-14.
-Status: design agreed on the issue (2026-12-14). Implemented (merge by, merge while, each row) on zmre's csv-merge-rules branch, for review.
+Status: design agreed on the issue (2026-12-14). Implemented (merge by, merge while, each row) on zmre's csv-merge-rules branch (#2896);
+review fixes added 2026-12-19 (unused rows warning, legacy amount rules in each row files, plan updates).
 
 ## Goals
 
@@ -39,6 +40,9 @@ Common to all:
 - As now, rows' fields are referenced as `%field_ROWNUM`, and an empty `accountN` generates no posting.
 - Group size is unlimited (a transaction can still have at most 99 numbered postings).
 - A group with more rows than the highest `_ROWNUM` referenced (and no `each row` block) warns once per file.
+  Only for `merge by` and `merge while`, whose group sizes vary: with `merge N` the rules chose the size,
+  and using only row 1 is legitimate (eg to drop a duplicate row).
+- `%FIELD_1` means the first row's field, everywhere (useful in `each row`, where `%FIELD` is the current row's).
 - The merge rule in effect for a group's first record decides which following records join it.
   The joined records' own merge rules are not consulted (as now, see `applyMergeRules`).
   So the three forms can be mixed freely in one file, eg in different `if` blocks; no mixture is an error.
@@ -80,6 +84,14 @@ each row
   add a third numbering scheme next to `%field_ROWNUM`, and make posting numbers in messages ambiguous.
 - `if` is allowed anywhere inside the block, and can contain whatever could appear in its place
   (postings, or a posting's fields). It tests the current row. Nested, indentation is significant.
+  As implemented, an `if` can't contain both posting blocks and posting fields (split it in two),
+  or another `if` rule or `ifs` table. `ifs` tables are allowed in the block and in posting blocks.
+- In a rules file with an `each row` block, the unnumbered amount names (`amount`, `amount-in`, `amount-out`, `balance`)
+  belong to the block, and their legacy top-level meaning (postings 1 and 2) isn't available (decided 2026-12-19):
+  a `fields` list naming such a column doesn't assign it, and an explicit top-level rule (or one in an `if`) is an error,
+  suggesting the block or a numbered name. So `fields ..., account, amount, ...` with `each row` / `amount %amount`
+  just works. Considered: renaming the columns (a trap: `print -O csv`'s own header uses these names), a warning,
+  or exempting only `fields` (then `amount` would have two meanings in one file).
 - Inside the block, `%field` is the current row's value; `%field_ROWNUM` must also work there, for transaction-level conditions.
 - When the block sets no currency, the top-level `currency` rule (and `if` rules setting it) is used, evaluated for the
   current row, so `currency %cur` gives each row its own currency (decided 2026-12-18; it had used row 1).
@@ -154,18 +166,15 @@ real exports may have title lines and a trailing timestamp line (only a screensh
 
 ### print -O csv example
 
-(The posting columns get names that aren't hledger fields, so `fields` doesn't assign them;
-`amount` would make postings 1 and 2.)
-
 ```rules
 skip 1
-fields txnidx, date, d2, status, code, description, comment, acct, amt, comm, debit, credit, pstatus, pcomment
+fields txnidx, date, d2, status, code, description, comment, account, amount, commodity, debit, credit, pstatus, pcomment
 merge by %txnidx
 
 each row
- account  %acct
- amount   %amt
- currency %comm
+ account  %account
+ amount   %amount
+ currency %commodity
  comment  %pcomment
 ```
 
@@ -187,8 +196,8 @@ each row
 - Indented block directly under `merge` instead of `each row` (zmre, 2026-12-14): rejected - files have several
   `merge` rules, `merge` often sits inside an `if`, it joins grouping with generation, and it is less self-explanatory.
 - Dropping the legacy top-level `amount` behaviour (sets postings 1 and 2): not feasible now, it is the mainstream form
-  and 2.0 just shipped. Contain it instead: new constructs are uniform. Possible cheap follow-up: warn when a rules
-  file mixes numbered and unnumbered amount rules.
+  and 2.0 just shipped. Contain it instead: new constructs are uniform, and files with `each row` don't have it at all
+  (see above). Possible cheap follow-up: warn when a rules file mixes numbered and unnumbered amount rules.
 
 ## Related
 
@@ -199,4 +208,6 @@ each row
 ## Next steps
 
 1. Get a real QuickBooks CSV export to test against.
-2. Implement in stages, each with functional tests and manual updates: `merge by`, then `merge while`, then `each row`.
+2. ~~Implement in stages~~: done in #2896, with review fixes.
+3. Before merging: read the layered field evaluation (`rbelow`, `rcurrentrow`, `hledgerFieldValue`) carefully,
+   and check that CSV conversion without `each row` is no slower.
