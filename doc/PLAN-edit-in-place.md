@@ -1,6 +1,6 @@
 # PLAN: edit-in-place API
 
-Status: design agreed 2026-12-18. Steps 1-4 done and merged (#2893). Undo (steps 5-6) in progress.
+Status: design agreed 2026-12-18. Steps 1-4 done and merged (#2893). Undo (steps 5-6) done (branch edit-undo).
 Issue: [#632](https://github.com/hledgerorg/hledger/issues/632) "change transaction statuses in hledger-ui / random access editing".
 
 ## Goal
@@ -182,8 +182,19 @@ Each step is a separate commit, discussed before starting.
      would not notice an outside edit that shifted lines, where identical text could match at the wrong place.
      They return an `Undo` too, which redoes.
    - Memory per undo step is the edited lines plus one hash per file, not a copy of the files.
-6. **Undo, hledger-ui part.** To do: an undo stack in `UIState` (bounded, this session only), `u` to undo the last edit
-   from any screen, and a transient message after each edit or undo, cleared after a few seconds.
+6. **Undo, hledger-ui part.** Done:
+   - Each successful `*`/`!` shows a transient message ("Marked cleared 2026-01-05 Grocery store") on the bottom line,
+     cleared after 3 seconds by a `MessageExpired n` event from a forked thread; the number makes sure only the latest
+     message's timer clears it. `UIState` holds `aSendEvent` (a function, since a `BChan` has no Show instance),
+     and the event channel is now created with or without watch mode. Warnings, if any, are shown instead.
+   - Edits are pushed on `aUndos` (latest first, at most 100, this session only). `u`, handled in `uiHandle` for any screen
+     in normal mode, undoes the latest one ("Undone: marked cleared ..."), or says "Nothing to undo".
+     If a file has changed since, the edit is dropped from the stack, a warning says so, and the journal is reloaded.
+     No redo.
+   - Docs: hledger-ui/hledger-ui.m4.md (Other keys) and the help dialog.
+   - Tested by driving hledger-ui in tmux: three edits in two files undone in turn (files byte-identical afterward),
+     undo in a filtered view (a transaction that the filter had hidden came back), an outside change before `u` (refused),
+     the transaction screen, `--no-watch` (the message still clears), and `u` in the help dialog (ignored).
 
 ## Future uses
 
