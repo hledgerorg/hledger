@@ -70,7 +70,7 @@ import Data.List (foldl')
 #endif
 import Data.List.Extra (groupOn)
 import Data.List.NonEmpty qualified as NE
-import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing)
+import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, mapMaybe)
 import Data.Set qualified as S
 import Data.MemoUgly (memo)
 import Data.Text (Text)
@@ -709,9 +709,10 @@ type FieldTemplate    = Text
 -- and the rules file position where it was written, useful in error messages.
 -- The position is not part of a rule's identity: it is ignored when comparing.
 data FieldAssignment = FieldAssignment {
-   faName     :: HledgerFieldName
-  ,faTemplate :: FieldTemplate
-  ,faPos      :: Maybe (FilePath, Int)  -- ^ rules file and line number, if known
+   faName       :: HledgerFieldName
+  ,faTemplate   :: FieldTemplate
+  ,faPos        :: Maybe (FilePath, Int)  -- ^ rules file and line number, if known
+  ,faFromFields :: Bool                   -- ^ made by a fields list, which named a column after this field
   } deriving (Show)
 
 instance Eq FieldAssignment where
@@ -719,7 +720,7 @@ instance Eq FieldAssignment where
 
 -- | Make a field assignment with unknown source position (used in tests).
 fa :: HledgerFieldName -> FieldTemplate -> FieldAssignment
-fa n t = FieldAssignment n t Nothing
+fa n t = FieldAssignment n t Nothing False
 
 -- | A reference to a regular expression match group. Eg \1.
 type MatchGroupReference = Text
@@ -1010,7 +1011,7 @@ setIndexesAndAssignmentsFromList pos fs = addAssignmentsFromList fs . setCsvFiel
       where
         maybeAddAssignment rules f = (maybe id addAssignmentFromIndex $ elemIndex f fs') rules
           where
-            addAssignmentFromIndex i = addAssignment $ FieldAssignment f (T.pack $ '%':show (i+1)) pos
+            addAssignmentFromIndex i = addAssignment $ FieldAssignment f (T.pack $ '%':show (i+1)) pos True
 
 addConditionalBlock :: ConditionalBlock -> CsvRulesParsed -> CsvRulesParsed
 addConditionalBlock b r = r{rconditionalblocks=b:rconditionalblocks r}
@@ -1038,10 +1039,32 @@ rulesp = do
          modify' (\r -> r{reachrow = Just er}))                         <?> "each row block"
     ]
   eof
-  rules <- mkrules <$> get
+  rules <- mkrules <$> (get >>= withoutLegacyAmountRules input)
   checkFieldReferenceLoops input rules
   checkMergeRules input rules
   return rules
+
+-- | The unnumbered amount fields, whose top-level rules have a legacy meaning (setting postings 1 and 2).
+legacyAmountFields :: [HledgerFieldName]
+legacyAmountFields = ["amount", "amount-in", "amount-out", "balance"]
+
+-- | In a rules file with an each row block, the unnumbered amount fields belong to that block.
+-- So drop the top-level assignments to them made by a fields list (which just names those columns),
+-- and report any written explicitly (at top level or in an if rule) as an error, at the first one's line.
+withoutLegacyAmountRules :: Text -> CsvRulesParsed -> CsvRulesParser CsvRulesParsed
+withoutLegacyAmountRules input rules
+  | isNothing (reachrow rules) = return rules
+  | otherwise =
+      case sortOn (fmap snd . faPos) [a | a <- rassignments rules ++ concatMap cbAssignments (rconditionalblocks rules)
+                                       , islegacy a, not $ faFromFields a] of
+        a:_ -> customFailure $ parseErrorAt (ruleLineOffset input $ maybe 1 snd $ faPos a) $ T.unpack $
+                 faName a <> " can't be used outside the each row block, in a rules file which has one\n"
+                 <> "(there, " <> faName a <> " is for each row's postings); "
+                 <> "move it into the each row block, or use a numbered name like " <> numbered (faName a)
+        []  -> return rules{rassignments = filter (not . islegacy) $ rassignments rules}
+  where
+    islegacy = (`elem` legacyAmountFields) . faName
+    numbered f = let (name, suffix) = T.breakOn "-" f in name <> "1" <> suffix  -- eg amount-in -> amount1-in
 
 -- | Check that each merge by or merge while rule can be parsed,
 -- reporting the first that can't at its line.
@@ -1218,7 +1241,7 @@ fieldassignmentp' namep = do
   v <- choiceInState [ assignmentseparatorp >> fieldvalp
                      , lift eolof >> return ""
                      ]
-  return $ FieldAssignment f v pos
+  return $ FieldAssignment f v pos False
   <?> "field assignment"
 
 journalfieldnamep :: CsvRulesParser Text
@@ -1466,7 +1489,7 @@ conditionalblockp = do
           , lift skipNonNewlineSpaces1 >>
             choice [ lift eolof >> return Nothing
                    , do off <- getOffset
-                        try $ lookAhead eachrowheaderp
+                        try $ lookAhead eachwordp  -- not the whole header, so a malformed one gets this error too
                         customFailure $ parseErrorAt off "each row must be at top level, not inside an if rule"
                    , fmap Just fieldassignmentp
                    ]
@@ -1508,7 +1531,7 @@ conditionaltablep' namep indent = do
     customFailure $ parseErrorAt start $ "start of ifs table found, but no table rows afterward"
   return $ flip map body $ \(ms,vs,pos) ->
     -- values have surrounding whitespace removed, so they can be aligned; blank values don't assign
-    CB{cbMatchers=ms, cbAssignments=[FieldAssignment f v pos | (f, v) <- zip fields (map T.strip vs), not $ T.null v], cbPos=pos}
+    CB{cbMatchers=ms, cbAssignments=[FieldAssignment f v pos False | (f, v) <- zip fields (map T.strip vs), not $ T.null v], cbPos=pos}
   <?> "ifs table"
   where
     lessindented | indent > 0 = try $ lookAhead $ lineindentp >>= guard . (< indent)
@@ -1554,11 +1577,15 @@ rowfieldnamep = do
 eachrowheaderp :: CsvRulesParser ()
 eachrowheaderp = do
   off <- getOffset
-  _ <- try $ string "each" >> notFollowedBy (satisfy isAlphaNum)
+  try eachwordp
   rest <- takeWhileP Nothing (/= '\n')
   unless (T.words rest == ["row"]) $
     customFailure $ parseErrorAt off "\"each row\" should be alone on its line, with the block's rules indented below it"
   lift eolof
+
+-- | Parse the word each, which begins an each row block.
+eachwordp :: CsvRulesParser ()
+eachwordp = string "each" >> notFollowedBy (satisfy isAlphaNum)
 
 -- | Parse an each row block: "each row", then rules indented below it,
 -- giving the fields of one posting for each row, or posting blocks, possibly in if rules.
@@ -1984,11 +2011,36 @@ renderTemplate rules record lookupfield t = maybe t (mconcat . map render) $ tem
 -- | The references in a field assignment's template to later rows (%FIELD_N) which this record group doesn't have.
 templateMissingRowRefs :: CsvRules -> CsvRecordGroup -> FieldTemplate -> [CsvFieldReference]
 templateMissingRowRefs rules rows t =
-  [ r | TPField r <- fromMaybe [] $ templateParts t
-  , let name = T.dropAround (`elem` ("%()"::String)) r
-  , isNothing $ lookup (T.toLower name) $ rcsvfieldindexes rules  -- a declared name like date_2 is just that field
-  , Just (_, rownum) <- [splitRowSuffix name]
-  , rownum > length rows ]
+  [ r | TPField r <- fromMaybe [] $ templateParts t, csvFieldRefRow rules r > length rows ]
+
+-- | The row of a record group which a CSV field reference refers to:
+-- N for %FIELD_N (unless a field is declared with that name), otherwise 1.
+csvFieldRefRow :: CsvRules -> CsvFieldReference -> Int
+csvFieldRefRow rules ref
+  | isJust $ lookup (T.toLower name) $ rcsvfieldindexes rules = 1  -- a declared name like date_2 is just that field
+  | otherwise = maybe 1 snd $ splitRowSuffix name
+  where name = T.dropAround (`elem` ("%()"::String)) ref
+
+-- | The CSV field references in a field assignment's template, including those in %{...} expressions.
+templateCsvFieldRefs :: FieldTemplate -> [CsvFieldReference]
+templateCsvFieldRefs t = concatMap partRefs $ fromMaybe [] $ templateParts t
+  where
+    partRefs (TPField r) = [r]
+    partRefs (TPExpr e)  = exprRefs e
+    partRefs _           = []
+    exprRefs (TECall _ args) = concatMap exprRefs args
+    exprRefs (TEField r)     = [r]
+    exprRefs _               = []
+
+-- | The highest row of a record group which these rules refer to, with %FIELD_N references
+-- in field assignments or if rules' matchers; 1 if they refer to no later row.
+-- (An each row block, which uses every row, is not counted.)
+rulesMaxRowRef :: CsvRules -> Int
+rulesMaxRowRef rules = maximum $ 1 : map (csvFieldRefRow rules) refs
+  where
+    refs = concatMap (templateCsvFieldRefs . faTemplate) (rassignments rules ++ concatMap cbAssignments blocks)
+           ++ mapMaybe matcherFieldRef (concatMap cbMatchers blocks)
+    blocks = rconditionalblocks rules
 
 -- | The hledger fields referenced by a field assignment's template.
 templateHledgerFieldRefs :: FieldTemplate -> [HledgerFieldName]
@@ -2228,10 +2280,8 @@ readJournalFromCsv rulesfile rules csvfile csvtext sep = do
           , any ((=="merge").faName) $ cbAssignments b
           , Just ref <- map matcherFieldRef $ cbMatchers b
           , isRowRef ref ]
-        -- a reference to row 2 or later, by a name which isn't declared with that suffix (see csvFieldValue)
-        isRowRef ref = isNothing (lookup (T.toLower name) $ rcsvfieldindexes rules)
-                       && maybe False ((>= 2) . snd) (splitRowSuffix name)
-          where name = T.dropAround (`elem` ("%()"::String)) ref
+        -- a reference to row 2 or later (see csvFieldValue)
+        isRowRef ref = csvFieldRefRow rules ref >= 2
     unless (null mergeblockrowrefs) $ warnIO $
       rulesfile <> ": an if block containing a merge rule matches on a later row's field ("
       <> T.unpack (T.intercalate ", " mergeblockrowrefs)
@@ -2247,6 +2297,34 @@ readJournalFromCsv rulesfile rules csvfile csvtext sep = do
       rulesfile <> ": a merge while rule matches on a later row's field ("
       <> T.unpack (T.intercalate ", " mergewhilerowrefs)
       <> "); this never matches, since merge while tests each record on its own"
+
+    -- warn if a merge by or merge while rule joined more rows than the rules use: without an each row block,
+    -- rows after the highest one referenced (by %FIELD_N) are ignored. Once per file, citing the first such record.
+    let maxrow = rulesMaxRowRef rules
+        unusedrows =
+          [ (groupLineRange ranges, length g, faTemplate a)
+          | isNothing $ reachrow rules
+          , (ranges, g@(r:_)) <- csvrecords
+          , length g > maxrow
+          , Just (a, _) <- [lastMay $ hledgerFieldAssignments rules [r] "merge"]
+          , Right m <- [parseMergeRule $ faTemplate a]
+          , isVariableMerge m ]
+        isVariableMerge = \case
+          MergeCount _ -> False
+          _            -> True
+    case unusedrows of
+      [] -> return ()
+      ((l1, l2), n, mergeval) : others -> warnIO $
+        csvfile <> ":" <> show l1 <> "-" <> show l2 <> ": merge " <> T.unpack (T.strip mergeval)
+        <> " joined " <> show n <> " rows here, but the rules use only "
+        <> (if maxrow == 1 then "row 1" else "rows 1 to " <> show maxrow)
+        <> ", so the others are ignored"
+        <> (case length others of
+              0 -> ""
+              1 -> " (here and in 1 other record)"
+              o -> " (here and in " <> show o <> " other records)")
+        <> ".\nTo use them, refer to their fields with a row number (eg %FIELD_" <> show (maxrow + 1)
+        <> "), or make postings from every row with an each row block."
 
     -- XXX identify header lines some day ?
     -- let (headerlines, datalines) = identifyHeaderLines csvrecords'

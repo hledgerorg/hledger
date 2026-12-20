@@ -4878,6 +4878,9 @@ Use it when each transaction's rows share an id, and the number of rows varies.
   Following records join if their key is the same, whether or not they match.
 - Each reference must be a whole field, not text around one. To change a value before comparing, use an expression,
   eg `merge by %{lower(%id)}`.
+- Rows that no rule refers to are ignored. So when `merge by` (or `merge while`) joins more rows
+  than the highest `%FIELD_ROWNUM` referenced, and there is no [`each row`](#each-row) block,
+  hledger shows a warning (once per file).
 
 For example, `hledger print -O csv` writes a row for each posting, with the transaction's number in the `txnidx` field:
 
@@ -4893,7 +4896,7 @@ These rules (in `print.csv.rules`) read its transactions back, with an [`each ro
 
 ```rules
 skip 1
-fields txnidx, date, d2, status, code, description, comment, acct, amt, comm, debit, credit, pstatus, pcomment
+fields txnidx, date, d2, status, code, description, comment, account, amount, commodity, debit, credit, pstatus, pcomment
 merge by %txnidx
 
 # date2 is often empty, which the date2 field doesn't accept
@@ -4901,9 +4904,9 @@ if %d2 .
  date2 %d2
 
 each row
- account  %acct
- amount   %amt
- currency %comm
+ account  %account
+ amount   %amount
+ currency %commodity
  comment  %pcomment
 ```
 
@@ -4921,7 +4924,7 @@ $ hledger print -f print.csv
 
 The `fields` rule names the date, status, code, description and comment columns after the hledger fields,
 so it assigns them directly, from the first row.
-The posting columns get other names, such as `amt` rather than `amount`, so that it doesn't assign those (see [`each row`](#each-row)).
+(It doesn't assign the `amount` column, since this file has an `each row` block; see [`each row`](#each-row).)
 Costs and posting statuses are lost: `print -O csv` doesn't show costs, and CSV rules can't set a posting's status.
 
 ### `merge while`
@@ -5021,11 +5024,11 @@ In `%{...}` expressions, `amount`, `balance`, `comment` and `currency` refer to 
 The postings made by numbered rules come first,
 then the postings from each row in turn, in the order they are written.
 
-Don't name the posting columns `amount`, `amount-in`, `amount-out` or `balance` in the `fields` list.
-The `fields` rule assigns a column with an hledger field's name to that field, and these fields set postings 1 and 2.
-So eg an `amount` column gives every transaction two extra postings before the `each row` ones,
-with the first row's amount, to `expenses:unknown` and `income:unknown`.
-Name them something else, such as `amt`, and refer to that name in `each row`.
+In a rules file with an `each row` block, the names `amount`, `amount-in`, `amount-out` and `balance` are for each row's postings.
+Their [top-level meaning](#amount-field), setting postings 1 and 2, isn't available there:
+a `fields` list naming a column `amount` (etc.) just names it, so `%amount` can be used in `each row`,
+and an `amount` (etc.) rule outside the block is an error.
+To add fixed postings, use numbered rules, like `amount1`.
 
 ### Several postings for each row
 
