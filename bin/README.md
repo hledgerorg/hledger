@@ -98,6 +98,11 @@ and in each account's CSV [rules file](https://hledger.org/hledger.html#csv), ex
 `source | simplefincsv simplefin.json 'wells fargo.*checking'`.
 See also [hledger and SimpleFIN](https://hledger.org/simplefin.html).
 
+
+### Ledgeline
+
+[ledgeline](https://zmre.github.io/ledgeline/) (2026) is a cross-platform GUI and CLI complement to hledger that has command line modes for importing and exporting file formats that hledger doesn't support (like QIF), and syncing data. The companion app, [ledgeline-invoicer](https://zmre.github.io/ledgeline/invoicer/cli/), can be used from the command line to generate invoice files (markdown and/or pdf) and accompanying journal entries, or to track time.
+
 ## hledger command line scripts
 
 These scripts use hledger's command line interface, or process one of its output formats.
@@ -460,7 +465,6 @@ $ hledgerj1 a.j1 print
     expenses:supplies             50 USD
 
 ```
-
 ## hledger haskell scripts
 
 These scripts are written in Haskell and use hledger's haskell API (by importing the `hledger` or `hledger-lib` haskell libraries).
@@ -588,10 +592,6 @@ Notes (as of 1.6.7):
 
 - Use the <https://github.com/peti/hledger-interest#readme>, it's better than the command line help or hackage description.
 - hledger-interest silently ignores $LEDGER_FILE, so be sure to provide a file name explicitly with -f.
-
-### hledger-macos
-
-[hledger-macos](https://github.com/thesmokinator/hledger-macos) (2026) is a native macos GUI for hledger.
 
 ### hledger-sankeymatic
 

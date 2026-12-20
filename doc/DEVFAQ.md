@@ -100,7 +100,7 @@ But: "it is not easy to get all the edge cases right"
 
 Agreed, and that is a massive understatement :-)
 It's not impossible to provide a near-equivalent reimplementation, but a ton of work, even with AI assistance.
-See rustledger for a project that's doing this with Beancount (and hledger-macos for a project that's doing a bit of this with hledger).
+See rustledger for a project that's doing this with Beancount.
 
 If you're doing this, it's important to define your scope -
 
