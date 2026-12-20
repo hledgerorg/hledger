@@ -1060,7 +1060,7 @@ $  ./csvtest.sh
 "2","2026-01-02","","","","Payment","","assets:receivable","-60","€","","60","",""
 RULES
 skip 1
-fields txnidx, date, d2, status, code, description, comment, acct, amt, comm, debit, credit, pstatus, pcomment
+fields txnidx, date, d2, status, code, description, comment, account, amount, commodity, debit, credit, pstatus, pcomment
 merge by %txnidx
 
 # date2 is often empty, which the date2 field doesn't accept
@@ -1068,9 +1068,9 @@ if %d2 .
  date2 %d2
 
 each row
- account  %acct
- amount   %amt
- currency %comm
+ account  %account
+ amount   %amount
+ currency %commodity
  comment  %pcomment
 $  ./csvtest.sh
 2026-01-01=2026-01-03 * (2102) Invoice | Company Inc.  ; qbid:10350
@@ -1083,27 +1083,80 @@ $  ./csvtest.sh
 
 >=0
 
-# ** 50. Naming a column amount in the fields list assigns postings 1 and 2,
-# which appear before the each row postings, as the manual warns.
+# ** 50. In a rules file with each row, a fields list naming a column amount, amount-in,
+# amount-out or balance just names it: it doesn't assign postings 1 and 2.
 <
 1,2026-01-01,assets:cash,10
 1,2026-01-01,income:job,-10
 RULES
-fields id, date, acct, amount
+fields id, date, account, amount
 merge by %id
 each row
- account %acct
+ account %account
  amount  %amount
 $  ./csvtest.sh
 2026-01-01
-    expenses:unknown                              10
-    income:unknown                               -10
     assets:cash                                   10
     income:job                                   -10
 
 >=0
 
-# ** 51. An error about a merged record shows each of its rows on its own line,
+# ** 51. In a rules file with each row, an explicit amount rule outside the block is an error,
+# since there amount is for each row's postings.
+<
+1,2026-01-01,assets:cash,10
+RULES
+fields id, date, acct, amt
+amount %amt
+each row
+ account %acct
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:2:1:
+  |
+2 | amount %amt
+  | ^
+amount can't be used outside the each row block, in a rules file which has one
+(there, amount is for each row's postings); move it into the each row block, or use a numbered name like amount1
+>=1
+
+# ** 52. Likewise for amount-in, amount-out or balance, including in an if rule.
+<
+1,2026-01-01,assets:cash,10
+RULES
+fields id, date, acct, amt
+if %amt ^-
+ amount-out %amt
+each row
+ account %acct
+ amount %amt
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:3:2:
+  |
+3 |  amount-out %amt
+  |  ^
+amount-out can't be used outside the each row block, in a rules file which has one
+(there, amount-out is for each row's postings); move it into the each row block, or use a numbered name like amount1-out
+>=1
+
+# ** 53. A malformed each row inside an if rule gets the same error as a well-formed one.
+<
+1,2026-01-01,x
+RULES
+fields id, date, x
+if %date .
+ each rows
+$  ./csvtest.sh
+>2
+hledger: Error: input.rules:3:2:
+  |
+3 |  each rows
+  |  ^
+each row must be at top level, not inside an if rule
+>=1
+
+# ** 54. An error about a merged record shows each of its rows on its own line,
 # numbered with its line in the CSV file (here a skipped line is between them),
 # and labels the whole-record view as the rows joined.
 <
@@ -1126,7 +1179,7 @@ record \(rows joined\): 1001,,,,2026-01-05,1
 /
 >=1
 
-# ** 52. When the date rule refers to a row the record doesn't have, the error says so.
+# ** 55. When the date rule refers to a row the record doesn't have, the error says so.
 # Here skip removes the row that starts the merge, so the next row is a record on its own.
 <
 1001,,
@@ -1142,3 +1195,72 @@ $  ./csvtest.sh
 %date_2 is empty because this record has only 1 row; check that the merge rules join it with the rows after it
 /
 >=1
+
+# ** 56. When merge by or merge while joins more rows than the rules use (and there's no each row),
+# a warning is printed, once per file, citing the first such record.
+<
+1,2026-01-01,a,assets:a,1
+1,2026-01-01,a,assets:b,-1
+1,2026-01-01,a,assets:c,5
+2,2026-01-02,b,assets:a,1
+2,2026-01-02,b,assets:b,-1
+2,2026-01-02,b,assets:c,5
+RULES
+fields id, date, desc, acct, amt
+merge by %id
+description %desc
+account1 %acct
+amount1  %amt
+account2 %acct_2
+amount2  %amt_2
+$  ./csvtest.sh
+2026-01-01 a
+    assets:a                                       1
+    assets:b                                      -1
+
+2026-01-02 b
+    assets:a                                       1
+    assets:b                                      -1
+
+>2 /input:1-3: merge by %id joined 3 rows here, but the rules use only rows 1 to 2, so the others are ignored \(here and in 1 other record\).
+To use them, refer to their fields with a row number \(eg %FIELD_3\), or make postings from every row with an each row block./
+>=0
+
+# ** 57. With an each row block, which uses every row, there's no warning.
+<
+1,2026-01-01,assets:a,1
+1,2026-01-01,assets:b,-1
+1,2026-01-01,assets:c,0
+RULES
+fields id, date, acct, amt
+merge by %id
+each row
+ account %acct
+ amount  %amt
+$  ./csvtest.sh
+2026-01-01
+    assets:a                                       1
+    assets:b                                      -1
+    assets:c                                       0
+
+>2
+>=0
+
+# ** 58. Nor with merge N, where the number of rows joined was chosen in the rules
+# (eg to drop a duplicate row).
+<
+1,2026-01-01,assets:a,1
+1,2026-01-01,assets:a,1
+RULES
+fields id, date, acct, amt
+merge
+account1 %acct
+amount1  %amt
+account2 assets:b
+$  ./csvtest.sh
+2026-01-01
+    assets:a                                       1
+    assets:b
+
+>2
+>=0
