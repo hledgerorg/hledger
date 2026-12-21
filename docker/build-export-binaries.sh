@@ -28,5 +28,5 @@ done
 if [ -n "$PLATFORM" ]; then
   echo "Building hledger binaries using --platform $PLATFORM"
 fi
-docker image build --rm ${PLATFORM:+--platform "$PLATFORM"} --tag hledger --target binaries --output out .
+docker image build --rm ${PLATFORM:+--platform "$PLATFORM"} --target binaries --output out .
 echo "hledger binaries built and exported to $TOP/out"
