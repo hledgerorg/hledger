@@ -6,6 +6,8 @@ Build slim container with binaries only:
 ```
 
 Build binaries only and export to `./out` (requires `buildx`):
+Note: Building arm64 on an x86 machine runs under QEMU emulation and is very slow for a GHC build.
+      Also the exported binaries are dynamically linked and need libgmp10 and libtinfo6 on the target machine.
 ```
 ./build-export-binaries.sh [--platform <arch>]
 ```
