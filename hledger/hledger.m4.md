@@ -6658,16 +6658,15 @@ hledger versions before 1.50 used the commodity's display precision as the balan
 instead of the precision in the entry.
 This masked larger imbalances, and made balancing depend on display settings (see issue #2402).
 So some journal entries (or CSV rules) that worked with hledger <1.50 are now rejected with an "unbalanced transaction" error.
-If you hit this, you can:
+If you hit this, please fix the problem entries, in one of these ways:
 
-- restore the old behaviour, by adding `--txn-tolerance=display` (formerly `--txn-balancing=old`) to the command or to your `~/.hledger.conf` file.
-  This lets you keep using old journals unchanged.
+1. make cost amounts more precise (add more or better decimal digits)
+2. or make non-cost amounts less precise (remove unnecessary decimal digits that are raising the precision)
+3. or add a posting to absorb the imbalance, as described above.
 
-- or fix the problem entries (recommended), in one of these ways:
-   
-  1. make cost amounts more precise (add more or better decimal digits)
-  2. or make non-cost amounts less precise (remove unnecessary decimal digits that are raising the precision)
-  3. or add a posting to absorb the imbalance, as described above.
+Or, you can restore the old behaviour by adding `--txn-tolerance=display` (formerly `--txn-balancing=old`)
+to the command or to your `~/.hledger.conf` file. This lets you keep using old journals unchanged,
+but it is deprecated.
 
 # Amount formatting
 
