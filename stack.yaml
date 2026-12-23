@@ -8,9 +8,10 @@ packages:
 - hledger-web
 
 compiler: ghc-9.14
-resolver: nightly-2026-12-07
+resolver: nightly-2026-11-18
 
 extra-deps:
 # #2410 haskeline 0.8.4.0+ is needed for correct ANSI display by add on Windows.
 # It is a GHC boot package, so the snapshot always has GHC's bundled (older) version; pin it explicitly.
 - haskeline-0.8.4.1
+- encoding-0.10.4  # 0.10.3 fails with containers 0.8.1 (GHC 9.14.2)
