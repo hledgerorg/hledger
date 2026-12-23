@@ -18,7 +18,7 @@ plain text accounting app.
 or
 'hledger web [OPTS] [QUERY]'
 
-   This manual is for hledger's web interface, version 2.0.  See also
+   This manual is for hledger's web interface, version 2.0.1.  See also
 the hledger manual for common concepts and file formats.
 
    hledger is a robust, user-friendly, cross-platform set of programs
@@ -176,7 +176,7 @@ General input flags:
   -I                        shortcut for --ignore-assertions --ignore-lots
      --txn-tolerance=...    how much imbalance to allow in transactions:
                             'entry':   - the entry's precision (default)
-                            'display': - display precision (legacy)
+                            'display': - display precision (deprecated)
      --infer-costs          infer costs from conversion equity postings
      --infer-equity         infer conversion equity postings from costs
      --infer-imbalance      add postings showing tolerated imbalances
@@ -978,22 +978,22 @@ shortcuts, sidebar toggle and folding don't work.
 
 Tag Table:
 Node: Top223
-Node: OPTIONS2577
-Node: WEB UI15201
-Node: PERMISSIONS21325
-Node: EDITING UPLOADING DOWNLOADING22579
-Node: REPORTS23966
-Node: Options25177
-Node: Charts28323
-Node: From a report to its transactions30122
-Node: Holdings31121
-Node: URL PARAMETERS32942
-Node: RELOADING35215
-Node: JSON API35781
-Node: DEBUG OUTPUT41753
-Node: LANGUAGE42292
-Node: ENVIRONMENT43417
-Node: BUGS43651
+Node: OPTIONS2579
+Node: WEB UI15207
+Node: PERMISSIONS21331
+Node: EDITING UPLOADING DOWNLOADING22585
+Node: REPORTS23972
+Node: Options25183
+Node: Charts28329
+Node: From a report to its transactions30128
+Node: Holdings31127
+Node: URL PARAMETERS32948
+Node: RELOADING35221
+Node: JSON API35787
+Node: DEBUG OUTPUT41759
+Node: LANGUAGE42298
+Node: ENVIRONMENT43423
+Node: BUGS43657
 
 End Tag Table
 

@@ -1,6 +1,6 @@
 .\"t
 
-.TH "HLEDGER" "1" "December 2026" "hledger-2.0 " "hledger User Manuals"
+.TH "HLEDGER" "1" "December 2026" "hledger-2.0.1 " "hledger User Manuals"
 
 
 
@@ -24,7 +24,7 @@ accounting and a simple, editable file format.
 hledger is inspired by and largely compatible with ledger(1), and
 largely interconvertible with beancount(1).
 .PP
-This manual is for hledger\(aqs command line interface, version 2.0.
+This manual is for hledger\(aqs command line interface, version 2.0.1.
 It also describes the common options, file formats and concepts used by
 all hledger programs.
 It might accidentally teach you some bookkeeping/accounting as well!
@@ -419,7 +419,7 @@ General input flags:
   \-I                        shortcut for \-\-ignore\-assertions \-\-ignore\-lots
      \-\-txn\-tolerance=...    how much imbalance to allow in transactions:
                             \(aqentry\(aq:   \- the entry\(aqs precision (default)
-                            \(aqdisplay\(aq: \- display precision (legacy)
+                            \(aqdisplay\(aq: \- display precision (deprecated)
      \-\-infer\-costs          infer costs from conversion equity postings
      \-\-infer\-equity         infer conversion equity postings from costs
      \-\-infer\-imbalance      add postings showing tolerated imbalances
@@ -576,7 +576,7 @@ a separate config file with \f[CR]\-\-conf\f[R].
 In a config file you can also define command aliases: your own custom
 commands, which expand to a longer command line (similar to git\(aqs
 aliases).
-(Since 1.99.4.)
+(Since 2.0.)
 Eg:
 .IP
 .EX
@@ -673,7 +673,7 @@ containing a \f[CR]hledger.conf\f[R] file.
 .IP "7." 3
 If hledger reports an error in a config file which should be fine, you
 might be running an older hledger version.
-(Since 1.99.6, config file errors show the hledger version; with older
+(Since 2.0, config file errors show the hledger version; with older
 versions, check which hledger executables are in your PATH.)
 .IP "8." 3
 A config file with errors doesn\(aqt stop help flags like
@@ -1225,12 +1225,6 @@ in the journal.
 .IP \(bu 2
 \f[CR]add\f[R] creates entries in journal format; it won\(aqt work with
 timeclock or timedot files.
-.IP \(bu 2
-There is a known issue on Windows if this hledger version is built from
-stackage: the prompts will show ANSI junk instead of colours (#2410).
-You can avoid this by using official hledger release binaries or by
-building it with haskeline >=0.8.4; or by running \f[CR]add\f[R] with
-\f[CR]\-\-color=no\f[R], perhaps configured in your config file.
 .PP
 Examples:
 .IP \(bu 2
@@ -1397,6 +1391,7 @@ Flags:
   \-g \-\-get                  fetch new data first by running the get command
      \-\-catchup              just mark all transactions as already imported
      \-\-dry\-run              just show the transactions to be imported
+     \-\-to=FILE              append to this journal file, not the main one
      \-\-layout=hledger1|COL  how should posting amounts be aligned ?
                             hledger1 \- right\-align amounts, as in hledger 1
                             COL      \- align decimal marks at column COL
@@ -1414,6 +1409,9 @@ The import destination is the default journal file, or another specified
 in the usual way with \f[CR]$LEDGER_FILE\f[R] or
 \f[CR]\-f/\-\-file\f[R].
 It should be in journal format.
+The new transactions are appended to its main file, or with
+\f[CR]\-\-to\f[R], to another of its files (see Importing to an included
+file).
 .PP
 Before writing anything, \f[CR]import\f[R] checks that the journal will
 still be readable with the new transactions added, as the next read with
@@ -1433,6 +1431,13 @@ $ hledger import bank1\-checking.csv bank1\-savings.csv
 .EX
 $ hledger import *.csv
 .EE
+.PP
+A file argument can be a glob pattern, which hledger expands itself.
+So \f[CR]import *.csv\f[R] works on Windows too, where CMD and
+PowerShell leave wildcards to the program.
+On unix the shell usually expands them first; you can quote a pattern to
+let hledger do it instead.
+A pattern which matches no files is an error.
 .SS Default import sources
 If \f[CR]import\f[R] is run with no file arguments, it looks in the
 journal\(aqs \f[CR]rules/\f[R] directory (next to the main journal file)
@@ -1533,8 +1538,13 @@ the order of same\-date items is stable across imports
 .IP "4." 3
 the newest items have the newest dates
 .PP
-(Occasional violations of 2\-4 are often harmless; you can reduce the
-chance of disruption by downloading and importing more often.)
+(Occasional violations of 2\-3 are often harmless; you can reduce the
+chance of disruption by downloading and importing more often.
+But if your bank adds items late, with dates older than items it has
+already shown, violating 4, importing more often makes it more likely
+that those late items will be skipped.
+With such a bank, import less often, and check for missed items when
+reconciling (see below).)
 .PP
 Overlap detection is automatic, and shouldn\(aqt require much attention
 from you, except perhaps at first import (see below).
@@ -1581,6 +1591,7 @@ Download and import more often, eg twice a week, at least while you are
 learning.
 It\(aqs easier to review and troubleshoot when there are fewer
 transactions.
+(But not if your bank adds items late; see above.)
 .SS First import
 The first time you import from a file, when no corresponding .latest
 file has been created yet, all of the records will be imported.
@@ -1613,9 +1624,19 @@ would repeat the date that many times:
 .PP
 Then \f[CR]hledger import foobank.csv [\-\-dry\-run]\f[R] will import
 only the newer records.
+.SS Imported amounts
+Journal entries added by import have the amounts that the rules (or the
+imported file) gave them.
+A posting given no amount is written without one, and its amount is
+inferred when the journal is read, using the whole journal.
+Eg a sale whose rules set \f[CR]account3 revenues:gains\f[R] with no
+\f[CR]amount3\f[R] gets its gain calculated from the lots it sells.
+Likewise, inferred costs are not added, amounts in a commodity alias are
+not converted, and lot postings get no lot subaccounts: the journal does
+those things when it is read.
 .SS Importing balance assignments
-Journal entries added by import will have all posting amounts made
-explicit (like \f[CR]print \-x\f[R]).
+Journal entries added by import have balance assignments\(aq amounts
+made explicit.
 .PP
 This means that any balance assignments in the imported entries would
 need to be evaluated.
@@ -1642,8 +1663,71 @@ Amounts in entries added by import will be formatted according to the
 journal\(aqs canonical commodity styles, as declared by
 \f[CR]commodity\f[R] directives or inferred from the journal\(aqs
 amounts.
+But their decimal mark is always the one the receiving file will read
+them with, as declared by a \f[CR]decimal\-mark\f[R],
+\f[CR]commodity\f[R] or \f[CR]D\f[R] directive, so that they are read
+back unchanged.
+(And \f[CR]import\f[R] checks this: if an amount would be read back
+differently, it stops with an error.)
 .PP
 Related: CSV > Amount decimal places.
+.SS Import and declarations
+The new entries are read with some of the main journal\(aqs declarations
+in effect, as if the data file was included by the main journal:
+.IP \(bu 2
+Account types.
+So eg an entry with equity conversion postings to an account which the
+main journal declares as type \f[CR]V\f[R] is recognised as such, and
+balances, even when the account name isn\(aqt one that hledger
+recognises by itself.
+.IP \(bu 2
+Lot tracking (\f[CR]lots:\f[R] tags on commodities and accounts).
+So eg a sale of a lot\-tracked commodity is recognised as a disposal,
+and a gain amount written by the rules is checked against the lots, not
+counted when balancing the entry.
+(The new entries\(aq lots are calculated when the whole journal is
+checked, after reading them, since their earlier lots are in the
+journal.)
+.IP \(bu 2
+Commodity aliases.
+So eg a purchase priced in GBX and paid in GBP
+(\f[CR]10 VOD \(at 150 GBX\f[R], \f[CR]\-15 GBP\f[R]) balances, when the
+main journal declares GBX as an alias of GBP.
+.PP
+Account aliases are not applied when reading the new entries (as with an
+included file, which gets them only after it has been read).
+So they won\(aqt help an entry balance, eg by renaming an account to a
+conversion account; use the right account names in your CSV rules.
+.SS Importing to an included file
+If your journal is split into several files, eg a main file which
+includes one file per year, you can append the new entries to one of
+those files with \f[CR]\-\-to\f[R]:
+.IP
+.EX
+$ hledger \-f main.journal import \-\-to transactions/2026.journal bank.csv
+.EE
+.PP
+The whole journal is still read, and checked with the new entries added,
+so the entries can rely on declarations and history in the other files
+(eg commodity aliases, or lots bought in earlier years).
+Only the place they are written to changes.
+The \f[CR]rules/\f[R], \f[CR]data/\f[R] and \f[CR]data/archive/\f[R]
+directories are still the ones next to the main file.
+.PP
+The file must be one of the journal\(aqs files, so that the next read of
+the journal sees the new entries.
+If it is included by a glob pattern (eg
+\f[CR]include transactions/*.journal\f[R]), create it before the first
+import to it.
+A relative path is relative to the current directory.
+.PP
+This is different from importing with
+\f[CR]\-f transactions/2026.journal\f[R], which reads and checks that
+file (and any files it includes) on its own.
+That works only if the file is a complete journal by itself.
+.PP
+You could put \f[CR]\-\-to\f[R] in an \f[CR][import]\f[R] section of
+your config file, and update it at the start of each year.
 .SS Import archiving
 When importing from a CSV rules file
 (\f[CR]hledger import bank.rules\f[R]), you can use the archive rule to
@@ -4437,31 +4521,31 @@ gains), and their performance, as of the report end date.
 An example:
 .IP
 .EX
-$ hledger holdings \-e 2023\-04\-02
-Holdings on 2023\-04\-01
+$ hledger holdings \-e 2023\-07\-07
+Holdings on 2023\-07\-06
 
                            ||       Date   Age    Units  Avg cost  Unit price  Total cost  Total value  Weight        UGain   UGain%     RGain     XIRR 
 ===========================++===========================================================================================================================
- assets:investments:stocks || 2022\-04\-07  359d  10 INFY    2.00 ₹    100.00 ₹     20.00 ₹   1,000.00 ₹    6.4%     980.00 ₹  4900.0%            5252.4% 
- assets:investments:stocks ||                   73 LTTS    4.79 ₹    200.00 ₹    350.00 ₹  14,600.00 ₹   93.6%  14,250.00 ₹  4071.4%  140.00 ₹  4290.2% 
+ assets:investments:stocks || 2022\-04\-07  1.2y  10 INFY    2.00 ₹    100.00 ₹     20.00 ₹   1,000.00 ₹    6.4%     980.00 ₹  4900.0%            2211.2% 
+ assets:investments:stocks ||                   73 LTTS    4.79 ₹    200.00 ₹    350.00 ₹  14,600.00 ₹   93.6%  14,250.00 ₹  4071.4%  140.00 ₹  1871.7% 
 \-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-++\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-
-                           ||                                                    370.00 ₹  15,600.00 ₹  100.0%  15,230.00 ₹  4116.2%  140.00 ₹  4342.1% 
+                           ||                                                    370.00 ₹  15,600.00 ₹  100.0%  15,230.00 ₹  4116.2%  140.00 ₹  1890.0% 
 .EE
 .PP
 With \f[CR]\-\-lots\f[R], the individual lots are shown:
 .IP
 .EX
-$ hledger holdings \-\-lots \-e 2023\-04\-02
-Holdings on 2023\-04\-01
+$ hledger holdings \-\-lots \-e 2023\-07\-07
+Holdings on 2023\-07\-06
 
                                                          ||       Date   Age    Units  Unit cost  Unit price  Total cost  Total value  Weight        UGain   UGain%     RGain     XIRR 
 =========================================================++============================================================================================================================
- assets:investments:stocks:{2022\-04\-06, \(dq0002\(dq, 10.00 ₹} || 2022\-04\-06  360d  13 LTTS    10.00 ₹    200.00 ₹    130.00 ₹   2,600.00 ₹   16.7%   2,470.00 ₹  1900.0%  140.00 ₹  3876.1% 
- assets:investments:stocks:{2022\-04\-07, 2.00 ₹}          || 2022\-04\-07  359d  10 INFY     2.00 ₹    100.00 ₹     20.00 ₹   1,000.00 ₹    6.4%     980.00 ₹  4900.0%            5252.4% 
- assets:investments:stocks:{2022\-05\-06, \(dq0002\(dq, 11.00 ₹} || 2022\-05\-06  330d  20 LTTS    11.00 ₹    200.00 ₹    220.00 ₹   4,000.00 ₹   25.6%   3,780.00 ₹  1718.2%            5032.7% 
- assets:investments:stocks:{2022\-06\-06, \(dq0002\(dq, 0.00 ₹}  || 2022\-06\-06  299d  40 LTTS          0    200.00 ₹           0   8,000.00 ₹   51.3%   8,000.00 ₹                             
+ assets:investments:stocks:{2022\-04\-06, \(dq0002\(dq, 10.00 ₹} || 2022\-04\-06  1.2y  13 LTTS    10.00 ₹    200.00 ₹    130.00 ₹   2,600.00 ₹   16.7%   2,470.00 ₹  1900.0%  140.00 ₹  1571.9% 
+ assets:investments:stocks:{2022\-04\-07, 2.00 ₹}          || 2022\-04\-07  1.2y  10 INFY     2.00 ₹    100.00 ₹     20.00 ₹   1,000.00 ₹    6.4%     980.00 ₹  4900.0%            2211.2% 
+ assets:investments:stocks:{2022\-05\-06, \(dq0002\(dq, 11.00 ₹} || 2022\-05\-06  1.2y  20 LTTS    11.00 ₹    200.00 ₹    220.00 ₹   4,000.00 ₹   25.6%   3,780.00 ₹  1718.2%            1721.8% 
+ assets:investments:stocks:{2022\-06\-06, \(dq0002\(dq, 0.00 ₹}  || 2022\-06\-06  1.1y  40 LTTS          0    200.00 ₹      0.00 ₹   8,000.00 ₹   51.3%   8,000.00 ₹                             
 \-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-++\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-
-                                                         ||                                                     370.00 ₹  15,600.00 ₹  100.0%  15,230.00 ₹  4116.2%  140.00 ₹  4342.1% 
+                                                         ||                                                     370.00 ₹  15,600.00 ₹  100.0%  15,230.00 ₹  4116.2%  140.00 ₹  1890.0% 
 .EE
 .PP
 The columns show:
@@ -4493,6 +4577,11 @@ the realised gain from disposals so far (RGain)
 and the annualised rate of return, as of the report end date (XIRR,
 calculated from the holding\(aqs dated cashflows and current value, like
 roi\(aqs IRR; it includes realised gains).
+It is left blank when the cashflows span less than a year: annualising a
+shorter period\(aqs return would extrapolate it, often to a huge,
+meaningless rate (performance reporting standards, like GIPS, don\(aqt
+do it).
+UGain% shows the un\-annualised gain.
 Lots received without a transacted cost (eg transferred from another
 account) count as invested at their cost basis on their acquisition
 date.
@@ -4636,8 +4725,8 @@ RGain is the realised gain from disposals during the period.
 .IP \(bu 2
 XIRR is the annualised rate of return for the period, counting the value
 on the day before the start date as invested then.
-For a short period this can be a very large number (or blank, when too
-large to calculate); UGain% shows the period\(aqs un\-annualised gain.
+It is blank for a period shorter than a year; UGain% shows the
+period\(aqs un\-annualised gain.
 .PP
 The start date is the first day of the period, so gains are measured
 from the previous day\(aqs closing prices: \f[CR]\-p today\f[R] shows
@@ -4665,6 +4754,8 @@ at the end of each period, each computed as on that date (eg valued at
 its market prices).
 When the holdings are all of one commodity (eg with a \f[CR]cur:\f[R]
 query), their Units, Avg cost and Unit price are shown too.
+The XIRR column is shown when some period has one (its cashflows span at
+least a year; eg not with \f[CR]\-\-change \-M\f[R]).
 .PP
 The gain columns\(aq period is selected as in other periodic reports
 (accumulation mode):
@@ -4693,11 +4784,11 @@ commodities excluded from its totals for having no market price.
 $ hledger holdings \-M \-e 2026\-04\-01
 Monthly holdings, 2026\-01\-31..2026\-03\-31
 
-            ||  Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain     XIRR 
-============++======================================================================================
- 2026\-01\-31 || 10 AAA       $10         $12        $100         $120    $20   20.0%          820.5% 
- 2026\-02\-28 ||  6 AAA       $10         $15         $60          $90    $30   50.0%    $20  1566.4% 
- 2026\-03\-31 ||  6 AAA       $10          $9         $60          $54    $\-6  \-10.0%    $20   108.0% 
+            ||  Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain 
+============++=============================================================================
+ 2026\-01\-31 || 10 AAA       $10         $12        $100         $120    $20   20.0%        
+ 2026\-02\-28 ||  6 AAA       $10         $15         $60          $90    $30   50.0%    $20 
+ 2026\-03\-31 ||  6 AAA       $10          $9         $60          $54    $\-6  \-10.0%    $20 
 .EE
 .SS Holdings charts
 With \f[CR]\-\-chart\f[R], holdings are shown as a chart: a bar for each
@@ -5229,8 +5320,12 @@ they can still be read without the commodity\(aqs \f[CR]lots:\f[R]
 declaration when the default cost basis method is used; but with other
 methods, or \f[CR]lots: NONE\f[R] accounts, the missing declarations
 will change how they are read.
-(\f[CR]\-\-export\f[R] output keeps lot entries as written, since it
-reproduces the declarations.)
+Likewise, entries that rely on declared account types may be read
+differently, or fail to balance: eg equity conversion postings
+recognised by a declared Conversion account (type \f[CR]V\f[R]), or gain
+postings by a declared Gain account (type \f[CR]G\f[R]).
+(\f[CR]\-\-export\f[R] output keeps lot entries as written, and
+reproduces the declarations, so it is read the same way.)
 To suppress errors from these, we often use the \f[CR]\-I\f[R] flag
 (short for \f[CR]\-\-ignore\-assertions \-\-ignore\-lots\f[R]).
 So any time you are reading from standard input with \f[CR]\-f\-\f[R],
@@ -6069,15 +6164,24 @@ how long the program ran for
 .IP \(bu 2
 the number of transactions processed per second
 .IP \(bu 2
-the peak live memory in use by the program to do its work
+the megabytes of input processed per second (this depends less on the
+data\(aqs shape, eg for a journal with many market prices)
 .IP \(bu 2
-the peak allocated memory as seen by the program
+the most system memory the program used (when available)
 .PP
 By default, the output is reasonably discreet; it reveals the main file
 name, your activity level, and the speed of your machine.
 .PP
 With \f[CR]\-v/\-\-verbose\f[R], more details are shown: the full paths
 of all files, and the names of the commodities you work with.
+.PP
+\(dqCommodities\(dq counts the commodities used in the period\(aqs
+transactions.
+\(dqMarket prices\(dq counts the P directives in the period, and the
+commodities they give prices for (which can be many more, eg with a
+downloaded price feed).
+Where the requested period is open\-ended, prices before or after the
+transactions are counted too, so with no period, all of them are.
 .PP
 With \f[CR]\-q/\-\-oneline\f[R], only one line of output is shown, in a
 machine\-friendly tab\-separated format: the program version, the main
@@ -6100,13 +6204,13 @@ Payees/descriptions : 1000
 Accounts            : 1000 (depth 10)
 Commodities         : 26
 Base currency       : B
-Market prices       : 1000
-Runtime stats       : 0.12 s elapsed, 8266 txns/s, 4 MB live, 16 MB alloc
+Market prices       : 1000 (1 commodity)
+Runtime stats       : 0.04 s elapsed, 28458 txns/s, 4.5 MB/s, 10 MB used
 .EE
 .IP
 .EX
 $ hledger stats \-q \-f examples/10ktxns\-1kaccts.journal
-1.50.99\-g0835a2485\-20251119, mac\-aarch64    10ktxns\-1kaccts.journal 0.66 s elapsed  15244 txns/s    28 MB live  86 MB alloc
+2.0.99\-g130a619db\-20261212, mac\-aarch64 10ktxns\-1kaccts.journal 0.12 s elapsed  82723 txns/s    13.4 MB/s   55 MB used
 .EE
 .PP
 This command supports the \-o/\-\-output\-file option (but not
@@ -7657,6 +7761,9 @@ Scientific E notation is allowed:
 EUR 1E3
 .EE
 .PP
+(Exponents larger than 1000000 are rejected, since typos could produce
+very large numbers using up a lot of time or memory.)
+.PP
 .SS Decimal marks
 A \f[I]decimal mark\f[R] can be written as a period or a comma:
 .IP
@@ -8256,6 +8363,8 @@ They are explained elsewhere, but here\(aqs a quick reference:
  lotsplit\-posting       \-\- appears on the parts of a posting split across several lots (with \-\-lots)
  lot\-parent\-assertion   \-\- appears on postings carrying a balance assertion moved
                            from a posting that was split across several lots
+ atcost\-disposal        \-\- appears on the postings of a lot disposal without a price
+                           (a fee or gift paid in kind..), which are priced at cost basis
 .EE
 .PP
 The second group above (generated\-transaction, etc.)
@@ -8374,6 +8483,19 @@ error.
 So you can combine file trees that weren\(aqt designed to work together.
 The interactions to watch for are conflicting display styles, account
 types, and market prices.
+.PP
+These declarations reach other file trees only after each has been read
+and balanced; they affect reports and strict mode checks, not how
+entries are read.
+Eg an account type declared in one file tree is shown in reports and
+matched by \f[CR]type:\f[R] queries everywhere, but it doesn\(aqt help
+another file tree\(aqs entries balance, or get their equity conversion
+postings recognised.
+For that, declare it in the same file tree, eg by including the other
+file (a CSV file can be included too).
+(\f[CR]import\f[R] is an exception: it reads the new entries with the
+main journal\(aqs account types, lot tracking and commodity aliases in
+effect.)
 .SS Directives summary
 .PP
 .TS
@@ -8454,6 +8576,7 @@ T{
 \f[B]\f[CB]account\f[B]\f[R] \f[CR]type:\f[R] tag
 T}@T{
 Declares the account\(aqs type.
+(Other file trees see it in reports only: see combining file trees.)
 T}@T{
 all files
 T}
@@ -8929,6 +9052,10 @@ type.
 Having some types declared and some inferred can disrupt certain
 reports.
 .IP \(bu 2
+Once you declare any account with a type (say \f[CR]type:G\f[R]),
+hledger stops inferring that type from the names of other accounts.
+Inferring types from account names is only done as a fallback.
+.IP \(bu 2
 The rules for inferring types from account names are as follows (using
 Regular expressions).
 .PD 0
@@ -8945,7 +9072,7 @@ If account\(aqs name contains this case insensitive regular expression | its typ
 \(haassets?(:|$)                                                       | Asset
 \(ha(debts?|liabilit(y|ies))(:|$)                                      | Liability
 \(haequity:(trad(e|ing)|conversion)s?(:|$)                             | Conversion
-\(haequity:unreali[sz]ed([\- ](capital[\- ])?gains?)?(:|$)               | UnrealisedGain
+\(haequity:unreali[sz]ed([\- ]?(capital[\- ]?)?gains?)?(:|$)              | UnrealisedGain
 \(haequity:imbalances?(:|$)                                            | Imbalance
 \(haequity(:|$)                                                        | Equity
 \(ha(income|revenue)s?:(capital[\- ]?)?(gains?|loss(es)?)(:|$)          | Gain
@@ -9117,6 +9244,20 @@ aliases defined after/below the entry do not affect it.
 This gives nearby aliases precedence over distant ones, and helps
 provide semantic stability \- aliases will keep working the same way
 independent of which files are being read and in which order.
+.PP
+So an alias that normalises account names for the others, such as one
+letting you write \f[CR].\f[R] instead of \f[CR]:\f[R], usually belongs
+last, just above the entries, where it is applied first.
+The other aliases then see normalised names, and should use \f[CR]:\f[R]
+in their replacements:
+.IP
+.EX
+alias ow = w:ow
+alias /\(rs./ = :
+
+2025\-01\-01
+  (ow.aaa)  1   ; \-> w:ow:aaa
+.EE
 .PP
 In case of trouble, adding \f[CR]\-\-debug=6\f[R] to the command line
 will show which aliases are being applied when.
@@ -9890,15 +10031,9 @@ Partial or relative dates (like \f[CR]12/31\f[R], \f[CR]25\f[R],
 \f[CR]tomorrow\f[R], \f[CR]last week\f[R], \f[CR]next quarter\f[R]) are
 usually not recommended in periodic rules, since the results will change
 as time passes.
-If used, they will be interpreted relative to, in order of preference:
-.IP "1." 3
-the first day of the default year specified by a recent \f[CR]Y\f[R]
-directive
-.IP "2." 3
-or the date specified with \f[CR]\-\-today\f[R]
-.IP "3." 3
-or the date on which you are running the report.
-.PP
+If used, they will be interpreted relative to the date on which you are
+running the report (or the date specified with \f[CR]\-\-today\f[R]),
+except that a \f[CR]Y\f[R] directive in effect sets their year.
 They will not be affected at all by report period or forecast period
 dates.
 .SS Two spaces between period expression and description!
@@ -10076,7 +10211,7 @@ less important or even not recommended for most users.
 Downsides are mentioned to help you decide if you want to use them.
 .SS Amount expressions
 AKA \(dqinline math\(dq.
-\f[I]Since 1.99.6\f[R]
+\f[I]Since 2.0\f[R]
 .PP
 A posting amount can also be a simple arithmetic expression, which
 hledger calculates when reading the journal.
@@ -10574,9 +10709,13 @@ lot\(aqs cost basis: \f[CR]{LOTUNITCOST}\f[R] or
 \f[CR](LOTNOTE)\f[R].
 hledger will read these, as an alternative to its own cost basis syntax.
 .PP
-We also read Ledger\(aqs fixed price syntax, \f[CR]{=LOTUNITCOST}\f[R]
-or \f[CR]{{=LOTTOTALCOST}}\f[R], treating it as equivalent to
-\f[CR]{LOTUNITCOST}\f[R] or \f[CR]{{LOTTOTALCOST}}\f[R].
+Ledger\(aqs fixed price syntax, \f[CR]{=LOTUNITCOST}\f[R],
+\f[CR]{{=LOTTOTALCOST}}\f[R], \f[CR]\(at =UNITCOST\f[R] or
+\f[CR]\(at\(at =TOTALCOST\f[R], is not supported, and gives a parse
+error.
+Use an ordinary cost (\f[CR]\(at UNITCOST\f[R]) or cost basis
+(\f[CR]{LOTUNITCOST}\f[R]) instead; or for a value that doesn\(aqt
+follow market prices, a separate commodity with a single P price.
 .PP
 .SH CSV
 hledger can read transactions from CSV (comma\-separated values) files.
@@ -11304,7 +11443,7 @@ comment note: %somefield \- %anotherfield, date: %1
 account1 assets:%(type)checking
 .EE
 .SS Functions
-\f[I]Since 1.99.6; experimental\f[R]
+\f[I]Since 2.0; experimental\f[R]
 .PP
 To transform a value while interpolating it, write a \f[CR]%{...}\f[R]
 expression calling one of the built\-in functions below.
@@ -11616,6 +11755,14 @@ work exactly like the above, but should be used when the CSV has two
 amount fields.
 This is analogous to \f[CR]amount\-in\f[R] and \f[CR]amount\-out\f[R],
 and those tips also apply here.
+.RS 4
+.PP
+If a record has values for both a numbered and an unnumbered amount rule
+for the same posting (posting 1 or 2), the numbered one is used.
+Eg with \f[CR]amount %a\f[R] and \f[CR]amount2 %b\f[R], posting 2\(aqs
+amount is \f[CR]%b\f[R], or the negated \f[CR]%a\f[R] in records where
+\f[CR]%b\f[R] is empty.
+.RE
 .IP "5." 3
 Remember that \f[CR]fields\f[R] can also do assignments.
 So if you name a CSV field \(dqamount\(dq in \f[CR]fields\f[R], that
@@ -11797,6 +11944,10 @@ otherwise, the style inferred from EUR amounts in the journal
 .IP "3." 3
 otherwise, the style inferred from EUR amounts generated by the CSV
 rules.
+.PP
+But the decimal mark is always the one the receiving file will read them
+with (declared by a \f[CR]decimal\-mark\f[R], \f[CR]commodity\f[R] or
+\f[CR]D\f[R] directive), so that they are read back unchanged.
 .PP
 TLDR: if \f[CR]import\f[R] is not generating the precisions or styles
 you want, add a \f[CR]commodity\f[R] directive to specify them.
@@ -14073,12 +14224,13 @@ account hierarchy.
 When pivoting a posting that has multiple values for a tag, the tag\(aqs
 first value will be used as the pivoted value.
 .IP \(bu 2
-When a posting has multiple commodities, the pivoted value of
-\(dqcomm\(dq/\(dqcur\(dq will be \(dq\(dq.
-Also when an unrecognised tag name or field is provided, its pivoted
-value will be \(dq\(dq.
-(If this causes confusing output, consider excluding those postings from
-the report.)
+When a posting has no value for the field or tag (eg the tag is absent
+or empty, or \(dqcomm\(dq/\(dqcur\(dq is pivoted on a posting with
+multiple commodities), its pivoted value will be \f[CR]\-\f[R].
+So pivoted account names are never empty, and \f[CR]print \-\-pivot\f[R]
+output remains a valid journal.
+(If the \f[CR]\-\f[R] values are distracting, consider excluding those
+postings from the report.)
 .PP
 Examples:
 .IP
@@ -14102,7 +14254,7 @@ Pivoted balance report, using member: tag values instead:
 .IP
 .EX
 $ hledger balance \-\-pivot member
-               2 EUR
+               2 EUR  \-
               \-2 EUR  John Doe
 \-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-
                    0
@@ -14121,7 +14273,7 @@ Another way (the acct: query matches against the pivoted \(dqaccount
 name\(dq):
 .IP
 .EX
-$ hledger balance \-\-pivot member acct:.
+$ hledger balance \-\-pivot member not:acct:\(ha\-$
               \-2 EUR  John Doe
 \-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-
               \-2 EUR
@@ -14565,16 +14717,7 @@ This masked larger imbalances, and made balancing depend on display
 settings (see issue #2402).
 So some journal entries (or CSV rules) that worked with hledger <1.50
 are now rejected with an \(dqunbalanced transaction\(dq error.
-If you hit this, you can:
-.IP \(bu 2
-restore the old behaviour, by adding
-\f[CR]\-\-txn\-tolerance=display\f[R] (formerly
-\f[CR]\-\-txn\-balancing=old\f[R]) to the command or to your
-\f[CR]\(ti/.hledger.conf\f[R] file.
-This lets you keep using old journals unchanged.
-.IP \(bu 2
-or fix the problem entries (recommended), in one of these ways:
-.RS 2
+If you hit this, please fix the problem entries, in one of these ways:
 .IP "1." 3
 make cost amounts more precise (add more or better decimal digits)
 .IP "2." 3
@@ -14582,7 +14725,12 @@ or make non\-cost amounts less precise (remove unnecessary decimal
 digits that are raising the precision)
 .IP "3." 3
 or add a posting to absorb the imbalance, as described above.
-.RE
+.PP
+Or, you can restore the old behaviour by adding
+\f[CR]\-\-txn\-tolerance=display\f[R] (formerly
+\f[CR]\-\-txn\-balancing=old\f[R]) to the command or to your
+\f[CR]\(ti/.hledger.conf\f[R] file.
+This lets you keep using old journals unchanged, but it is deprecated.
 .SH Amount formatting
 .SS Commodity display style
 For the amounts in each commodity, hledger chooses a consistent display
@@ -14924,13 +15072,15 @@ $ hledger print \-\-infer\-equity
 2022\-01\-01
     assets:dollars                    $\-135
     assets:euros               €100 \(at $1.35
-    equity:conversion:$\-€:€           €\-100
-    equity:conversion:$\-€:$         $135.00
+    equity:conversion:$\-€             €\-100
+    equity:conversion:$\-€           $135.00
 .EE
 .PP
-The equity account names will be \(dqequity:conversion:A\-B:A\(dq and
-\(dqequity:conversion:A\-B:B\(dq where A is the alphabetically first
-commodity symbol.
+Each pair of commodities gets one equity account, named
+\(dqequity:conversion:A\-B\(dq, where A is the alphabetically first
+commodity symbol; it holds both commodities.
+(Before hledger 2.1, each commodity had its own subaccount,
+\(dqequity:conversion:A\-B:A\(dq and \(dqequity:conversion:A\-B:B\(dq.)
 You can customise the \(dqequity:conversion\(dq part by declaring an
 account with the \f[CR]V\f[R]/\f[CR]Conversion\f[R] account type (the
 first\-declared one, if there are several; or if none is declared, the
@@ -14959,8 +15109,8 @@ commodity AAPL  ; lots:
 $ hledger print \-\-infer\-equity desc:sell
 2026\-01\-03 sell
     assets:stock                     \-4 AAPL {2026\-01\-02, $100} \(at\(at $600
-    equity:conversion:$\-AAPL:AAPL     4 AAPL
-    equity:conversion:$\-AAPL:$      $\-400
+    equity:conversion:$\-AAPL          4 AAPL
+    equity:conversion:$\-AAPL         $\-400
     assets:cash                      $600
     revenues:gain                   $\-200
 .EE
@@ -14969,6 +15119,21 @@ If you write such an entry yourself, write the conversion postings at
 cost basis like this, and keep the transacted cost
 (\f[CR]\(at\f[R]/\f[CR]\(at\(at\f[R]) on the disposal posting, since the
 gain is calculated from it.
+The cost basis on the disposal posting can be written in full, left for
+hledger to fill in (\f[CR]{}\f[R]), or omitted.
+Include the gain posting; its amount can be omitted.
+Conversion postings which don\(aqt match the cost basis (eg recording
+the sale price instead) are reported as an error.
+Or, with \f[CR]\-\-infer\-costs\f[R], you can write the gain amount(s)
+and omit the transacted cost; it will be inferred as the cost basis plus
+the gain.
+(This requires that the entry has just one lot disposal, and that its
+gain postings are in the cost\(aqs commodity.
+Without gain postings, the disposal is assumed to be at cost.)
+With conversion postings, the gain posting must use a Gain account (type
+\f[CR]G\f[R], declared or inferred from its name); a posting to any
+other account is taken for an ordinary revenue or expense, such as a
+fee.
 .PP
 The generated equity conversion accounts need not be declared, even in
 strict mode.
@@ -15016,8 +15181,10 @@ This is the most verbose form.
 It will infer costs only in transactions with:
 .IP \(bu 2
 Two non\-equity postings, in different commodities.
-If one of them is lotful, the cost will be added to that one; otherwise
-it will be added to the first (top) one.
+If one of them acquires or disposes of a lot, the cost will be added to
+that one; otherwise it will be added to the first (top) one.
+(A lot disposal\(aqs conversion postings record its cost basis, so its
+cost is inferred as that plus any gain postings, as described above.)
 .IP \(bu 2
 Two postings to equity conversion accounts, next to one another, which
 balance the two non\-equity postings.
@@ -15035,7 +15202,10 @@ subaccounts.
 .RE
 .PP
 And multiple such four\-posting groups can coexist within a single
-transaction.
+transaction, even identical ones.
+When several postings could match a pair of conversion postings, they
+are matched in order: the first pair of conversion postings with the
+first matching posting, the second pair with the next one, and so on.
 When \f[CR]\-\-infer\-costs\f[R] fails, it does not infer a cost in that
 transaction, and does not raise an error (ie, it infers costs where it
 can).
@@ -15044,9 +15214,8 @@ Reading variant 5 journal entries, combining cost notation and equity
 postings, has all the same requirements.
 When reading such an entry fails, hledger raises an \(dqunbalanced
 transaction\(dq error.
-For a lot disposal, the conversion postings may balance the
-disposal\(aqs cost basis instead of its transacted cost, as described
-above.
+For a lot disposal, the conversion postings balance the disposal\(aqs
+cost basis instead of its transacted cost, as described above.
 .PP
 .SH Value reporting
 hledger can also show amounts \(dqat market value\(dq, converted to some
@@ -15070,24 +15239,20 @@ far as possible.
 (Commodities for which no conversion rate can be found, will not be
 converted.)
 .PP
-COMM should be the commodity symbol exactly as written in the
-journal\(aqs amounts or market prices (eg \f[CR]$\f[R], not
-\f[CR]USD\f[R], if the journal uses \f[CR]$\f[R]); ISO currency codes
-are not matched to symbols.
 If no conversion price to COMM can be found, a warning is printed,
 suggesting an equivalent journal commodity if one exists.
 Remember to quote special shell characters, if needed.
 Some examples:
 .IP \(bu 2
-\f[CR]\-X€\f[R]
+\f[CR]\-X €\f[R]
 .IP \(bu 2
-\f[CR]\-X$\f[R] (nothing after $, no quoting needed)
+\f[CR]\-X \(rs$\f[R]
 .IP \(bu 2
-\f[CR]\-X CNY\f[R] (the space after \-X is optional)
+\f[CR]\-X$\f[R] (with no space, quoting $ is not needed)
+.IP \(bu 2
+\f[CR]\-X CNY\f[R]
 .IP \(bu 2
 \f[CR]\-X \(aqred apples\(aq\f[R]
-.IP \(bu 2
-\f[CR]\-X \(aqr&r\(aq\f[R]
 .SS \-V: Value in default commodity(s)
 The \f[CR]\-V/\-\-market\f[R] flag is a variant of \f[CR]\-X\f[R] where
 you don\(aqt have to specify COMM.
@@ -15948,34 +16113,34 @@ return).
 To see all of these, add at least one market price declaration, eg:
 .IP
 .EX
-P 2026\-03\-31 AAPL $72
+P 2027\-01\-15 AAPL $72
 .EE
 .PP
 Then:
 .IP
 .EX
-$ hledger holdings \-e 2026\-04\-01
-Holdings on 2026\-03\-31
+$ hledger holdings \-e 2027\-01\-16
+Holdings on 2027\-01\-15
 
-               ||       Date  Age   Units  Avg cost  Unit price  Total cost  Total value  Weight  UGain  UGain%  RGain     XIRR 
+               ||       Date   Age   Units  Avg cost  Unit price  Total cost  Total value  Weight  UGain  UGain%  RGain    XIRR 
 ===============++===============================================================================================================
- assets:stocks || 2026\-01\-15  75d  5 AAPL       $50         $72        $250         $360  100.0%   $110   44.0%   $100  1865.3% 
+ assets:stocks || 2026\-01\-15  1.0y  5 AAPL       $50         $72        $250         $360  100.0%   $110   44.0%   $100  121.4% 
 \-\-\-\-\-\-\-\-\-\-\-\-\-\-\-++\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-
-               ||                  5 AAPL       $50                    $250         $360  100.0%   $110   44.0%   $100  1865.3% 
+               ||                   5 AAPL       $50                    $250         $360  100.0%   $110   44.0%   $100  121.4% 
 .EE
 .PP
 You can add \f[CR]\-\-lots\f[R] to see the individual lots (this works
 with all reports):
 .IP
 .EX
-$ hledger holdings \-e 2026\-04\-01 \-\-lots
-Holdings on 2026\-03\-31
+$ hledger holdings \-e 2027\-01\-16 \-\-lots
+Holdings on 2027\-01\-15
 
-                                 ||       Date  Age   Units  Unit cost  Unit price  Total cost  Total value  Weight  UGain  UGain%  RGain     XIRR 
+                                 ||       Date   Age   Units  Unit cost  Unit price  Total cost  Total value  Weight  UGain  UGain%  RGain    XIRR 
 =================================++================================================================================================================
- assets:stocks:{2026\-01\-15, $50} || 2026\-01\-15  75d  5 AAPL        $50         $72        $250         $360  100.0%   $110   44.0%   $100  1865.3% 
+ assets:stocks:{2026\-01\-15, $50} || 2026\-01\-15  1.0y  5 AAPL        $50         $72        $250         $360  100.0%   $110   44.0%   $100  121.4% 
 \-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-++\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-\-
-                                 ||                  5 AAPL        $50                    $250         $360  100.0%   $110   44.0%   $100  1865.3% 
+                                 ||                   5 AAPL        $50                    $250         $360  100.0%   $110   44.0%   $100  121.4% 
 .EE
 .SS Writing lot entries
 Lot tracking can be enabled in two ways:
@@ -16065,6 +16230,13 @@ reserved for lot subaccounts, and it must be a valid lot subaccount name
 (unless using \f[CR]\-I\f[R] or \f[CR]\-\-ignore\-lots\f[R]).
 Lot subaccount names must be complete, including all cost basis parts \-
 date, label if any, and cost.
+hledger shows the cost in lot names, and in cost basis annotations,
+without digit group marks (eg \f[CR]{2026\-01\-15, $1500}\f[R]), so that
+they can be read back unambiguously.
+Digit group marks written in a lot name are still accepted, and an
+ambiguous number like \f[CR]$1,500\f[R] is read like other amounts,
+using the \f[CR]decimal\-mark\f[R] and \f[CR]commodity\f[R] directives
+in effect (see Decimal marks).
 .PP
 When strictly checking account names, lot subaccounts are ignored \- you
 only need to declare the base account (eg \f[CR]assets:stocks\f[R]), not
@@ -16142,8 +16314,8 @@ Postings in such accounts are not lot\-tracked and get no lot
 subaccounts or gain postings, unless they have explicit lot annotations,
 which always enable tracking.
 Moving a lotful commodity from a tracked account into such an account is
-a disposal; moving it out again needs a cost basis or price on the
-receiving posting.
+a disposal (at cost basis, if you don\(aqt write a price); moving it out
+again needs a cost basis or price on the receiving posting.
 .PP
 Sometimes you may want to disable lots/gains processing entirely, to
 silence lot\-related errors when you are working with incomplete
@@ -16352,7 +16524,7 @@ also work.
 hledger reads the fee as a small disposal (consuming lots in the usual
 cost basis method order, before the transfer) and transfers the rest.
 With a price, the fee disposal gets a gain calculated; without one, it
-doesn\(aqt.
+is recorded at cost basis, with no gain (see Dispose below).
 Otherwise, mismatched sent/received totals are an error.
 \f[CR]print \-\-lots\f[R] (or \f[CR]print \-a\f[R]) shows how the entry
 was read.
@@ -16419,14 +16591,45 @@ One exception: an \f[I]in\-kind disposal\f[R], where the entry\(aqs
 non\-asset postings receive the disposed units (the same commodity, in
 the same total quantity, possibly split across postings), may be
 priceless.
-Eg a transfer fee deducted in the commodity, or an in\-kind donation.
-This is a simple way to record such outflows when you don\(aqt need a
-gain calculated: the disposed units leave their lot(s) carrying their
-own cost basis, so the remaining units\(aq basis is unchanged, but no
-gain or loss is recognised, and the receiving posting holds unpriced
-commodity units.
-To have the gain calculated, give the receiving posting a transacted
-price.
+Eg a transfer fee deducted in the commodity, a gift or donation, or
+inventory used.
+This is recorded as a disposal at cost: the disposed units are priced at
+their lots\(aq cost basis, and the receiving postings get the same total
+cost, so there is no gain or loss, and the entry balances at cost (in
+\f[CR]\-B\f[R], \f[CR]\-V\f[R] and \f[CR]\-\-infer\-equity\f[R] reports,
+too).
+Eg
+.IP
+.EX
+2026\-08\-02 a gift
+    assets:broker2     \-1 ETSY
+    expenses:gifts      1 ETSY
+.EE
+.PP
+is read (as \f[CR]print \-x\f[R] shows) as
+.IP
+.EX
+2026\-08\-02 a gift
+    assets:broker2     \-1 ETSY {2026\-01\-15, $50} \(at $50
+    expenses:gifts      1 ETSY \(at\(at $50
+.EE
+.PP
+At cost is often the right record: for gifts and donations (not a sale
+for the giver in many tax jurisdictions), inventory expensed as cost of
+goods sold, losses or theft, fees inside accounts whose gains don\(aqt
+matter.
+But when you pay with an appreciated asset in a taxable account (a fee
+paid in kind, spending), you may need to recognise the realised gain:
+then give the receiving posting a transacted price, eg
+\f[CR]expenses:fees  0.001 ETH \(at $3000\f[R], and the gain will be
+calculated as for a sale.
+(Your net income is the same either way; only its split between gain and
+expense differs.)
+.PP
+To review the disposals recorded at cost, query their hidden
+\f[CR]_atcost\-disposal\f[R] tag, eg
+\f[CR]hledger print tag:_atcost\-disposal\f[R], or
+\f[CR]hledger reg tag:_atcost\-disposal cur:ETH\f[R].
 .PP
 When the gain posting is inferred, it is calculated from the entry\(aqs
 dispose postings only (the quantity times the difference between selling
@@ -16637,6 +16840,11 @@ in the holdings Avg cost column and in disposal postings shown by
 \f[CR]print \-x\f[R], and transferring lots into or out of the pool
 carries the average with them (a lot\(aqs original cost can\(aqt be
 recovered from a pool).
+Balance reports add up postings, which keep the costs as written, so
+\f[CR]balance \-\-lots\f[R] with \f[CR]\-B\f[R] or \f[CR]\-\-gain\f[R]
+divides an account\(aqs cost (and gain) between its lots by their
+purchase costs, not by the average; the account totals are right, and
+\f[CR]holdings \-\-lots\f[R] shows each lot at the average cost.
 close \-\-lots writes each lot with the pool\(aqs average cost as of the
 closing date (\f[CR]{2026\-01\-15, $55}\f[R]), so that its output can be
 read back, eg to start a new file.
@@ -16939,6 +17147,8 @@ Lots of a commodity acquired on the same date (even in different
 accounts) must have unique labels to help identify them.
 If you don\(aqt provide these, hledger adds sequential labels
 automatically (\f[CR]\(dq0001\(dq\f[R], \f[CR]\(dq0002\(dq\f[R], ..).
+\f[CR]print \-x\f[R] shows these on the acquiring postings, as well as
+on later postings referring to those lots.
 Labels are used for sorting, so if you write your own, make them
 sortable.
 .PP
@@ -17212,10 +17422,20 @@ otherwise (if those are not available): the later of
 the report start date specified with
 \f[CR]\-b\f[R]/\f[CR]\-p\f[R]/\f[CR]date:\f[R]
 .IP \(bu 2
-the day after the latest ordinary transaction in the journal
+the day after the latest ordinary transaction in the same file tree
 .RE
 .IP \(bu 2
 otherwise (if none of these are available): today.
+.PP
+When you read several file trees (with several \f[CR]\-f\f[R] options),
+each one\(aqs forecast is generated separately (see Combining file
+trees).
+So a file containing only periodic transaction rules, read alongside a
+file of ordinary transactions, will forecast from today, not from the
+other file\(aqs latest transaction.
+To forecast from the latest ordinary transaction, read both files in one
+file tree, using a parent file which includes them; or set the start
+date explicitly with \f[CR]\-\-forecast=START..\f[R].
 .PP
 The forecast period ends on:
 .IP \(bu 2
@@ -17355,6 +17575,14 @@ an equity counterpart (equity transfer, e.g.
 opening balances)
 T}@T{
 As above
+T}
+T{
+\f[CR]atcost\-disposal\f[R]
+T}@T{
+The dispose postings, and the receiving non\-asset postings, of an
+in\-kind disposal without a price (a fee, gift..)
+T}@T{
+Prices them at cost basis, so the entry balances at cost with no gain
 T}
 T{
 \f[CR]ptype:gain\f[R]
@@ -18177,6 +18405,21 @@ T}@T{
 Use double quotes, and enclose the whole argument
 T}
 .TE
+.SS Wildcards
+On unix, the shell expands wildcards like \f[CR]*.csv\f[R] into matching
+file names before hledger sees them.
+(So quote query arguments containing \f[CR]*\f[R], \f[CR]?\f[R] or
+\f[CR][\f[R], in case they match some files.)
+Windows CMD and PowerShell don\(aqt do that; they pass wildcards to the
+program.
+.PP
+So hledger expands glob patterns itself in some places: the import
+command\(aqs file arguments (all matched files), \f[CR]\-f\f[R] and
+\f[CR]LEDGER_FILE\f[R] (the first matched file only), and the
+\f[CR]include\f[R] directive and CSV \f[CR]source\f[R] rule.
+.PP
+To read several files with \f[CR]\-f\f[R] on Windows, list them
+(\f[CR]\-f a.journal \-f b.journal\f[R]), or include them from one file.
 .SS Unicode characters
 hledger is expected to handle non\-ascii characters correctly:
 .IP \(bu 2
@@ -18531,8 +18774,8 @@ See the close command.
 If using version control, don\(aqt forget to \f[CR]git add\f[R] the new
 file.
 .SH hledger 1 and hledger 2
-hledger 2 (the 1.99.x previews, and 2.0 when released) reads hledger 1
-data, and most hledger 1 journals work unchanged.
+hledger 2 reads hledger 1 data, and most hledger 1 journals work
+unchanged.
 hledger 1 (1.52.x) continues to receive essential fixes, and both can be
 installed side by side (eg by renaming the hledger 1 executable to
 \f[CR]hledger1\f[R]).
@@ -18592,12 +18835,15 @@ to use the compacting garbage collector; on large journals this can
 reduce memory use by 20\-40%, while running 40\-60% slower.
 (A RTS \f[CR]\-M\f[R] limit also enables this automatically, as memory
 use approaches the limit.)
-A multi\-period report with more than 10,000 periods, or a
-\f[CR]\-\-forecast\f[R] that would generate more than 100,000
-transactions (which in practice means a mistyped date somewhere, making
-the report or the forecast span thousands of years), prints a warning
-before starting, since it may need a lot of memory, so that you can
-cancel it.
+To keep a typo (such as a mistyped year) from making hledger hang or use
+up all memory, hledger limits how much it will generate, to one million
+of each of these: report periods; multi\-period balance report cells
+(accounts times periods); transactions generated by
+\f[CR]\-\-forecast\f[R]; and days in a timeclock session.
+Exceeding one is an error, which helps you find the mistyped date or
+narrow the report.
+(Numbers in amounts are also limited, to exponents of one million, eg
+\f[CR]1e1000000\f[R].)
 .SS Troubleshooting
 Here are some common issues you might encounter when you run hledger,
 and how to resolve them (and remember also you can usually get quick

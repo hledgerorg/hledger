@@ -24,9 +24,9 @@ accounting and a simple, editable file format.  hledger is inspired by
 and largely compatible with ledger(1), and largely interconvertible with
 beancount(1).
 
-   This manual is for hledger's command line interface, version 2.0.  It
-also describes the common options, file formats and concepts used by all
-hledger programs.  It might accidentally teach you some
+   This manual is for hledger's command line interface, version 2.0.1.
+It also describes the common options, file formats and concepts used by
+all hledger programs.  It might accidentally teach you some
 bookkeeping/accounting as well!  You don't need to know everything in
 here to use hledger productively, but when you have a question about
 functionality, this doc should answer it.  It is detailed, so do skip
@@ -436,7 +436,7 @@ General input flags:
   -I                        shortcut for --ignore-assertions --ignore-lots
      --txn-tolerance=...    how much imbalance to allow in transactions:
                             'entry':   - the entry's precision (default)
-                            'display': - display precision (legacy)
+                            'display': - display precision (deprecated)
      --infer-costs          infer costs from conversion equity postings
      --infer-equity         infer conversion equity postings from costs
      --infer-imbalance      add postings showing tolerated imbalances
@@ -598,7 +598,7 @@ File: hledger.info,  Node: Command aliases,  Next: Config file troubleshooting, 
 
 In a config file you can also define command aliases: your own custom
 commands, which expand to a longer command line (similar to git's
-aliases).  (Since 1.99.4.)  Eg:
+aliases).  (Since 2.0.)  Eg:
 
 [alias]
 p     = print
@@ -676,9 +676,9 @@ Some tips:
   6. When you download hledger data from elsewhere, watch out for
      directories containing a 'hledger.conf' file.
   7. If hledger reports an error in a config file which should be fine,
-     you might be running an older hledger version.  (Since 1.99.6,
-     config file errors show the hledger version; with older versions,
-     check which hledger executables are in your PATH.)
+     you might be running an older hledger version.  (Since 2.0, config
+     file errors show the hledger version; with older versions, check
+     which hledger executables are in your PATH.)
   8. A config file with errors doesn't stop help flags like '--help' or
      '--version' from working, unless they're used with a command alias
      defined in that file, in which case the error is reported.
@@ -1201,11 +1201,6 @@ or press control-d or control-c to exit.
      commodity symbol repeated on amounts in the journal.
    * 'add' creates entries in journal format; it won't work with
      timeclock or timedot files.
-   * There is a known issue on Windows if this hledger version is built
-     from stackage: the prompts will show ANSI junk instead of colours
-     (#2410).  You can avoid this by using official hledger release
-     binaries or by building it with haskeline >=0.8.4; or by running
-     'add' with '--color=no', perhaps configured in your config file.
 
    Examples:
 
@@ -1408,6 +1403,7 @@ Flags:
   -g --get                  fetch new data first by running the get command
      --catchup              just mark all transactions as already imported
      --dry-run              just show the transactions to be imported
+     --to=FILE              append to this journal file, not the main one
      --layout=hledger1|COL  how should posting amounts be aligned ?
                             hledger1 - right-align amounts, as in hledger 1
                             COL      - align decimal marks at column COL
@@ -1422,7 +1418,9 @@ common import source.
 
    The import destination is the default journal file, or another
 specified in the usual way with '$LEDGER_FILE' or '-f/--file'.  It
-should be in journal format.
+should be in journal format.  The new transactions are appended to its
+main file, or with '--to', to another of its files (see Importing to an
+included file).
 
    Before writing anything, 'import' checks that the journal will still
 be readable with the new transactions added, as the next read with the
@@ -1437,6 +1435,12 @@ $ hledger import bank1-checking.csv bank1-savings.csv
 
 $ hledger import *.csv
 
+   A file argument can be a glob pattern, which hledger expands itself.
+So 'import *.csv' works on Windows too, where CMD and PowerShell leave
+wildcards to the program.  On unix the shell usually expands them first;
+you can quote a pattern to let hledger do it instead.  A pattern which
+matches no files is an error.
+
 * Menu:
 
 * Default import sources::
@@ -1444,8 +1448,11 @@ $ hledger import *.csv
 * Import dry run::
 * Overlap detection::
 * First import::
+* Imported amounts::
 * Importing balance assignments::
 * Import and commodity styles::
+* Import and declarations::
+* Importing to an included file::
 * Import archiving::
 * Import special cases::
 
@@ -1549,8 +1556,12 @@ most real-world CSV, where:
   3. the order of same-date items is stable across imports
   4. the newest items have the newest dates
 
-   (Occasional violations of 2-4 are often harmless; you can reduce the
-chance of disruption by downloading and importing more often.)
+   (Occasional violations of 2-3 are often harmless; you can reduce the
+chance of disruption by downloading and importing more often.  But if
+your bank adds items late, with dates older than items it has already
+shown, violating 4, importing more often makes it more likely that those
+late items will be skipped.  With such a bank, import less often, and
+check for missed items when reconciling (see below).)
 
    Overlap detection is automatic, and shouldn't require much attention
 from you, except perhaps at first import (see below).  But here's how it
@@ -1586,10 +1597,11 @@ works:
      --catchup FILE'.
    * Download and import more often, eg twice a week, at least while you
      are learning.  It's easier to review and troubleshoot when there
-     are fewer transactions.
+     are fewer transactions.  (But not if your bank adds items late; see
+     above.)
 
 
-File: hledger.info,  Node: First import,  Next: Importing balance assignments,  Prev: Overlap detection,  Up: import
+File: hledger.info,  Node: First import,  Next: Imported amounts,  Prev: Overlap detection,  Up: import
 
 8.3.5 First import
 ------------------
@@ -1622,13 +1634,28 @@ would repeat the date that many times:
 newer records.
 
 
-File: hledger.info,  Node: Importing balance assignments,  Next: Import and commodity styles,  Prev: First import,  Up: import
+File: hledger.info,  Node: Imported amounts,  Next: Importing balance assignments,  Prev: First import,  Up: import
 
-8.3.6 Importing balance assignments
+8.3.6 Imported amounts
+----------------------
+
+Journal entries added by import have the amounts that the rules (or the
+imported file) gave them.  A posting given no amount is written without
+one, and its amount is inferred when the journal is read, using the
+whole journal.  Eg a sale whose rules set 'account3 revenues:gains' with
+no 'amount3' gets its gain calculated from the lots it sells.  Likewise,
+inferred costs are not added, amounts in a commodity alias are not
+converted, and lot postings get no lot subaccounts: the journal does
+those things when it is read.
+
+
+File: hledger.info,  Node: Importing balance assignments,  Next: Import and commodity styles,  Prev: Imported amounts,  Up: import
+
+8.3.7 Importing balance assignments
 -----------------------------------
 
-Journal entries added by import will have all posting amounts made
-explicit (like 'print -x').
+Journal entries added by import have balance assignments' amounts made
+explicit.
 
    This means that any balance assignments in the imported entries would
 need to be evaluated.  But this generally isn't possible, as the main
@@ -1648,22 +1675,84 @@ $ hledger print --new -f bank.csv >> $LEDGER_FILE
 that and send a pull request.)
 
 
-File: hledger.info,  Node: Import and commodity styles,  Next: Import archiving,  Prev: Importing balance assignments,  Up: import
+File: hledger.info,  Node: Import and commodity styles,  Next: Import and declarations,  Prev: Importing balance assignments,  Up: import
 
-8.3.7 Import and commodity styles
+8.3.8 Import and commodity styles
 ---------------------------------
 
 Amounts in entries added by import will be formatted according to the
 journal's canonical commodity styles, as declared by 'commodity'
-directives or inferred from the journal's amounts.
+directives or inferred from the journal's amounts.  But their decimal
+mark is always the one the receiving file will read them with, as
+declared by a 'decimal-mark', 'commodity' or 'D' directive, so that they
+are read back unchanged.  (And 'import' checks this: if an amount would
+be read back differently, it stops with an error.)
 
    Related: CSV > Amount decimal places.
 
 
-File: hledger.info,  Node: Import archiving,  Next: Import special cases,  Prev: Import and commodity styles,  Up: import
+File: hledger.info,  Node: Import and declarations,  Next: Importing to an included file,  Prev: Import and commodity styles,  Up: import
 
-8.3.8 Import archiving
-----------------------
+8.3.9 Import and declarations
+-----------------------------
+
+The new entries are read with some of the main journal's declarations in
+effect, as if the data file was included by the main journal:
+
+   * Account types.  So eg an entry with equity conversion postings to
+     an account which the main journal declares as type 'V' is
+     recognised as such, and balances, even when the account name isn't
+     one that hledger recognises by itself.
+   * Lot tracking ('lots:' tags on commodities and accounts).  So eg a
+     sale of a lot-tracked commodity is recognised as a disposal, and a
+     gain amount written by the rules is checked against the lots, not
+     counted when balancing the entry.  (The new entries' lots are
+     calculated when the whole journal is checked, after reading them,
+     since their earlier lots are in the journal.)
+   * Commodity aliases.  So eg a purchase priced in GBX and paid in GBP
+     ('10 VOD @ 150 GBX', '-15 GBP') balances, when the main journal
+     declares GBX as an alias of GBP.
+
+   Account aliases are not applied when reading the new entries (as with
+an included file, which gets them only after it has been read).  So they
+won't help an entry balance, eg by renaming an account to a conversion
+account; use the right account names in your CSV rules.
+
+
+File: hledger.info,  Node: Importing to an included file,  Next: Import archiving,  Prev: Import and declarations,  Up: import
+
+8.3.10 Importing to an included file
+------------------------------------
+
+If your journal is split into several files, eg a main file which
+includes one file per year, you can append the new entries to one of
+those files with '--to':
+
+$ hledger -f main.journal import --to transactions/2026.journal bank.csv
+
+   The whole journal is still read, and checked with the new entries
+added, so the entries can rely on declarations and history in the other
+files (eg commodity aliases, or lots bought in earlier years).  Only the
+place they are written to changes.  The 'rules/', 'data/' and
+'data/archive/' directories are still the ones next to the main file.
+
+   The file must be one of the journal's files, so that the next read of
+the journal sees the new entries.  If it is included by a glob pattern
+(eg 'include transactions/*.journal'), create it before the first import
+to it.  A relative path is relative to the current directory.
+
+   This is different from importing with '-f transactions/2026.journal',
+which reads and checks that file (and any files it includes) on its own.
+That works only if the file is a complete journal by itself.
+
+   You could put '--to' in an '[import]' section of your config file,
+and update it at the start of each year.
+
+
+File: hledger.info,  Node: Import archiving,  Next: Import special cases,  Prev: Importing to an included file,  Up: import
+
+8.3.11 Import archiving
+-----------------------
 
 When importing from a CSV rules file ('hledger import bank.rules'), you
 can use the archive rule to enable automatic archiving of the data file.
@@ -1685,8 +1774,8 @@ pick the oldest, not the newest.
 
 File: hledger.info,  Node: Import special cases,  Prev: Import archiving,  Up: import
 
-8.3.9 Import special cases
---------------------------
+8.3.12 Import special cases
+---------------------------
 
 * Menu:
 
@@ -1699,8 +1788,8 @@ File: hledger.info,  Node: Import special cases,  Prev: Import archiving,  Up: i
 
 File: hledger.info,  Node: Multiple journals in the same directory,  Next: Import configurations to avoid,  Up: Import special cases
 
-8.3.9.1 Multiple journals in the same directory
-...............................................
+8.3.12.1 Multiple journals in the same directory
+................................................
 
 You might want to keep each journal you are importing to in its own
 directory.  That way, each will have its own 'rules/', 'data/', and
@@ -1715,8 +1804,8 @@ see below:
 
 File: hledger.info,  Node: Import configurations to avoid,  Next: Deduplication,  Prev: Multiple journals in the same directory,  Up: Import special cases
 
-8.3.9.2 Import configurations to avoid
-......................................
+8.3.12.2 Import configurations to avoid
+.......................................
 
 A few unusual workflows which you should generally avoid:
 
@@ -1738,8 +1827,8 @@ A few unusual workflows which you should generally avoid:
 
 File: hledger.info,  Node: Deduplication,  Next: Varying file name,  Prev: Import configurations to avoid,  Up: Import special cases
 
-8.3.9.3 Deduplication
-.....................
+8.3.12.3 Deduplication
+......................
 
 Here are two kinds of "deduplication" which 'import' does not handle
 (and should not, because these can happen legitimately in financial
@@ -1753,8 +1842,8 @@ data):
 
 File: hledger.info,  Node: Varying file name,  Next: Multiple versions,  Prev: Deduplication,  Up: Import special cases
 
-8.3.9.4 Varying file name
-.........................
+8.3.12.4 Varying file name
+..........................
 
 If you have a download whose file name varies, you could rename it to a
 fixed name after each download.  Or you could use a CSV 'source' rule
@@ -1763,8 +1852,8 @@ with a suitable glob pattern, and import from the .rules file.
 
 File: hledger.info,  Node: Multiple versions,  Prev: Varying file name,  Up: Import special cases
 
-8.3.9.5 Multiple versions
-.........................
+8.3.12.5 Multiple versions
+..........................
 
 Say you download 'bank.csv', import it, but forget to delete it from
 your downloads folder.  The next time you download it, your web browser
@@ -4247,29 +4336,29 @@ Flags:
    This command shows your lot-tracked assets (see Lots and capital
 gains), and their performance, as of the report end date.  An example:
 
-$ hledger holdings -e 2023-04-02
-Holdings on 2023-04-01
+$ hledger holdings -e 2023-07-07
+Holdings on 2023-07-06
 
                            ||       Date   Age    Units  Avg cost  Unit price  Total cost  Total value  Weight        UGain   UGain%     RGain     XIRR 
 ===========================++===========================================================================================================================
- assets:investments:stocks || 2022-04-07  359d  10 INFY    2.00 ₹    100.00 ₹     20.00 ₹   1,000.00 ₹    6.4%     980.00 ₹  4900.0%            5252.4% 
- assets:investments:stocks ||                   73 LTTS    4.79 ₹    200.00 ₹    350.00 ₹  14,600.00 ₹   93.6%  14,250.00 ₹  4071.4%  140.00 ₹  4290.2% 
+ assets:investments:stocks || 2022-04-07  1.2y  10 INFY    2.00 ₹    100.00 ₹     20.00 ₹   1,000.00 ₹    6.4%     980.00 ₹  4900.0%            2211.2% 
+ assets:investments:stocks ||                   73 LTTS    4.79 ₹    200.00 ₹    350.00 ₹  14,600.00 ₹   93.6%  14,250.00 ₹  4071.4%  140.00 ₹  1871.7% 
 ---------------------------++---------------------------------------------------------------------------------------------------------------------------
-                           ||                                                    370.00 ₹  15,600.00 ₹  100.0%  15,230.00 ₹  4116.2%  140.00 ₹  4342.1% 
+                           ||                                                    370.00 ₹  15,600.00 ₹  100.0%  15,230.00 ₹  4116.2%  140.00 ₹  1890.0% 
 
    With '--lots', the individual lots are shown:
 
-$ hledger holdings --lots -e 2023-04-02
-Holdings on 2023-04-01
+$ hledger holdings --lots -e 2023-07-07
+Holdings on 2023-07-06
 
                                                          ||       Date   Age    Units  Unit cost  Unit price  Total cost  Total value  Weight        UGain   UGain%     RGain     XIRR 
 =========================================================++============================================================================================================================
- assets:investments:stocks:{2022-04-06, "0002", 10.00 ₹} || 2022-04-06  360d  13 LTTS    10.00 ₹    200.00 ₹    130.00 ₹   2,600.00 ₹   16.7%   2,470.00 ₹  1900.0%  140.00 ₹  3876.1% 
- assets:investments:stocks:{2022-04-07, 2.00 ₹}          || 2022-04-07  359d  10 INFY     2.00 ₹    100.00 ₹     20.00 ₹   1,000.00 ₹    6.4%     980.00 ₹  4900.0%            5252.4% 
- assets:investments:stocks:{2022-05-06, "0002", 11.00 ₹} || 2022-05-06  330d  20 LTTS    11.00 ₹    200.00 ₹    220.00 ₹   4,000.00 ₹   25.6%   3,780.00 ₹  1718.2%            5032.7% 
- assets:investments:stocks:{2022-06-06, "0002", 0.00 ₹}  || 2022-06-06  299d  40 LTTS          0    200.00 ₹           0   8,000.00 ₹   51.3%   8,000.00 ₹                             
+ assets:investments:stocks:{2022-04-06, "0002", 10.00 ₹} || 2022-04-06  1.2y  13 LTTS    10.00 ₹    200.00 ₹    130.00 ₹   2,600.00 ₹   16.7%   2,470.00 ₹  1900.0%  140.00 ₹  1571.9% 
+ assets:investments:stocks:{2022-04-07, 2.00 ₹}          || 2022-04-07  1.2y  10 INFY     2.00 ₹    100.00 ₹     20.00 ₹   1,000.00 ₹    6.4%     980.00 ₹  4900.0%            2211.2% 
+ assets:investments:stocks:{2022-05-06, "0002", 11.00 ₹} || 2022-05-06  1.2y  20 LTTS    11.00 ₹    200.00 ₹    220.00 ₹   4,000.00 ₹   25.6%   3,780.00 ₹  1718.2%            1721.8% 
+ assets:investments:stocks:{2022-06-06, "0002", 0.00 ₹}  || 2022-06-06  1.1y  40 LTTS          0    200.00 ₹      0.00 ₹   8,000.00 ₹   51.3%   8,000.00 ₹                             
 ---------------------------------------------------------++----------------------------------------------------------------------------------------------------------------------------
-                                                         ||                                                     370.00 ₹  15,600.00 ₹  100.0%  15,230.00 ₹  4116.2%  140.00 ₹  4342.1% 
+                                                         ||                                                     370.00 ₹  15,600.00 ₹  100.0%  15,230.00 ₹  4116.2%  140.00 ₹  1890.0% 
 
    The columns show:
 
@@ -4289,9 +4378,13 @@ Holdings on 2023-04-01
    * the realised gain from disposals so far (RGain)
    * and the annualised rate of return, as of the report end date (XIRR,
      calculated from the holding's dated cashflows and current value,
-     like roi's IRR; it includes realised gains).  Lots received without
-     a transacted cost (eg transferred from another account) count as
-     invested at their cost basis on their acquisition date.
+     like roi's IRR; it includes realised gains).  It is left blank when
+     the cashflows span less than a year: annualising a shorter period's
+     return would extrapolate it, often to a huge, meaningless rate
+     (performance reporting standards, like GIPS, don't do it).  UGain%
+     shows the un-annualised gain.  Lots received without a transacted
+     cost (eg transferred from another account) count as invested at
+     their cost basis on their acquisition date.
 
    Fully disposed commodities and accounts ("closed positions") are not
 shown, unless you add '-E/--empty'.  But the totals row's RGain and XIRR
@@ -4411,9 +4504,9 @@ show holdings as of the report end date.  But:
      before the start date, plus the net cost added since.
    * RGain is the realised gain from disposals during the period.
    * XIRR is the annualised rate of return for the period, counting the
-     value on the day before the start date as invested then.  For a
-     short period this can be a very large number (or blank, when too
-     large to calculate); UGain% shows the period's un-annualised gain.
+     value on the day before the start date as invested then.  It is
+     blank for a period shorter than a year; UGain% shows the period's
+     un-annualised gain.
 
    The start date is the first day of the period, so gains are measured
 from the previous day's closing prices: '-p today' shows today's gains
@@ -4440,7 +4533,8 @@ With a report interval (eg '-M', '-Q', '-Y'), holdings shows how your
 holdings changed: their totals at the end of each period, each computed
 as on that date (eg valued at its market prices).  When the holdings are
 all of one commodity (eg with a 'cur:' query), their Units, Avg cost and
-Unit price are shown too.
+Unit price are shown too.  The XIRR column is shown when some period has
+one (its cashflows span at least a year; eg not with '--change -M').
 
    The gain columns' period is selected as in other periodic reports
 (accumulation mode):
@@ -4464,11 +4558,11 @@ excluded from its totals for having no market price.
 $ hledger holdings -M -e 2026-04-01
 Monthly holdings, 2026-01-31..2026-03-31
 
-            ||  Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain     XIRR 
-============++======================================================================================
- 2026-01-31 || 10 AAA       $10         $12        $100         $120    $20   20.0%          820.5% 
- 2026-02-28 ||  6 AAA       $10         $15         $60          $90    $30   50.0%    $20  1566.4% 
- 2026-03-31 ||  6 AAA       $10          $9         $60          $54    $-6  -10.0%    $20   108.0% 
+            ||  Units  Avg cost  Unit price  Total cost  Total value  UGain  UGain%  RGain 
+============++=============================================================================
+ 2026-01-31 || 10 AAA       $10         $12        $100         $120    $20   20.0%        
+ 2026-02-28 ||  6 AAA       $10         $15         $60          $90    $30   50.0%    $20 
+ 2026-03-31 ||  6 AAA       $10          $9         $60          $54    $-6  -10.0%    $20 
 
 
 File: hledger.info,  Node: Holdings charts,  Prev: Holdings over time,  Up: holdings
@@ -5003,11 +5097,15 @@ directives (unless '--export' is used).  Lot entries are printed with
 their inferred cost basis annotations, so they can still be read without
 the commodity's 'lots:' declaration when the default cost basis method
 is used; but with other methods, or 'lots: NONE' accounts, the missing
-declarations will change how they are read.  ('--export' output keeps
-lot entries as written, since it reproduces the declarations.)  To
-suppress errors from these, we often use the '-I' flag (short for
-'--ignore-assertions --ignore-lots').  So any time you are reading from
-standard input with '-f-', consider adding '-I' also.
+declarations will change how they are read.  Likewise, entries that rely
+on declared account types may be read differently, or fail to balance:
+eg equity conversion postings recognised by a declared Conversion
+account (type 'V'), or gain postings by a declared Gain account (type
+'G').  ('--export' output keeps lot entries as written, and reproduces
+the declarations, so it is read the same way.)  To suppress errors from
+these, we often use the '-I' flag (short for '--ignore-assertions
+--ignore-lots').  So any time you are reading from standard input with
+'-f-', consider adding '-I' also.
 
 
 File: hledger.info,  Node: print export mode,  Next: print other features,  Prev: print parseability,  Up: print
@@ -5785,14 +5883,22 @@ each report period.
 
    * how long the program ran for
    * the number of transactions processed per second
-   * the peak live memory in use by the program to do its work
-   * the peak allocated memory as seen by the program
+   * the megabytes of input processed per second (this depends less on
+     the data's shape, eg for a journal with many market prices)
+   * the most system memory the program used (when available)
 
    By default, the output is reasonably discreet; it reveals the main
 file name, your activity level, and the speed of your machine.
 
    With '-v/--verbose', more details are shown: the full paths of all
 files, and the names of the commodities you work with.
+
+   "Commodities" counts the commodities used in the period's
+transactions.  "Market prices" counts the P directives in the period,
+and the commodities they give prices for (which can be many more, eg
+with a downloaded price feed).  Where the requested period is
+open-ended, prices before or after the transactions are counted too, so
+with no period, all of them are.
 
    With '-q/--oneline', only one line of output is shown, in a
 machine-friendly tab-separated format: the program version, the main
@@ -5814,11 +5920,11 @@ Payees/descriptions : 1000
 Accounts            : 1000 (depth 10)
 Commodities         : 26
 Base currency       : B
-Market prices       : 1000
-Runtime stats       : 0.12 s elapsed, 8266 txns/s, 4 MB live, 16 MB alloc
+Market prices       : 1000 (1 commodity)
+Runtime stats       : 0.04 s elapsed, 28458 txns/s, 4.5 MB/s, 10 MB used
 
 $ hledger stats -q -f examples/10ktxns-1kaccts.journal
-1.50.99-g0835a2485-20251119, mac-aarch64    10ktxns-1kaccts.journal 0.66 s elapsed  15244 txns/s    28 MB live  86 MB alloc
+2.0.99-g130a619db-20261212, mac-aarch64 10ktxns-1kaccts.journal 0.12 s elapsed  82723 txns/s    13.4 MB/s   55 MB used
 
    This command supports the -o/-output-file option (but not
 -O/-output-format).
@@ -7493,6 +7599,9 @@ $-      1
 1E-6
 EUR 1E3
 
+   (Exponents larger than 1000000 are rejected, since typos could
+produce very large numbers using up a lot of time or memory.)
+
 * Menu:
 
 * Decimal marks::
@@ -8124,6 +8233,8 @@ hledger.  They are explained elsewhere, but here's a quick reference:
  lotsplit-posting       -- appears on the parts of a posting split across several lots (with --lots)
  lot-parent-assertion   -- appears on postings carrying a balance assertion moved
                            from a posting that was split across several lots
+ atcost-disposal        -- appears on the postings of a lot disposal without a price
+                           (a fee or gift paid in kind..), which are priced at cost basis
 
    The second group above (generated-transaction, etc.)  are normally
 hidden, with a '_' prefix added.  This means 'print' doesn't show them
@@ -8234,6 +8345,16 @@ below):
 The interactions to watch for are conflicting display styles, account
 types, and market prices.
 
+   These declarations reach other file trees only after each has been
+read and balanced; they affect reports and strict mode checks, not how
+entries are read.  Eg an account type declared in one file tree is shown
+in reports and matched by 'type:' queries everywhere, but it doesn't
+help another file tree's entries balance, or get their equity conversion
+postings recognised.  For that, declare it in the same file tree, eg by
+including the other file (a CSV file can be included too).  ('import' is
+an exception: it reads the new entries with the main journal's account
+types, lot tracking and commodity aliases in effect.)
+
 
 File: hledger.info,  Node: Directives summary,  Prev: Combining file trees,  Up: Directives
 
@@ -8265,8 +8386,8 @@ amount   override).
 *Declares
 data:*
 *'account'*Declares an account, and its display order.         all files
-*'account'*Declares the account's type.                        all files
-'type:'
+*'account'*Declares the account's type.  (Other file trees see all files
+'type:'  it in reports only: see combining file trees.)
 tag
 *'account'*Declares the account's cost basis method.           file tree
 'lots:'
@@ -8586,6 +8707,10 @@ incomestatement reports, and querying by type:.
      type.  Having some types declared and some inferred can disrupt
      certain reports.
 
+   * Once you declare any account with a type (say 'type:G'), hledger
+     stops inferring that type from the names of other accounts.
+     Inferring types from account names is only done as a fallback.
+
    * The rules for inferring types from account names are as follows
      (using Regular expressions).
      If they don't work for you, just ignore them and declare your types
@@ -8597,7 +8722,7 @@ incomestatement reports, and querying by type:.
      ^assets?(:|$)                                                       | Asset
      ^(debts?|liabilit(y|ies))(:|$)                                      | Liability
      ^equity:(trad(e|ing)|conversion)s?(:|$)                             | Conversion
-     ^equity:unreali[sz]ed([- ](capital[- ])?gains?)?(:|$)               | UnrealisedGain
+     ^equity:unreali[sz]ed([- ]?(capital[- ]?)?gains?)?(:|$)              | UnrealisedGain
      ^equity:imbalances?(:|$)                                            | Imbalance
      ^equity(:|$)                                                        | Equity
      ^(income|revenue)s?:(capital[- ]?)?(gains?|loss(es)?)(:|$)          | Gain
@@ -8772,6 +8897,17 @@ entry, we apply:
    This gives nearby aliases precedence over distant ones, and helps
 provide semantic stability - aliases will keep working the same way
 independent of which files are being read and in which order.
+
+   So an alias that normalises account names for the others, such as one
+letting you write '.' instead of ':', usually belongs last, just above
+the entries, where it is applied first.  The other aliases then see
+normalised names, and should use ':' in their replacements:
+
+alias ow = w:ow
+alias /\./ = :
+
+2025-01-01
+  (ow.aaa)  1   ; -> w:ow:aaa
 
    In case of trouble, adding '--debug=6' to the command line will show
 which aliases are being applied when.
@@ -9571,15 +9707,10 @@ File: hledger.info,  Node: Periodic rules and relative dates,  Next: Two spaces 
 Partial or relative dates (like '12/31', '25', 'tomorrow', 'last week',
 'next quarter') are usually not recommended in periodic rules, since the
 results will change as time passes.  If used, they will be interpreted
-relative to, in order of preference:
-
-  1. the first day of the default year specified by a recent 'Y'
-     directive
-  2. or the date specified with '--today'
-  3. or the date on which you are running the report.
-
-   They will not be affected at all by report period or forecast period
-dates.
+relative to the date on which you are running the report (or the date
+specified with '--today'), except that a 'Y' directive in effect sets
+their year.  They will not be affected at all by report period or
+forecast period dates.
 
 
 File: hledger.info,  Node: Two spaces between period expression and description!,  Prev: Periodic rules and relative dates,  Up: Periodic transactions
@@ -9811,7 +9942,7 @@ File: hledger.info,  Node: Amount expressions,  Next: Balance assignments,  Up: 
 13.30.1 Amount expressions
 --------------------------
 
-AKA "inline math".  _Since 1.99.6_
+AKA "inline math".  _Since 2.0_
 
    A posting amount can also be a simple arithmetic expression, which
 hledger calculates when reading the journal.  This saves doing sums by
@@ -10347,9 +10478,11 @@ lot's cost basis: '{LOTUNITCOST}' or '{{LOTTOTALCOST}}', '[LOTDATE]',
 and/or '(LOTNOTE)'.  hledger will read these, as an alternative to its
 own cost basis syntax.
 
-   We also read Ledger's fixed price syntax, '{=LOTUNITCOST}' or
-'{{=LOTTOTALCOST}}', treating it as equivalent to '{LOTUNITCOST}' or
-'{{LOTTOTALCOST}}'.
+   Ledger's fixed price syntax, '{=LOTUNITCOST}', '{{=LOTTOTALCOST}}',
+'@ =UNITCOST' or '@@ =TOTALCOST', is not supported, and gives a parse
+error.  Use an ordinary cost ('@ UNITCOST') or cost basis
+('{LOTUNITCOST}') instead; or for a value that doesn't follow market
+prices, a separate commodity with a single P price.
 
 
 File: hledger.info,  Node: CSV,  Next: Timeclock,  Prev: Journal,  Up: Top
@@ -11049,7 +11182,7 @@ File: hledger.info,  Node: Functions,  Next: Referencing other fields,  Up: Fiel
 14.6.1 Functions
 ----------------
 
-_Since 1.99.6; experimental_
+_Since 2.0; experimental_
 
    To transform a value while interpolating it, write a '%{...}'
 expression calling one of the built-in functions below.  Eg:
@@ -11344,6 +11477,11 @@ different situations.
      analogous to 'amount-in' and 'amount-out', and those tips also
      apply here.
 
+     If a record has values for both a numbered and an unnumbered amount
+     rule for the same posting (posting 1 or 2), the numbered one is
+     used.  Eg with 'amount %a' and 'amount2 %b', posting 2's amount is
+     '%b', or the negated '%a' in records where '%b' is empty.
+
   5. Remember that 'fields' can also do assignments.  So if you name a
      CSV field "amount" in 'fields', that counts as assigning to
      'amount'.  (If you don't want that, call it something else there,
@@ -11488,6 +11626,10 @@ commodity - let's say it's EUR - 'import' will choose:
   2. otherwise, the style inferred from EUR amounts in the journal
   3. otherwise, the style inferred from EUR amounts generated by the CSV
      rules.
+
+   But the decimal mark is always the one the receiving file will read
+them with (declared by a 'decimal-mark', 'commodity' or 'D' directive),
+so that they are read back unchanged.
 
    TLDR: if 'import' is not generating the precisions or styles you
 want, add a 'commodity' directive to specify them.
@@ -13575,11 +13717,12 @@ grouping and display.  PIVOTEXPR can be
      generate account hierarchy.
    * When pivoting a posting that has multiple values for a tag, the
      tag's first value will be used as the pivoted value.
-   * When a posting has multiple commodities, the pivoted value of
-     "comm"/"cur" will be "".  Also when an unrecognised tag name or
-     field is provided, its pivoted value will be "".  (If this causes
-     confusing output, consider excluding those postings from the
-     report.)
+   * When a posting has no value for the field or tag (eg the tag is
+     absent or empty, or "comm"/"cur" is pivoted on a posting with
+     multiple commodities), its pivoted value will be '-'.  So pivoted
+     account names are never empty, and 'print --pivot' output remains a
+     valid journal.  (If the '-' values are distracting, consider
+     excluding those postings from the report.)
 
    Examples:
 
@@ -13598,7 +13741,7 @@ $ hledger balance
    Pivoted balance report, using member: tag values instead:
 
 $ hledger balance --pivot member
-               2 EUR
+               2 EUR  -
               -2 EUR  John Doe
 --------------------
                    0
@@ -13613,7 +13756,7 @@ $ hledger balance --pivot member tag:member=.
    Another way (the acct: query matches against the pivoted "account
 name"):
 
-$ hledger balance --pivot member acct:.
+$ hledger balance --pivot member not:acct:^-$
               -2 EUR  John Doe
 --------------------
               -2 EUR
@@ -14016,20 +14159,18 @@ the balancing precision, instead of the precision in the entry.  This
 masked larger imbalances, and made balancing depend on display settings
 (see issue #2402).  So some journal entries (or CSV rules) that worked
 with hledger <1.50 are now rejected with an "unbalanced transaction"
-error.  If you hit this, you can:
+error.  If you hit this, please fix the problem entries, in one of these
+ways:
 
-   * restore the old behaviour, by adding '--txn-tolerance=display'
-     (formerly '--txn-balancing=old') to the command or to your
-     '~/.hledger.conf' file.  This lets you keep using old journals
-     unchanged.
+  1. make cost amounts more precise (add more or better decimal digits)
+  2. or make non-cost amounts less precise (remove unnecessary decimal
+     digits that are raising the precision)
+  3. or add a posting to absorb the imbalance, as described above.
 
-   * or fix the problem entries (recommended), in one of these ways:
-
-       1. make cost amounts more precise (add more or better decimal
-          digits)
-       2. or make non-cost amounts less precise (remove unnecessary
-          decimal digits that are raising the precision)
-       3. or add a posting to absorb the imbalance, as described above.
+   Or, you can restore the old behaviour by adding
+'--txn-tolerance=display' (formerly '--txn-balancing=old') to the
+command or to your '~/.hledger.conf' file.  This lets you keep using old
+journals unchanged, but it is deprecated.
 
 
 File: hledger.info,  Node: Amount formatting,  Next: Cost reporting,  Prev: Transaction balancing,  Up: Top
@@ -14385,15 +14526,18 @@ $ hledger print --infer-equity
 2022-01-01
     assets:dollars                    $-135
     assets:euros               €100 @ $1.35
-    equity:conversion:$-€:€           €-100
-    equity:conversion:$-€:$         $135.00
+    equity:conversion:$-€             €-100
+    equity:conversion:$-€           $135.00
 
-   The equity account names will be "equity:conversion:A-B:A" and
-"equity:conversion:A-B:B" where A is the alphabetically first commodity
-symbol.  You can customise the "equity:conversion" part by declaring an
-account with the 'V'/'Conversion' account type (the first-declared one,
-if there are several; or if none is declared, the alphabetically first
-account whose type is inferred as V, such as 'equity:trading', is used).
+   Each pair of commodities gets one equity account, named
+"equity:conversion:A-B", where A is the alphabetically first commodity
+symbol; it holds both commodities.  (Before hledger 2.1, each commodity
+had its own subaccount, "equity:conversion:A-B:A" and
+"equity:conversion:A-B:B".) You can customise the "equity:conversion"
+part by declaring an account with the 'V'/'Conversion' account type (the
+first-declared one, if there are several; or if none is declared, the
+alphabetically first account whose type is inferred as V, such as
+'equity:trading', is used).
 
    For a lot disposal, the conversion postings record the units sold at
 their cost basis, not at the sale price, so that the entry (and your
@@ -14413,14 +14557,26 @@ commodity AAPL  ; lots:
 $ hledger print --infer-equity desc:sell
 2026-01-03 sell
     assets:stock                     -4 AAPL {2026-01-02, $100} @@ $600
-    equity:conversion:$-AAPL:AAPL     4 AAPL
-    equity:conversion:$-AAPL:$      $-400
+    equity:conversion:$-AAPL          4 AAPL
+    equity:conversion:$-AAPL         $-400
     assets:cash                      $600
     revenues:gain                   $-200
 
    If you write such an entry yourself, write the conversion postings at
 cost basis like this, and keep the transacted cost ('@'/'@@') on the
-disposal posting, since the gain is calculated from it.
+disposal posting, since the gain is calculated from it.  The cost basis
+on the disposal posting can be written in full, left for hledger to fill
+in ('{}'), or omitted.  Include the gain posting; its amount can be
+omitted.  Conversion postings which don't match the cost basis (eg
+recording the sale price instead) are reported as an error.  Or, with
+'--infer-costs', you can write the gain amount(s) and omit the
+transacted cost; it will be inferred as the cost basis plus the gain.
+(This requires that the entry has just one lot disposal, and that its
+gain postings are in the cost's commodity.  Without gain postings, the
+disposal is assumed to be at cost.)  With conversion postings, the gain
+posting must use a Gain account (type 'G', declared or inferred from its
+name); a posting to any other account is taken for an ordinary revenue
+or expense, such as a fee.
 
    The generated equity conversion accounts need not be declared, even
 in strict mode.  (And unlike normal postings, generated equity postings
@@ -14473,8 +14629,10 @@ File: hledger.info,  Node: Requirements for detecting equity conversion postings
 always works).  It will infer costs only in transactions with:
 
    * Two non-equity postings, in different commodities.  If one of them
-     is lotful, the cost will be added to that one; otherwise it will be
-     added to the first (top) one.
+     acquires or disposes of a lot, the cost will be added to that one;
+     otherwise it will be added to the first (top) one.  (A lot
+     disposal's conversion postings record its cost basis, so its cost
+     is inferred as that plus any gain postings, as described above.)
 
    * Two postings to equity conversion accounts, next to one another,
      which balance the two non-equity postings.  This balancing is
@@ -14487,14 +14645,17 @@ always works).  It will infer costs only in transactions with:
           or 'equity:trading', or their subaccounts.
 
    And multiple such four-posting groups can coexist within a single
-transaction.  When '--infer-costs' fails, it does not infer a cost in
-that transaction, and does not raise an error (ie, it infers costs where
-it can).
+transaction, even identical ones.  When several postings could match a
+pair of conversion postings, they are matched in order: the first pair
+of conversion postings with the first matching posting, the second pair
+with the next one, and so on.  When '--infer-costs' fails, it does not
+infer a cost in that transaction, and does not raise an error (ie, it
+infers costs where it can).
 
    Reading variant 5 journal entries, combining cost notation and equity
 postings, has all the same requirements.  When reading such an entry
 fails, hledger raises an "unbalanced transaction" error.  For a lot
-disposal, the conversion postings may balance the disposal's cost basis
+disposal, the conversion postings balance the disposal's cost basis
 instead of its transacted cost, as described above.
 
 
@@ -14539,18 +14700,15 @@ effect on the _valuation date(s)_, if any.  (More on these in a minute.)
 as far as possible.  (Commodities for which no conversion rate can be
 found, will not be converted.)
 
-   COMM should be the commodity symbol exactly as written in the
-journal's amounts or market prices (eg '$', not 'USD', if the journal
-uses '$'); ISO currency codes are not matched to symbols.  If no
-conversion price to COMM can be found, a warning is printed, suggesting
-an equivalent journal commodity if one exists.  Remember to quote
-special shell characters, if needed.  Some examples:
+   If no conversion price to COMM can be found, a warning is printed,
+suggesting an equivalent journal commodity if one exists.  Remember to
+quote special shell characters, if needed.  Some examples:
 
-   * '-X€'
-   * '-X$' (nothing after $, no quoting needed)
-   * '-X CNY' (the space after -X is optional)
+   * '-X €'
+   * '-X \$'
+   * '-X$' (with no space, quoting $ is not needed)
+   * '-X CNY'
    * '-X 'red apples''
-   * '-X 'r&r''
 
 
 File: hledger.info,  Node: -V Value in default commoditys,  Next: Valuation date,  Prev: -X Value in specified commodity,  Up: Value reporting
@@ -15212,30 +15370,30 @@ investments - units held, per-unit and total cost and value, realised
 and unrealised gain, and XIRR (extended internal rate of return).  To
 see all of these, add at least one market price declaration, eg:
 
-P 2026-03-31 AAPL $72
+P 2027-01-15 AAPL $72
 
    Then:
 
-$ hledger holdings -e 2026-04-01
-Holdings on 2026-03-31
+$ hledger holdings -e 2027-01-16
+Holdings on 2027-01-15
 
-               ||       Date  Age   Units  Avg cost  Unit price  Total cost  Total value  Weight  UGain  UGain%  RGain     XIRR 
+               ||       Date   Age   Units  Avg cost  Unit price  Total cost  Total value  Weight  UGain  UGain%  RGain    XIRR 
 ===============++===============================================================================================================
- assets:stocks || 2026-01-15  75d  5 AAPL       $50         $72        $250         $360  100.0%   $110   44.0%   $100  1865.3% 
+ assets:stocks || 2026-01-15  1.0y  5 AAPL       $50         $72        $250         $360  100.0%   $110   44.0%   $100  121.4% 
 ---------------++---------------------------------------------------------------------------------------------------------------
-               ||                  5 AAPL       $50                    $250         $360  100.0%   $110   44.0%   $100  1865.3% 
+               ||                   5 AAPL       $50                    $250         $360  100.0%   $110   44.0%   $100  121.4% 
 
    You can add '--lots' to see the individual lots (this works with all
 reports):
 
-$ hledger holdings -e 2026-04-01 --lots
-Holdings on 2026-03-31
+$ hledger holdings -e 2027-01-16 --lots
+Holdings on 2027-01-15
 
-                                 ||       Date  Age   Units  Unit cost  Unit price  Total cost  Total value  Weight  UGain  UGain%  RGain     XIRR 
+                                 ||       Date   Age   Units  Unit cost  Unit price  Total cost  Total value  Weight  UGain  UGain%  RGain    XIRR 
 =================================++================================================================================================================
- assets:stocks:{2026-01-15, $50} || 2026-01-15  75d  5 AAPL        $50         $72        $250         $360  100.0%   $110   44.0%   $100  1865.3% 
+ assets:stocks:{2026-01-15, $50} || 2026-01-15  1.0y  5 AAPL        $50         $72        $250         $360  100.0%   $110   44.0%   $100  121.4% 
 ---------------------------------++----------------------------------------------------------------------------------------------------------------
-                                 ||                  5 AAPL        $50                    $250         $360  100.0%   $110   44.0%   $100  1865.3% 
+                                 ||                   5 AAPL        $50                    $250         $360  100.0%   $110   44.0%   $100  121.4% 
 
 
 File: hledger.info,  Node: Writing lot entries,  Next: Lot movements,  Prev: First lots example,  Up: Lots and capital gains
@@ -15339,7 +15497,13 @@ $ hledger print
    A final account name part enclosed in '{' and '}' is reserved for lot
 subaccounts, and it must be a valid lot subaccount name (unless using
 '-I' or '--ignore-lots').  Lot subaccount names must be complete,
-including all cost basis parts - date, label if any, and cost.
+including all cost basis parts - date, label if any, and cost.  hledger
+shows the cost in lot names, and in cost basis annotations, without
+digit group marks (eg '{2026-01-15, $1500}'), so that they can be read
+back unambiguously.  Digit group marks written in a lot name are still
+accepted, and an ambiguous number like '$1,500' is read like other
+amounts, using the 'decimal-mark' and 'commodity' directives in effect
+(see Decimal marks).
 
    When strictly checking account names, lot subaccounts are ignored -
 you only need to declare the base account (eg 'assets:stocks'), not the
@@ -15419,8 +15583,9 @@ account assets:ira      ; lots: NONE
    Postings in such accounts are not lot-tracked and get no lot
 subaccounts or gain postings, unless they have explicit lot annotations,
 which always enable tracking.  Moving a lotful commodity from a tracked
-account into such an account is a disposal; moving it out again needs a
-cost basis or price on the receiving posting.
+account into such an account is a disposal (at cost basis, if you don't
+write a price); moving it out again needs a cost basis or price on the
+receiving posting.
 
    Sometimes you may want to disable lots/gains processing entirely, to
 silence lot-related errors when you are working with incomplete journals
@@ -15645,8 +15810,9 @@ several fee postings which together make up the difference also work.
 hledger reads the fee as a small disposal (consuming lots in the usual
 cost basis method order, before the transfer) and transfers the rest.
 With a price, the fee disposal gets a gain calculated; without one, it
-doesn't.  Otherwise, mismatched sent/received totals are an error.
-'print --lots' (or 'print -a') shows how the entry was read.
+is recorded at cost basis, with no gain (see Dispose below).  Otherwise,
+mismatched sent/received totals are an error.  'print --lots' (or 'print
+-a') shows how the entry was read.
 
    Conversely, if the destination receives _more_ than the source sends
 (eg a reclaimed fee, or dust from a past bookkeeping error), a fee can't
@@ -15710,13 +15876,35 @@ price), either explicit or inferred: $90 here.
    One exception: an _in-kind disposal_, where the entry's non-asset
 postings receive the disposed units (the same commodity, in the same
 total quantity, possibly split across postings), may be priceless.  Eg a
-transfer fee deducted in the commodity, or an in-kind donation.  This is
-a simple way to record such outflows when you don't need a gain
-calculated: the disposed units leave their lot(s) carrying their own
-cost basis, so the remaining units' basis is unchanged, but no gain or
-loss is recognised, and the receiving posting holds unpriced commodity
-units.  To have the gain calculated, give the receiving posting a
-transacted price.
+transfer fee deducted in the commodity, a gift or donation, or inventory
+used.  This is recorded as a disposal at cost: the disposed units are
+priced at their lots' cost basis, and the receiving postings get the
+same total cost, so there is no gain or loss, and the entry balances at
+cost (in '-B', '-V' and '--infer-equity' reports, too).  Eg
+
+2026-08-02 a gift
+    assets:broker2     -1 ETSY
+    expenses:gifts      1 ETSY
+
+   is read (as 'print -x' shows) as
+
+2026-08-02 a gift
+    assets:broker2     -1 ETSY {2026-01-15, $50} @ $50
+    expenses:gifts      1 ETSY @@ $50
+
+   At cost is often the right record: for gifts and donations (not a
+sale for the giver in many tax jurisdictions), inventory expensed as
+cost of goods sold, losses or theft, fees inside accounts whose gains
+don't matter.  But when you pay with an appreciated asset in a taxable
+account (a fee paid in kind, spending), you may need to recognise the
+realised gain: then give the receiving posting a transacted price, eg
+'expenses:fees 0.001 ETH @ $3000', and the gain will be calculated as
+for a sale.  (Your net income is the same either way; only its split
+between gain and expense differs.)
+
+   To review the disposals recorded at cost, query their hidden
+'_atcost-disposal' tag, eg 'hledger print tag:_atcost-disposal', or
+'hledger reg tag:_atcost-disposal cur:ETH'.
 
    When the gain posting is inferred, it is calculated from the entry's
 dispose postings only (the quantity times the difference between selling
@@ -15858,10 +16046,14 @@ meaningful for holding periods.  Lot names omit the cost
 ('{2026-01-15}'), the average appears in the holdings Avg cost column
 and in disposal postings shown by 'print -x', and transferring lots into
 or out of the pool carries the average with them (a lot's original cost
-can't be recovered from a pool).  close -lots writes each lot with the
-pool's average cost as of the closing date ('{2026-01-15, $55}'), so
-that its output can be read back, eg to start a new file.  ('print
---lots' output for AVERAGE lots can't be read back yet.)
+can't be recovered from a pool).  Balance reports add up postings, which
+keep the costs as written, so 'balance --lots' with '-B' or '--gain'
+divides an account's cost (and gain) between its lots by their purchase
+costs, not by the average; the account totals are right, and 'holdings
+--lots' shows each lot at the average cost.  close -lots writes each lot
+with the pool's average cost as of the closing date ('{2026-01-15,
+$55}'), so that its output can be read back, eg to start a new file.
+('print --lots' output for AVERAGE lots can't be read back yet.)
 
    The **ALL* variants additionally check that the lots selected are the
 ones that would be chosen across all accounts holding the commodity, and
@@ -16183,8 +16375,9 @@ Internally, each lot is identified by its cost basis date plus an
 optional label.  Lots of a commodity acquired on the same date (even in
 different accounts) must have unique labels to help identify them.  If
 you don't provide these, hledger adds sequential labels automatically
-('"0001"', '"0002"', ..).  Labels are used for sorting, so if you write
-your own, make them sortable.
+('"0001"', '"0002"', ..).  'print -x' shows these on the acquiring
+postings, as well as on later postings referring to those lots.  Labels
+are used for sorting, so if you write your own, make them sortable.
 
    Automatic labels depend on which transactions hledger reads, so the
 same lot can get a different label when files are combined (eg yearly
@@ -16470,9 +16663,19 @@ default in almost all situations, while also being flexible.  Here are
 
    * otherwise (if those are not available): the later of
         * the report start date specified with '-b'/'-p'/'date:'
-        * the day after the latest ordinary transaction in the journal
+        * the day after the latest ordinary transaction in the same file
+          tree
 
    * otherwise (if none of these are available): today.
+
+   When you read several file trees (with several '-f' options), each
+one's forecast is generated separately (see Combining file trees).  So a
+file containing only periodic transaction rules, read alongside a file
+of ordinary transactions, will forecast from today, not from the other
+file's latest transaction.  To forecast from the latest ordinary
+transaction, read both files in one file tree, using a parent file which
+includes them; or set the start date explicitly with
+'--forecast=START..'.
 
    The forecast period ends on:
 
@@ -16575,6 +16778,10 @@ Tag    Detected pattern                          Effect
        pair; or a positive lot posting with an
        equity counterpart (equity transfer,
        e.g.  opening balances)
+'atcost-disposal'The dispose postings, and the receivingPrices them at cost
+       non-asset postings, of an in-kind         basis, so the entry
+       disposal without a price (a fee,          balances at cost with
+       gift..)                                   no gain
 'ptype:gain'In a disposal: a user-written postingRecords the realised
        to a 'Gain'-type account (or, failing     capital gain/loss; set
        that, a non-asset/liability/equity        aside by the
@@ -17121,6 +17328,7 @@ adapted if you're on Windows.)
 * Escaping shell special characters::
 * Escaping regular expression special characters::
 * Escaping in other situations::
+* Wildcards::
 
 
 File: hledger.info,  Node: Escaping shell special characters,  Next: Escaping regular expression special characters,  Up: Special characters
@@ -17204,7 +17412,7 @@ to escape from the shell:
 $ hledger balance cur:'\$'
 
 
-File: hledger.info,  Node: Escaping in other situations,  Prev: Escaping regular expression special characters,  Up: Special characters
+File: hledger.info,  Node: Escaping in other situations,  Next: Wildcards,  Prev: Escaping regular expression special characters,  Up: Special characters
 
 37.1.3 Escaping in other situations
 -----------------------------------
@@ -17232,6 +17440,25 @@ In 'repl' or a     Use single or double quotes, enclosing all or part
 'run' script       of an argument
 In 'ghci' (the     Use double quotes, and enclose the whole argument
 Haskell REPL)
+
+
+File: hledger.info,  Node: Wildcards,  Prev: Escaping in other situations,  Up: Special characters
+
+37.1.4 Wildcards
+----------------
+
+On unix, the shell expands wildcards like '*.csv' into matching file
+names before hledger sees them.  (So quote query arguments containing
+'*', '?' or '[', in case they match some files.)  Windows CMD and
+PowerShell don't do that; they pass wildcards to the program.
+
+   So hledger expands glob patterns itself in some places: the import
+command's file arguments (all matched files), '-f' and 'LEDGER_FILE'
+(the first matched file only), and the 'include' directive and CSV
+'source' rule.
+
+   To read several files with '-f' on Windows, list them ('-f a.journal
+-f b.journal'), or include them from one file.
 
 
 File: hledger.info,  Node: Unicode characters,  Next: Regular expressions,  Prev: Special characters,  Up: Command line tips
@@ -17609,10 +17836,10 @@ File: hledger.info,  Node: hledger 1 and hledger 2,  Next: BUGS,  Prev: Closing 
 42 hledger 1 and hledger 2
 **************************
 
-hledger 2 (the 1.99.x previews, and 2.0 when released) reads hledger 1
-data, and most hledger 1 journals work unchanged.  hledger 1 (1.52.x)
-continues to receive essential fixes, and both can be installed side by
-side (eg by renaming the hledger 1 executable to 'hledger1').
+hledger 2 reads hledger 1 data, and most hledger 1 journals work
+unchanged.  hledger 1 (1.52.x) continues to receive essential fixes, and
+both can be installed side by side (eg by renaming the hledger 1
+executable to 'hledger1').
 
    To upgrade from hledger 1:
 
@@ -17667,12 +17894,14 @@ error), and see memory and garbage collection statistics with '+RTS -s
 -RTS'.  To use less memory at some cost in speed, add '+RTS -c -RTS' to
 use the compacting garbage collector; on large journals this can reduce
 memory use by 20-40%, while running 40-60% slower.  (A RTS '-M' limit
-also enables this automatically, as memory use approaches the limit.)  A
-multi-period report with more than 10,000 periods, or a '--forecast'
-that would generate more than 100,000 transactions (which in practice
-means a mistyped date somewhere, making the report or the forecast span
-thousands of years), prints a warning before starting, since it may need
-a lot of memory, so that you can cancel it.
+also enables this automatically, as memory use approaches the limit.)
+To keep a typo (such as a mistyped year) from making hledger hang or use
+up all memory, hledger limits how much it will generate, to one million
+of each of these: report periods; multi-period balance report cells
+(accounts times periods); transactions generated by '--forecast'; and
+days in a timeclock session.  Exceeding one is an error, which helps you
+find the mistyped date or narrow the report.  (Numbers in amounts are
+also limited, to exponents of one million, eg '1e1000000'.)
 
 * Menu:
 
@@ -17719,486 +17948,490 @@ See hledger and Ledger for full details.
 
 Tag Table:
 Node: Top208
-Node: PART 1 USER INTERFACE5255
-Node: Input5394
-Node: Text encoding6486
-Node: Data formats7235
-Node: Standard input8969
-Node: Multiple files9358
-Node: Strict mode10127
-Node: Commands10961
-Node: Add-on commands12498
-Node: Options13928
-Node: Config files22803
-Node: Command aliases24599
-Node: Config file troubleshooting27037
-Node: Environment28568
-Node: PART 2 COMMANDS30583
-Node: User interface commands33329
-Node: help33549
-Node: repl36407
-Node: Examples39337
-Node: run39967
-Node: Examples 243927
-Node: ui44949
-Node: web45099
-Node: Data entry commands45235
-Node: add45433
-Node: add and balance assertions49161
-Node: add and balance assignments49692
-Node: get50521
-Node: Phase 1 transactions data51222
-Node: Phase 2 prices51623
-Node: Merging new prices52625
-Node: get's helper scripts53489
-Node: getdata53778
-Node: getprices54453
-Node: import55400
-Node: Default import sources57296
-Node: Fetching new data first58294
-Node: Import dry run58769
-Node: Overlap detection60018
-Node: First import62902
-Node: Importing balance assignments64095
-Node: Import and commodity styles65148
-Node: Import archiving65580
-Node: Import special cases66618
-Node: Multiple journals in the same directory66913
-Node: Import configurations to avoid67609
-Node: Deduplication68583
-Node: Varying file name69111
-Node: Multiple versions69493
-Node: Report commands70598
-Node: accounts71048
-Node: activity74308
-Node: aregister77586
-Node: aregister and posting dates84644
-Node: balance85685
-Node: balance features92921
-Node: Simple balance report94997
-Node: Balance report line format96805
-Node: Filtered balance report99299
-Node: List or tree mode99816
-Node: Depth limiting103300
-Node: Dropping top-level accounts104065
-Node: Showing declared accounts104573
-Node: Sorting by amount105301
-Node: Percentages106153
-Node: Multi-period balance report106858
-Node: Balance change end balance109706
-Node: Balance report modes111341
-Node: Calculation mode112018
-Node: Accumulation mode113397
-Node: Valuation mode114496
-Node: Combining balance report modes115838
-Node: Budget report117795
-Node: Using the budget report120101
-Node: Budget date surprises122757
-Node: Selecting budget goals124119
-Node: Budgeting vs forecasting125065
-Node: Balance report layout126740
-Node: Wide layout128373
-Node: Tall layout130776
-Node: Bare layout132080
-Node: Barewide layout134146
-Node: Tidy layout136274
-Node: Balance report output137820
-Node: Balance charts139099
-Node: Some useful balance reports149004
-Node: balancesheet150389
-Node: balancesheetequity157066
-Node: cashflow164112
-Node: codes170580
-Node: commodities171594
-Node: descriptions173724
-Node: files174189
-Node: holdings177611
-Node: Gains during a period189926
-Node: Holdings over time192267
-Node: Holdings charts194262
-Node: incomestatement196735
-Node: notes203285
-Node: payees203801
-Node: prices205254
-Node: prices summary207518
-Node: print208533
-Node: print explicitness212389
-Node: print layout213543
-Node: print amount style214591
-Node: print parseability215921
-Node: print export mode217989
-Node: print other features221276
-Node: print output format222237
-Node: register226312
-Node: Custom register output234926
-Node: Register charts236140
-Node: roi237098
-Node: Spaces and special characters in --inv and --pnl241495
-Node: Semantics of --inv and --pnl242229
-Node: Using roi with lots245200
-Node: IRR and TWR explained245893
-Node: Checking the results251898
-Node: stats254718
-Node: tags256801
-Node: transactions258947
-Node: Maintenance commands259717
-Node: setup259932
-Node: init261909
-Node: check264797
-Node: Default checks266039
-Node: Strict checks267932
-Node: Other checks269150
-Node: Assert rules270994
-Node: Custom checks271882
-Node: diff272232
-Node: Data generation commands273425
-Node: close273636
-Node: close --clopen276937
-Node: close --close278833
-Node: close --open279357
-Node: close --assert279607
-Node: close --assign279934
-Node: close --retain280613
-Node: close customisation281470
-Node: close and balance assertions283809
-Node: close examples285529
-Node: Retain earnings285766
-Node: Migrate balances to a new file286269
-Node: More detailed close examples287631
-Node: rewrite287853
-Node: Re-write rules in a file290847
-Node: Diff output format292148
-Node: rewrite vs print --auto294805
-Node: PART 3 DATA FORMATS295519
-Node: Journal295677
-Node: Journal cheatsheet298119
-Node: Comments304372
-Node: Transactions305493
-Node: Dates306632
-Node: Simple dates306786
-Node: Posting dates307379
-Node: Status308666
-Node: Code310434
-Node: Description311048
-Node: Payee and note311737
-Node: Transaction comments312751
-Node: Postings313269
-Node: Debits and credits314587
-Node: Account names315148
-Node: Two space delimiter316220
-Node: Account hierarchy317549
-Node: Other account name features318434
-Node: Amounts318854
-Node: Decimal marks319862
-Node: Digit group marks320926
-Node: Commodity321629
-Node: Costs323087
-Node: Cost basis325413
-Node: Balance assertions326789
-Node: Assertions and ordering328201
-Node: Assertions and multiple files328922
-Node: Assertions and costs329845
-Node: Assertions and commodities330494
-Node: Assertions and subaccounts332155
-Node: Assertions and lot subaccounts332826
-Node: Assertions and status333899
-Node: Assertions and virtual postings334325
-Node: Assertions and auto postings334692
-Node: Assertions and precision335569
-Node: Assertions and hledger add336057
-Node: Posting comments336415
-Node: Tags336940
-Node: Tag propagation338472
-Node: Displaying tags339973
-Node: When to use tags ?340368
-Node: Tag names341034
-Node: Tag values343677
-Node: Directives343995
-Node: Directive scopes344472
-Node: Combining file trees346349
-Node: Directives summary347814
-Node: account directive351740
-Node: Account comments353188
-Node: Account tags353777
-Node: Account aliases354248
-Node: Account error checking356229
-Node: Account display order358007
-Node: Account types359207
-Node: alias directive363813
-Node: Basic aliases365110
-Node: Regex aliases366022
-Node: --alias option367068
-Node: Combining aliases367988
-Node: Aliases and multiple files369526
-Node: end aliases directive370587
-Node: Aliases can generate bad account names370991
-Node: Aliases and account types371826
-Node: assert directive372720
-Node: How assert rules work378329
-Node: Tips for writing assert rules382224
-Node: comment directive384234
-Node: end comment directive384558
-Node: commodity directive384787
-Node: Commodity directive syntax385813
-Node: Commodity tags387853
-Node: Commodity aliases388387
-Node: Commodity units389723
-Node: Commodity aliases or market prices?391312
-Node: Commodity alias scope391949
-Node: Commodity error checking392886
-Node: decimal-mark directive393326
-Node: include directive394834
-Node: P directive398022
-Node: payee directive399058
-Node: tag directive399675
-Node: Periodic transactions400281
-Node: Periodic rule syntax401751
-Node: Periodic rules and relative dates402577
-Node: Two spaces between period expression and description!403356
-Node: Auto postings404319
-Node: Auto postings and multiple files407607
-Node: Auto postings and dates408014
-Node: Auto postings and transaction balancing / inferred amounts / balance assertions408457
-Node: Auto posting tags409248
-Node: Auto postings on forecast transactions only410145
-Node: Other syntax410617
-Node: Amount expressions411457
-Node: Amount expression syntax412516
-Node: Amount expression rounding414085
-Node: Amount expressions are not kept416396
-Node: Balance assignments416863
-Node: Balance assignments and costs418460
-Node: Balance assignments and subaccounts418881
-Node: Balance assignments and multiple files420056
-Node: Bracketed posting dates420487
-Node: D directive421187
-Node: apply account directive423032
-Node: Y directive424319
-Node: apply year directive425298
-Node: Secondary dates426125
-Node: Star comments427621
-Node: Valuation expressions428025
-Node: Virtual postings428328
-Node: Other Ledger directives429956
-Node: Ledger virtual costs430854
-Node: Ledger cost basis431198
-Node: CSV431739
-Node: CSV rules cheatsheet434079
-Node: Finding the data436481
-Node: source437978
-Node: Data cleaning / data generating commands439502
-Node: archive442056
-Node: File Extension443036
-Node: Reading CSV from standard input443769
-Node: Reading multiple CSV files444155
-Node: Reading the data444767
-Node: Valid CSV445296
-Node: separator446144
-Node: encoding446821
-Node: skip447588
-Node: date-format448259
-Node: timezone449223
-Node: decimal-mark450368
-Node: newest-first451103
-Node: intra-day-reversed451839
-Node: CSV fields and hledger fields452437
-Node: fields454269
-Node: Field assignment456089
-Node: Functions457689
-Node: Referencing other fields461360
-Node: hledger fields463422
-Node: date field464023
-Node: date2 field464289
-Node: status field464487
-Node: code field464680
-Node: description field465056
-Node: comment field465515
-Node: account field466075
-Node: amount field466797
-Node: Setting amounts469899
-Node: Amount signs472323
-Node: Amount decimal places473686
-Node: currency field474894
-Node: Setting currency/commodity476125
-Node: balance field477396
-Node: balance-type477914
-Node: if478742
-Node: Matchers480550
-Node: Multiple matchers482640
-Node: Match groups483390
-Node: Regular expressions in CSV rules484296
-Node: ifs485747
-Node: end489390
-Node: merge489761
-Node: include492591
-Node: Working with CSV493342
-Node: CSV rules examples493689
-Node: Rapid feedback494078
-Node: Well factored rules494700
-Node: Deduplicating importing495211
-Node: Valid transactions496505
-Node: How CSV rules are evaluated497292
-Node: Timeclock500481
-Node: Timedot504552
-Node: Timedot examples508561
-Node: PART 4 CONCEPTS510641
-Node: Time periods510775
-Node: Report start & end date511020
-Node: Smart dates512496
-Node: Report intervals514867
-Node: Date adjustments515441
-Node: Start date adjustment515664
-Node: End date adjustment516528
-Node: Period expressions517277
-Node: Period expressions with a report interval519412
-Node: More complex report intervals519860
-Node: Multiple weekday intervals521976
-Node: Queries522987
-Node: Query types525931
-Node: acct query526570
-Node: amt query526881
-Node: balance and change queries527963
-Node: code query533473
-Node: cur query533685
-Node: desc query534425
-Node: date query534608
-Node: date2 query535222
-Node: depth query535563
-Node: find query535899
-Node: note query537191
-Node: payee query537458
-Node: real query537739
-Node: status query537944
-Node: type query538184
-Node: tag query538786
-Node: Negative queries539622
-Node: not query539804
-Node: Space-separated queries540091
-Node: Boolean queries540779
-Node: expr query541720
-Node: any query542449
-Node: all query543464
-Node: Queries and command options544191
-Node: Queries and account aliases544639
-Node: Queries and valuation545063
-Node: Depth545670
-Node: Combining depth options546638
-Node: Pivoting547588
-Node: Report titles549891
-Node: Languages551256
-Node: Amount arithmetic553940
-Node: Where hledger divides555175
-Node: Transaction balancing560108
-Node: How balancing is checked560851
-Node: Where imbalances come from562276
-Node: Accumulated imbalances563028
-Node: Showing imbalances564152
-Node: Avoiding imbalances567015
-Node: Transaction balancing before 150567710
-Node: Amount formatting568868
-Node: Commodity display style569161
-Node: Commodity style override571034
-Node: Display rounding572131
-Node: Trailing decimal marks572785
-Node: Amount parseability573656
-Node: Cost reporting575265
-Node: Recording costs576057
-Node: Reporting at cost577814
-Node: Equity conversion postings579184
-Node: Inferring equity conversion postings581963
-Node: Combining costs and equity conversion postings584245
-Node: Requirements for detecting equity conversion postings585586
-Node: Value reporting587245
-Node: -X Value in specified commodity588210
-Node: -V Value in default commoditys589336
-Node: Valuation date590073
-Node: Finding market price590905
-Node: --infer-market-prices market prices from transactions592979
-Node: Valuation commodity596003
-Node: --value Flexible valuation597436
-Node: Valuation examples600053
-Node: Interaction of valuation and queries602197
-Node: Effect of valuation on reports602914
-Node: Lots and capital gains610685
-Node: First lots example612682
-Node: Writing lot entries616706
-Node: Cost basis annotations617506
-Node: Lotful commodities618721
-Node: Lot subaccounts619489
-Node: Several ways to write lot entries620757
-Node: Disabling lot tracking622354
-Node: Lot movements624052
-Node: Acquire625100
-Node: Basis and transacted cost must agree627419
-Node: Capitalising fees630078
-Node: Transfer630799
-Node: Transfer fees632021
-Node: Transfers recorded in two entries633291
-Node: Dispose634595
-Node: Short positions636019
-Node: Other lot events638543
-Node: Cost basis methods639023
-Node: Changing the cost basis method642677
-Node: Gains644223
-Node: Gain accounts646101
-Node: Recording gains647474
-Node: Lot reports649718
-Node: Realised gains650497
-Node: Unrealised gains651727
-Node: Lot details653903
-Node: Lot labels654183
-Node: Cost basis precision655139
-Node: Lot postings and balance assertions656182
-Node: Troubleshooting lots657217
-Node: Generating data659392
-Node: Forecasting661227
-Node: --forecast661883
-Node: Inspecting forecast transactions662984
-Node: Forecast reports664317
-Node: Forecast tags665426
-Node: Forecast period in detail666046
-Node: Forecast troubleshooting667134
-Node: Budgeting668205
-Node: Posting types668760
-Node: PART 5 MORE ABOUT THE COMMAND LINE671553
-Node: Output671744
-Node: Output destination671957
-Node: Output format673517
-Node: Text output675469
-Node: Box-drawing characters676665
-Node: Colour677167
-Node: Paging677898
-Node: HTML output679441
-Node: CSV / TSV output680227
-Node: FODS output680483
-Node: Ledger output681417
-Node: Beancount output681969
-Node: SQL output686694
-Node: JSON output687435
-Node: SVG output688161
-Node: Debug output688825
-Node: Built-in tests689966
-Node: Charts690657
-Node: Command line tips692185
-Node: Special characters692554
-Node: Escaping shell special characters693556
-Node: Escaping regular expression special characters694917
-Node: Escaping in other situations696434
-Node: Unicode characters697734
-Node: Regular expressions699167
-Node: hledger's regular expressions702359
-Node: Argument files704032
-Node: Shell completions704946
-Node: PART 6 COMMON TASKS705455
-Node: Setting LEDGER_FILE705903
-Node: Set LEDGER_FILE on unix706419
-Node: Set LEDGER_FILE on mac706934
-Node: Set LEDGER_FILE on Windows707488
-Node: Reconciling709139
-Node: Closing a journal file711923
-Node: hledger 1 and hledger 2712390
-Node: BUGS713467
-Node: Troubleshooting715701
+Node: PART 1 USER INTERFACE5256
+Node: Input5395
+Node: Text encoding6487
+Node: Data formats7236
+Node: Standard input8970
+Node: Multiple files9359
+Node: Strict mode10128
+Node: Commands10962
+Node: Add-on commands12499
+Node: Options13929
+Node: Config files22808
+Node: Command aliases24604
+Node: Config file troubleshooting27039
+Node: Environment28567
+Node: PART 2 COMMANDS30582
+Node: User interface commands33328
+Node: help33548
+Node: repl36406
+Node: Examples39336
+Node: run39966
+Node: Examples 243926
+Node: ui44948
+Node: web45098
+Node: Data entry commands45234
+Node: add45432
+Node: add and balance assertions48809
+Node: add and balance assignments49340
+Node: get50169
+Node: Phase 1 transactions data50870
+Node: Phase 2 prices51271
+Node: Merging new prices52273
+Node: get's helper scripts53137
+Node: getdata53426
+Node: getprices54101
+Node: import55048
+Node: Default import sources57549
+Node: Fetching new data first58547
+Node: Import dry run59022
+Node: Overlap detection60271
+Node: First import63486
+Node: Imported amounts64666
+Node: Importing balance assignments65357
+Node: Import and commodity styles66400
+Node: Import and declarations67120
+Node: Importing to an included file68565
+Node: Import archiving69952
+Node: Import special cases70994
+Node: Multiple journals in the same directory71291
+Node: Import configurations to avoid71989
+Node: Deduplication72965
+Node: Varying file name73495
+Node: Multiple versions73879
+Node: Report commands74986
+Node: accounts75436
+Node: activity78696
+Node: aregister81974
+Node: aregister and posting dates89032
+Node: balance90073
+Node: balance features97309
+Node: Simple balance report99385
+Node: Balance report line format101193
+Node: Filtered balance report103687
+Node: List or tree mode104204
+Node: Depth limiting107688
+Node: Dropping top-level accounts108453
+Node: Showing declared accounts108961
+Node: Sorting by amount109689
+Node: Percentages110541
+Node: Multi-period balance report111246
+Node: Balance change end balance114094
+Node: Balance report modes115729
+Node: Calculation mode116406
+Node: Accumulation mode117785
+Node: Valuation mode118884
+Node: Combining balance report modes120226
+Node: Budget report122183
+Node: Using the budget report124489
+Node: Budget date surprises127145
+Node: Selecting budget goals128507
+Node: Budgeting vs forecasting129453
+Node: Balance report layout131128
+Node: Wide layout132761
+Node: Tall layout135164
+Node: Bare layout136468
+Node: Barewide layout138534
+Node: Tidy layout140662
+Node: Balance report output142208
+Node: Balance charts143487
+Node: Some useful balance reports153392
+Node: balancesheet154777
+Node: balancesheetequity161454
+Node: cashflow168500
+Node: codes174968
+Node: commodities175982
+Node: descriptions178112
+Node: files178577
+Node: holdings181999
+Node: Gains during a period194587
+Node: Holdings over time196882
+Node: Holdings charts198948
+Node: incomestatement201421
+Node: notes207971
+Node: payees208487
+Node: prices209940
+Node: prices summary212204
+Node: print213219
+Node: print explicitness217075
+Node: print layout218229
+Node: print amount style219277
+Node: print parseability220607
+Node: print export mode222940
+Node: print other features226227
+Node: print output format227188
+Node: register231263
+Node: Custom register output239877
+Node: Register charts241091
+Node: roi242049
+Node: Spaces and special characters in --inv and --pnl246446
+Node: Semantics of --inv and --pnl247180
+Node: Using roi with lots250151
+Node: IRR and TWR explained250844
+Node: Checking the results256849
+Node: stats259669
+Node: tags262209
+Node: transactions264355
+Node: Maintenance commands265125
+Node: setup265340
+Node: init267317
+Node: check270205
+Node: Default checks271447
+Node: Strict checks273340
+Node: Other checks274558
+Node: Assert rules276402
+Node: Custom checks277290
+Node: diff277640
+Node: Data generation commands278833
+Node: close279044
+Node: close --clopen282345
+Node: close --close284241
+Node: close --open284765
+Node: close --assert285015
+Node: close --assign285342
+Node: close --retain286021
+Node: close customisation286878
+Node: close and balance assertions289217
+Node: close examples290937
+Node: Retain earnings291174
+Node: Migrate balances to a new file291677
+Node: More detailed close examples293039
+Node: rewrite293261
+Node: Re-write rules in a file296255
+Node: Diff output format297556
+Node: rewrite vs print --auto300213
+Node: PART 3 DATA FORMATS300927
+Node: Journal301085
+Node: Journal cheatsheet303527
+Node: Comments309780
+Node: Transactions310901
+Node: Dates312040
+Node: Simple dates312194
+Node: Posting dates312787
+Node: Status314074
+Node: Code315842
+Node: Description316456
+Node: Payee and note317145
+Node: Transaction comments318159
+Node: Postings318677
+Node: Debits and credits319995
+Node: Account names320556
+Node: Two space delimiter321628
+Node: Account hierarchy322957
+Node: Other account name features323842
+Node: Amounts324262
+Node: Decimal marks325399
+Node: Digit group marks326463
+Node: Commodity327166
+Node: Costs328624
+Node: Cost basis330950
+Node: Balance assertions332326
+Node: Assertions and ordering333738
+Node: Assertions and multiple files334459
+Node: Assertions and costs335382
+Node: Assertions and commodities336031
+Node: Assertions and subaccounts337692
+Node: Assertions and lot subaccounts338363
+Node: Assertions and status339436
+Node: Assertions and virtual postings339862
+Node: Assertions and auto postings340229
+Node: Assertions and precision341106
+Node: Assertions and hledger add341594
+Node: Posting comments341952
+Node: Tags342477
+Node: Tag propagation344009
+Node: Displaying tags345510
+Node: When to use tags ?345905
+Node: Tag names346571
+Node: Tag values349389
+Node: Directives349707
+Node: Directive scopes350184
+Node: Combining file trees352061
+Node: Directives summary354153
+Node: account directive358127
+Node: Account comments359575
+Node: Account tags360164
+Node: Account aliases360635
+Node: Account error checking362616
+Node: Account display order364394
+Node: Account types365594
+Node: alias directive370405
+Node: Basic aliases371702
+Node: Regex aliases372614
+Node: --alias option373660
+Node: Combining aliases374580
+Node: Aliases and multiple files376465
+Node: end aliases directive377526
+Node: Aliases can generate bad account names377930
+Node: Aliases and account types378765
+Node: assert directive379659
+Node: How assert rules work385268
+Node: Tips for writing assert rules389163
+Node: comment directive391173
+Node: end comment directive391497
+Node: commodity directive391726
+Node: Commodity directive syntax392752
+Node: Commodity tags394792
+Node: Commodity aliases395326
+Node: Commodity units396662
+Node: Commodity aliases or market prices?398251
+Node: Commodity alias scope398888
+Node: Commodity error checking399825
+Node: decimal-mark directive400265
+Node: include directive401773
+Node: P directive404961
+Node: payee directive405997
+Node: tag directive406614
+Node: Periodic transactions407220
+Node: Periodic rule syntax408690
+Node: Periodic rules and relative dates409516
+Node: Two spaces between period expression and description!410230
+Node: Auto postings411193
+Node: Auto postings and multiple files414481
+Node: Auto postings and dates414888
+Node: Auto postings and transaction balancing / inferred amounts / balance assertions415331
+Node: Auto posting tags416122
+Node: Auto postings on forecast transactions only417019
+Node: Other syntax417491
+Node: Amount expressions418331
+Node: Amount expression syntax419387
+Node: Amount expression rounding420956
+Node: Amount expressions are not kept423267
+Node: Balance assignments423734
+Node: Balance assignments and costs425331
+Node: Balance assignments and subaccounts425752
+Node: Balance assignments and multiple files426927
+Node: Bracketed posting dates427358
+Node: D directive428058
+Node: apply account directive429903
+Node: Y directive431190
+Node: apply year directive432169
+Node: Secondary dates432996
+Node: Star comments434492
+Node: Valuation expressions434896
+Node: Virtual postings435199
+Node: Other Ledger directives436827
+Node: Ledger virtual costs437725
+Node: Ledger cost basis438069
+Node: CSV438776
+Node: CSV rules cheatsheet441116
+Node: Finding the data443518
+Node: source445015
+Node: Data cleaning / data generating commands446539
+Node: archive449093
+Node: File Extension450073
+Node: Reading CSV from standard input450806
+Node: Reading multiple CSV files451192
+Node: Reading the data451804
+Node: Valid CSV452333
+Node: separator453181
+Node: encoding453858
+Node: skip454625
+Node: date-format455296
+Node: timezone456260
+Node: decimal-mark457405
+Node: newest-first458140
+Node: intra-day-reversed458876
+Node: CSV fields and hledger fields459474
+Node: fields461306
+Node: Field assignment463126
+Node: Functions464726
+Node: Referencing other fields468394
+Node: hledger fields470456
+Node: date field471057
+Node: date2 field471323
+Node: status field471521
+Node: code field471714
+Node: description field472090
+Node: comment field472549
+Node: account field473109
+Node: amount field473831
+Node: Setting amounts477211
+Node: Amount signs479635
+Node: Amount decimal places480998
+Node: currency field482388
+Node: Setting currency/commodity483619
+Node: balance field484890
+Node: balance-type485408
+Node: if486236
+Node: Matchers488044
+Node: Multiple matchers490134
+Node: Match groups490884
+Node: Regular expressions in CSV rules491790
+Node: ifs493241
+Node: end496884
+Node: merge497255
+Node: include500085
+Node: Working with CSV500836
+Node: CSV rules examples501183
+Node: Rapid feedback501572
+Node: Well factored rules502194
+Node: Deduplicating importing502705
+Node: Valid transactions503999
+Node: How CSV rules are evaluated504786
+Node: Timeclock507975
+Node: Timedot512046
+Node: Timedot examples516055
+Node: PART 4 CONCEPTS518135
+Node: Time periods518269
+Node: Report start & end date518514
+Node: Smart dates519990
+Node: Report intervals522361
+Node: Date adjustments522935
+Node: Start date adjustment523158
+Node: End date adjustment524022
+Node: Period expressions524771
+Node: Period expressions with a report interval526906
+Node: More complex report intervals527354
+Node: Multiple weekday intervals529470
+Node: Queries530481
+Node: Query types533425
+Node: acct query534064
+Node: amt query534375
+Node: balance and change queries535457
+Node: code query540967
+Node: cur query541179
+Node: desc query541919
+Node: date query542102
+Node: date2 query542716
+Node: depth query543057
+Node: find query543393
+Node: note query544685
+Node: payee query544952
+Node: real query545233
+Node: status query545438
+Node: type query545678
+Node: tag query546280
+Node: Negative queries547116
+Node: not query547298
+Node: Space-separated queries547585
+Node: Boolean queries548273
+Node: expr query549214
+Node: any query549943
+Node: all query550958
+Node: Queries and command options551685
+Node: Queries and account aliases552133
+Node: Queries and valuation552557
+Node: Depth553164
+Node: Combining depth options554132
+Node: Pivoting555082
+Node: Report titles557501
+Node: Languages558866
+Node: Amount arithmetic561550
+Node: Where hledger divides562785
+Node: Transaction balancing567718
+Node: How balancing is checked568461
+Node: Where imbalances come from569886
+Node: Accumulated imbalances570638
+Node: Showing imbalances571762
+Node: Avoiding imbalances574625
+Node: Transaction balancing before 150575320
+Node: Amount formatting576439
+Node: Commodity display style576732
+Node: Commodity style override578605
+Node: Display rounding579702
+Node: Trailing decimal marks580356
+Node: Amount parseability581227
+Node: Cost reporting582836
+Node: Recording costs583628
+Node: Reporting at cost585385
+Node: Equity conversion postings586755
+Node: Inferring equity conversion postings589534
+Node: Combining costs and equity conversion postings592763
+Node: Requirements for detecting equity conversion postings594104
+Node: Value reporting596159
+Node: -X Value in specified commodity597124
+Node: -V Value in default commoditys598028
+Node: Valuation date598765
+Node: Finding market price599597
+Node: --infer-market-prices market prices from transactions601671
+Node: Valuation commodity604695
+Node: --value Flexible valuation606128
+Node: Valuation examples608745
+Node: Interaction of valuation and queries610889
+Node: Effect of valuation on reports611606
+Node: Lots and capital gains619377
+Node: First lots example621374
+Node: Writing lot entries625398
+Node: Cost basis annotations626198
+Node: Lotful commodities627413
+Node: Lot subaccounts628181
+Node: Several ways to write lot entries629827
+Node: Disabling lot tracking631424
+Node: Lot movements633166
+Node: Acquire634214
+Node: Basis and transacted cost must agree636533
+Node: Capitalising fees639192
+Node: Transfer639913
+Node: Transfer fees641135
+Node: Transfers recorded in two entries642458
+Node: Dispose643762
+Node: Short positions646099
+Node: Other lot events648623
+Node: Cost basis methods649103
+Node: Changing the cost basis method653052
+Node: Gains654598
+Node: Gain accounts656476
+Node: Recording gains657849
+Node: Lot reports660093
+Node: Realised gains660872
+Node: Unrealised gains662102
+Node: Lot details664278
+Node: Lot labels664558
+Node: Cost basis precision665619
+Node: Lot postings and balance assertions666662
+Node: Troubleshooting lots667697
+Node: Generating data669872
+Node: Forecasting671707
+Node: --forecast672363
+Node: Inspecting forecast transactions673464
+Node: Forecast reports674797
+Node: Forecast tags675906
+Node: Forecast period in detail676526
+Node: Forecast troubleshooting678130
+Node: Budgeting679201
+Node: Posting types679756
+Node: PART 5 MORE ABOUT THE COMMAND LINE682822
+Node: Output683013
+Node: Output destination683226
+Node: Output format684786
+Node: Text output686738
+Node: Box-drawing characters687934
+Node: Colour688436
+Node: Paging689167
+Node: HTML output690710
+Node: CSV / TSV output691496
+Node: FODS output691752
+Node: Ledger output692686
+Node: Beancount output693238
+Node: SQL output697963
+Node: JSON output698704
+Node: SVG output699430
+Node: Debug output700094
+Node: Built-in tests701235
+Node: Charts701926
+Node: Command line tips703454
+Node: Special characters703823
+Node: Escaping shell special characters704839
+Node: Escaping regular expression special characters706200
+Node: Escaping in other situations707717
+Node: Wildcards709035
+Node: Unicode characters709782
+Node: Regular expressions711215
+Node: hledger's regular expressions714407
+Node: Argument files716080
+Node: Shell completions716994
+Node: PART 6 COMMON TASKS717503
+Node: Setting LEDGER_FILE717951
+Node: Set LEDGER_FILE on unix718467
+Node: Set LEDGER_FILE on mac718982
+Node: Set LEDGER_FILE on Windows719536
+Node: Reconciling721187
+Node: Closing a journal file723971
+Node: hledger 1 and hledger 2724438
+Node: BUGS725470
+Node: Troubleshooting727859
 
 End Tag Table
 
