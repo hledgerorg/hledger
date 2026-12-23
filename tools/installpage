@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # installpage [NEWVER] - update the release version on the hledger.org Install page.
 # Updates the mechanical version references in site/src/install.md:
-# the "current stable hledger release" line, the release binaries badge and link,
+# the "current hledger release" line, the release binaries badge and link,
 # and the git checkout examples; and marks any packaged-version badges still showing
 # the old version as outdated (red). Also updates the --version example in
 # site/src/get-hledger-installed.md. NEWVER defaults to ./.version (run on the release branch).
@@ -17,7 +17,7 @@ case $NEW in
   *.99|*.99.*) echo "error: $NEW is a dev/preview version, not for the install page" >&2; exit 1;;
 esac
 
-OLD=$(sed -nE 's/^The current stable hledger release is \*\*([0-9.]+)\*\*\..*/\1/p' "$f")
+OLD=$(sed -nE 's/^The current hledger release is \*\*([0-9.]+)\*\*.*/\1/p' "$f")
 [[ -n $OLD ]] || { echo "error: could not detect the current version in $f" >&2; exit 1; }
 if [[ $OLD == "$NEW" ]]; then echo "$f is already at $NEW"; exit 0; fi
 
