@@ -1,12 +1,13 @@
 # Plan: hledger 2.0.1 release
 
-A bugfix release for 2.0 (2026-12-01), with some improvements and a few opt-in features,
+A bugfix release for 2.0 (2026-12-01), with some small improvements and one new import option,
 made from 2.0-branch. Planned and backported on 2026-12-23.
 Target date: not yet set; aim for before the new year, when many people start or return to hledger.
 
 ## Scope
 
-77 commits from main, copied in main's order onto the local bookmark `backport-2.0.1` (based on 2.0-branch).
+77 commits from main, copied in main's order onto the local bookmark `backport-2.0.1` (based on 2.0-branch),
+then one commit hiding two of the features they bring (7e77e80b6).
 List them with `git log 2.0-branch..backport-2.0.1`; each copy ends with `(cherry picked from commit ...)`.
 
 - **Regressions:** #2891 add/import don't create the default journal; #2410 add's colours on Windows.
@@ -22,8 +23,9 @@ List them with `git log 2.0-branch..backport-2.0.1`; each copy ends with `(cherr
 - **Improvements:** stats MB/s, peak memory and market price counts; holdings XIRR blank under a year;
   check commodities marking P directives; the pre-1.50 balancing note deprecating --txn-tolerance=display (87fd969d1);
   #2854 Ledger's fixated costs rejected with a clear error.
-- **Opt-in features** (included to keep the import and CSV code identical to main's; see Decisions):
-  import's dedup rule, `import --to`, CSV `if` comparisons (amounts, dates, day/month).
+- **One new option:** `import --to FILE` (#2884).
+- **Hidden features:** import's dedup rule and CSV `if` comparisons (amounts, dates, day/month) are copied,
+  to keep the import and CSV code identical to main's, but hidden by 7e77e80b6 (see Decisions).
 - **hledger-web:** the report parameter refactor, journal/register links keeping all options, the dimmed Chart row.
 - **Docs, packaging:** manual fixes (#2047, #2053, #2471, #2884, lots, print, value reporting, import advice,
   "Since 2.0", preview wording); nix flake; docker; .gitignore updates; test renumbering (1a2cfa8ef).
@@ -42,9 +44,14 @@ main's version and generated-file commits.
 - **Variant B** (with dedup, --to and the if comparisons): without them, three import fixes had to be ported by hand
   onto import code that never existed on main, and two of #2892's tests (one the only test of its read-back check)
   would have been dropped. With them, Import.hs, ImportState.hs, Lots.hs, the import tests and csv.test are identical
-  to main; RulesReader.hs differs only by the merge code. The features act only when rules or flags use them.
-  So 2.0.1 is more than a bugfix release (RELEASING.md says fixes only; PVP allows additions in A.B.C):
-  the release notes should say so.
+  to main; RulesReader.hs differs only by the merge code.
+- **Hide dedup and the if comparisons** (7e77e80b6), as clearly new features, to keep to the usual policy for minor releases.
+  The `dedup` keyword is dropped from the rules parser's directives, so it is an unknown rule and import always uses
+  overlap detection, as in 2.0; and `csvFieldComparisons = False` in RulesReader.hs makes every field matcher a regular
+  expression, as in 2.0. Their code stays, unreachable; their docs and tests are removed (a unit test checks the hiding).
+  `--to` is kept: it answers #2884's problem with split journals, and is one option, not new rules syntax.
+  So the release notes can say "fixes and small improvements, plus import's new --to option".
+  (hledger-lib's API changes, from the fixes and the dedup work's module rename, don't matter much: it has few users.)
 - **Breaking changes included deliberately:** #2882's lot names, 589763e67's conversion accounts, #2854,
   and the stricter lot disposal checks; better now than after more data depends on the old behaviour.
 - **Keep 2.0's stack snapshot** (nightly-2026-11-18), adding only the haskeline 0.8.4.1 pin for #2410.
@@ -67,9 +74,9 @@ Done with `jj duplicate`, one commit at a time. Hand changes:
 Packaging notes for the changelog: hledger now needs text >=2.0 (2eeb31ba3), haskeline >=0.8.4 on Windows (a876bce4c),
 and allows modern-uri 1.0 / req 4 and open-browser 0.4.
 
-Verified on 2026-12-23 at the backport's tip: `stack build --ghc-options=-Werror` (all packages);
-`just functest --hide` 2767/2767; hledger-web's test suite 227 examples, 0 failures;
-browser tests 97/97; `just embedtest`. Not run: doctests.
+Verified on 2026-12-23 at the backport's tip (7e77e80b6): `stack build --ghc-options=-Werror` (all packages);
+`just functest --hide` 2747/2747; hledger-web's test suite 227 examples, 0 failures.
+Before the hiding commit, which changed no web code: browser tests 97/97; `just embedtest`. Not run: doctests.
 
 ## Breaking changes (for relnotes.md's list)
 
@@ -86,8 +93,9 @@ browser tests 97/97; `just embedtest`. Not run: doctests.
 - [x] Scope, backport, build and tests (2026-12-23)
 - [ ] Move 2.0-branch to `backport-2.0.1` (local), then delete the work bookmark
 - [ ] Set the version to 2.0.1; manuals (`just manuals`)
-- [ ] Changelogs (`just changelogs`; edit; `just changelogs-finalise`), mentioning the features and packaging notes
-- [ ] Relnotes (`just relnotes`), with a summary and the Breaking changes entry above; say it includes some features
+- [ ] Changelogs (`just changelogs`; edit; `just changelogs-finalise`), mentioning --to and the packaging notes,
+  and leaving out the hidden features (their copied commits will show up in the drafts)
+- [ ] Relnotes (`just relnotes`), with a summary and the Breaking changes entry above
 - [ ] Install docs (`just installpage`), ghrelnotes
 - [ ] Binaries from the final commit (`just ghbin`, run by the maintainer); check `--version`
 - [ ] Copy the changelogs and relnotes to main
@@ -99,4 +107,5 @@ browser tests 97/97; `just embedtest`. Not run: doctests.
 
 Session 70f0d250 (Claude Opus 5.5), 2026-12-23: about 107k output tokens for the release planning, scope discussions,
 backport and this plan. 5k is on 1a2cfa8ef (test renumbering); the rest, about 100k, is on this plan's commit.
-Later steps record their own usage, measured since this plan's commit.
+Then 27k on 7e77e80b6 (hiding dedup and the if comparisons), and this update's on its own commit.
+Later steps record their own usage, measured since the latest of these.
