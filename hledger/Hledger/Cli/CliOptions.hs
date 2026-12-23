@@ -197,7 +197,7 @@ inputflags = [
   ,flagReq  ["txn-tolerance"] (\s opts -> Right $ setopt "txn-tolerance" s opts) "..." (unlines [
      "how much imbalance to allow in transactions:"
     ,"'entry':   - the entry's precision (default)"
-    ,"'display': - display precision (legacy)"
+    ,"'display': - display precision (deprecated)"
     ])
   ,flagNone ["infer-costs"] (setboolopt "infer-costs") "infer costs from conversion equity postings"
   ,flagNone ["infer-equity"] (setboolopt "infer-equity") "infer conversion equity postings from costs"

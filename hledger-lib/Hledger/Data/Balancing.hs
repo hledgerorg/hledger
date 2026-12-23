@@ -207,8 +207,8 @@ transactionCheckBalanced BalancingOpts{commodity_styles_=_mglobalstyles, txn_bal
           -- -------------------------------------------------------------------------------
            "\nNote, hledger <1.50 accepted this entry because of the global display precision,"
           ,"but hledger 1.50+ checks more strictly, using the entry's local precision."
-          ,"You can use --txn-tolerance=display to keep it working, or fix it (recommended);"
-          ,"see 'Transaction balancing' in the hledger manual."
+          ,"Please fix it; see 'Transaction balancing' in the hledger manual."
+          ,"(--txn-tolerance=display still accepts it, but is deprecated.)"
           ]
 
 -- | A posting's amount as it counts towards its transaction's balance:
