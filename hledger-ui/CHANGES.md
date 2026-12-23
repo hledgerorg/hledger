@@ -20,6 +20,15 @@ See also the hledger changelog.
 
 
 
+# 2.0.1 2026-12-23
+
+- The accounts screen now colours negative amounts robustly.
+  Previously amounts whose commodity symbol contains `-` or `, ` could be coloured wrongly.
+  ([#1829])
+
+[#1829]: https://github.com/hledgerorg/hledger/issues/1829
+
+
 # 2.0 2026-12-01
 
 All changes since hledger-ui 1.52.4.

@@ -6979,7 +6979,7 @@ $ hledger print --infer-equity
 
 Each pair of commodities gets one equity account, named "equity:conversion:A-B",
 where A is the alphabetically first commodity symbol; it holds both commodities.
-(Before hledger 2.1, each commodity had its own subaccount, "equity:conversion:A-B:A" and "equity:conversion:A-B:B".)
+(Before hledger 2.0.1, each commodity had its own subaccount, "equity:conversion:A-B:A" and "equity:conversion:A-B:B".)
 You can customise the "equity:conversion" part by declaring an account with the `V`/`Conversion` [account type](#account-types)
 (the first-declared one, if there are several;
 or if none is declared, the alphabetically first account whose type is inferred as V, such as `equity:trading`, is used).

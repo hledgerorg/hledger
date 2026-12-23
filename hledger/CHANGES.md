@@ -13,6 +13,253 @@ User-visible changes in the hledger command line tool and library.
 
 
 
+# 2.0.1 2026-12-23
+
+## Breaking changes
+
+In brief; each is described more fully in its section below.
+
+- Relative dates in periodic rules are now relative to today, not to January 1st. So some forecasts could change.
+  (Journal format)
+
+- Ledger's fixated cost syntax (`{=X}`, `@ =X`) now gives an error.
+  (Journal format)
+
+- `--infer-equity` now uses one conversion account per commodity pair (`equity:conversion:A-B`), without subaccounts.
+  (Reports)
+
+- Lot names and cost basis annotations now show costs without digit group marks: `{2022-02-21, INR 3268}`, not `{2022-02-21, INR 3,268}`.
+  (Lot tracking)
+
+- Lot outflows without a price (a fee or gift paid in kind, eg) are now recorded as disposed at cost.
+  (Lot tracking)
+
+- Some lot disposals written with equity conversion postings now raise a clear error:
+  when the conversion postings don't match the cost basis, or when the gain is not posted to a Gain account.
+  (Lot tracking)
+
+## General
+
+- A mistyped date can no longer make hledger hang or use up all memory.
+  A typo such as a five-digit year could make interval reports, forecasts or timeclock data
+  generate millions of periods, transactions or days.
+  Now going beyond a million of these is an error, shown quickly, not just a warning.
+  ([#1683])
+
+- stats: The runtime stats now show megabytes of input processed per second,
+  which depends less on the kind of data than transactions per second does.
+  And they show one memory figure, "MB used" (previously "MB alloc"); "MB live" is dropped.
+
+- stats: The market prices line now also shows how many commodities the prices are for,
+  and counts only the prices within the report period.
+  `--verbose` no longer lists these commodities, since there can be thousands.
+
+- stats: With a report interval, there is now a blank line between the last period and the runtime stats.
+
+## Data import
+
+- add, import: The default journal file is created if it doesn't exist, when there is no `-f` option or `LEDGER_FILE`,
+  rather than giving an error. This fixes a regression in 2.0.
+  ([#2891])
+
+- import: Amounts are now written to the journal with the decimal mark that the receiving file will read them with.
+  Previously, if that file declared its decimal mark with a `decimal-mark` or `D` directive and had no amounts in a commodity yet,
+  `import` could write amounts which were read back as larger numbers, with no error reported.
+  `import` now also checks that amounts would be read back unchanged; if not, it stops with an error and writes nothing.
+  ([#2892])
+
+- import: New entries are now read with the main journal's account types, lot tracking (`lots:` tags) and commodity aliases in effect.
+  So these are no longer refused:
+  equity conversion postings to an account which the journal declares as type `V`;
+  sales of a lot-tracked commodity with a gain amount, or with a lot selector like `{}`;
+  and entries with amounts in a commodity and its alias, like GBP and GBX.
+  ([#2057], [#2884])
+
+- import: New entries are now written with the amounts that the rules gave them.
+  Postings with no amount are written without one, so eg a sale's gain is calculated by the journal; previously it was written as 0, and the import was refused.
+  Also, inferred costs and lot subaccounts are not added, and amounts in commodity aliases are not converted.
+  (Balance assignments' amounts are still made explicit.)
+
+- import: File arguments can now be glob patterns. So `hledger import *.csv` now works in Windows shells, which don't expand wildcards themselves.
+  A pattern matching no files is an error.
+  ([#2053])
+
+- import: Archived data files are now named with their local modification date, not the UTC date, which could be a day off.
+
+- import: The new `--to FILE` option appends the new entries to another of the journal's files, instead of the main file.
+  This is useful when a main file includes one file per year, eg: `hledger -f main.journal import --to transactions/2026.journal bank.csv`.
+  The whole journal is still read, and checked with the new entries added.
+  ([#2884])
+
+- add: Entries combining equity conversion postings with a cost (`@`, `@@`) are now accepted when they balance,
+  and the suggested amount for the last posting is correct in such entries.
+  ([#2056])
+
+- add: On Windows, package bounds once again ensure that prompts show colours, not ANSI codes. (This was broken in 2.0's Windows binaries.)
+  ([#2410])
+
+- CSV rules: An invalid regular expression after the first line of an `if` block is now reported,
+  instead of causing a misleading "no assignment rules" error.
+
+## Journal format
+
+- Relative dates in periodic rules (`tomorrow`, `next quarter`, `in 5 days`..) are now relative to today (or `--today`'s date),
+  as documented, instead of January 1st of the current year.
+  So eg `~ tomorrow` now generates a transaction tomorrow, and `~ monthly from 15` starts on the 15th of this month, not January 15th.
+  Note, rules like `~ every 2 weeks from friday` now move with today's date; for stable dates, write a full start date.
+  A `Y` directive still sets the year of such dates, but no longer resets the month and day.
+  ([#1843], [#1849])
+
+- Ledger's fixated costs and lot costs syntax (`@ =X`, `@@ =X`, `{=X}`, `{{=X}}`) now gives a clear error, suggesting alternatives.
+  Previously `{=X}` was read as `{X}`, so reports could differ from Ledger's.
+  ([#2854])
+
+- Several identical groups of cost and equity conversion postings are now allowed in one transaction.
+  Previously these, which `print --infer-equity` can generate, were reported as unbalanced.
+  Also, postings in unrelated commodities which have the same quantity are no longer confused when matching costs and conversion postings.
+  ([#2441])
+
+- Numbers with an exponent larger than 1000000, like `$0.004e111111111`, are now an error.
+  Previously they could make hledger hang or use up all memory.
+  ([#2490])
+
+- A commodity symbol which needs double quotes, like `S9MINER`, now gives a clear error when written without them.
+  ([#1532])
+
+- Inferring type `U` (UnrealisedGain) from account names now works with account names like
+  `equity:unrealisedgain` which have no separator before "gain".
+  ([#2876])
+
+- The error for transactions which balance only with hledger <1.50's rules now recommends fixing the entry.
+  The `--txn-tolerance=display` workaround, although still provided, is deprecated.
+
+- check: commodities: An error in a `P` directive now marks the undeclared commodity.
+
+## Lot tracking
+
+- Lots with large costs could be given a wrong cost, when the cost was shown with digit group marks and no decimal digits:
+  eg `INR 3,268` in a lot name could be read as `INR 3.268`.
+  This gave wrong costs and gains in `holdings`, and could make `print --lots` output unreadable.
+  Now lot names, and cost basis annotations, are shown without digit group marks, and this is their preferred style: `{2022-02-21, INR 3268}`.
+  Lot names with digit group marks are still read, but now respecting `decimal-mark` and `commodity` directives.
+  ([#2882])
+
+- Lot outflows without a transacted price, not being transferred to another lot-tracking account, are now recorded as disposed at their cost basis, with no gain.
+  Examples are a transfer fee paid in kind, a gift, inventory used up, or a move to a `lots: NONE` account.
+  Previously such entries unbalanced reports like `balance -B`.
+  To record a gain, write the price.
+  You can review these entries with `print tag:_atcost-disposal`.
+  If one posting receives lots whose costs are in different commodities, that is now an error; write the price in that case.
+
+- Lot disposals written with equity conversion postings (as in Selinger-style trading accounts) are now handled more reliably:
+
+  - The conversion postings must match the disposed lots' cost basis; otherwise there is an error, showing the expected amount.
+    Previously some entries which recorded the sale price instead were accepted, making the journal unbalanced.
+
+  - The gain must be posted to a Gain account (type `G`, declared or inferred from its name).
+    Previously hledger could guess that a revenue or expense posting was the gain;
+    this could misread a fee, or make `print -x` output unreadable.
+    If your entries relied on this, declare your account with `type: G`.
+    ([#2894])
+
+  - The disposal's cost basis no longer needs to be written (eg `-10 FUND @@ $1400` works, without `{}`).
+
+  - `--infer-costs` can infer a disposal's price, from the conversion and gain postings;
+    and it adds an acquisition's cost to the lot posting, not to eg the cash posting.
+
+  - Conversion postings are no longer mistaken for lot transfers,
+    which gave a "no lots available for transfer from account equity:conversion" error.
+    ([#2894])
+
+- print now shows the labels which hledger generates to distinguish same-date lots, when the acquisition has a cost basis annotation;
+  and `print -x` shows them on all acquisitions.
+  So the output can be read back with the same lot names.
+
+- Errors about a sale from several lots now show its posting once, as written, not once per lot.
+
+## Reports
+
+- `--infer-equity` now records both sides of a conversion in one account per commodity pair, eg `equity:conversion:$-€`,
+  instead of in two subaccounts `equity:conversion:$-€:$` and `equity:conversion:$-€:€`.
+  This reduces clutter in reports, with no real loss of reporting power.
+  Account declarations, queries, aliases, budgets or balance assertions which mention the old subaccounts may need updating.
+
+- `--pivot` now shows an empty value (eg when a posting doesn't have the pivot tag) as `-`, ensuring `print --pivot` output is a valid journal.
+  Note, `acct:.` now also matches these postings; to exclude them, use `not:acct:^-$`.
+  ([#702])
+
+- balance: In single-period tree mode reports, `--layout=bare` now indents all subaccounts.
+  Previously second-level accounts were not indented.
+  ([#2470])
+
+- holdings: XIRR is now blank when the cashflows span less than a year.
+  Annualising a shorter period's return often gave huge, meaningless rates.
+  UGain% shows the un-annualised gain.
+
+- holdings: The totals row and account heading rows now show units in their commodity's display style, like the other rows.
+
+- holdings: The cost column's heading now matches the rows shown:
+  it is "Unit/Avg cost" with `--tree --lots`, and "Avg cost" when `--depth` hides the lots.
+  ([#2789])
+
+- print: A whole number with 255 or more digits is no longer shown with 8 extra decimal places.
+
+## Translations
+
+- The Russian translation has been revised, with more consistent accounting terms.
+  (Levi)
+
+## Docs
+
+- Forecasting: The default forecast start is after the latest transaction in the same file tree, not in the whole journal.
+  ([#2047])
+- Account types: Declaring any account with a type disables inferring that type from other accounts' names.
+  ([#2876])
+- Combining file trees: Declarations in one file tree don't affect how another's entries are read.
+  ([#2057])
+- Account aliases: How to order an alias which normalises account names.
+  ([#2471])
+- Wildcards: Who expands them, on unix and on Windows.
+  ([#2053])
+- print: Reading plain `print` output may require the journal's account type declarations; `print --export` includes them.
+- Lots: With the AVERAGE methods, `balance --lots` divides costs and gains by the lots' purchase costs; `holdings --lots` shows average costs.
+  And there is a link to the new Other lot events page.
+
+## Packaging
+
+- hledger can be built with modern-uri 1.0 and req 4.
+  ([#2878])
+- hledger can be built with open-browser 0.4 again, as in Stackage LTS 24 and Debian.
+  ([#2875])
+- hledger now requires text >=2.0; and, on Windows, haskeline >=0.8.4.
+  ([#2410])
+
+[#702]: https://github.com/hledgerorg/hledger/issues/702
+[#1532]: https://github.com/hledgerorg/hledger/issues/1532
+[#1683]: https://github.com/hledgerorg/hledger/issues/1683
+[#1843]: https://github.com/hledgerorg/hledger/issues/1843
+[#1849]: https://github.com/hledgerorg/hledger/issues/1849
+[#2047]: https://github.com/hledgerorg/hledger/issues/2047
+[#2053]: https://github.com/hledgerorg/hledger/issues/2053
+[#2056]: https://github.com/hledgerorg/hledger/issues/2056
+[#2057]: https://github.com/hledgerorg/hledger/issues/2057
+[#2410]: https://github.com/hledgerorg/hledger/issues/2410
+[#2441]: https://github.com/hledgerorg/hledger/issues/2441
+[#2470]: https://github.com/hledgerorg/hledger/issues/2470
+[#2471]: https://github.com/hledgerorg/hledger/issues/2471
+[#2490]: https://github.com/hledgerorg/hledger/issues/2490
+[#2789]: https://github.com/hledgerorg/hledger/issues/2789
+[#2854]: https://github.com/hledgerorg/hledger/issues/2854
+[#2875]: https://github.com/hledgerorg/hledger/issues/2875
+[#2876]: https://github.com/hledgerorg/hledger/issues/2876
+[#2878]: https://github.com/hledgerorg/hledger/issues/2878
+[#2882]: https://github.com/hledgerorg/hledger/issues/2882
+[#2884]: https://github.com/hledgerorg/hledger/issues/2884
+[#2891]: https://github.com/hledgerorg/hledger/issues/2891
+[#2892]: https://github.com/hledgerorg/hledger/issues/2892
+[#2894]: https://github.com/hledgerorg/hledger/issues/2894
+
+
 # 2.0 2026-12-01
 
 All changes since hledger 1.52.4.
