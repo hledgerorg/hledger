@@ -68,7 +68,7 @@ hledger 2 is the first hledger developed with AI assistance
 (hledger 1 up to 1.52.1 had no AI-assisted development).
 For a summary, see [hledger 2 and AI](whatsnew.md#hledger-2-and-ai); for the details, our [AI policy](AI.md).
 
-## Highlights
+## Major releases
 
 First, here is an overview of the major releases since 1.0.
 
@@ -115,7 +115,7 @@ First, here is an overview of the major releases since 1.0.
 
 ## Breaking changes
 
-Here are all the breaking changes that might require changes in your data, configuration, scripts or workflow.
+Here are all the breaking changes that might require you to change your data, configuration, scripts or workflow.
 
 - **[2.0](#2026-12-01-hledger-20)** (2026-12)
   - See also [Upgrading to hledger 2](upgrading.md).
