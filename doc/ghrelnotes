@@ -7,7 +7,7 @@ cat <<'END'
 
 **Upgrading from hledger 1 ?** See [Upgrading to hledger 2](https://hledger.org/upgrading.html).
 hledger 2 is developed with careful, disclosed AI assistance, and uses no AI at runtime;
-see [hledger 2 and AI](https://hledger.org/relnotes.html) and the [AI policy](https://hledger.org/AI.html).
+see [hledger 2 and AI](https://hledger.org/whatsnew.html#hledger-2-and-ai) and the [AI policy](https://hledger.org/AI.html).
 
 <details>
 <summary>
