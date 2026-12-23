@@ -16,7 +16,7 @@ User-visible changes in hledger-ui.
 See also the hledger changelog.
 
 
-# ba133190
+# 2.0.1 2026-12-23
 
 - The accounts screen now colours negative amounts robustly.
   Previously amounts whose commodity symbol contains `-` or `, ` could be coloured wrongly.

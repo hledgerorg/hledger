@@ -9,7 +9,7 @@
 
 User-visible changes in the hledger command line tool and library.
 
-# ba133190
+# 2.0.1 2026-12-23
 
 ## Breaking changes
 

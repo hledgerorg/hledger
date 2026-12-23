@@ -20,7 +20,7 @@ General changes in the hledger project.
 For package-specific changes, see the hledger package changelogs.
 
 
-# ba133190
+# 2.0.1 2026-12-23
 
 ## Tools/infrastructure
 
