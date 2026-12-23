@@ -237,6 +237,9 @@ A few informative AI-related links - resources, experience reports, discussions,
 - Raffael Schneider: <https://raskell.io/articles/looking-back-on-2025>
 - <https://news.ycombinator.com/item?id=47648828> Eight years of wanting, three months of building with AI
 - <https://www.courtbouillon.org/blog/00079-impact-of-ai-on-opensource-maintainers/>
+- Postgres developers:\
+  [AI-generated patches - review requested](https://www.postgresql.org/message-id/flat/CA+TgmoZj71r7nC6EmxkPdH151zj7rfA=3ey7n10HqK-A87cc0A@mail.gmail.com)\
+  [Thoughts on AI-generated patches](https://www.postgresql.org/message-id/flat/ayn1oSofHYrpI6iO%40paquier.xyz#844bc36ca86091eb526621fc41b60c10)\
 
 ### Policies
 - [Perspectiva Kogui / An Urgent Message On Artificial Intelligence From The Kogui People](https://sonidoselva.com/perspectiva-kogui)
