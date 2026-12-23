@@ -16,6 +16,25 @@ User-visible changes in hledger-web.
 See also the hledger changelog.
 
 
+# ba133190
+
+- Links made from a search now preserve terms containing double quotes, such as an `expr:` query with a quoted part.
+  Previously following them could give an internal server error.
+
+- The register's To/From Account(s) column now shows the other accounts at any depth.
+  Previously it was usually empty, unless a larger depth limit was selected.
+
+- Links on the journal, register and holdings pages now preserve all report options, such as the chart layout,
+  so these are no longer lost on the way back to a report.
+
+- The journal and register pages now also show the Chart row, dimmed, like the other controls which affect only reports.
+
+- The JSON API's OpenAPI spec now correctly shows postings' `preal` field, not `ptype`.
+  ([#2459])
+
+[#2459]: https://github.com/hledgerorg/hledger/issues/2459
+
+
 # 2.0 2026-12-01
 
 All changes since hledger-web 1.52.4.

@@ -16,6 +16,30 @@ API/developer-ish changes in hledger-lib.
 For user-visible changes, see the hledger package changelog.
 
 
+# ba133190
+
+## Breaking changes
+
+- Hledger.Read.LatestDates is renamed to Hledger.Read.ImportState.
+  Likewise `readJournalFileAndLatestDates` and `readJournalFilesAndLatestDates`
+  are now `readJournalFileAndImportState` and `readJournalFilesAndImportStates`, and return `ImportState`s.
+
+- JournalFile has new fields `jfdecimalmark` and `jfdefaultmark`: the decimal marks declared by the `decimal-mark` and `D` directives
+  in effect at the end of the file.
+
+- `transactionTagCostsAndEquityAndMaybeInferCosts` has a new argument, a function saying whether a commodity's lots are tracked in an account.
+
+## Improvements
+
+- New functions include:
+  `amountWithDecimalMarks`, `mixedAmountWithDecimalMarks`, `showMixedAmountOneLinePartsElidedB` (Hledger.Data.Amount);
+  `journalLotsApplyTo`, `journalReadingDeclarations`, `journalAddReadingDeclarations` (Hledger.Data.Journal);
+  `postingCostIsRedundant` (Hledger.Data.Posting);
+  `reportSpanAndAdjust` (Hledger.Reports.ReportOptions);
+  `lengthExceeds`, `generatedDataLimit` (Hledger.Utils);
+  `hasGlobChars` (Hledger.Utils.IO).
+
+
 # 2.0 2026-12-01
 
 All API changes since hledger-lib 1.52.4.

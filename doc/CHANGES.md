@@ -20,6 +20,18 @@ General changes in the hledger project.
 For package-specific changes, see the hledger package changelogs.
 
 
+# ba133190
+
+## Tools/infrastructure
+
+- docker: The build scripts can build for another platform, with `--platform` (eg `linux/arm64`, for Raspberry Pi);
+  a new script, docker/build-export-binaries.sh, exports the binaries; and the base image is now haskell:9.14.1.
+  (Jaideep B)
+- nix: A new flake builds and runs the latest hledger tools (`nix run github:hledgerorg/hledger`, or `...#hledger-ui`, `...#hledger-web`),
+  and provides a development shell (`nix develop`).
+  (Patrick Walsh)
+
+
 # 2.0 2026-12-01
 
 All general project changes since hledger 1.52.4.
