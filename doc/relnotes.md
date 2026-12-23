@@ -68,7 +68,7 @@ hledger 2 is the first hledger developed with AI assistance
 (hledger 1 up to 1.52.1 had no AI-assisted development).
 For a summary, see [hledger 2 and AI](whatsnew.md#hledger-2-and-ai); for the details, our [AI policy](AI.md).
 
-### Highlights
+## Highlights
 
 First, here is an overview of the major releases since 1.0.
 
