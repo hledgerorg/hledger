@@ -7,6 +7,7 @@ Flags:
   -g --get                  fetch new data first by running the get command
      --catchup              just mark all transactions as already imported
      --dry-run              just show the transactions to be imported
+     --to=FILE              append to this journal file, not the main one
      --layout=hledger1|COL  how should posting amounts be aligned ?
                             hledger1 - right-align amounts, as in hledger 1
                             COL      - align decimal marks at column COL
@@ -21,7 +22,8 @@ common import source.
 
 The import destination is the default journal file, or another specified
 in the usual way with $LEDGER_FILE or -f/--file. It should be in journal
-format.
+format. The new transactions are appended to its main file, or with
+--to, to another of its files (see Importing to an included file).
 
 Before writing anything, import checks that the journal will still be
 readable with the new transactions added, as the next read with the same
@@ -35,6 +37,12 @@ Examples:
 $ hledger import bank1-checking.csv bank1-savings.csv
 
 $ hledger import *.csv
+
+A file argument can be a glob pattern, which hledger expands itself. So
+import *.csv works on Windows too, where CMD and PowerShell leave
+wildcards to the program. On unix the shell usually expands them first;
+you can quote a pattern to let hledger do it instead. A pattern which
+matches no files is an error.
 
 Default import sources
 
@@ -118,8 +126,12 @@ most real-world CSV, where:
 3.  the order of same-date items is stable across imports
 4.  the newest items have the newest dates
 
-(Occasional violations of 2-4 are often harmless; you can reduce the
-chance of disruption by downloading and importing more often.)
+(Occasional violations of 2-3 are often harmless; you can reduce the
+chance of disruption by downloading and importing more often. But if
+your bank adds items late, with dates older than items it has already
+shown, violating 4, importing more often makes it more likely that those
+late items will be skipped. With such a bank, import less often, and
+check for missed items when reconciling (see below).)
 
 Overlap detection is automatic, and shouldn't require much attention
 from you, except perhaps at first import (see below). But here's how it
@@ -152,7 +164,7 @@ If this goes wrong, it's relatively easy to repair:
   import --catchup FILE.
 - Download and import more often, eg twice a week, at least while you
   are learning. It's easier to review and troubleshoot when there are
-  fewer transactions.
+  fewer transactions. (But not if your bank adds items late; see above.)
 
 First import
 
@@ -183,10 +195,21 @@ would repeat the date that many times:
 Then hledger import foobank.csv [--dry-run] will import only the newer
 records.
 
+Imported amounts
+
+Journal entries added by import have the amounts that the rules (or the
+imported file) gave them. A posting given no amount is written without
+one, and its amount is inferred when the journal is read, using the
+whole journal. Eg a sale whose rules set account3 revenues:gains with no
+amount3 gets its gain calculated from the lots it sells. Likewise,
+inferred costs are not added, amounts in a commodity alias are not
+converted, and lot postings get no lot subaccounts: the journal does
+those things when it is read.
+
 Importing balance assignments
 
-Journal entries added by import will have all posting amounts made
-explicit (like print -x).
+Journal entries added by import have balance assignments' amounts made
+explicit.
 
 This means that any balance assignments in the imported entries would
 need to be evaluated. But this generally isn't possible, as the main
@@ -208,9 +231,63 @@ Import and commodity styles
 
 Amounts in entries added by import will be formatted according to the
 journal's canonical commodity styles, as declared by commodity
-directives or inferred from the journal's amounts.
+directives or inferred from the journal's amounts. But their decimal
+mark is always the one the receiving file will read them with, as
+declared by a decimal-mark, commodity or D directive, so that they are
+read back unchanged. (And import checks this: if an amount would be read
+back differently, it stops with an error.)
 
 Related: CSV > Amount decimal places.
+
+Import and declarations
+
+The new entries are read with some of the main journal's declarations in
+effect, as if the data file was included by the main journal:
+
+- Account types. So eg an entry with equity conversion postings to an
+  account which the main journal declares as type V is recognised as
+  such, and balances, even when the account name isn't one that hledger
+  recognises by itself.
+- Lot tracking (lots: tags on commodities and accounts). So eg a sale of
+  a lot-tracked commodity is recognised as a disposal, and a gain amount
+  written by the rules is checked against the lots, not counted when
+  balancing the entry. (The new entries' lots are calculated when the
+  whole journal is checked, after reading them, since their earlier lots
+  are in the journal.)
+- Commodity aliases. So eg a purchase priced in GBX and paid in GBP
+  (10 VOD @ 150 GBX, -15 GBP) balances, when the main journal declares
+  GBX as an alias of GBP.
+
+Account aliases are not applied when reading the new entries (as with an
+included file, which gets them only after it has been read). So they
+won't help an entry balance, eg by renaming an account to a conversion
+account; use the right account names in your CSV rules.
+
+Importing to an included file
+
+If your journal is split into several files, eg a main file which
+includes one file per year, you can append the new entries to one of
+those files with --to:
+
+$ hledger -f main.journal import --to transactions/2026.journal bank.csv
+
+The whole journal is still read, and checked with the new entries added,
+so the entries can rely on declarations and history in the other files
+(eg commodity aliases, or lots bought in earlier years). Only the place
+they are written to changes. The rules/, data/ and data/archive/
+directories are still the ones next to the main file.
+
+The file must be one of the journal's files, so that the next read of
+the journal sees the new entries. If it is included by a glob pattern
+(eg include transactions/*.journal), create it before the first import
+to it. A relative path is relative to the current directory.
+
+This is different from importing with -f transactions/2026.journal,
+which reads and checks that file (and any files it includes) on its own.
+That works only if the file is a complete journal by itself.
+
+You could put --to in an [import] section of your config file, and
+update it at the start of each year.
 
 Import archiving
 
