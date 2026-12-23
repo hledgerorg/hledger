@@ -14531,8 +14531,8 @@ $ hledger print --infer-equity
 
    Each pair of commodities gets one equity account, named
 "equity:conversion:A-B", where A is the alphabetically first commodity
-symbol; it holds both commodities.  (Before hledger 2.1, each commodity
-had its own subaccount, "equity:conversion:A-B:A" and
+symbol; it holds both commodities.  (Before hledger 2.0.1, each
+commodity had its own subaccount, "equity:conversion:A-B:A" and
 "equity:conversion:A-B:B".) You can customise the "equity:conversion"
 part by declaring an account with the 'V'/'Conversion' account type (the
 first-declared one, if there are several; or if none is declared, the
@@ -18338,100 +18338,100 @@ Node: Recording costs583628
 Node: Reporting at cost585385
 Node: Equity conversion postings586755
 Node: Inferring equity conversion postings589534
-Node: Combining costs and equity conversion postings592763
-Node: Requirements for detecting equity conversion postings594104
-Node: Value reporting596159
-Node: -X Value in specified commodity597124
-Node: -V Value in default commoditys598028
-Node: Valuation date598765
-Node: Finding market price599597
-Node: --infer-market-prices market prices from transactions601671
-Node: Valuation commodity604695
-Node: --value Flexible valuation606128
-Node: Valuation examples608745
-Node: Interaction of valuation and queries610889
-Node: Effect of valuation on reports611606
-Node: Lots and capital gains619377
-Node: First lots example621374
-Node: Writing lot entries625398
-Node: Cost basis annotations626198
-Node: Lotful commodities627413
-Node: Lot subaccounts628181
-Node: Several ways to write lot entries629827
-Node: Disabling lot tracking631424
-Node: Lot movements633166
-Node: Acquire634214
-Node: Basis and transacted cost must agree636533
-Node: Capitalising fees639192
-Node: Transfer639913
-Node: Transfer fees641135
-Node: Transfers recorded in two entries642458
-Node: Dispose643762
-Node: Short positions646099
-Node: Other lot events648623
-Node: Cost basis methods649103
-Node: Changing the cost basis method653052
-Node: Gains654598
-Node: Gain accounts656476
-Node: Recording gains657849
-Node: Lot reports660093
-Node: Realised gains660872
-Node: Unrealised gains662102
-Node: Lot details664278
-Node: Lot labels664558
-Node: Cost basis precision665619
-Node: Lot postings and balance assertions666662
-Node: Troubleshooting lots667697
-Node: Generating data669872
-Node: Forecasting671707
-Node: --forecast672363
-Node: Inspecting forecast transactions673464
-Node: Forecast reports674797
-Node: Forecast tags675906
-Node: Forecast period in detail676526
-Node: Forecast troubleshooting678130
-Node: Budgeting679201
-Node: Posting types679756
-Node: PART 5 MORE ABOUT THE COMMAND LINE682822
-Node: Output683013
-Node: Output destination683226
-Node: Output format684786
-Node: Text output686738
-Node: Box-drawing characters687934
-Node: Colour688436
-Node: Paging689167
-Node: HTML output690710
-Node: CSV / TSV output691496
-Node: FODS output691752
-Node: Ledger output692686
-Node: Beancount output693238
-Node: SQL output697963
-Node: JSON output698704
-Node: SVG output699430
-Node: Debug output700094
-Node: Built-in tests701235
-Node: Charts701926
-Node: Command line tips703454
-Node: Special characters703823
-Node: Escaping shell special characters704839
-Node: Escaping regular expression special characters706200
-Node: Escaping in other situations707717
-Node: Wildcards709035
-Node: Unicode characters709782
-Node: Regular expressions711215
-Node: hledger's regular expressions714407
-Node: Argument files716080
-Node: Shell completions716994
-Node: PART 6 COMMON TASKS717503
-Node: Setting LEDGER_FILE717951
-Node: Set LEDGER_FILE on unix718467
-Node: Set LEDGER_FILE on mac718982
-Node: Set LEDGER_FILE on Windows719536
-Node: Reconciling721187
-Node: Closing a journal file723971
-Node: hledger 1 and hledger 2724438
-Node: BUGS725470
-Node: Troubleshooting727859
+Node: Combining costs and equity conversion postings592765
+Node: Requirements for detecting equity conversion postings594106
+Node: Value reporting596161
+Node: -X Value in specified commodity597126
+Node: -V Value in default commoditys598030
+Node: Valuation date598767
+Node: Finding market price599599
+Node: --infer-market-prices market prices from transactions601673
+Node: Valuation commodity604697
+Node: --value Flexible valuation606130
+Node: Valuation examples608747
+Node: Interaction of valuation and queries610891
+Node: Effect of valuation on reports611608
+Node: Lots and capital gains619379
+Node: First lots example621376
+Node: Writing lot entries625400
+Node: Cost basis annotations626200
+Node: Lotful commodities627415
+Node: Lot subaccounts628183
+Node: Several ways to write lot entries629829
+Node: Disabling lot tracking631426
+Node: Lot movements633168
+Node: Acquire634216
+Node: Basis and transacted cost must agree636535
+Node: Capitalising fees639194
+Node: Transfer639915
+Node: Transfer fees641137
+Node: Transfers recorded in two entries642460
+Node: Dispose643764
+Node: Short positions646101
+Node: Other lot events648625
+Node: Cost basis methods649105
+Node: Changing the cost basis method653054
+Node: Gains654600
+Node: Gain accounts656478
+Node: Recording gains657851
+Node: Lot reports660095
+Node: Realised gains660874
+Node: Unrealised gains662104
+Node: Lot details664280
+Node: Lot labels664560
+Node: Cost basis precision665621
+Node: Lot postings and balance assertions666664
+Node: Troubleshooting lots667699
+Node: Generating data669874
+Node: Forecasting671709
+Node: --forecast672365
+Node: Inspecting forecast transactions673466
+Node: Forecast reports674799
+Node: Forecast tags675908
+Node: Forecast period in detail676528
+Node: Forecast troubleshooting678132
+Node: Budgeting679203
+Node: Posting types679758
+Node: PART 5 MORE ABOUT THE COMMAND LINE682824
+Node: Output683015
+Node: Output destination683228
+Node: Output format684788
+Node: Text output686740
+Node: Box-drawing characters687936
+Node: Colour688438
+Node: Paging689169
+Node: HTML output690712
+Node: CSV / TSV output691498
+Node: FODS output691754
+Node: Ledger output692688
+Node: Beancount output693240
+Node: SQL output697965
+Node: JSON output698706
+Node: SVG output699432
+Node: Debug output700096
+Node: Built-in tests701237
+Node: Charts701928
+Node: Command line tips703456
+Node: Special characters703825
+Node: Escaping shell special characters704841
+Node: Escaping regular expression special characters706202
+Node: Escaping in other situations707719
+Node: Wildcards709037
+Node: Unicode characters709784
+Node: Regular expressions711217
+Node: hledger's regular expressions714409
+Node: Argument files716082
+Node: Shell completions716996
+Node: PART 6 COMMON TASKS717505
+Node: Setting LEDGER_FILE717953
+Node: Set LEDGER_FILE on unix718469
+Node: Set LEDGER_FILE on mac718984
+Node: Set LEDGER_FILE on Windows719538
+Node: Reconciling721189
+Node: Closing a journal file723973
+Node: hledger 1 and hledger 2724440
+Node: BUGS725472
+Node: Troubleshooting727861
 
 End Tag Table
 

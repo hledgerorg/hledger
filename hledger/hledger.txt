@@ -11938,15 +11938,15 @@ Cost reporting
 
      Each pair of commodities gets one  equity  account,  named  "equity:conver-
      sion:A-B",  where  A is the alphabetically first commodity symbol; it holds
-     both commodities.  (Before hledger 2.1, each commodity had its  own  subac-
-     count,  "equity:conversion:A-B:A"  and "equity:conversion:A-B:B".)  You can
-     customise the "equity:conversion" part by declaring  an  account  with  the
+     both commodities.  (Before hledger 2.0.1, each commodity had its own subac-
+     count, "equity:conversion:A-B:A" and "equity:conversion:A-B:B".)   You  can
+     customise  the  "equity:conversion"  part  by declaring an account with the
      V/Conversion account type (the first-declared one, if there are several; or
-     if  none  is  declared,  the alphabetically first account whose type is in-
+     if none is declared, the alphabetically first account  whose  type  is  in-
      ferred as V, such as equity:trading, is used).
 
-     For a lot disposal, the conversion postings record the units sold at  their
-     cost  basis,  not  at  the  sale price, so that the entry (and your balance
+     For  a lot disposal, the conversion postings record the units sold at their
+     cost basis, not at the sale price, so that  the  entry  (and  your  balance
      sheet) still sums to zero; the difference between the two is the gain post-
      ing.  Eg:
 
@@ -11968,29 +11968,29 @@ Cost reporting
                 assets:cash                      $600
                 revenues:gain                   $-200
 
-     If you write such an entry yourself, write the conversion postings at  cost
-     basis  like this, and keep the transacted cost (@/@@) on the disposal post-
-     ing, since the gain is calculated from it.  The cost basis on the  disposal
-     posting  can be written in full, left for hledger to fill in ({}), or omit-
-     ted.  Include the gain posting; its  amount  can  be  omitted.   Conversion
-     postings  which don't match the cost basis (eg recording the sale price in-
+     If  you write such an entry yourself, write the conversion postings at cost
+     basis like this, and keep the transacted cost (@/@@) on the disposal  post-
+     ing,  since the gain is calculated from it.  The cost basis on the disposal
+     posting can be written in full, left for hledger to fill in ({}), or  omit-
+     ted.   Include  the  gain  posting;  its amount can be omitted.  Conversion
+     postings which don't match the cost basis (eg recording the sale price  in-
      stead) are reported as an error.  Or, with --infer-costs, you can write the
-     gain amount(s) and omit the transacted cost; it will  be  inferred  as  the
-     cost  basis  plus the gain.  (This requires that the entry has just one lot
-     disposal, and that its gain postings are in the cost's commodity.   Without
-     gain  postings,  the  disposal  is assumed to be at cost.)  With conversion
+     gain  amount(s)  and  omit  the transacted cost; it will be inferred as the
+     cost basis plus the gain.  (This requires that the entry has just  one  lot
+     disposal,  and that its gain postings are in the cost's commodity.  Without
+     gain postings, the disposal is assumed to be  at  cost.)   With  conversion
      postings, the gain posting must use a Gain account (type G, declared or in-
      ferred from its name); a posting to any other account is taken for an ordi-
      nary revenue or expense, such as a fee.
 
-     The generated equity conversion accounts need  not  be  declared,  even  in
+     The  generated  equity  conversion  accounts  need not be declared, even in
      strict mode.  (And unlike normal postings, generated equity postings do not
      inherit tags from account declarations.)
 
    Combining costs and equity conversion postings
      Finally, you can use both the @/@@ cost notation and equity postings at the
-     same  time.   This  in theory gives the best of all worlds - preserving the
-     accounting equation, revealing the per-unit cost basis, and providing  more
+     same time.  This in theory gives the best of all worlds  -  preserving  the
+     accounting  equation, revealing the per-unit cost basis, and providing more
      flexibility in how you write the entry:
 
      Variant 5
@@ -12001,18 +12001,18 @@ Cost reporting
                 equity:conversion   a-100
                 assets:euros         a100 @ $1.35
 
-     All  the other variants above can (usually) be rewritten to this final form
+     All the other variants above can (usually) be rewritten to this final  form
      with:
 
             $ hledger print -x --infer-costs --infer-equity
 
-     Or you can enable both flags always, eg in your config file, and  your  re-
+     Or  you  can enable both flags always, eg in your config file, and your re-
      ports will have the advantages of both.
 
      Downsides:
 
-     * The  precise  format  of  the  journal  entry becomes more important.  If
-       hledger can't detect and match up the cost and equity postings,  it  will
+     * The precise format of the  journal  entry  becomes  more  important.   If
+       hledger  can't  detect and match up the cost and equity postings, it will
        give a transaction balancing error.
 
      * The add command does not yet accept this kind of entry (#2056).
@@ -12023,58 +12023,58 @@ Cost reporting
      --infer-costs has certain requirements (unlike --infer-equity, which always
      works).  It will infer costs only in transactions with:
 
-     * Two  non-equity  postings,  in different commodities.  If one of them ac-
-       quires or disposes of a lot, the cost will be added to that  one;  other-
-       wise  it will be added to the first (top) one.  (A lot disposal's conver-
+     * Two non-equity postings, in different commodities.  If one  of  them  ac-
+       quires  or  disposes of a lot, the cost will be added to that one; other-
+       wise it will be added to the first (top) one.  (A lot disposal's  conver-
        sion postings record its cost basis, so its cost is inferred as that plus
        any gain postings, as described above.)
 
-     * Two postings to equity conversion accounts, next to  one  another,  which
-       balance  the  two  non-equity postings.  This balancing is checked to the
-       same precision (number of decimal places) used in  the  conversion  post-
+     * Two  postings  to  equity conversion accounts, next to one another, which
+       balance the two non-equity postings.  This balancing is  checked  to  the
+       same  precision  (number  of decimal places) used in the conversion post-
        ing's amount.  Equity conversion accounts are:
 
-       * any  accounts  declared with account type V/Conversion, or their subac-
+       * any accounts declared with account type V/Conversion, or  their  subac-
          counts
 
        * otherwise,  accounts  named  equity:conversion,  equity:trade,  or  eq-
          uity:trading, or their subaccounts.
 
-     And  multiple such four-posting groups can coexist within a single transac-
-     tion, even identical ones.  When several postings could  match  a  pair  of
-     conversion  postings,  they are matched in order: the first pair of conver-
-     sion postings with the first matching posting, the  second  pair  with  the
+     And multiple such four-posting groups can coexist within a single  transac-
+     tion,  even  identical  ones.   When several postings could match a pair of
+     conversion postings, they are matched in order: the first pair  of  conver-
+     sion  postings  with  the  first matching posting, the second pair with the
      next one, and so on.  When --infer-costs fails, it does not infer a cost in
      that transaction, and does not raise an error (ie, it infers costs where it
      can).
 
      Reading variant 5 journal entries, combining cost notation and equity post-
-     ings,  has  all  the  same requirements.  When reading such an entry fails,
-     hledger raises an "unbalanced transaction" error.  For a lot disposal,  the
+     ings, has all the same requirements.  When reading  such  an  entry  fails,
+     hledger  raises an "unbalanced transaction" error.  For a lot disposal, the
      conversion postings balance the disposal's cost basis instead of its trans-
      acted cost, as described above.
 
 Value reporting
-     hledger  can  also  show amounts "at market value", converted to some other
+     hledger can also show amounts "at market value", converted  to  some  other
      commodity using the market price or conversion rate on a certain date.
 
      This is controlled by the --value=TYPE[,COMMODITY] option.  We also provide
-     simpler -V and -X COMMODITY aliases for this, which are  often  sufficient.
-     The  market prices are declared with a special P directive, and/or they can
-     be inferred from the costs recorded in transactions,  by  using  the  --in-
+     simpler  -V  and -X COMMODITY aliases for this, which are often sufficient.
+     The market prices are declared with a special P directive, and/or they  can
+     be  inferred  from  the  costs recorded in transactions, by using the --in-
      fer-market-prices flag.
 
    -X: Value in specified commodity
-     The  -X  COMM  (or --exchange=COMM) option converts amounts to their market
-     value in the specified commodity, using the market prices in effect on  the
+     The -X COMM (or --exchange=COMM) option converts amounts  to  their  market
+     value  in the specified commodity, using the market prices in effect on the
      valuation date(s), if any.  (More on these in a minute.)
 
      Use this when you want to (eg) show everything in your base currency as far
-     as  possible.  (Commodities for which no conversion rate can be found, will
+     as possible.  (Commodities for which no conversion rate can be found,  will
      not be converted.)
 
      If no conversion price to COMM can be found, a warning is printed, suggest-
-     ing an equivalent journal commodity if one exists.  Remember to quote  spe-
+     ing  an equivalent journal commodity if one exists.  Remember to quote spe-
      cial shell characters, if needed.  Some examples:
 
      * -X a
@@ -12088,19 +12088,19 @@ Value reporting
      * -X 'red apples'
 
    -V: Value in default commodity(s)
-     The  -V/--market  flag  is  a variant of -X where you don't have to specify
-     COMM.  Instead it tries to guess a default  valuation  commodity  for  each
-     original  commodity,  based on the market prices in effect on the valuation
+     The -V/--market flag is a variant of -X where you  don't  have  to  specify
+     COMM.   Instead  it  tries  to guess a default valuation commodity for each
+     original commodity, based on the market prices in effect on  the  valuation
      date(s).
 
-     -V can often be a convenient shortcut for -X MYCURRENCY,  but  not  always;
+     -V  can  often  be a convenient shortcut for -X MYCURRENCY, but not always;
      depending on your data it could guess multiple valuation commodities.  Usu-
-     ally  you  want to convert to a single commodity, so it's better to use -X,
+     ally you want to convert to a single commodity, so it's better to  use  -X,
      unless you're sure -V is doing what you want.
 
    Valuation date
      Market prices can change from day to day.  hledger will use the prices on a
-     particular valuation date (or on more than one date).  By  default  hledger
+     particular  valuation  date (or on more than one date).  By default hledger
      uses "end" dates for valuation.  More specifically:
 
      * For single period reports (including normal print and register reports):
@@ -12112,40 +12112,40 @@ Value reporting
 
      * For multiperiod reports, each period is valued on its last day.
 
-     This  can  be customised with the --value option described below, which can
+     This can be customised with the --value option described below,  which  can
      select either "then", "end", "now", or "custom" dates.
 
    Finding market price
-     To convert a commodity A to  its  market  value  in  another  commodity  B,
-     hledger  looks  for  a suitable market price (exchange rate) as follows, in
+     To  convert  a  commodity  A  to  its  market value in another commodity B,
+     hledger looks for a suitable market price (exchange rate)  as  follows,  in
      this order of preference:
 
-     1. A declared market price or inferred  market  price:  A's  latest  market
+     1. A  declared  market  price  or  inferred market price: A's latest market
         price in B on or before the valuation date as declared by a P directive,
         or (with the --infer-market-prices flag) inferred from costs.
 
-     2. A  reverse  market  price:  the inverse of a declared or inferred market
+     2. A reverse market price: the inverse of a  declared  or  inferred  market
         price from B to A.
 
-     3. A forward chain of market prices: a synthetic price formed by  combining
-        the  shortest  chain  of "forward" (only 1 above) market prices, leading
+     3. A  forward chain of market prices: a synthetic price formed by combining
+        the shortest chain of "forward" (only 1 above)  market  prices,  leading
         from A to B.
 
      4. Any chain of market prices: a chain of any market prices, including both
         forward and reverse prices (1 and 2 above), leading from A to B.
 
      5. Commodity alias rates: if none of the above is found, the same search is
-        repeated, also using commodity aliases as fixed exchange rates  (between
-        a  commodity  and  its  alias,  when  there are no market prices between
-        them).  This lets you value amounts in  an  alias  declared  by  another
-        file,  or  show  amounts in an alias with -X, but aliases never change a
+        repeated,  also using commodity aliases as fixed exchange rates (between
+        a commodity and its alias, when  there  are  no  market  prices  between
+        them).   This  lets  you  value  amounts in an alias declared by another
+        file, or show amounts in an alias with -X, but aliases  never  change  a
         conversion that market prices can provide.  To see these rates and where
-        their aliases were  declared,  use  prices  --show-aliases  --locations;
+        their  aliases  were  declared,  use  prices --show-aliases --locations;
         --debug=2 output shows when they are tried.
 
-     There  is  a  limit to the length of these price chains; if hledger reaches
-     that length without finding a complete chain or exhausting  all  possibili-
-     ties,  it  will give up (with a "gave up" message visible in --debug=2 out-
+     There is a limit to the length of these price chains;  if  hledger  reaches
+     that  length  without finding a complete chain or exhausting all possibili-
+     ties, it will give up (with a "gave up" message visible in  --debug=2  out-
      put).  That limit is currently 1000.
 
      Amounts for which no suitable market price can be found, are not converted.
@@ -12154,36 +12154,36 @@ Value reporting
      uation commodity for -V.
 
    --infer-market-prices: market prices from transactions
-     Normally, market value in hledger is fully controlled by, and  requires,  P
-     directives  in  your  journal.   Since  adding  and updating those can be a
-     chore, and since transactions usually take place at close to market  value,
+     Normally,  market  value in hledger is fully controlled by, and requires, P
+     directives in your journal.  Since adding  and  updating  those  can  be  a
+     chore,  and since transactions usually take place at close to market value,
      why not use the recorded costs as additional market prices (as Ledger does)
      ?  Adding the --infer-market-prices flag to -V, -X or --value enables this.
 
-     So  for example, hledger bs -V --infer-market-prices will get market prices
-     both from P directives and from transactions.  If both occur  on  the  same
+     So for example, hledger bs -V --infer-market-prices will get market  prices
+     both  from  P  directives and from transactions.  If both occur on the same
      day, the P directive takes precedence.
 
-     There  is  a  downside:  value reports can sometimes be affected in confus-
-     ing/undesired ways by your journal entries.  If this happens to  you,  read
-     all  of  this  Value reporting section carefully, and try adding --debug or
+     There is a downside: value reports can sometimes  be  affected  in  confus-
+     ing/undesired  ways  by your journal entries.  If this happens to you, read
+     all of this Value reporting section carefully, and try  adding  --debug  or
      --debug=2 to troubleshoot.
 
      --infer-market-prices can infer market prices from:
 
      * multicommodity transactions with explicit prices (@/@@)
 
-     * multicommodity transactions with implicit prices (no @, two  commodities,
-       unbalanced).   (With these, the order of postings matters.  hledger print
+     * multicommodity  transactions with implicit prices (no @, two commodities,
+       unbalanced).  (With these, the order of postings matters.  hledger  print
        -x can be useful for troubleshooting.)
 
-     * multicommodity transactions with equity postings,  if  cost  is  inferred
+     * multicommodity  transactions  with  equity  postings, if cost is inferred
        with --infer-costs.
 
-     There  is  a  limitation (bug) currently: when a valuation commodity is not
-     specified, prices inferred with --infer-market-prices do not help select  a
-     default  valuation  commodity,  as P prices would.  So conversion might not
-     happen because no valuation commodity was  detected  (--debug=2  will  show
+     There is a limitation (bug) currently: when a valuation  commodity  is  not
+     specified,  prices inferred with --infer-market-prices do not help select a
+     default valuation commodity, as P prices would.  So  conversion  might  not
+     happen  because  no  valuation  commodity was detected (--debug=2 will show
      this).  To be safe, specify the valuation commmodity, eg:
 
      * -X EUR --infer-market-prices, not -V --infer-market-prices
@@ -12191,8 +12191,8 @@ Value reporting
      * --value=then,EUR  --infer-market-prices,  not  --value=then  --infer-mar-
        ket-prices
 
-     Signed costs and market prices can be confusing.  For  reference,  here  is
-     the  current  behaviour.   (If  you  think  it should work differently, see
+     Signed  costs  and  market prices can be confusing.  For reference, here is
+     the current behaviour.  (If you  think  it  should  work  differently,  see
      #1870.)
 
             2022-01-01 Positive Unit prices
@@ -12222,7 +12222,7 @@ Value reporting
                 b        B -1 @@ A -1
 
      All of the transactions above are considered balanced (and on each day, the
-     two transactions are considered equivalent).  Here are  the  market  prices
+     two  transactions  are  considered equivalent).  Here are the market prices
      inferred for B:
 
             $ hledger -f- --infer-market-prices prices
@@ -12235,30 +12235,30 @@ Value reporting
 
    Valuation commodity
      When you specify a valuation commodity (-X COMM or --value TYPE,COMM):
-     hledger  will  convert all amounts to COMM, wherever it can find a suitable
+     hledger will convert all amounts to COMM, wherever it can find  a  suitable
      market price (including by reversing or chaining prices).
 
      When you leave the valuation commodity unspecified (-V or --value TYPE):
-     For each commodity A, hledger picks a default valuation commodity  as  fol-
+     For  each  commodity A, hledger picks a default valuation commodity as fol-
      lows, in this order of preference:
 
-     1. The  price commodity from the latest P-declared market price for A on or
+     1. The price commodity from the latest P-declared market price for A on  or
         before valuation date.
 
      2. The price commodity from the latest P-declared market price for A on any
-        date.  (Allows conversion to proceed when there are inferred prices  be-
+        date.   (Allows conversion to proceed when there are inferred prices be-
         fore the valuation date.)
 
-     3. If  there  are  no  P  directives at all (any commodity or date) and the
-        --infer-market-prices flag is used: the price commodity from the  latest
+     3. If there are no P directives at all (any  commodity  or  date)  and  the
+        --infer-market-prices  flag is used: the price commodity from the latest
         transaction-inferred price for A on or before valuation date.
 
      This means:
 
-     * If  you  have P directives, they determine which commodities -V will con-
+     * If you have P directives, they determine which commodities -V  will  con-
        vert, and to what.
 
-     * If you have no P directives,  and  use  the  --infer-market-prices  flag,
+     * If  you  have  no  P  directives, and use the --infer-market-prices flag,
        costs determine it.
 
      Amounts for which no valuation commodity can be found are not converted.
@@ -12279,40 +12279,40 @@ Value reporting
      The TYPE part selects cost or value and valuation date:
 
      --value=then
-            Convert  amounts  to their value in the default valuation commodity,
+            Convert amounts to their value in the default  valuation  commodity,
             using market prices on each posting's date.
 
      --value=end
-            Convert amounts to their value in the default  valuation  commodity,
-            using  market prices on the last day of the report period (or if un-
-            specified, the journal's end date); or in multiperiod reports,  mar-
+            Convert  amounts  to their value in the default valuation commodity,
+            using market prices on the last day of the report period (or if  un-
+            specified,  the journal's end date); or in multiperiod reports, mar-
             ket prices on the last day of each subperiod.
 
      --value=now
-            Convert  amounts  to  their value in the default valuation commodity
+            Convert amounts to their value in the  default  valuation  commodity
             using current market prices (as of when report is generated).
 
      --value=YYYY-MM-DD
-            Convert amounts to their value in the  default  valuation  commodity
+            Convert  amounts  to  their value in the default valuation commodity
             using market prices on this date.
 
      --value=cost
-            Convert  amounts  to their cost basis where they have one (lot post-
-            ings), otherwise to their transacted cost.  Same as  -B/--cost;  see
+            Convert amounts to their cost basis where they have one  (lot  post-
+            ings),  otherwise  to their transacted cost.  Same as -B/--cost; see
             Reporting at cost.
 
      --value=transacted
-            Convert  amounts to their transacted cost or sale amount (@/@@), ig-
+            Convert amounts to their transacted cost or sale amount (@/@@),  ig-
             noring any cost basis.  This is -B's behaviour for non-lot postings,
             and shows proceeds rather than cost for lot disposals.
 
-     To select a different valuation commodity, add the optional ,COMM  part:  a
-     comma,  then  the target commodity's symbol.  Eg: --value=now,EUR.  hledger
-     will do its best to convert amounts  to  this  commodity,  deducing  market
+     To  select  a different valuation commodity, add the optional ,COMM part: a
+     comma, then the target commodity's symbol.  Eg:  --value=now,EUR.   hledger
+     will  do  its  best  to  convert amounts to this commodity, deducing market
      prices as described above.
 
      The symbol may be written in double quotes, as in a journal.  To select the
-     no-symbol   commodity,   write  it  as  "",  or  leave  the  symbol  empty:
+     no-symbol  commodity,  write  it  as  "",  or  leave  the   symbol   empty:
      --value=now,'""', --value=now,, -X '""' and -X '' all work.
 
    Valuation examples
@@ -12339,7 +12339,7 @@ Value reporting
             $ hledger -f t.j bal -N euros -V -e 2016/11/4
                          $110.00  assets:euros
 
-     What are they worth after 2016/12/21 ?  (no report end date specified,  de-
+     What  are they worth after 2016/12/21 ?  (no report end date specified, de-
      faults to today)
 
             $ hledger -f t.j bal -N euros -V
@@ -12382,7 +12382,7 @@ Value reporting
             2000-02-01
                 (a)             2 B
 
-     With  no report period specified, the latest transaction date or price date
+     With no report period specified, the latest transaction date or price  date
      is used as valuation date (2000-04-01):
 
             $ hledger -f- print --value=end
@@ -12420,7 +12420,7 @@ Value reporting
                 (a)             1 B
 
    Interaction of valuation and queries
-     When matching postings based on queries in the presence of  valuation,  the
+     When  matching  postings based on queries in the presence of valuation, the
      following happens:
 
      1. The query is separated into two parts:
@@ -12429,26 +12429,26 @@ Value reporting
 
          2. all other parts.
 
-     2. The  postings  are  matched  to the currency and amount queries based on
+     2. The postings are matched to the currency and  amount  queries  based  on
         pre-valued amounts.
 
      3. Valuation is applied to the postings.
 
-     4. The postings are matched to the  other  parts  of  the  query  based  on
+     4. The  postings  are  matched  to  the  other  parts of the query based on
         post-valued amounts.
 
      Related: #1625
 
    Effect of valuation on reports
-     Here  is  a  reference for how valuation is supposed to affect each part of
-     hledger's reports.  It may be useful when troubleshooting.  Related:  #329,
+     Here is a reference for how valuation is supposed to affect  each  part  of
+     hledger's  reports.  It may be useful when troubleshooting.  Related: #329,
      #1083.
 
      First, a quick glossary:
 
      cost   calculated using price(s) recorded in the transaction(s).
 
-     value  market  value  using available market price declarations, or the un-
+     value  market value using available market price declarations, or  the  un-
             changed amount if no conversion rate can be found.
 
      report start
@@ -12457,28 +12457,28 @@ Value reporting
 
      report or journal start
             the first day of the report period specified with -b or -p or date:,
-            otherwise the earliest transaction date in  the  journal,  otherwise
+            otherwise  the  earliest  transaction date in the journal, otherwise
             today.
 
      report end
-            the  last day of the report period specified with -e or -p or date:,
+            the last day of the report period specified with -e or -p or  date:,
             otherwise today.
 
      report or journal end
-            the last day of the report period specified with -e or -p or  date:,
-            otherwise  the latest transaction date in the journal, otherwise to-
+            the  last day of the report period specified with -e or -p or date:,
+            otherwise the latest transaction date in the journal, otherwise  to-
             day.
 
      report interval
-            a flag (-D/-W/-M/-Q/-Y) or period expression that activates the  re-
+            a  flag (-D/-W/-M/-Q/-Y) or period expression that activates the re-
             port's multi-period mode (whether showing one or many subperiods).
 
      Report      -B, --cost     -V, -X         --value=then         --value=end    --value=DATE,
      type                                                                          --value=now
      --------------------------------------------------------------------------------------------
      print
-     posting     cost           value at re-   value at  posting    value at re-   value      at
-     amounts                    port  end or   date                 port      or   DATE/today
+     posting     cost           value at re-   value  at posting    value at re-   value      at
+     amounts                    port end  or   date                 port      or   DATE/today
                                 today                               journal end
      balance     unchanged      unchanged      unchanged            unchanged      unchanged
      asser-
@@ -12494,7 +12494,7 @@ Value reporting
      (-H) with                  port      or   posting was made     port      or
      report                     journal                             journal
      interval                   start                               start
-     posting     cost           value at re-   value at  posting    value at re-   value      at
+     posting     cost           value at re-   value  at posting    value at re-   value      at
      amounts                    port      or   date                 port      or   DATE/today
                                 journal end                         journal end
      summary     summarised     value at pe-   sum  of  postings    value at pe-   value      at
@@ -12510,8 +12510,8 @@ Value reporting
      balance
      (bs, bse,
      cf, is)
-     balance     sums      of   value at re-   value at  posting    value at re-   value      at
-     changes     costs          port  end or   date                 port      or   DATE/today of
+     balance     sums      of   value at re-   value  at posting    value at re-   value      at
+     changes     costs          port end  or   date                 port      or   DATE/today of
                                 today     of                        journal  end   sums of post-
                                 sums      of                        of  sums  of   ings
                                 postings                            postings
@@ -12519,7 +12519,7 @@ Value reporting
      amounts     changes        changes        changes              ances          changes
      (--bud-
      get)
-     grand to-   sum of  dis-   sum of  dis-   sum of  displayed    sum  of dis-   sum  of  dis-
+     grand to-   sum  of dis-   sum  of dis-   sum  of displayed    sum of  dis-   sum  of  dis-
      tal         played  val-   played  val-   valued               played  val-   played values
                  ues            ues                                 ues
 
@@ -12545,7 +12545,7 @@ Value reporting
      end  bal-   sums      of   same      as   sums of values of    period   end   value      at
      ances       costs     of   --value=end    postings from be-    balances,      DATE/today of
      (bal  -H,   postings                      fore period start    valued    at   sums of post-
-     is   --H,   from  before                  to period end  at    period ends    ings
+     is   --H,   from  before                  to  period end at    period ends    ings
      bs, cf)     report start                  respective  post-
                  to    period                  ing dates
                  end
@@ -12554,10 +12554,10 @@ Value reporting
      (--bud-     balances       balances       ances                               balances
      get)
      row   to-   sums,  aver-   sums,  aver-   sums, averages of    sums,  aver-   sums,   aver-
-     tals, row   ages of dis-   ages of dis-   displayed values     ages of dis-   ages  of dis-
+     tals, row   ages of dis-   ages of dis-   displayed values     ages of dis-   ages of  dis-
      averages    played  val-   played  val-                        played  val-   played values
      (-T, -A)    ues            ues                                 ues
-     column      sums of dis-   sums of dis-   sums of displayed    sums of dis-   sums  of dis-
+     column      sums of dis-   sums of dis-   sums of displayed    sums of dis-   sums of  dis-
      totals      played  val-   played  val-   values               played  val-   played values
                  ues            ues                                 ues
      grand to-   sum, average   sum, average   sum,  average  of    sum, average   sum,  average
@@ -12566,42 +12566,42 @@ Value reporting
      erage
 
 
-     --cumulative  is  omitted  to  save space, it works like -H but with a zero
+     --cumulative is omitted to save space, it works like -H  but  with  a  zero
      starting balance.
 
 Lots and capital gains
-     When you buy (acquire) some amount of an investment commodity (a  lot),  it
-     can  be  important (depending on your local tax rules) to keep track of its
-     original cost and acquisition date (cost basis),  so  that  when  you  sell
+     When  you  buy (acquire) some amount of an investment commodity (a lot), it
+     can be important (depending on your local tax rules) to keep track  of  its
+     original  cost  and  acquisition  date  (cost basis), so that when you sell
      (dispose) it, you can calculate capital gains (or losses), and document how
-     you  satisfied  the  rules  about  disposal  order, short term vs long term
+     you satisfied the rules about disposal  order,  short  term  vs  long  term
      gains, and so on.
 
-     For many kinds of investment, each individual lot has its own  cost  basis,
+     For  many  kinds of investment, each individual lot has its own cost basis,
      which must be tracked even if the lot is reduced, split up, or transferred.
-     Also  lots may need to be moved and disposed of in a prescribed order.  All
+     Also lots may need to be moved and disposed of in a prescribed order.   All
      this can be very hard to keep track of by hand, so usually it is done by an
-     investment broker, cryptocurrency exchange, or  specialised  tax  software.
+     investment  broker,  cryptocurrency  exchange, or specialised tax software.
      Now, you can also do it yourself with hledger.
 
-     Automated  lot tracking and capital gains reporting is the biggest new fea-
+     Automated lot tracking and capital gains reporting is the biggest new  fea-
      ture of hledger 2.  Lot tracking was first shipped in Ledger, then improved
-     in Beancount; hledger 2 evolves PTA lot tracking further,  making  it  more
-     powerful  and  ergonomic.   You  can  record lot details explicitly, or let
-     hledger infer them.  hledger checks lot entries; tracks, infers  and  vali-
+     in  Beancount;  hledger  2 evolves PTA lot tracking further, making it more
+     powerful and ergonomic.  You can record  lot  details  explicitly,  or  let
+     hledger  infer  them.  hledger checks lot entries; tracks, infers and vali-
      dates lot movements; and calculates capital gains when lots are sold.
 
      Note hledger 2's lot processing happens only for entries that use lot nota-
      tion, or where lots are inferred.  If you have hledger 1 journal files that
-     you  want to migrate, or use with both hledger 1 and hledger 2, see hledger
+     you want to migrate, or use with both hledger 1 and hledger 2, see  hledger
      1 and hledger 2.
 
      For practical advice on turning on lot tracking in an existing journal, see
-     Start tracking lots.  For a more technical version of what's in  this  man-
+     Start  tracking  lots.  For a more technical version of what's in this man-
      ual, see SPEC-lots.
 
    First lots example
-     hledger's  lot  tracking does not require much extra work.  Here is a small
+     hledger's lot tracking does not require much extra work.  Here is  a  small
      example, using just the familiar @ syntax, and new lots tag.  (Several ways
      to write lot entries below shows the other notations.):
 
@@ -12617,7 +12617,7 @@ Lots and capital gains
 
      Lot tracking is activated for AAPL by the lots tag, so hledger will
 
-     * keep track of each lot that's acquired (and optionally show them  in  re-
+     * keep  track  of each lot that's acquired (and optionally show them in re-
        ports)
 
      * dispose of lots in the right order (FIFO by default)
@@ -12626,8 +12626,8 @@ Lots and capital gains
 
      * check for many kinds of error (such as selling more than you have).
 
-     print  shows  the  inferred cost basis annotations and gain posting (so its
-     output can be re-read even without the commodity directive, if the  default
+     print shows the inferred cost basis annotations and gain  posting  (so  its
+     output  can be re-read even without the commodity directive, if the default
      cost basis method is used):
 
             $ hledger print
@@ -12640,7 +12640,7 @@ Lots and capital gains
                 assets:cash                                 $350
                 revenues:gain                              $-100
 
-     print's  -a flag (short for --all) shows maximum detail, including the lots
+     print's -a flag (short for --all) shows maximum detail, including the  lots
      as subaccounts and tags showing how the entry was analysed:
 
             $ hledger print -a
@@ -12655,9 +12655,9 @@ Lots and capital gains
 
      If anything looks wrong, see Troubleshooting lots below.
 
-     Once you have lot entries, holdings will show an overview of  your  invest-
-     ments  -  units held, per-unit and total cost and value, realised and unre-
-     alised gain, and XIRR (extended internal rate of return).  To  see  all  of
+     Once  you  have lot entries, holdings will show an overview of your invest-
+     ments - units held, per-unit and total cost and value, realised  and  unre-
+     alised  gain,  and  XIRR (extended internal rate of return).  To see all of
      these, add at least one market price declaration, eg:
 
             P 2027-01-15 AAPL $72
@@ -12673,7 +12673,7 @@ Lots and capital gains
             ---------------++---------------------------------------------------------------------------------------------------------------
                            ||                   5 AAPL       $50                    $250         $360  100.0%   $110   44.0%   $100  121.4%
 
-     You  can  add  --lots  to  see the individual lots (this works with all re-
+     You can add --lots to see the individual lots  (this  works  with  all  re-
      ports):
 
             $ hledger holdings -e 2027-01-16 --lots
@@ -12688,38 +12688,38 @@ Lots and capital gains
    Writing lot entries
      Lot tracking can be enabled in two ways:
 
-     * Per posting: write explicit cost basis  annotations  like  in  Ledger  or
-       Beancount,  or  explicit  lot  subaccount  names.  These postings will be
+     * Per  posting:  write  explicit  cost  basis annotations like in Ledger or
+       Beancount, or explicit lot subaccount  names.   These  postings  will  be
        tracked lotfully.
 
-     * Per commodity: declare the commodity lotful with a lots tag.  All of  its
-       postings  are tracked lotfully, and the annotations are inferred for you.
+     * Per  commodity: declare the commodity lotful with a lots tag.  All of its
+       postings are tracked lotfully, and the annotations are inferred for  you.
        This is convenient, and recommended.
 
      A posting with any of these is called a lot posting.
 
    Cost basis annotations
-     Each acquisition of an investment creates a lot, with  a  cost  basis.   In
+     Each  acquisition  of  an  investment creates a lot, with a cost basis.  In
      hledger, a lot's cost basis has 2-3 parts:
 
-     1. The  nominal  acquisition date (required).  Usually this is the date you
+     1. The nominal acquisition date (required).  Usually this is the  date  you
         acquired the lot.
 
      2. A short text label (optional).  This can be used to distinguish lots ac-
         quired on the same date.
 
-     3. The nominal acquisition cost (required).  Usually this is what you  paid
+     3. The  nominal acquisition cost (required).  Usually this is what you paid
         for it.
 
-     In  the  journal, we can write cost basis annotations, enclosed in {} after
+     In the journal, we can write cost basis annotations, enclosed in  {}  after
      an amount (the syntax is described in Cost basis), above.  These often men-
      tion only part of the cost basis, typically just the cost ({$50}), or noth-
      ing at all ({}); hledger infers the rest.
 
-     On an acquisition, the annotation records the new lot's cost basis.   On  a
+     On  an  acquisition, the annotation records the new lot's cost basis.  On a
      disposal or transfer, it is instead a lot selector, choosing which existing
-     lot(s)  to  take from: a full or partial cost basis, like {2026-01-15, $50}
-     or {2026-01-15}, identifies one specific lot, while {} (or  no  annotation)
+     lot(s) to take from: a full or partial cost basis, like  {2026-01-15,  $50}
+     or  {2026-01-15},  identifies one specific lot, while {} (or no annotation)
      lets hledger choose, using the cost basis method.
 
    Lotful commodities
@@ -12729,21 +12729,21 @@ Lots and capital gains
             commodity AAPL          ; lots:
 
      This tells hledger that postings involving these commodities always involve
-     lots,  so it will infer cost basis annotations automatically, and you won't
+     lots, so it will infer cost basis annotations automatically, and you  won't
      need to write them in the journal.
 
-     The lots tag can also have a value, selecting the disposal order (see  Cost
-     basis  methods);  and on account declarations it disables or customises lot
+     The  lots tag can also have a value, selecting the disposal order (see Cost
+     basis methods); and on account declarations it disables or  customises  lot
      tracking per account, as described in Disabling lot tracking below.
 
    Lot subaccounts
-     Internally, hledger tracks each lot in a subaccount, named  like  the  cost
-     basis.   You  don't need to write these subaccounts in the journal; hledger
-     infers them automatically.  They are hidden from reports by default,  since
-     there  can  be  many lots.  To show them, add the --lots flag to any report
+     Internally,  hledger  tracks  each lot in a subaccount, named like the cost
+     basis.  You don't need to write these subaccounts in the  journal;  hledger
+     infers  them automatically.  They are hidden from reports by default, since
+     there can be many lots.  To show them, add the --lots flag  to  any  report
      (the holdings command is designed for viewing them).
 
-     If you do write a lot subaccount in the journal, it is equivalent to  writ-
+     If  you do write a lot subaccount in the journal, it is equivalent to writ-
      ing a cost basis annotation on the amount:
 
             2026-01-15 buy
@@ -12755,22 +12755,22 @@ Lots and capital gains
                 assets:stocks    10 AAPL {2026-01-15, $50}
                 assets:cash
 
-     A  final  account  name part enclosed in { and } is reserved for lot subac-
-     counts, and it must be a valid lot subaccount  name  (unless  using  -I  or
-     --ignore-lots).   Lot subaccount names must be complete, including all cost
-     basis parts - date, label if any, and cost.  hledger shows the cost in  lot
-     names,  and  in  cost  basis  annotations,  without  digit  group marks (eg
-     {2026-01-15, $1500}), so that they can be read back  unambiguously.   Digit
+     A final account name part enclosed in { and } is reserved  for  lot  subac-
+     counts,  and  it  must  be  a valid lot subaccount name (unless using -I or
+     --ignore-lots).  Lot subaccount names must be complete, including all  cost
+     basis  parts - date, label if any, and cost.  hledger shows the cost in lot
+     names, and in  cost  basis  annotations,  without  digit  group  marks  (eg
+     {2026-01-15,  $1500}),  so that they can be read back unambiguously.  Digit
      group marks written in a lot name are still accepted, and an ambiguous num-
      ber like $1,500 is read like other amounts, using the decimal-mark and com-
      modity directives in effect (see Decimal marks).
 
-     When  strictly  checking  account  names, lot subaccounts are ignored - you
-     only need to declare the base account (eg assets:stocks), not the lot  sub-
+     When strictly checking account names, lot subaccounts  are  ignored  -  you
+     only  need to declare the base account (eg assets:stocks), not the lot sub-
      accounts.
 
    Several ways to write lot entries
-     Here  are two acquisitions and a disposal, written in several ways.  First,
+     Here are two acquisitions and a disposal, written in several ways.   First,
      with explicit lot subaccounts:
 
             2026-01-15 buy low
@@ -12785,8 +12785,8 @@ Lots and capital gains
                 assets:stocks:{2026-01-15, $50}      -5 AAPL @ $70
                 assets:cash                        $350
 
-     Second, with cost basis annotations (here the {} selector  means:  use  the
-     default  method,  FIFO; and the @ costs could be omitted, since hledger can
+     Second,  with  cost  basis annotations (here the {} selector means: use the
+     default method, FIFO; and the @ costs could be omitted, since  hledger  can
      infer them from the cash postings):
 
             2026-01-15 buy low
@@ -12801,7 +12801,7 @@ Lots and capital gains
                 assets:stocks      -5 AAPL {} @ $70
                 assets:cash      $350
 
-     Third, with a lots tag on the commodity, lots are inferred from the  trans-
+     Third,  with a lots tag on the commodity, lots are inferred from the trans-
      acted costs:
 
             commodity AAPL  ; lots:
@@ -12818,48 +12818,48 @@ Lots and capital gains
                 assets:stocks      -5 AAPL @ $70
                 assets:cash      $350
 
-     All  three  notations produce the same lots and the same $100 gain; Lot re-
+     All three notations produce the same lots and the same $100 gain;  Lot  re-
      ports below shows them.
 
    Disabling lot tracking
      If you want a commodity tracked lotfully in only some accounts, use annota-
-     tions rather than the lots tag.  Or if it should be tracked everywhere  ex-
-     cept  certain  accounts (eg tax-sheltered accounts where cost basis doesn't
+     tions  rather than the lots tag.  Or if it should be tracked everywhere ex-
+     cept certain accounts (eg tax-sheltered accounts where cost  basis  doesn't
      matter), use the lots tag, and add a lots: NONE tag to those accounts' dec-
      larations to disable lot tracking there:
 
             account assets:ira      ; lots: NONE
 
      Postings in such accounts are not lot-tracked and get no lot subaccounts or
-     gain postings, unless they have explicit lot annotations, which always  en-
-     able  tracking.  Moving a lotful commodity from a tracked account into such
-     an account is a disposal (at cost basis, if you don't write a price);  mov-
+     gain  postings, unless they have explicit lot annotations, which always en-
+     able tracking.  Moving a lotful commodity from a tracked account into  such
+     an  account is a disposal (at cost basis, if you don't write a price); mov-
      ing it out again needs a cost basis or price on the receiving posting.
 
-     Sometimes  you  may  want to disable lots/gains processing entirely, to si-
+     Sometimes you may want to disable lots/gains processing  entirely,  to  si-
      lence lot-related errors when you are working with incomplete journals (eg,
-     when piping hledger print into another hledger command, or  when  fixing  a
+     when  piping  hledger  print into another hledger command, or when fixing a
      complex journal's problems one at a time).  For this, use the --ignore-lots
-     flag,  or just -I.  This skips lot tracking, capital gains calculation, and
+     flag, or just -I.  This skips lot tracking, capital gains calculation,  and
      all lot error checking, while still doing enough lot inference that lot en-
      tries balance as usual.  Reports then show no lot subaccounts or gains, and
-     print shows lot entries as you wrote them, without inferred cost basis  an-
-     notations  or  gain postings (explicit annotations are kept, and may not be
-     readable by hledger 1; if that's needed, use -O ledger  to  write  them  in
+     print  shows lot entries as you wrote them, without inferred cost basis an-
+     notations or gain postings (explicit annotations are kept, and may  not  be
+     readable  by  hledger  1;  if that's needed, use -O ledger to write them in
      Ledger's syntax, which hledger 1 accepts and ignores).
 
    Lot movements
-     hledger  understands  three  kinds  of lot movement: acquire, transfer, and
-     dispose.  Other real-world lot events can usually be modelled using  combi-
-     nations  of  these  (see  Other lot events below).  These are described for
-     lots in asset accounts; in liability accounts, which hold short  positions,
+     hledger understands three kinds of lot  movement:  acquire,  transfer,  and
+     dispose.   Other real-world lot events can usually be modelled using combi-
+     nations of these (see Other lot events below).   These  are  described  for
+     lots  in asset accounts; in liability accounts, which hold short positions,
      the signs are reversed.
 
-     Lots  are calculated in date order, and entries on the same date in the or-
-     der they are read (an included file is read at the point where  it  is  in-
-     cluded).   So  an  entry which takes lots out of an account must come after
+     Lots are calculated in date order, and entries on the same date in the  or-
+     der  they  are  read (an included file is read at the point where it is in-
+     cluded).  So an entry which takes lots out of an account  must  come  after
      the entries that put them there, even on the same date; hledger doesn't re-
-     order entries to make lots available.  When this goes wrong, the  "no  lots
+     order  entries  to make lots available.  When this goes wrong, the "no lots
      available" error names a later entry on the same date which would have sup-
      plied the lots, if there is one.
 
@@ -12870,28 +12870,28 @@ Lots and capital gains
                 assets:cash     -$500
                 assets:broker      10 ETSY {$50}
 
-     The  asset  posting's  cost  is  the lot's cost basis; hledger balances the
-     transaction and calculates gains with it.  It can be written as a cost  ba-
-     sis  annotation  ({UNITCOST}  or  {{TOTALCOST}}) or as a transacted cost (@
-     UNITCOST or @@ TOTALCOST); in an acquisition these  mean  the  same  thing.
+     The asset posting's cost is the lot's  cost  basis;  hledger  balances  the
+     transaction  and calculates gains with it.  It can be written as a cost ba-
+     sis annotation ({UNITCOST} or {{TOTALCOST}}) or as  a  transacted  cost  (@
+     UNITCOST  or  @@  TOTALCOST);  in an acquisition these mean the same thing.
      (Note, @ alone makes a lot posting only if the commodity is declared lotful
-     or  the account is named like a lot subaccount; otherwise it is just a con-
-     version and creates no lot.  To make it  an  acquisition,  adding  just  {}
-     would  be enough, eg 10 ETSY {} @ $50.)  Usually you write just one and the
-     other is inferred; if both are written, they must agree (at  the  precision
+     or the account is named like a lot subaccount; otherwise it is just a  con-
+     version  and  creates  no  lot.   To make it an acquisition, adding just {}
+     would be enough, eg 10 ETSY {} @ $50.)  Usually you write just one and  the
+     other  is  inferred; if both are written, they must agree (at the precision
      you wrote the basis with; the exact transacted cost is then used as the ba-
      sis; see also Basis and transacted cost must agree).  (The total cost forms
-     are  useful  when  the unit cost is non-terminating.)  The cost can also be
-     inferred from a lot subaccount name, or, for a lotful commodity,  from  the
+     are useful when the unit cost is non-terminating.)  The cost  can  also  be
+     inferred  from  a lot subaccount name, or, for a lotful commodity, from the
      transaction's other postings - so even a bare positive posting (no {} or @)
      can be an acquire.
 
      The other postings show what funded the basis, such as:
 
-     * cash  for  what you paid (including fees if you want those capitalised in
+     * cash for what you paid (including fees if you want those  capitalised  in
        the basis; see Capitalising fees)
 
-     * an expense posting for any part of what you paid that isn't basis (a  fee
+     * an  expense posting for any part of what you paid that isn't basis (a fee
        you don't want to capitalise)
 
      * an income or equity posting for any part you didn't pay (as with a gift's
@@ -12903,44 +12903,44 @@ Lots and capital gains
                 equity:gifts received     $-500
                 assets:stocks              10 AAPL @ $50
 
-     Other  cases  with a basis differing from what was paid include inheritance
-     (stepped-up  basis),  stock  options  and  RSUs,  and   wash   sales;   see
-     https://en.wikipedia.org/wiki/Cost_basis.   Recording  them  this way keeps
+     Other cases with a basis differing from what was paid  include  inheritance
+     (stepped-up   basis),   stock   options  and  RSUs,  and  wash  sales;  see
+     https://en.wikipedia.org/wiki/Cost_basis.  Recording them  this  way  keeps
      the accounting equation balanced and shows where the basis came from.
 
    Basis and transacted cost must agree
-     In an acquisition, if both a cost basis ({}) and a transacted cost (@)  are
-     written,  they  must be the same.  (Ledger and Beancount allow them to dif-
+     In  an acquisition, if both a cost basis ({}) and a transacted cost (@) are
+     written, they must be the same.  (Ledger and Beancount allow them  to  dif-
      fer; hledger reports an error.)  This is because:
 
-     * In hledger, @ has one consistent meaning: the transacted cost,  what  was
-       actually  exchanged.  It's what transactions balance with (except for lot
-       disposals, which balance with the cost basis; see Gains).  Market  prices
-       are  recorded  with  P  directives,  and  cost basis with {} annotations.
-       (hledger may infer the {} from @ in a lot acquisition, as print  -a  will
+     * In  hledger,  @ has one consistent meaning: the transacted cost, what was
+       actually exchanged.  It's what transactions balance with (except for  lot
+       disposals,  which balance with the cost basis; see Gains).  Market prices
+       are recorded with P directives,  and  cost  basis  with  {}  annotations.
+       (hledger  may  infer the {} from @ in a lot acquisition, as print -a will
        show.)
 
-     * If  @ and {} could differ, the difference would have no proper place.  If
-       the entry balanced with @ while gains were calculated from {},  the  dif-
-       ference  would  be  unaccounted for: it would be neither gain nor income,
-       and cost reports (eg bse -B) would be off by it.  If it balanced with  {}
-       instead  (as  in Ledger and Beancount), @ would need a second meaning, an
+     * If @ and {} could differ, the difference would have no proper place.   If
+       the  entry  balanced with @ while gains were calculated from {}, the dif-
+       ference would be unaccounted for: it would be neither  gain  nor  income,
+       and  cost reports (eg bse -B) would be off by it.  If it balanced with {}
+       instead (as in Ledger and Beancount), @ would need a second  meaning,  an
        informational market price.
 
-     * Real cases where the basis differs from what  was  paid  (gifts,  inheri-
-       tance,  RSUs..)  don't need it.  They are better recorded as shown above,
+     * Real  cases  where  the  basis differs from what was paid (gifts, inheri-
+       tance, RSUs..)  don't need it.  They are better recorded as shown  above,
        with the difference funded by a separate posting, recording where it came
        from.
 
-     * It catches mistakes.  Otherwise, a typo in either amount  would  silently
+     * It  catches  mistakes.  Otherwise, a typo in either amount would silently
        miscalculate gains.
 
      So, if you have such entries (eg from Ledger or Beancount), you can rewrite
      them depending on what was intended:
 
-     * If  @  was  meant as a market price (the usual Ledger and Beancount mean-
-       ing), drop it, and record the price with a P directive.  Eg, this  Ledger
-       entry,  which balances with the basis, and records a market price of 1.30
+     * If @ was meant as a market price (the usual Ledger  and  Beancount  mean-
+       ing),  drop it, and record the price with a P directive.  Eg, this Ledger
+       entry, which balances with the basis, and records a market price of  1.30
        USD:
 
               2026-01-01 buy
@@ -12955,32 +12955,32 @@ Lots and capital gains
                   assets:test               10.00 EUR {1.23 USD}
                   assets:bank
 
-     * If the basis really differs from what you paid, write the same amount  in
-       both  (or  just  one  of them), and record the difference with a separate
+     * If  the basis really differs from what you paid, write the same amount in
+       both (or just one of them), and record the  difference  with  a  separate
        posting, as in the gift example above.
 
-     * If they differ only by  rounding,  write  the  basis  with  more  decimal
+     * If  they  differ  only  by  rounding,  write  the basis with more decimal
        places, or use the total cost forms.
 
-     * To  load  an  old  journal without errors (and without lot tracking), use
+     * To load an old journal without errors (and  without  lot  tracking),  use
        -I/--ignore-lots.
 
    Capitalising fees
      hledger does not automatically capitalise fees into cost basis (as some tax
-     treatments allow, for purchase or transfer fees).  To capitalise an  acqui-
+     treatments  allow, for purchase or transfer fees).  To capitalise an acqui-
      sition fee, fold it into the acquisition cost:
 
             2026-01-15 buy 10 AAPL at $50, plus a $10 commission, capitalised
                 assets:stocks     10 AAPL @@ $510
                 assets:cash      -$510
 
-     This  lot's  cost  basis  is $51 per share.  (Recording the commission as a
+     This lot's cost basis is $51 per share.  (Recording  the  commission  as  a
      separate expense posting would instead keep it out of the basis.)  Capital-
-     ising an in-kind transfer fee is possible too, but fiddly;  see  Other  lot
+     ising  an  in-kind  transfer fee is possible too, but fiddly; see Other lot
      events.
 
    Transfer
-     A  matching pair of negative/positive lotful postings moves one or more ex-
+     A matching pair of negative/positive lotful postings moves one or more  ex-
      isting lots between accounts, preserving their cost basis.
 
             2026-05-01 transfer to another broker
@@ -12988,35 +12988,35 @@ Lots and capital gains
                 assets:broker2     10 ETSY
 
      Transfer postings should not have a transacted price, and the total quanti-
-     ties sent and received must match: transferred lots  keep  their  identity.
-     Within  that, source and destination postings need not pair up one to one -
-     one source posting  can  feed  several  destination  accounts,  or  several
+     ties  sent  and  received must match: transferred lots keep their identity.
+     Within that, source and destination postings need not pair up one to one  -
+     one  source  posting  can  feed  several  destination  accounts, or several
      sources one destination.  The destination amount, or the source amount, can
-     also  be elided, even when the other posting carries a lot selector (eg as-
-     sets:broker -10 ETSY {2026-01-01} balanced by a bare  assets:broker2  post-
+     also be elided, even when the other posting carries a lot selector (eg  as-
+     sets:broker  -10  ETSY {2026-01-01} balanced by a bare assets:broker2 post-
      ing, or vice versa).
 
      A consequence: a disposal entry mistakenly written without a selling price,
-     and  with the other amount left implicit, looks like a lot transfer, and is
+     and with the other amount left implicit, looks like a lot transfer, and  is
      quietly read as one, without raising an error.  If in doubt, print -a shows
      how an entry was read.
 
    Transfer fees
-     If the destination receives less than the source sends (eg because  an  ex-
-     change  deducted a fee), record the fee as its own posting in the same com-
+     If  the  destination receives less than the source sends (eg because an ex-
+     change deducted a fee), record the fee as its own posting in the same  com-
      modity, eg expenses:fees  0.001 ETH @ $3000 (or without the price); several
-     fee postings which together make up  the  difference  also  work.   hledger
-     reads  the  fee as a small disposal (consuming lots in the usual cost basis
-     method order, before the transfer) and transfers the rest.  With  a  price,
-     the  fee  disposal  gets  a gain calculated; without one, it is recorded at
-     cost basis, with  no  gain  (see  Dispose  below).   Otherwise,  mismatched
-     sent/received  totals  are  an error.  print --lots (or print -a) shows how
+     fee  postings  which  together  make  up the difference also work.  hledger
+     reads the fee as a small disposal (consuming lots in the usual  cost  basis
+     method  order,  before the transfer) and transfers the rest.  With a price,
+     the fee disposal gets a gain calculated; without one,  it  is  recorded  at
+     cost  basis,  with  no  gain  (see  Dispose  below).  Otherwise, mismatched
+     sent/received totals are an error.  print --lots (or print  -a)  shows  how
      the entry was read.
 
-     Conversely, if the destination receives more than the source  sends  (eg  a
-     reclaimed  fee, or dust from a past bookkeeping error), a fee can't explain
-     that, and the extra should be recorded as its own acquisition:  give  it  a
-     real  or  dummy cost basis (or price) annotation, which keeps it out of the
+     Conversely,  if  the  destination receives more than the source sends (eg a
+     reclaimed fee, or dust from a past bookkeeping error), a fee can't  explain
+     that,  and  the  extra should be recorded as its own acquisition: give it a
+     real or dummy cost basis (or price) annotation, which keeps it out  of  the
      transfer matching.  Eg:
 
             2026-05-01 transfer, plus a reclaimed fee
@@ -13038,12 +13038,12 @@ Lots and capital gains
                 assets:transfers      -0.10 ETH
                 assets:wallet A        0.10 ETH
 
-     The receiving entry takes the lots out of  the  clearing  account,  so  the
-     sending  entry must be read first (see Lot movements).  When each statement
-     is imported into its own file, this depends on the order the files are  in-
+     The  receiving  entry  takes  the  lots out of the clearing account, so the
+     sending entry must be read first (see Lot movements).  When each  statement
+     is  imported into its own file, this depends on the order the files are in-
      cluded in.  Some ways to make it reliable:
 
-     * Record  the  transfer  as one entry, from one statement, and drop it from
+     * Record the transfer as one entry, from one statement, and  drop  it  from
        the other (eg with a skip rule in that account's CSV rules).  This is the
        most accurate model of a single event, and doesn't depend on order.
 
@@ -13058,16 +13058,16 @@ Lots and capital gains
                 assets:cash       $900
                 revenues:gain    $-400                    ; gain can be recorded explicitly or left implicit
 
-     The disposal posting must have a transacted price (the selling price),  ei-
+     The  disposal posting must have a transacted price (the selling price), ei-
      ther explicit or inferred: $90 here.
 
-     One  exception:  an  in-kind disposal, where the entry's non-asset postings
+     One exception: an in-kind disposal, where the  entry's  non-asset  postings
      receive the disposed units (the same commodity, in the same total quantity,
-     possibly split across postings), may be priceless.  Eg a transfer  fee  de-
-     ducted  in  the  commodity, a gift or donation, or inventory used.  This is
-     recorded as a disposal at cost: the disposed  units  are  priced  at  their
-     lots'  cost  basis,  and the receiving postings get the same total cost, so
-     there is no gain or loss, and the entry balances at cost  (in  -B,  -V  and
+     possibly  split  across postings), may be priceless.  Eg a transfer fee de-
+     ducted in the commodity, a gift or donation, or inventory  used.   This  is
+     recorded  as  a  disposal  at  cost: the disposed units are priced at their
+     lots' cost basis, and the receiving postings get the same  total  cost,  so
+     there  is  no  gain  or loss, and the entry balances at cost (in -B, -V and
      --infer-equity reports, too).  Eg
 
             2026-08-02 a gift
@@ -13080,32 +13080,32 @@ Lots and capital gains
                 assets:broker2     -1 ETSY {2026-01-15, $50} @ $50
                 expenses:gifts      1 ETSY @@ $50
 
-     At  cost is often the right record: for gifts and donations (not a sale for
-     the giver in many tax jurisdictions), inventory expensed as cost  of  goods
-     sold,  losses or theft, fees inside accounts whose gains don't matter.  But
-     when you pay with an appreciated asset in a taxable account (a fee paid  in
+     At cost is often the right record: for gifts and donations (not a sale  for
+     the  giver  in many tax jurisdictions), inventory expensed as cost of goods
+     sold, losses or theft, fees inside accounts whose gains don't matter.   But
+     when  you pay with an appreciated asset in a taxable account (a fee paid in
      kind, spending), you may need to recognise the realised gain: then give the
-     receiving  posting a transacted price, eg expenses:fees  0.001 ETH @ $3000,
-     and the gain will be calculated as for a sale.  (Your  net  income  is  the
+     receiving posting a transacted price, eg expenses:fees  0.001 ETH @  $3000,
+     and  the  gain  will  be calculated as for a sale.  (Your net income is the
      same either way; only its split between gain and expense differs.)
 
-     To  review  the disposals recorded at cost, query their hidden _atcost-dis-
-     posal tag, eg hledger print tag:_atcost-disposal, or hledger  reg  tag:_at-
+     To review the disposals recorded at cost, query their  hidden  _atcost-dis-
+     posal  tag,  eg hledger print tag:_atcost-disposal, or hledger reg tag:_at-
      cost-disposal cur:ETH.
 
-     When  the  gain posting is inferred, it is calculated from the entry's dis-
+     When the gain posting is inferred, it is calculated from the  entry's  dis-
      pose postings only (the quantity times the difference between selling price
-     and cost basis, summed); acquire postings in  the  same  entry  don't  con-
+     and  cost  basis,  summed);  acquire  postings in the same entry don't con-
      tribute.
 
    Short positions
      A short position - units sold before they are bought, with the broker lend-
-     ing  them - is recorded as lots in a liability account (type L, declared or
-     inferred from the account name).  There the signs are reversed: a  negative
-     lot  posting  opens  a short lot (it is an acquire, whose cost basis is the
-     short-sale price), and a positive lot posting closes it,  by  buying  units
-     back  (it  is  a  disposal, whose transacted price is the buying price).  A
-     short lot's gain is its basis minus the buying price,  so  it  is  positive
+     ing them - is recorded as lots in a liability account (type L, declared  or
+     inferred  from the account name).  There the signs are reversed: a negative
+     lot posting opens a short lot (it is an acquire, whose cost  basis  is  the
+     short-sale  price),  and  a positive lot posting closes it, by buying units
+     back (it is a disposal, whose transacted price is  the  buying  price).   A
+     short  lot's  gain  is  its basis minus the buying price, so it is positive
      when the price has fallen:
 
             commodity XYZ  ; lots:
@@ -13131,42 +13131,42 @@ Lots and capital gains
                 assets:broker:cash                         $-900
                 revenues:gain                              $-100
 
-     Reports  work  as  for  long  positions.  While the position is open, bs -B
-     shows the liability at cost ($1000), offsetting the cash  received;  bs  -V
-     shows  it  at market value ($900), so the net worth includes the unrealised
-     gain; bal --gain shows that gain ($100); and holdings shows negative  units
-     and  cost (but no XIRR, which is not meaningful for a short position).  Af-
+     Reports work as for long positions.  While the  position  is  open,  bs  -B
+     shows  the  liability  at cost ($1000), offsetting the cash received; bs -V
+     shows it at market value ($900), so the net worth includes  the  unrealised
+     gain;  bal --gain shows that gain ($100); and holdings shows negative units
+     and cost (but no XIRR, which is not meaningful for a short position).   Af-
      ter covering, the realised gain is in revenues:gain, and bse balances.
 
-     Everything else is as for lots in asset accounts:  cost  basis  annotations
-     and  lot  subaccounts,  lot  selectors and cost basis methods, generated or
+     Everything  else  is  as for lots in asset accounts: cost basis annotations
+     and lot subaccounts, lot selectors and cost  basis  methods,  generated  or
      user-written gain postings, and lots: NONE to opt out.  Note that HIFO cov-
-     ers the highest short-sale price first, which  realises  the  largest  gain
-     first;  use SPECID to choose.  Long lots and short lots of the same commod-
+     ers  the  highest  short-sale  price first, which realises the largest gain
+     first; use SPECID to choose.  Long lots and short lots of the same  commod-
      ity are separate pools, so they may use different methods.
 
-     Transferring a short position between accounts is not yet supported:  cover
+     Transferring  a short position between accounts is not yet supported: cover
      it in one account and open it in the other, with prices.  (close --lots can
-     move  short lots to and from equity, though.)  A negative posting in an as-
-     set account holding no lots is still an error, since it is usually  a  mis-
+     move short lots to and from equity, though.)  A negative posting in an  as-
+     set  account  holding no lots is still an error, since it is usually a mis-
      take.
 
    Other lot events
-     Other  real-world  events  -  a  gift received with a carryover cost basis,
-     bonus shares, a stock split, capitalising an in-kind transfer fee - can  be
-     recorded  as  combinations of acquires, transfers and disposals.  Other lot
-     events on hledger.org has worked examples.  The right treatment  varies  by
+     Other real-world events - a gift received  with  a  carryover  cost  basis,
+     bonus  shares, a stock split, capitalising an in-kind transfer fee - can be
+     recorded as combinations of acquires, transfers and disposals.   Other  lot
+     events  on  hledger.org has worked examples.  The right treatment varies by
      jurisdiction, so check your local tax rules.
 
    Cost basis methods
-     If  a  lot  transfer  or  a  lot disposal doesn't specifically identify the
+     If a lot transfer or a  lot  disposal  doesn't  specifically  identify  the
      lot(s) involved, hledger selects from the available lots automatically, us-
-     ing a cost basis method (AKA disposal method / reduction method  /  booking
+     ing  a  cost basis method (AKA disposal method / reduction method / booking
      method).
 
-     Use  the  method  your  tax  jurisdiction  requires or allows.  The default
-     method is FIFO (first in, first out).  You can override this  with  a  lots
-     tag  value  on  the commodity or account declaration.  (An account tag will
+     Use the method your tax  jurisdiction  requires  or  allows.   The  default
+     method  is  FIFO  (first in, first out).  You can override this with a lots
+     tag value on the commodity or account declaration.  (An  account  tag  will
      take precedence; on an account, the tag requires a method value.)  Eg:
 
             commodity FUND                  ; lots: AVERAGE
@@ -13179,144 +13179,144 @@ Lots and capital gains
      --------------------------------------------------------------------------------
      SPECID     one   specific   specified      A matching lot, with sufficient bal-
                 lot              lot's cost     ance, exists in the account.
-     FIFO       oldest first     each   lot's   Sufficient lot(s) exist in  the  ac-
+     FIFO       oldest first     each   lot's   Sufficient  lot(s)  exist in the ac-
                                  cost           count.
      LIFO       newest first     each   lot's   "
                                  cost
      HIFO       highest   cost   each   lot's   "
                 first            cost
      AVERAGE    oldest first     average cost   "
-     FIFOALL    oldest   first   each   lot's   Sufficient lot(s) exist in  the  ac-
-                (all accounts)   cost           count,   and  are  highest  priority
+     FIFOALL    oldest   first   each   lot's   Sufficient  lot(s)  exist in the ac-
+                (all accounts)   cost           count,  and  are  highest   priority
                                                 across all accounts.
      LIFOALL    newest   first   each   lot's   "
                 (all accounts)   cost
      HIFOALL    highest   cost   each   lot's   "
                 first (all ac-   cost
                 counts)
-     AVER-      oldest   first   average cost   Sufficient lot(s) exist  across  all
+     AVER-      oldest   first   average cost   Sufficient  lot(s)  exist across all
      AGEALL     (all accounts)   (all     ac-   accounts.
                                  counts)
 
      SPECID (specific identification) is what you're using when a disposal names
-     its  lot(s),  with a lot selector like {2026-01-15, $50} or an explicit lot
-     subaccount.  Select by date (and label) rather than by  cost  alone:  costs
-     shown  in  lot  names  may  be  rounded  (see  Cost  basis precision), so a
+     its lot(s), with a lot selector like {2026-01-15, $50} or an  explicit  lot
+     subaccount.   Select  by  date (and label) rather than by cost alone: costs
+     shown in lot names  may  be  rounded  (see  Cost  basis  precision),  so  a
      cost-only selector like {$50} can match more lots than intended (an ambigu-
-     ity error under SPECID; under other methods, consumed in the  method's  or-
+     ity  error  under SPECID; under other methods, consumed in the method's or-
      der).
 
-     AVERAGE  keeps one running average cost per account (pool), recalculated at
-     each acquisition and applied to every lot in the pool;  disposals  use  it,
+     AVERAGE keeps one running average cost per account (pool), recalculated  at
+     each  acquisition  and  applied to every lot in the pool; disposals use it,
      consuming lots in FIFO order so acquisition dates stay meaningful for hold-
-     ing  periods.   Lot names omit the cost ({2026-01-15}), the average appears
+     ing periods.  Lot names omit the cost ({2026-01-15}), the  average  appears
      in the holdings Avg cost column and in disposal postings shown by print -x,
      and transferring lots into or out of the pool carries the average with them
-     (a lot's original cost can't be recovered from a  pool).   Balance  reports
+     (a  lot's  original  cost can't be recovered from a pool).  Balance reports
      add up postings, which keep the costs as written, so balance --lots with -B
-     or  --gain  divides  an account's cost (and gain) between its lots by their
+     or --gain divides an account's cost (and gain) between its  lots  by  their
      purchase costs, not by the average; the account totals are right, and hold-
-     ings --lots shows each lot at the average cost.  close --lots  writes  each
-     lot  with  the  pool's  average  cost  as of the closing date ({2026-01-15,
+     ings  --lots  shows each lot at the average cost.  close --lots writes each
+     lot with the pool's average cost  as  of  the  closing  date  ({2026-01-15,
      $55}), so that its output can be read back, eg to start a new file.  (print
      --lots output for AVERAGE lots can't be read back yet.)
 
-     The *ALL variants additionally check that the lots selected  are  the  ones
-     that  would  be chosen across all accounts holding the commodity, and raise
-     an error naming the other account otherwise; use them to enforce  a  global
-     disposal  order  across brokers, exchanges and wallets.  Since they involve
-     every account, declare them on the commodity, not on accounts.   AVERAGEALL
+     The  *ALL  variants  additionally check that the lots selected are the ones
+     that would be chosen across all accounts holding the commodity,  and  raise
+     an  error  naming the other account otherwise; use them to enforce a global
+     disposal order across brokers, exchanges and wallets.  Since  they  involve
+     every  account, declare them on the commodity, not on accounts.  AVERAGEALL
      likewise keeps a single average across all accounts.
 
    Changing the cost basis method
-     hledger  recalculates  all  lots  on each run, using the currently declared
-     methods.  So changing a declared method also reinterprets past history  un-
-     der  the  new  method.  Sometimes that's fine; but usually you'll want past
-     disposals to keep their original lot selections and gains (tax  authorities
-     generally  expect  a method change to apply only going forward).  Things to
+     hledger recalculates all lots on each run,  using  the  currently  declared
+     methods.   So changing a declared method also reinterprets past history un-
+     der the new method.  Sometimes that's fine; but usually  you'll  want  past
+     disposals  to keep their original lot selections and gains (tax authorities
+     generally expect a method change to apply only going forward).   Things  to
      know:
 
-     * Disposals recorded without explicit lot selectors or  gain  amounts  will
+     * Disposals  recorded  without  explicit lot selectors or gain amounts will
        select different lots under the new method, changing their cost bases and
        realised gains.
 
-     * Disposals  which do record the old method's selections - as explicit gain
-       amounts, lot selectors, lot subaccount names,  or  balance  assertions  -
-       will  be checked against the new method's selections, and any differences
+     * Disposals which do record the old method's selections - as explicit  gain
+       amounts,  lot  selectors,  lot  subaccount names, or balance assertions -
+       will be checked against the new method's selections, and any  differences
        will be reported as errors.
 
-     hledger doesn't yet support declaring different methods for different  time
-     periods,  but you can make a method change apply only to the future, in ei-
+     hledger  doesn't yet support declaring different methods for different time
+     periods, but you can make a method change apply only to the future, in  ei-
      ther of two ways:
 
      1. Make past disposals fully explicit, with lot selectors and gain amounts,
-        so they no longer depend on the declared  method  (print  -x  and  print
+        so  they  no  longer  depend  on the declared method (print -x and print
         --lots can help with this).  Then change the method.
 
-     2. Or,  start  a  new  journal  file  at  the  changeover date, using close
-        --clopen --lots to carry the current lots into it, and declare  the  new
+     2. Or, start a new  journal  file  at  the  changeover  date,  using  close
+        --clopen  --lots  to carry the current lots into it, and declare the new
         method in the new file.
 
    Gains
-     Each  disposal  transaction  has a gain posting, usually on a Gain-type ac-
-     count, recording the capital gain (or loss) as revenue  (or  negative  rev-
-     enue).   (Following  the  usual  PTA  style,  a  negative number here means
+     Each disposal transaction has a gain posting, usually on  a  Gain-type  ac-
+     count,  recording  the  capital gain (or loss) as revenue (or negative rev-
+     enue).  (Following the usual  PTA  style,  a  negative  number  here  means
      profit, a positive number means loss.)
 
-     A disposal balances at cost basis, not at  transacted  cost:  the  disposed
-     units  count as their quantity times their cost basis (what they cost you),
-     the proceeds are what you received, and the gain posting accounts  for  the
-     difference.   Eg selling 5 AAPL bought at $50 for $70 each: -5 AAPL {$50} @
+     A  disposal  balances  at  cost basis, not at transacted cost: the disposed
+     units count as their quantity times their cost basis (what they cost  you),
+     the  proceeds  are what you received, and the gain posting accounts for the
+     difference.  Eg selling 5 AAPL bought at $50 for $70 each: -5 AAPL {$50}  @
      $70 counts as -$250, $350 is received, and revenues:gain $-100 balances the
-     entry.  (This is the historical cost  accounting  convention,  and  is  how
-     hledger  1 users have recorded gains.  Unrealised gains are not recorded as
-     postings, but can be reported from  market  prices,  eg  with  holdings  or
-     --gain.   Consequently  the accounting equation stays balanced through dis-
+     entry.   (This  is  the  historical  cost accounting convention, and is how
+     hledger 1 users have recorded gains.  Unrealised gains are not recorded  as
+     postings,  but  can  be  reported  from  market prices, eg with holdings or
+     --gain.  Consequently the accounting equation stays balanced  through  dis-
      posals.)
 
-     The gain posting can be left implicit (and hledger will infer  it);  or  it
-     can  be written explicitly in the journal.  Recording gains below shows ex-
+     The  gain  posting  can be left implicit (and hledger will infer it); or it
+     can be written explicitly in the journal.  Recording gains below shows  ex-
      amples of both.
 
      In an inferred gain posting, the gain amount will be rounded to the entry's
-     local precision for the gain commodity (or if the local precision is  zero,
-     two  decimal  digits  will  be shown - except when both of those digits are
-     zero).  More decimals can be seen by increasing the display  precision  (eg
+     local  precision for the gain commodity (or if the local precision is zero,
+     two decimal digits will be shown - except when both  of  those  digits  are
+     zero).   More  decimals can be seen by increasing the display precision (eg
      hledger print --round=soft -c '$1.0000').
 
-     An  explicit  gain  posting can also be written without an amount, in which
-     case hledger fills in the calculated gain (as  when  the  gain  posting  is
-     omitted,  but  with  your choice of account).  At most one gain posting per
+     An explicit gain posting can also be written without an  amount,  in  which
+     case  hledger  fills  in  the  calculated gain (as when the gain posting is
+     omitted, but with your choice of account).  At most one  gain  posting  per
      entry can be left amountless.
 
    Gain accounts
-     The Gain (G) account type is a subtype of Revenue.   Declaring  an  account
+     The  Gain  (G)  account type is a subtype of Revenue.  Declaring an account
      with the G type serves three purposes:
 
-     1. Recognising  gain  postings - explicit gain postings which use the G ac-
-        count will be detected reliably by account type, and error messages  may
+     1. Recognising gain postings - explicit gain postings which use the  G  ac-
+        count  will be detected reliably by account type, and error messages may
         be clearer.
 
      2. Customising  account  names  -  inferred  gain  postings  will  use  the
-        first-declared G account, rather than the default (revenues:gain).   (If
-        no  account  is  declared  with  the G type, they use the alphabetically
+        first-declared  G account, rather than the default (revenues:gain).  (If
+        no account is declared with the G  type,  they  use  the  alphabetically
         first account whose type is inferred as G, if any.)
 
-     3. Categorising - when reporting, you can  match  on  the  G  account  type
+     3. Categorising  -  when  reporting,  you  can  match on the G account type
         specifically.
 
-     G  is  inferred  from conventional English account names (eg revenues:gain,
-     income:capital-gains; see the regex table under Account  types).   You  can
+     G is inferred from conventional English account  names  (eg  revenues:gain,
+     income:capital-gains;  see  the  regex table under Account types).  You can
      also declare it explicitly:
 
             account revenues:capital gain   ; type: G
 
      (There is also an UnrealisedGain (U) account type, a subtype of Equity, for
-     accounts  like  equity:unrealised-gain; hledger does not currently generate
+     accounts like equity:unrealised-gain; hledger does not  currently  generate
      postings to these.)
 
      Why do we post both gains and losses to a revenue account ?  It's more con-
-     venient than using separate revenue and  expense  accounts,  and  the  sign
+     venient  than  using  separate  revenue  and expense accounts, and the sign
      keeps things correct.
 
    Recording gains
@@ -13327,8 +13327,8 @@ Lots and capital gains
                 assets:stocks   -1 AAPL {$50} @ $60
                 assets:cash     $60
 
-     Or  you  can  write  it,  on  an  account declared with the G account type.
-     hledger then checks your amount against the calculated gain, catching  more
+     Or you can write it, on an  account  declared  with  the  G  account  type.
+     hledger  then checks your amount against the calculated gain, catching more
      errors:
 
             account revenues:gain  ; type:G
@@ -13341,40 +13341,40 @@ Lots and capital gains
      Multiple gain postings are allowed, eg one per lot when disposing from sev-
      eral lots.
 
-     Your  amount  needs to match the calculated gain only at the entry's preci-
-     sion (the most decimal places used by the entry's amounts in  that  commod-
-     ity,  as in transaction balancing).  hledger then uses the exact calculated
+     Your amount needs to match the calculated gain only at the  entry's  preci-
+     sion  (the  most decimal places used by the entry's amounts in that commod-
+     ity, as in transaction balancing).  hledger then uses the exact  calculated
      gain, so that the small difference isn't left unaccounted for (with several
-     gain postings, it adjusts the last one).  print still shows your amount  as
+     gain  postings, it adjusts the last one).  print still shows your amount as
      written.
 
-     A  written  gain  posting also protects your history, like a balance asser-
-     tion: hledger recalculates lots and gains from the whole journal each  time
-     it  runs,  so  if  a  past  acquisition  is  edited, an inferred gain could
+     A written gain posting also protects your history, like  a  balance  asser-
+     tion:  hledger recalculates lots and gains from the whole journal each time
+     it runs, so if a  past  acquisition  is  edited,  an  inferred  gain  could
      silently change, whereas a written one no longer matches and is reported as
-     an error.  hledger print -x shows the inferred gain postings, if  you  want
+     an  error.   hledger print -x shows the inferred gain postings, if you want
      to write them into the journal.
 
-     A  gain  posting  on  an  undeclared account also works: hledger detects it
-     heuristically (roughly: a posting to a non-asset/liability/equity  account,
-     not  itself  a  lot posting, without which the rest of the entry balances).
-     But the heuristic fails when the entry has another such posting, eg a  fee,
-     and  the  entry is then reported as unbalanced.  So if you write gain post-
-     ings, declare the account's type.  hledger print  -a  shows  what  was  de-
+     A gain posting on an undeclared account  also  works:  hledger  detects  it
+     heuristically  (roughly: a posting to a non-asset/liability/equity account,
+     not itself a lot posting, without which the rest of  the  entry  balances).
+     But  the heuristic fails when the entry has another such posting, eg a fee,
+     and the entry is then reported as unbalanced.  So if you write  gain  post-
+     ings,  declare  the  account's  type.   hledger print -a shows what was de-
      tected.
 
      (Earlier  hledger  2  previews  also  generated  an  equity:unrealised-gain
-     counter posting in each disposal, so that disposals balanced at  transacted
-     cost.   This  is  no longer done, and such postings, if written explicitly,
+     counter  posting in each disposal, so that disposals balanced at transacted
+     cost.  This is no longer done, and such postings,  if  written  explicitly,
      will now leave the entry unbalanced; remove them.)
 
    Lot reports
-     Once lot entries are in the journal, all the usual reports work as  normal,
-     hiding  lot  detail  by  default;  --lots shows it.  Using the several ways
+     Once  lot entries are in the journal, all the usual reports work as normal,
+     hiding lot detail by default; --lots shows  it.   Using  the  several  ways
      journal above (any version):
 
-     holdings gives an overview of your investments: units  held,  cost,  value,
-     unrealised  and realised gain, and XIRR (see First lots example; add --lots
+     holdings  gives  an  overview of your investments: units held, cost, value,
+     unrealised and realised gain, and XIRR (see First lots example; add  --lots
      for per-lot detail, -e to choose the date).
 
      balance --lots (or bs --lots) shows the current lots:
@@ -13384,7 +13384,7 @@ Lots and capital gains
                          10 AAPL  assets:stocks:{2026-02-01, $60}
 
    Realised gains
-     Realised gains are on the Gain-type account (see Gain accounts), so  type:G
+     Realised  gains are on the Gain-type account (see Gain accounts), so type:G
      queries select them.  The total for a period:
 
             $ hledger bal type:G -p 2026
@@ -13397,7 +13397,7 @@ Lots and capital gains
             $ hledger reg type:G
             2026-03-01 sell some            revenues:gain                $-100         $-100
 
-     The  disposal  entries, with the lots and gain amounts hledger inferred (-x
+     The disposal entries, with the lots and gain amounts hledger  inferred  (-x
      shows inferred amounts, --lots the lot subaccounts, -a everything including
      each posting's classification):
 
@@ -13407,16 +13407,16 @@ Lots and capital gains
                 assets:cash                                 $350
                 revenues:gain                              $-100
 
-     When using the roi command with a journal  that  records  lots,  make  sure
+     When  using  the  roi  command  with a journal that records lots, make sure
      --pnl matches the gain account, eg:
 
             $ hledger roi --inv assets:stocks --pnl revenues:gain
 
-     so  that realised gains are counted as profit rather than as cash flows out
+     so that realised gains are counted as profit rather than as cash flows  out
      of the investment.
 
    Unrealised gains
-     Unrealised gains - on the units you still hold - are not  recorded  in  the
+     Unrealised  gains  -  on the units you still hold - are not recorded in the
      journal (see Gains); hledger calculates them from market prices when asked.
      Adding some month-end prices to the journal above:
 
@@ -13424,11 +13424,11 @@ Lots and capital gains
             P 2026-02-28 AAPL $65
             P 2026-03-31 AAPL $80
 
-     holdings  shows  the  unrealised  gain  (UGain)  next  to the realised gain
-     (RGain), per commodity or per lot (--lots), as of today or some other  date
+     holdings shows the unrealised  gain  (UGain)  next  to  the  realised  gain
+     (RGain),  per commodity or per lot (--lots), as of today or some other date
      (-e).
 
-     balance  --gain shows the unrealised gain per account: the current value of
+     balance --gain shows the unrealised gain per account: the current value  of
      the units held, minus what they cost.  Like -V, it uses the market price at
      the end of the report period (today, unless you specify -e or a period):
 
@@ -13437,7 +13437,7 @@ Lots and capital gains
             --------------------
                             $350
 
-     That is: 15 AAPL are held, which cost $850 and  are  worth  $1200  at  $80.
+     That  is:  15  AAPL  are  held, which cost $850 and are worth $1200 at $80.
      --lots breaks it down by lot:
 
             $ hledger bal assets:stocks --gain --lots -N
@@ -13456,29 +13456,29 @@ Lots and capital gains
             ---------------++------------------------------------
                            ||        $50        $200        $350
 
-     (This  is  not the same as --valuechange, which shows how much an account's
-     value changed in each period, from price  movements  and  from  buying  and
+     (This is not the same as --valuechange, which shows how much  an  account's
+     value  changed  in  each  period,  from price movements and from buying and
      selling.)
 
-     --gain  needs  a market price for the units; where none is found, the units
+     --gain needs a market price for the units; where none is found,  the  units
      are shown unconverted, alongside the negated cost.  Realised and unrealised
-     gains don't overlap: the gain on units sold is realised, the gain on  units
-     held  is unrealised, and together they are the total gain on the investment
+     gains  don't overlap: the gain on units sold is realised, the gain on units
+     held is unrealised, and together they are the total gain on the  investment
      so far (here, $100 + $350).
 
    Lot details
      Some finer points, for reference.
 
    Lot labels
-     Internally, each lot is identified by its cost basis date plus an  optional
-     label.   Lots  of  a commodity acquired on the same date (even in different
+     Internally,  each lot is identified by its cost basis date plus an optional
+     label.  Lots of a commodity acquired on the same date  (even  in  different
      accounts) must have unique labels to help identify them.  If you don't pro-
-     vide these, hledger adds sequential labels automatically  ("0001",  "0002",
-     ..).   print  -x shows these on the acquiring postings, as well as on later
-     postings referring to those lots.  Labels are used for sorting, so  if  you
+     vide  these,  hledger adds sequential labels automatically ("0001", "0002",
+     ..).  print -x shows these on the acquiring postings, as well as  on  later
+     postings  referring  to those lots.  Labels are used for sorting, so if you
      write your own, make them sortable.
 
-     Automatic  labels  depend  on which transactions hledger reads, so the same
+     Automatic labels depend on which transactions hledger reads,  so  the  same
      lot can get a different label when files are combined (eg yearly files with
      closing and opening balances).  If a lot needs a stable label, eg an acqui-
      sition dated to an earlier purchase's date after a split or demerger, write
@@ -13486,73 +13486,73 @@ Lots and capital gains
      which can clash with automatic labels.  (More detail: SPEC-lots.)
 
    Cost basis precision
-     An inferred cost basis can be a non-terminating decimal (eg 3  ABC  @@  $10
-     gives  a  $10/3 unit cost).  hledger keeps such costs at high precision in-
+     An  inferred  cost  basis can be a non-terminating decimal (eg 3 ABC @@ $10
+     gives a $10/3 unit cost).  hledger keeps such costs at high  precision  in-
      ternally and calculates gains from the unrounded value, but in lot names it
      displays at most 8 decimal digits, or more if the cost commodity's declared
      display style has more.  Two consequences: when lots are carried into a new
-     file as text (eg with close --lots), only the displayed digits survive,  so
+     file  as text (eg with close --lots), only the displayed digits survive, so
      if you track commodities needing finer cost precision, declare a wider dis-
      play style for the cost commodity up front; and changing a commodity's dis-
-     play  precision  can  change how lot names render, so lot selectors written
-     with the old rendering will need updating (see Troubleshooting lots).   Se-
-     lectors  using  just the date (and label) don't embed a cost, and are unaf-
+     play precision can change how lot names render, so  lot  selectors  written
+     with  the old rendering will need updating (see Troubleshooting lots).  Se-
+     lectors using just the date (and label) don't embed a cost, and  are  unaf-
      fected.  (More detail: SPEC-lots.)
 
    Lot postings and balance assertions
      See also Assertions and lot subaccounts above.
 
      On a dispose or transfer posting without an explicit lot subaccount, a bal-
-     ance assertion always refers to the parent account's balance.   So  if  lot
+     ance  assertion  always  refers to the parent account's balance.  So if lot
      subaccounts are added with --lots, the assertion is not affected.
 
-     By  contrast, in a journal entry where the lot subaccounts are recorded ex-
+     By contrast, in a journal entry where the lot subaccounts are recorded  ex-
      plicitly, a balance assertion refers to the lot subaccount's balance.
 
-     This means that hledger print --lots, if it adds explicit  lot  subaccounts
-     to  a journal entry, could potentially change the meaning of balance asser-
-     tions, breaking them.  To avoid this, in such cases it will move  the  bal-
+     This  means  that hledger print --lots, if it adds explicit lot subaccounts
+     to a journal entry, could potentially change the meaning of balance  asser-
+     tions,  breaking  them.  To avoid this, in such cases it will move the bal-
      ance assertion to a new zero-amount posting to the parent account (and make
-     sure  it's  subaccount-inclusive).   (So  eg  hledger -f- print --lots -x |
+     sure it's subaccount-inclusive).  (So eg hledger  -f-  print  --lots  -x  |
      hledger -f- check assertions will still pass.)
 
    Troubleshooting lots
-     hledger analyses lot entries carefully, but it won't understand every  pos-
+     hledger  analyses lot entries carefully, but it won't understand every pos-
      sible shape.  When it reports a lot-related error, or a report looks wrong:
 
-     * hledger  print -a shows how each entry was read: the inferred cost basis,
-       lot subaccounts and  gain  posting,  and  each  posting's  classification
+     * hledger print -a shows how each entry was read: the inferred cost  basis,
+       lot  subaccounts  and  gain  posting,  and  each posting's classification
        (ptype: acquire, dispose, transfer-from, transfer-to or gain).  If an en-
-       try  was  misread,  rewrite it more explicitly, eg by adding a cost basis
+       try was misread, rewrite it more explicitly, eg by adding  a  cost  basis
        annotation, or a transacted cost.
 
-     * "no lots matching ..." means a lot selector matched nothing in  that  ac-
+     * "no  lots  matching ..." means a lot selector matched nothing in that ac-
        count; the error lists the account's actual lots.  Common causes: the lot
        is in another account, or a cost-only selector no longer matches the dis-
        played cost (see Cost basis precision; date selectors avoid this).
 
-     * A  disposal  written  without a selling price, with the other amount left
+     * A disposal written without a selling price, with the  other  amount  left
        implicit, is silently read as a transfer.  Add the price.
 
-     * "realised gain amount is wrong" means  a  written  gain  posting  doesn't
-       match  the  calculated  gain;  the error shows both amounts.  Check which
+     * "realised  gain  amount  is  wrong"  means a written gain posting doesn't
+       match the calculated gain; the error shows  both  amounts.   Check  which
        lots were selected (print -a) and the amounts.
 
-     * "cost basis ...  differs from its transacted cost" means  an  acquisition
+     * "cost  basis  ...  differs from its transacted cost" means an acquisition
        wrote both a {} basis and an @ cost which don't agree.  Write just one of
        them, or see Basis and transacted cost must agree for other fixes.
 
-     * "no  ...  lots available for disposal" means a sale from an account hold-
+     * "no ...  lots available for disposal" means a sale from an account  hold-
        ing none of the commodity.  If it is a short sale, record it in a liabil-
-       ity account (see Short positions).  If the purchases  were  written  with
+       ity  account  (see  Short positions).  If the purchases were written with
        just an @ cost (common in Ledger journals), they did not create lots; de-
        clare the commodity lotful.
 
-     * For  more  detail, --debug=5 (eg hledger check --debug=5) traces lot pro-
+     * For more detail, --debug=5 (eg hledger check --debug=5) traces  lot  pro-
        cessing step by step.  It's verbose, and mostly useful for advanced trou-
        bleshooting or bug reports.
 
-     * To silence lot processing while fixing other problems, use  -I  or  --ig-
+     * To  silence  lot  processing while fixing other problems, use -I or --ig-
        nore-lots.
 
 Generating data
@@ -13562,13 +13562,13 @@ Generating data
      * Missing amounts, costs, cost basis, and capital gain amounts are inferred
        automatically when possible.
 
-     * Lot  subaccounts  are  also  inferred (invisibly by default; --lots makes
+     * Lot subaccounts are also inferred (invisibly  by  default;  --lots  makes
        them visible in reports).
 
-     * The --infer-equity flag infers missing conversion  equity  postings  from
+     * The  --infer-equity  flag  infers missing conversion equity postings from
        @/@@ costs.
 
-     * The  --infer-costs flag infers missing costs from conversion equity post-
+     * The --infer-costs flag infers missing costs from conversion equity  post-
        ings.
 
      * The --infer-market-prices flag infers P price directives from costs.
@@ -13576,58 +13576,58 @@ Generating data
      * The --auto flag adds extra postings to transactions matched by auto post-
        ing rules.
 
-     * The --forecast option generates transactions  from  periodic  transaction
+     * The  --forecast  option  generates transactions from periodic transaction
        rules.
 
      * The balance --budget report infers budget goals from periodic transaction
        rules.
 
-     * Commands  like close, rewrite, and hledger-interest generate transactions
+     * Commands like close, rewrite, and hledger-interest generate  transactions
        or postings.
 
-     * CSV data is converted to transactions by applying CSV conversion  rules..
+     * CSV  data is converted to transactions by applying CSV conversion rules..
        etc.
 
-     Such  generated  data  is temporary, existing only at report time.  You can
-     convert it to permanent recorded data  by,  eg,  capturing  the  output  of
-     hledger  print  and  saving it in your journal file.  This can sometimes be
+     Such generated data is temporary, existing only at report  time.   You  can
+     convert  it  to  permanent  recorded  data  by, eg, capturing the output of
+     hledger print and saving it in your journal file.  This  can  sometimes  be
      useful as a data entry aid.
 
-     If you are curious what data is being generated and why, run hledger  print
-     -a  (equivalent  to --explicit --lots --verbose-tags).  -x/--explicit shows
-     inferred amounts and conversion prices, --lots shows  lot  subaccounts  and
-     lot-specific  postings,  and  --verbose-tags  shows  the  hidden tags which
+     If  you are curious what data is being generated and why, run hledger print
+     -a (equivalent to --explicit --lots --verbose-tags).   -x/--explicit  shows
+     inferred  amounts  and  conversion prices, --lots shows lot subaccounts and
+     lot-specific postings, and  --verbose-tags  shows  the  hidden  tags  which
      hledger uses for analysing transactions .
 
 Forecasting
-     Forecasting, or speculative future reporting, can be useful for  estimating
+     Forecasting,  or speculative future reporting, can be useful for estimating
      future balances, or for exploring different future scenarios.
 
-     The  simplest  and  most  flexible way to do it with hledger is to manually
-     record a bunch of future-dated transactions.  You could  keep  these  in  a
-     separate  future.journal and include that with -f only when you want to see
+     The simplest and most flexible way to do it with  hledger  is  to  manually
+     record  a  bunch  of  future-dated transactions.  You could keep these in a
+     separate future.journal and include that with -f only when you want to  see
      them.
 
    --forecast
      There is another way: with the --forecast option, hledger can generate tem-
-     porary "forecast transactions" for reporting purposes, according  to  peri-
+     porary  "forecast  transactions" for reporting purposes, according to peri-
      odic transaction rules defined in the journal.  Each rule can generate mul-
-     tiple  recurring  transactions, so by changing one rule you can change many
+     tiple recurring transactions, so by changing one rule you can  change  many
      forecasted transactions.
 
-     Forecast transactions usually start after ordinary  transactions  end.   By
+     Forecast  transactions  usually  start after ordinary transactions end.  By
      default, they begin after your latest-dated ordinary transaction, or today,
-     whichever  is  later, and they end six months from today.  (The exact rules
+     whichever is later, and they end six months from today.  (The  exact  rules
      are a little more complicated, and are given below.)
 
      This is the "forecast period", which need not be the same as the report pe-
-     riod.  You can override it - eg to forecast farther into the future, or  to
+     riod.   You can override it - eg to forecast farther into the future, or to
      force forecast transactions to overlap your ordinary transactions - by giv-
-     ing  the  --forecast  option  a  period  expression  argument, like --fore-
+     ing the --forecast  option  a  period  expression  argument,  like  --fore-
      cast=..2099 or --forecast=2023-02-15...  Note that the = is required.
 
    Inspecting forecast transactions
-     print is the best  command  for  inspecting  and  troubleshooting  forecast
+     print  is  the  best  command  for  inspecting and troubleshooting forecast
      transactions.  Eg:
 
             ~ monthly from 2022-12-20    rent
@@ -13661,7 +13661,7 @@ Forecasting
                 expenses:rent                  $1000
 
      Here there are no ordinary transactions, so the forecasted transactions be-
-     gin  on  the  first occurrence after today's date.  (You won't normally use
+     gin on the first occurrence after today's date.  (You  won't  normally  use
      --today; it's just to make these examples reproducible.)
 
    Forecast reports
@@ -13685,18 +13685,18 @@ Forecasting
                            || $1000  $1000  $1000  $1000  $1000
 
    Forecast tags
-     Forecast transactions generated by --forecast have a  hidden  tag,  _gener-
-     ated-transaction.   So if you ever need to match forecast transactions, you
+     Forecast  transactions  generated  by --forecast have a hidden tag, _gener-
+     ated-transaction.  So if you ever need to match forecast transactions,  you
      could use tag:_generated-transaction (or just tag:generated) in a query.
 
-     For troubleshooting, you can add the --verbose-tags  flag.   Then,  visible
-     generated-transaction  tags  will  be added also, so you can view them with
+     For  troubleshooting,  you  can add the --verbose-tags flag.  Then, visible
+     generated-transaction tags will be added also, so you can  view  them  with
      the print command.  Their value indicates which periodic rule was responsi-
      ble.
 
    Forecast period, in detail
      Forecast start/end dates are chosen so as to do something useful by default
-     in almost all situations, while also being flexible.  Here are (with  luck)
+     in  almost all situations, while also being flexible.  Here are (with luck)
      the exact rules, to help with troubleshooting:
 
      The forecast period starts on:
@@ -13715,12 +13715,12 @@ Forecasting
 
      * otherwise (if none of these are available): today.
 
-     When  you  read  several  file  trees (with several -f options), each one's
-     forecast is generated separately (see Combining file  trees).   So  a  file
-     containing  only periodic transaction rules, read alongside a file of ordi-
+     When you read several file trees (with  several  -f  options),  each  one's
+     forecast  is  generated  separately  (see Combining file trees).  So a file
+     containing only periodic transaction rules, read alongside a file of  ordi-
      nary transactions, will forecast from today, not from the other file's lat-
-     est transaction.  To forecast from the latest  ordinary  transaction,  read
-     both  files  in  one file tree, using a parent file which includes them; or
+     est  transaction.   To  forecast from the latest ordinary transaction, read
+     both files in one file tree, using a parent file which  includes  them;  or
      set the start date explicitly with --forecast=START...
 
      The forecast period ends on:
@@ -13736,7 +13736,7 @@ Forecasting
      * otherwise: 180 days (~6 months) from today.
 
    Forecast troubleshooting
-     When --forecast is not doing what you expect,  one  of  these  tips  should
+     When  --forecast  is  not  doing  what you expect, one of these tips should
      help:
 
      * Remember to use the --forecast option.
@@ -13745,7 +13745,7 @@ Forecasting
 
      * Test with print --forecast.
 
-     * Check  for  typos  or  too-restrictive  start/end  dates in your periodic
+     * Check for typos or  too-restrictive  start/end  dates  in  your  periodic
        transaction rule.
 
      * Leave at least 2 spaces between the rule's period expression and descrip-
@@ -13754,13 +13754,13 @@ Forecasting
      * Check  for  future-dated  ordinary  transactions  suppressing  forecasted
        transactions.
 
-     * Try  setting  explicit  report  start and/or end dates with -b, -e, -p or
+     * Try setting explicit report start and/or end dates with  -b,  -e,  -p  or
        date:
 
-     * Try adding the -E flag to encourage display of empty periods/zero  trans-
+     * Try  adding the -E flag to encourage display of empty periods/zero trans-
        actions.
 
-     * Try  setting  explicit  forecast  start  and/or  end  dates  with --fore-
+     * Try setting  explicit  forecast  start  and/or  end  dates  with  --fore-
        cast=START..END
 
      * Consult Forecast period, in detail, above.
@@ -13768,19 +13768,19 @@ Forecasting
      * Check inside the engine: add --debug=2 (eg).
 
 Budgeting
-     With the balance command's --budget report, each periodic transaction  rule
-     generates  recurring  budget goals in specified accounts, and goals and ac-
+     With  the balance command's --budget report, each periodic transaction rule
+     generates recurring budget goals in specified accounts, and goals  and  ac-
      tual performance can be compared.  See the balance command's doc below.
 
-     You can generate budget goals and forecast transactions at the  same  time,
-     from  the  same  or  different  periodic  transaction rules: hledger bal -M
+     You  can  generate budget goals and forecast transactions at the same time,
+     from the same or different  periodic  transaction  rules:  hledger  bal  -M
      --budget --forecast ...
 
      See also: Budgeting on hledger.org.
 
 Posting types
-     hledger detects and tags certain kinds of postings, to help  it  understand
-     complex  transactions.   Here  is  quick  overview of the posting detection
+     hledger  detects  and tags certain kinds of postings, to help it understand
+     complex transactions.  Here is quick  overview  of  the  posting  detection
      rules.
 
      By default, these tags are hidden (with a _ prefix), so they can be queried
@@ -13789,29 +13789,29 @@ Posting types
 
      Tag            Detected pattern                           Effect
      ------------------------------------------------------------------------------------
-     con-           A pair  of  adjacent,  single-commodity,   Helps  transaction  bal-
-     ver-           costless postings to Conversion-type ac-   ancer  infer  costs   or
-     sion-post-     counts,   with  a  nearby  corresponding   avoid redundancy in com-
-     ing            costful  or  potentially   corresponding   modity conversions
+     con-           A  pair  of  adjacent, single-commodity,   Helps  transaction  bal-
+     ver-           costless postings to Conversion-type ac-   ancer   infer  costs  or
+     sion-post-     counts,  with  a  nearby   corresponding   avoid redundancy in com-
+     ing            costful   or  potentially  corresponding   modity conversions
                     costless posting
-     cost-post-     A   costful  posting  whose  amount  and   Helps  transaction  bal-
-     ing            transacted cost correspond to a  conver-   ancer   infer  costs  or
-                    sion  postings pair; or a costless post-   avoid redundancy in com-
+     cost-post-     A  costful  posting  whose  amount   and   Helps  transaction  bal-
+     ing            transacted  cost correspond to a conver-   ancer  infer  costs   or
+                    sion postings pair; or a costless  post-   avoid redundancy in com-
                     ing matching one of the pair               modity conversions
      gener-         Postings generated at runtime              Helps  users  understand
-     ated-post-                                                or  find  postings added
+     ated-post-                                                or find  postings  added
      ing                                                       at runtime by hledger
-     ptype:ac-      Positive postings with lot  annotations,   Creates a new lot
+     ptype:ac-      Positive  postings with lot annotations,   Creates a new lot
      quire          or in a lotful commodity, with no match-
-                    ing  counterposting (negative, in a lia-
+                    ing counterposting (negative, in a  lia-
                     bility account: a short position)
-     ptype:dis-     Negative postings with lot  annotations,   Selects  and reduces ex-
+     ptype:dis-     Negative  postings with lot annotations,   Selects and reduces  ex-
      pose           or in a lotful commodity, with no match-   isting lots
-                    ing  counterposting (positive, in a lia-
-                    bility account: covering a  short  posi-
+                    ing counterposting (positive, in a  lia-
+                    bility  account:  covering a short posi-
                     tion)
-     ptype:trans-   The negative posting of a pair of  coun-   Moves  lots  between ac-
-     fer-from       terpostings, at least one with lot anno-   counts, preserving  cost
+     ptype:trans-   The  negative posting of a pair of coun-   Moves lots  between  ac-
+     fer-from       terpostings, at least one with lot anno-   counts,  preserving cost
                     tation or a lotful commodity; or a nega-   basis
                     tive lot posting with an equity counter-
                     part (equity transfer)
@@ -13819,40 +13819,40 @@ Posting types
      fer-to         or a positive lot posting with an equity
                     counterpart   (equity   transfer,   e.g.
                     opening balances)
-     atcost-dis-    The dispose postings, and the  receiving   Prices them at cost  ba-
-     posal          non-asset  postings,  of an in-kind dis-   sis,  so  the entry bal-
-                    posal without a price (a fee, gift..)      ances at  cost  with  no
+     atcost-dis-    The  dispose postings, and the receiving   Prices  them at cost ba-
+     posal          non-asset postings, of an  in-kind  dis-   sis, so the  entry  bal-
+                    posal without a price (a fee, gift..)      ances  at  cost  with no
                                                                gain
      ptype:gain     In a disposal: a user-written posting to   Records   the   realised
                     a Gain-type account (or, failing that, a   capital  gain/loss;  set
                     non-asset/liability/equity posting with-   aside by the transaction
-                    out  which  the  entry balances); or the   balancer,  so  the  dis-
-                    realised-gain posting hledger generates    posal  balances  at cost
+                    out which the entry  balances);  or  the   balancer,  so  the  dis-
+                    realised-gain posting hledger generates    posal balances  at  cost
                                                                basis
 
 PART 5: MORE ABOUT THE COMMAND LINE
 Output
    Output destination
-     hledger commands send their output to the terminal by default.  You can  of
+     hledger  commands send their output to the terminal by default.  You can of
      course redirect this, eg into a file, using standard shell syntax:
 
             $ hledger print > foo.txt
 
-     Some  commands  (print, register, stats, the balance commands) also provide
-     the -o/--output-file option, which does the same thing without needing  the
+     Some commands (print, register, stats, the balance commands)  also  provide
+     the  -o/--output-file option, which does the same thing without needing the
      shell.  Eg:
 
             $ hledger print -o foo.txt
             $ hledger print -o -        # write to stdout (the default)
 
-     These  commands (except stats) also provide --view, which writes the output
-     to a file and opens it in your system's default viewer  for  that  kind  of
-     file,  eg a web browser for HTML.  The file is the one given by -o, or else
-     view.FMT  in  hledger's  cache   directory   ($XDG_CACHE_HOME/hledger/   or
-     ~/.cache/hledger/,  or  %LOCALAPPDATA%\hledger\  on Windows), replaced each
+     These commands (except stats) also provide --view, which writes the  output
+     to  a  file  and  opens it in your system's default viewer for that kind of
+     file, eg a web browser for HTML.  The file is the one given by -o, or  else
+     view.FMT   in   hledger's   cache  directory  ($XDG_CACHE_HOME/hledger/  or
+     ~/.cache/hledger/, or %LOCALAPPDATA%\hledger\ on  Windows),  replaced  each
      time, and readable only by you (on unix systems).  hledger shows the file's
-     path; if the report is sensitive, you can delete the file when you're  done
-     with  it,  or  use -o to save it somewhere else.  The output format is HTML
+     path;  if the report is sensitive, you can delete the file when you're done
+     with it, or use -o to save it somewhere else.  The output  format  is  HTML
      unless you choose another, with -O or the -o file's extension.  Eg:
 
             $ hledger is -M --chart --view      # see an income statement chart and table in a web browser
@@ -13863,7 +13863,7 @@ Output
             $ hledger run --view -- is -M --chart -- bs -Q --chart -- reg expenses -p thismonth
 
    Output format
-     Some commands offer other kinds of output, not just text on  the  terminal.
+     Some  commands  offer other kinds of output, not just text on the terminal.
      Here are those commands and the formats currently supported:
 
      command            txt   journal   html    csv/tsv   fods    ledger   beancount   sql    json   svg
@@ -13886,12 +13886,12 @@ Output
 
             $ hledger print -O csv    # print CSV to standard output
 
-     or   by   choosing   a  suitable  filename  extension  with  the  -o/--out-
+     or  by  choosing  a  suitable  filename  extension   with   the   -o/--out-
      put-file=FILE.FMT option:
 
             $ hledger balancesheet -o foo.csv    # write CSV to foo.csv
 
-     The -O option can be combined with -o to override  the  file  extension  if
+     The  -O  option  can  be combined with -o to override the file extension if
      needed:
 
             $ hledger balancesheet -o foo.txt -O csv    # write CSV to foo.txt
@@ -13901,64 +13901,64 @@ Output
    Text output
      This is the default: human readable, plain text report output, suitable for
      viewing with a monospace font in a terminal.  If your data contains unicode
-     or  wide characters, you'll need a terminal and font that render those cor-
+     or wide characters, you'll need a terminal and font that render those  cor-
      rectly.  (This can be challenging on MS Windows.)
 
      Some reports (register, aregister) will normally use the full window width.
-     If this isn't working  or  you  want  to  override  it,  you  can  use  the
+     If  this  isn't  working  or  you  want  to  override  it,  you can use the
      -w/--width option.
 
-     Balance  reports  (balance, balancesheet, incomestatement...)  use whatever
-     width they need.  Multi-period multi-currency reports can  often  be  wider
+     Balance reports (balance, balancesheet, incomestatement...)   use  whatever
+     width  they  need.   Multi-period multi-currency reports can often be wider
      than the window.  Besides using a pager, helpful techniques for this situa-
-     tion  include  --layout=bare,  -X COMM, cur:, --transpose, --tree, --depth,
+     tion include --layout=bare, -X COMM, cur:,  --transpose,  --tree,  --depth,
      --drop, switching to html output, etc.
 
-     The display style of amounts (symbol placement,  decimal  and  digit  group
-     marks,  number  of  decimal  digits)  is inferred per commodity, and can be
+     The  display  style  of  amounts (symbol placement, decimal and digit group
+     marks, number of decimal digits) is inferred  per  commodity,  and  can  be
      overridden with -c/--commodity-style; see Amount formatting.
 
    Box-drawing characters
      hledger draws simple table borders by default, to minimise the risk of dis-
-     play problems caused by a terminal/font not supporting box-drawing  charac-
+     play  problems caused by a terminal/font not supporting box-drawing charac-
      ters.
 
-     But  your terminal and font probably do support them, so we recommend using
-     the --pretty flag to show prettier tables in the terminal.  This is a  good
+     But your terminal and font probably do support them, so we recommend  using
+     the  --pretty flag to show prettier tables in the terminal.  This is a good
      flag to add to your hledger config file.
 
    Colour
-     hledger  tries to automatically detect ANSI colour and text styling support
+     hledger tries to automatically detect ANSI colour and text styling  support
      and use it when appropriate.  (Currently, it is used rather minimally: some
-     reports show negative numbers in red, and help output uses  bold  text  for
-     emphasis.)   Colour is not used when the TERM environment variable is dumb,
+     reports  show  negative  numbers in red, and help output uses bold text for
+     emphasis.)  Colour is not used when the TERM environment variable is  dumb,
      or NO_COLOR is set, or output is not going to a colour-capable terminal.
 
-     You can override this by setting the NO_COLOR environment variable to  dis-
-     able  it,  or  by using the --color/--colour option, perhaps in your config
+     You  can override this by setting the NO_COLOR environment variable to dis-
+     able it, or by using the --color/--colour option, perhaps  in  your  config
      file, with a y/yes or n/no value to force it on or off.
 
    Paging
      In unix-like environments, when displaying large output (in any output for-
-     mat) in the terminal, hledger tries to use a pager when appropriate.   (You
+     mat)  in the terminal, hledger tries to use a pager when appropriate.  (You
      can disable this with the --pager=no option, perhaps in your config file.)
 
-     The  pager  shows one page of text at a time, and lets you scroll around to
-     see more.  While it is active, usually SPACE shows the next page,  h  shows
-     help,  and  q quits.  The home/end/page up/page down/cursor keys, and mouse
+     The pager shows one page of text at a time, and lets you scroll  around  to
+     see  more.   While it is active, usually SPACE shows the next page, h shows
+     help, and q quits.  The home/end/page up/page down/cursor keys,  and  mouse
      scrolling, may also work.
 
-     hledger will use the pager specified by  the  PAGER  environment  variable,
+     hledger  will  use  the  pager specified by the PAGER environment variable,
      otherwise less if available, otherwise more if available.  (With one excep-
-     tion:  hledger help -p TOPIC will always use less, so that it can scroll to
+     tion: hledger help -p TOPIC will always use less, so that it can scroll  to
      the topic.)
 
-     The pager is expected to display hledger's ANSI colour  and  text  styling.
-     If  you see junk characters, you might need to configure your pager to han-
+     The  pager  is  expected to display hledger's ANSI colour and text styling.
+     If you see junk characters, you might need to configure your pager to  han-
      dle ANSI codes.  Or you could disable colour as described above.
 
-     If you are using the less pager, hledger tries to  provide  a  consistently
-     pleasant  experience  by  running  it with some extra options added to your
+     If  you  are  using the less pager, hledger tries to provide a consistently
+     pleasant experience by running it with some extra  options  added  to  your
      LESS environment variable:
 
      --chop-long-lines       --hilite-unread       --ignore-case       --no-init
@@ -13968,60 +13968,60 @@ Output
 
      --RAW-CONTROL-CHARS
 
-     You  can prevent this by setting your preferred options in the HLEDGER_LESS
+     You can prevent this by setting your preferred options in the  HLEDGER_LESS
      variable, which will be used instead of LESS.
 
    HTML output
-     HTML output has some default styling built in;  eg,  it  prevents  wrapping
-     within  dates  and  individual commodity amounts.  It can be customised (or
+     HTML  output  has  some  default styling built in; eg, it prevents wrapping
+     within dates and individual commodity amounts.  It can  be  customised  (or
      overridden) by an optional hledger.css file in the same directory (there is
      a sample in the hledger repo).
 
-     With --chart, commands that can show charts show one (as inline SVG),  with
+     With  --chart, commands that can show charts show one (as inline SVG), with
      the text report collapsed below it (see Balance charts).
 
-     HTML  output will be a HTML fragment, not a complete HTML document.  It has
-     a newline after each table row, for readability.  Like other  hledger  out-
+     HTML output will be a HTML fragment, not a complete HTML document.  It  has
+     a  newline  after each table row, for readability.  Like other hledger out-
      put, for non-ascii characters it will use the system locale's text encoding
      (see Text encoding).
 
    CSV / TSV output
-     In  CSV or TSV output, digit group marks (such as thousands separators) are
+     In CSV or TSV output, digit group marks (such as thousands separators)  are
      disabled automatically.
 
    FODS output
      FODS is the OpenDocument Spreadsheet format as plain XML, as read by Libre-
-     Office and OpenOffice.  For those spreadsheet  applications  it  is  better
+     Office  and  OpenOffice.   For  those spreadsheet applications it is better
      than CSV.  It works across locales: decimal point or comma, and the charac-
-     ter  encoding  is  stored in the XML header, so non-ascii text is safe.  It
-     supports fixed header rows and columns, cell types (string, number,  date),
-     styles  (bold)  and borders.  And it keeps number and currency separate, so
+     ter encoding is stored in the XML header, so non-ascii text  is  safe.   It
+     supports  fixed header rows and columns, cell types (string, number, date),
+     styles (bold) and borders.  And it keeps number and currency  separate,  so
      amounts show their currency but remain numbers usable in formulas.  You can
-     still extract CSV from FODS/ODS if needed, with utilities like  libreoffice
+     still  extract CSV from FODS/ODS if needed, with utilities like libreoffice
      --headless or ods2csv.
 
-     ODS  supports  only the locale's thousands separator as a digit group mark,
+     ODS supports only the locale's thousands separator as a digit  group  mark,
      so FODS output enables thousands separators if your commodity style has any
      digit groups.
 
    Ledger output
-     This is a Ledger-specific journal format supported by  the  print  command.
-     It  is  currently  identical  to hledger's default print output except that
-     cost basis annotations will use Ledger's syntax,  ({COST}  [DATE]  (NOTE)),
+     This  is  a  Ledger-specific journal format supported by the print command.
+     It is currently identical to hledger's default  print  output  except  that
+     cost  basis  annotations  will use Ledger's syntax, ({COST} [DATE] (NOTE)),
      not hledger's ({DATE, "LABEL", COST}).  With print --export, directives and
-     comments  are also reproduced, and directives which Ledger does not support
+     comments are also reproduced, and directives which Ledger does not  support
      are commented out.
 
    Beancount output
-     This is Beancount's journal format, supported by the  print  command.   You
-     can  use  this to export your hledger data to Beancount, eg to use the Fava
+     This  is  Beancount's  journal format, supported by the print command.  You
+     can use this to export your hledger data to Beancount, eg to use  the  Fava
      web app.
 
-     hledger will try to adjust your data to suit Beancount, automatically.   By
-     default  only  transactions are converted; with print --export, the options
+     hledger  will try to adjust your data to suit Beancount, automatically.  By
+     default only transactions are converted; with print --export,  the  options
      and commodity, open and price directives Beancount needs are generated too,
-     and top-level comments are converted, so the output can be  read  by  Bean-
-     count  directly.  Be cautious and check the conversion until you are confi-
+     and  top-level  comments  are converted, so the output can be read by Bean-
+     count directly.  Be cautious and check the conversion until you are  confi-
      dent it is good.  If you plan to export to Beancount often, you may want to
      follow its conventions, for a cleaner conversion:
 
@@ -14033,117 +14033,117 @@ Output
 
      * avoid virtual postings, balance assignments, and secondary dates.
 
-     There is one big adjustment: for Beancount, the  top  level  account  names
-     must  be Assets, Liabilities, Equity, Income, and/or Expenses.  A top level
-     hledger account named revenue or revenues (case insensitive) will  be  con-
-     verted  to Income.  Any other top level account whose account type is known
-     (declared or inferred) will have the corresponding Beancount top level  ac-
-     count  prepended;  eg  with account bonds  ; type:A, bonds:treasury becomes
-     Assets:Bonds:Treasury.  Otherwise, you should use --alias (see --alias  op-
+     There  is  one  big  adjustment: for Beancount, the top level account names
+     must be Assets, Liabilities, Equity, Income, and/or Expenses.  A top  level
+     hledger  account  named revenue or revenues (case insensitive) will be con-
+     verted to Income.  Any other top level account whose account type is  known
+     (declared  or inferred) will have the corresponding Beancount top level ac-
+     count prepended; eg with account bonds  ;  type:A,  bonds:treasury  becomes
+     Assets:Bonds:Treasury.   Otherwise, you should use --alias (see --alias op-
      tion, or this hledger2beancount.conf file).
 
      Other adjustments hledger makes:
 
-     * Account  names: aside from the top-level names, hledger makes valid Bean-
-       count account names by capitalising each part, replacing spaces  and  un-
-       derscores   with   -,   replacing   other   unsupported  characters  with
-       C<HEXBYTES>, prepending A to parts which don't begin  with  a  letter  or
+     * Account names: aside from the top-level names, hledger makes valid  Bean-
+       count  account  names by capitalising each part, replacing spaces and un-
+       derscores  with  -,   replacing   other   unsupported   characters   with
+       C<HEXBYTES>,  prepending  A  to  parts which don't begin with a letter or
        digit, and appending :A to account names which have only one part.
 
-     * Commodity  names: hledger makes valid Beancount commodity/currency names,
-       which must be 2-24 uppercase letters, digits, or ', .,  _,  -,  beginning
-       with  a letter and ending with a letter or digit.  Known currency symbols
+     * Commodity names: hledger makes valid Beancount commodity/currency  names,
+       which  must  be  2-24 uppercase letters, digits, or ', ., _, -, beginning
+       with a letter and ending with a letter or digit.  Known currency  symbols
        become ISO 4217 currency codes; otherwise letters are capitalised, spaces
-       become -, other unsupported  characters  become  C<HEXBYTES>,  and  C  is
+       become  -,  other  unsupported  characters  become  C<HEXBYTES>, and C is
        prepended or appended if needed.  One-letter symbols are doubled, and the
-       no-symbol  commodity becomes CC.  (hledger tries to keep your commodities
-       distinct, but collisions are possible with short symbols like CC,  C  and
+       no-symbol commodity becomes CC.  (hledger tries to keep your  commodities
+       distinct,  but  collisions are possible with short symbols like CC, C and
        no-symbol, which are distinct in hledger but all become CC in Beancount.)
 
      * Balance assignments are not supported by Beancount, so they are converted
        to explicit amounts.
 
-     * Virtual  postings  are  not allowed by Beancount, so any virtual postings
+     * Virtual postings are not allowed by Beancount, so  any  virtual  postings
        are omitted.
 
-     * Tags become Beancount metadata (except tags whose name  begins  with  _).
-       Metadata  names are adjusted to be Beancount-compatible: beginning with a
-       lowercase letter, at least two characters long, with unsupported  charac-
-       ters  encoded;  values  use Beancount's string type.  A tag repeated with
-       multiple values (eg an account with both type:Asset  and  type:Cash)  be-
-       comes  one  metadata entry with the values comma separated: type: "Asset,
+     * Tags  become  Beancount  metadata (except tags whose name begins with _).
+       Metadata names are adjusted to be Beancount-compatible: beginning with  a
+       lowercase  letter, at least two characters long, with unsupported charac-
+       ters encoded; values use Beancount's string type.  A  tag  repeated  with
+       multiple  values  (eg  an account with both type:Asset and type:Cash) be-
+       comes one metadata entry with the values comma separated:  type:  "Asset,
        Cash".
 
      * Costs: Beancount doesn't allow redundant costs and conversion postings as
        hledger does; if you have any, the conversion postings are omitted.  Cur-
-       rently at most one cost + conversion postings group  per  transaction  is
+       rently  at  most  one cost + conversion postings group per transaction is
        supported.
 
-     * Directives:  with print --export, hledger generates a commodity directive
-       for each declared commodity, and an open directive for each  declared  or
-       used  account,  dated  on the account's earliest posting (or the earliest
-       transaction date).  Account and commodity tags become metadata  on  these
-       directives,  and  an  account's  lots:  tag becomes its Beancount booking
-       method.  Other hledger directives have no Beancount  equivalent  and  are
+     * Directives: with print --export, hledger generates a commodity  directive
+       for  each  declared commodity, and an open directive for each declared or
+       used account, dated on the account's earliest posting  (or  the  earliest
+       transaction  date).   Account and commodity tags become metadata on these
+       directives, and an account's lots:  tag  becomes  its  Beancount  booking
+       method.   Other  hledger  directives have no Beancount equivalent and are
        dropped.
 
-     * Tolerance:  with  print --export, a sample inferred_tolerance_default op-
-       tion is provided, commented out.  If Beancount  complains  that  transac-
+     * Tolerance: with print --export, a sample  inferred_tolerance_default  op-
+       tion  is  provided,  commented out.  If Beancount complains that transac-
        tions aren't balanced, this is an easy workaround.
 
      * Operating currency: declaring one or more improves Beancount and Fava re-
-       ports.   With print --export, hledger declares each currency used in cost
+       ports.  With print --export, hledger declares each currency used in  cost
        amounts as an operating currency.  If needed, replace these with your own
        declaration, like option "operating_currency" "USD".
 
    SQL output
      SQL output is expected to work at least with SQLite, MySQL and Postgres.
 
-     The SQL statements are expected to be executed in the empty  database.   If
+     The  SQL  statements are expected to be executed in the empty database.  If
      you already have tables created via SQL output of hledger, you would proba-
      bly want to either clear data from these (via delete or truncate SQL state-
      ments) or drop the tables completely before import; otherwise your postings
      would be duplicated.
 
-     For  SQLite, it is more useful if you modify the generated id field to be a
+     For SQLite, it is more useful if you modify the generated id field to be  a
      PRIMARY KEY.  Eg:
 
             $ hledger print -O sql | sed 's/id serial/id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL/g' | ...
 
    JSON output
      Our JSON is rather large and verbose, since it is a faithful representation
-     of hledger's internal data types.  To understand its  structure,  read  the
+     of  hledger's  internal  data types.  To understand its structure, read the
      Haskell      type      definitions,      which      are      mostly      in
      https://github.com/hledgerorg/hledger/blob/main/hledger-lib/Hledger/Data/Types.hs.
      hledger-web's OpenAPI specification may also be relevant.
 
-     hledger stores numbers with sometimes up to 255 significant  digits.   This
+     hledger  stores  numbers with sometimes up to 255 significant digits.  This
      is too many digits for most JSON consumers, so in JSON output we round num-
-     bers  to  at most 10 decimal places.  (We don't limit the number of integer
+     bers to at most 10 decimal places.  (We don't limit the number  of  integer
      digits.)  Related: #1195
 
    SVG output
-     SVG output shows a chart of the report, rather than the report's table  (as
-     the  --chart  flag  does  with  text  output; see Balance charts).  It is a
+     SVG  output shows a chart of the report, rather than the report's table (as
+     the --chart flag does with text output;  see  Balance  charts).   It  is  a
      self-contained image file, viewable in web browsers and many image viewers.
      It has a light and a dark colour scheme, chosen by the viewer's preference,
-     and tooltips showing each bar's or point's values.  Currently  the  aregis-
-     ter,  balance,  balancesheet, balancesheetequity, cashflow, incomestatement
+     and  tooltips  showing each bar's or point's values.  Currently the aregis-
+     ter, balance, balancesheet, balancesheetequity,  cashflow,  incomestatement
      and register commands can produce it.  Eg:
 
             $ hledger bal -M expenses -o expenses.svg
 
    Debug output
      We intend hledger to be relatively easy to troubleshoot, introspect and de-
-     velop.  You can add --debug[=N] to any hledger command line  to  see  addi-
-     tional  debug  output.   N  ranges  from 1 (least output, the default) to 9
-     (maximum output).  Typically you would start with 1 and increase until  you
+     velop.   You  can  add --debug[=N] to any hledger command line to see addi-
+     tional debug output.  N ranges from 1 (least  output,  the  default)  to  9
+     (maximum  output).  Typically you would start with 1 and increase until you
      are seeing enough.  At level 1 or higher, the output includes timing lines,
      showing the run time and memory allocation of each phase of hledger's work:
      reading and parsing data, each stage of journal finalising, and running the
-     command.   These can show where the time goes when processing a large jour-
-     nal.  Debug output goes to stderr, and is not affected by  -o/--output-file
-     (unless  you  redirect stderr to stdout, eg: 2>&1).  It will be interleaved
+     command.  These can show where the time goes when processing a large  jour-
+     nal.   Debug output goes to stderr, and is not affected by -o/--output-file
+     (unless you redirect stderr to stdout, eg: 2>&1).  It will  be  interleaved
      with normal output, which can help reveal when parts of the code are evalu-
      ated.  To capture debug output in a log file instead, you can usually redi-
      rect stderr, eg:
@@ -14153,25 +14153,25 @@ Output
      (This option doesn't work in a config file yet.)
 
    Built-in tests
-     hledger's unit tests are built in to the executable, and --test runs  them,
-     printing  the  results  and  exiting  with  a  non-zero  code  if any fail.
+     hledger's  unit tests are built in to the executable, and --test runs them,
+     printing the results  and  exiting  with  a  non-zero  code  if  any  fail.
      --test=PATTERN runs just the tests whose names contain PATTERN (it can also
      be a tasty pattern).  Eg:
 
             $ hledger --test               # run all unit tests
             $ hledger --test=balance       # run tests with "balance" in their name
 
-     This can be a sanity check of an unusual hledger build;  failures  are  un-
-     likely,  but  if you see one, please report it as a bug.  (hledger-web also
+     This  can  be  a sanity check of an unusual hledger build; failures are un-
+     likely, but if you see one, please report it as a bug.   (hledger-web  also
      has a --test flag, which runs its own tests.)
 
 Charts
-     hledger can show many reports as a chart: add --chart to  a  balance,  bal-
+     hledger  can  show  many reports as a chart: add --chart to a balance, bal-
      ancesheet, balancesheetequity, cashflow, incomestatement, aregister, regis-
-     ter  or holdings report.  (The activity command always shows one.)  A suit-
+     ter or holdings report.  (The activity command always shows one.)  A  suit-
      able kind of chart is chosen for the report: eg stacked bars per period for
-     balance changes, lines for balances over time, or a bar per account  for  a
-     single  period.   In  the terminal the chart is drawn with text characters,
+     balance  changes,  lines for balances over time, or a bar per account for a
+     single period.  In the terminal the chart is drawn  with  text  characters,
      filling the terminal's width (or the width set by -w):
 
             $ hledger bal -Q expenses income --chart -w 50
@@ -14186,11 +14186,11 @@ Charts
             2008Q4    0              a
 
      With SVG output (eg -o chart.svg) it is a graphical chart; with HTML output
-     it is shown with the report's table collapsed below it; and with  CSV,  TSV
+     it  is  shown with the report's table collapsed below it; and with CSV, TSV
      or JSON output you get the chart's data.  To see a graphical chart quickly,
-     add  --view, eg hledger is -M --chart --view.  --chart also accepts a chart
+     add --view, eg hledger is -M --chart --view.  --chart also accepts a  chart
      kind, net (to draw the net total, which charts leave out by default), and a
-     fixed scale, eg to compare charts.  For the details,  see  Balance  charts,
+     fixed  scale,  eg  to compare charts.  For the details, see Balance charts,
      aregister, Register charts and Holdings charts.
 
 Command line tips
@@ -14198,18 +14198,18 @@ Command line tips
      these until you need them.
 
    Special characters
-     In  commands  you type at the command line, certain characters have special
-     meaning and sometimes need to be "escaped" or "quoted", by prefixing  back-
+     In commands you type at the command line, certain characters  have  special
+     meaning  and sometimes need to be "escaped" or "quoted", by prefixing back-
      slashes or enclosing in quotes.
 
      If you are able to minimise the use of special characters in your data, you
-     won't  have to deal with this as much.  For example, you could use hyphen -
-     or underscore _ instead of spaces in account names, and you could  use  the
+     won't have to deal with this as much.  For example, you could use hyphen  -
+     or  underscore  _ instead of spaces in account names, and you could use the
      USD currency code instead of the $ currency symbol in amounts.
 
-     But  if  you  prefer to use spaced account names and $, it's fine.  Just be
+     But if you prefer to use spaced account names and $, it's  fine.   Just  be
      aware of this topic so you can check this doc when needed.  (These examples
-     are mostly tested on unix; some details might need to be adapted if  you're
+     are  mostly tested on unix; some details might need to be adapted if you're
      on Windows.)
 
    Escaping shell special characters
@@ -14220,7 +14220,7 @@ Command line tips
 
      * $ if followed by a word character
 
-     So  for  example,  to match an account name containing spaces, like "credit
+     So for example, to match an account name containing  spaces,  like  "credit
      card", don't write:
 
             $ hledger register credit card
@@ -14229,8 +14229,8 @@ Command line tips
 
             $ hledger register 'credit card'
 
-     On unix or in Windows powershell, if you use double quotes your shell  will
-     silently  treat  $ as variable interpolation.  So you should probably avoid
+     On  unix or in Windows powershell, if you use double quotes your shell will
+     silently treat $ as variable interpolation.  So you should  probably  avoid
      double quotes, unless you want that behaviour, eg in a script:
 
             $ hledger register "assets:$SOMEACCT"
@@ -14250,14 +14250,14 @@ Command line tips
             $ hledger register credit.card
 
    Escaping regular expression special characters
-     Some characters also have special meaning  in  regular  expressions,  which
+     Some  characters  also  have  special meaning in regular expressions, which
      hledger's arguments often are.  Those include:
 
      * ., ^, $, [, ], (, ), |, \
 
      To escape one of these, write \ before it.  But note this is in addition to
-     the  shell  escaping  above.   So  for characters which are special to both
-     shell and regular expressions, like \ and $, you will  sometimes  need  two
+     the shell escaping above.  So for characters  which  are  special  to  both
+     shell  and  regular  expressions, like \ and $, you will sometimes need two
      levels of escaping.
 
      For example, a balance report that uses a cur: query restricting it to just
@@ -14267,23 +14267,23 @@ Command line tips
 
      Explanation:
 
-     1. Add  a  backslash  \ before the dollar sign $ to protect it from regular
+     1. Add a backslash \ before the dollar sign $ to protect  it  from  regular
         expressions (so it will be matched literally with no special meaning).
 
-     2. Add another backslash before that backslash,  to  protect  it  from  the
+     2. Add  another  backslash  before  that  backslash, to protect it from the
         shell (so the shell won't consume it).
 
      3. $ doesn't need to be protected from the shell in this case, because it's
         not followed by a word character; but it would be harmless to do so.
 
-     But  here's  another way to write that, which tends to be easier: add back-
+     But here's another way to write that, which tends to be easier:  add  back-
      slashes to escape from regular expressions, then enclose with quotes to es-
      cape from the shell:
 
             $ hledger balance cur:'\$'
 
    Escaping in other situations
-     hledger options and arguments are sometimes used in places other  than  the
+     hledger  options  and arguments are sometimes used in places other than the
      command line, where the escaping/quoting rules are different.  For example,
      backslash-quoting may not be available.  Here's a quick reference:
 
@@ -14296,37 +14296,37 @@ Command line tips
      filter prompt
      In  hledger-web's   Use single or double quotes
      search form
-     In   an  argument   Don't use spaces, don't shell-escape,  do  regex-es-
+     In  an   argument   Don't  use  spaces, don't shell-escape, do regex-es-
      file                cape, write one argument/option per line
-     In a config file    Use  single  or double quotes, enclosing all or part
-                         of an argument ('desc:a b' or desc:'a b', as in  the
+     In a config file    Use single or double quotes, enclosing all  or  part
+                         of  an argument ('desc:a b' or desc:'a b', as in the
                          unix shell)
-     In  repl or a run   Use single or double quotes, enclosing all  or  part
+     In repl or a  run   Use  single  or double quotes, enclosing all or part
      script              of an argument
-     In    ghci   (the   Use double quotes, and enclose the whole argument
+     In   ghci    (the   Use double quotes, and enclose the whole argument
      Haskell REPL)
 
    Wildcards
-     On unix, the shell expands wildcards like *.csv into  matching  file  names
-     before  hledger sees them.  (So quote query arguments containing *, ? or [,
-     in case they match some files.)  Windows CMD and PowerShell don't do  that;
+     On  unix,  the  shell expands wildcards like *.csv into matching file names
+     before hledger sees them.  (So quote query arguments containing *, ? or  [,
+     in  case they match some files.)  Windows CMD and PowerShell don't do that;
      they pass wildcards to the program.
 
-     So  hledger  expands  glob  patterns itself in some places: the import com-
-     mand's file arguments (all matched files), -f and  LEDGER_FILE  (the  first
+     So hledger expands glob patterns itself in some  places:  the  import  com-
+     mand's  file  arguments  (all matched files), -f and LEDGER_FILE (the first
      matched file only), and the include directive and CSV source rule.
 
-     To  read  several  files  with  -f  on  Windows, list them (-f a.journal -f
+     To read several files with -f  on  Windows,  list  them  (-f  a.journal  -f
      b.journal), or include them from one file.
 
    Unicode characters
      hledger is expected to handle non-ascii characters correctly:
 
-     * they should be parsed correctly in input files and on the  command  line,
-       by  all  hledger  tools  (add, iadd, hledger-web's search/add/edit forms,
+     * they  should  be parsed correctly in input files and on the command line,
+       by all hledger tools (add,  iadd,  hledger-web's  search/add/edit  forms,
        etc.)
 
-     * they should be displayed correctly by all hledger  tools,  and  on-screen
+     * they  should  be  displayed correctly by all hledger tools, and on-screen
        alignment should be preserved.
 
      This requires a well-configured environment.  Here are some tips:
@@ -14334,31 +14334,31 @@ Command line tips
      * A system locale must be configured, which can decode the characters being
        used.  This is essential - see Text encoding and Install: Text encoding.
 
-     * Your  terminal  software (eg Terminal.app, iTerm, CMD.exe, xterm..)  must
+     * Your terminal software (eg Terminal.app, iTerm, CMD.exe,  xterm..)   must
        support unicode.  On Windows, you may need to use Windows Terminal.
 
-     * The terminal must be using a font which  includes  the  required  unicode
+     * The  terminal  must  be  using a font which includes the required unicode
        glyphs.
 
-     * The  terminal  should  be configured to display wide characters as double
+     * The terminal should be configured to display wide  characters  as  double
        width (for report alignment).
 
-     * On Windows, for best results you should run hledger in the same  kind  of
-       environment  in  which  it  was  built.  Eg hledger built in the standard
-       CMD.EXE environment (like the binaries on our download page)  might  show
-       display  problems  when run in a cygwin or msys terminal, and vice versa.
+     * On  Windows,  for best results you should run hledger in the same kind of
+       environment in which it was built.  Eg  hledger  built  in  the  standard
+       CMD.EXE  environment  (like the binaries on our download page) might show
+       display problems when run in a cygwin or msys terminal, and  vice  versa.
        (See eg #961).
 
    Regular expressions
-     A regular expression (regexp) is a small piece of text where certain  char-
-     acters  (like ., ^, $, +, *, (), |, [], \) have special meanings, forming a
-     tiny language for matching text precisely -  very  useful  in  hledger  and
+     A  regular expression (regexp) is a small piece of text where certain char-
+     acters (like ., ^, $, +, *, (), |, [], \) have special meanings, forming  a
+     tiny  language  for  matching  text  precisely - very useful in hledger and
      elsewhere.  To learn all about them, visit regular-expressions.info.
 
      hledger supports regexps whenever you are entering a pattern to match some-
-     thing,  eg in query arguments, account aliases, CSV if rules, hledger-web's
-     search form, hledger-ui's / search, etc.  You may  need  to  wrap  them  in
-     quotes,  especially  at  the  command  line (see Special characters above).
+     thing, eg in query arguments, account aliases, CSV if rules,  hledger-web's
+     search  form,  hledger-ui's  /  search,  etc.  You may need to wrap them in
+     quotes, especially at the command  line  (see  Special  characters  above).
      Here are some examples:
 
      Account name queries (quoted for command line use):
@@ -14414,37 +14414,37 @@ Command line tips
 
    hledger's regular expressions
      hledger's regular expressions come from the regex-tdfa library.  If they're
-     not doing what you expect, it's important to know exactly  what  they  sup-
+     not  doing  what  you expect, it's important to know exactly what they sup-
      port:
 
      1. they are case insensitive
 
-     2. they  are infix matching (they do not need to match the entire thing be-
+     2. they are infix matching (they do not need to match the entire thing  be-
         ing matched)
 
      3. they are POSIX ERE (extended regular expressions)
 
      4. they also support GNU word boundaries (\b, \B, \<, \>)
 
-     5. backreferences are supported when  doing  text  replacement  in  account
-        aliases  or  CSV rules, where backreferences can be used in the replace-
-        ment string to reference capturing groups in the search regexp.   Other-
+     5. backreferences  are  supported  when  doing  text replacement in account
+        aliases or CSV rules, where backreferences can be used in  the  replace-
+        ment  string to reference capturing groups in the search regexp.  Other-
         wise, if you write \1, it will match the digit 1.
 
-     6. they  do not support lazy quantifiers (*?), mode modifiers ((?s)), char-
+     6. they do not support lazy quantifiers (*?), mode modifiers ((?s)),  char-
         acter classes (\w, \d), or anything else not mentioned above.
 
-     7. they may not (I'm guessing not) properly support right-to-left or  bidi-
+     7. they  may not (I'm guessing not) properly support right-to-left or bidi-
         rectional text.
 
      Some things to note:
 
-     * In  the  alias  directive and --alias option, regular expressions must be
-       enclosed in forward slashes (/REGEX/).  Elsewhere in hledger,  these  are
+     * In the alias directive and --alias option, regular  expressions  must  be
+       enclosed  in  forward slashes (/REGEX/).  Elsewhere in hledger, these are
        not required.
 
-     * In  queries, to match a regular expression metacharacter like $ as a lit-
-       eral character, prepend a backslash.  Eg to search for amounts  with  the
+     * In queries, to match a regular expression metacharacter like $ as a  lit-
+       eral  character,  prepend a backslash.  Eg to search for amounts with the
        dollar sign in hledger-web, write cur:\$.
 
      * On the command line, some metacharacters like $ have a special meaning to
@@ -14452,9 +14452,9 @@ Command line tips
        ters.
 
    Argument files
-     You  can  save  a  set of command line options and arguments in a file, and
-     then use them by writing @FILE.args as a  hledger  command  argument.   The
-     .args  file  extension  is  conventional, but not required.  In an argument
+     You can save a set of command line options and arguments  in  a  file,  and
+     then  use  them  by  writing @FILE.args as a hledger command argument.  The
+     .args file extension is conventional, but not  required.   In  an  argument
      file,
 
      * Each line can contain one argument, flag, or option.
@@ -14463,7 +14463,7 @@ Command line tips
 
      * An option's flag and value should be joined by =.
 
-     * An option value or an argument may contain spaces.  Don't use  single  or
+     * An  option  value or an argument may contain spaces.  Don't use single or
        double quotes.
 
      * And generally, use one less level of quoting/escaping than at the command
@@ -14481,26 +14481,26 @@ Command line tips
             $ hledger bal @cash.args
 
    Shell completions
-     If  you  use  the  bash, zsh or fish shells, you can optionally set up con-
-     text-sensitive autocompletion for  hledger  command  lines.   Try  pressing
-     hledger<SPACE><TAB><TAB>  (should list all hledger commands) or hledger reg
+     If you use the bash, zsh or fish shells, you can  optionally  set  up  con-
+     text-sensitive  autocompletion  for  hledger  command  lines.  Try pressing
+     hledger<SPACE><TAB><TAB> (should list all hledger commands) or hledger  reg
      acct:<TAB><TAB> (should list your top-level account names).  If completions
      aren't working, or for more details, see Install > Shell completions.
 
 PART 6: COMMON TASKS
      For a gentle, step by step introduction to hledger - installing, starting a
      journal, recording transactions, and running the main reports - see hledger
-     by example on the website.  For a faster  tour,  see  the  5  minute  quick
+     by  example  on  the  website.   For  a faster tour, see the 5 minute quick
      start.  Here are a few more tasks which aren't covered there.
 
 Setting LEDGER_FILE
      hledger   looks   for   your   accounting   data   in   a   journal   file,
-     $HOME/.hledger.journal by default.  You can override this  by  setting  the
-     LEDGER_FILE   environment   variable   (see   Environment),   eg  to  ~/fi-
+     $HOME/.hledger.journal  by  default.   You can override this by setting the
+     LEDGER_FILE  environment  variable   (see   Environment),   eg   to   ~/fi-
      nance/main.journal.  Here's how to do that on different systems:
 
    Set LEDGER_FILE on unix
-     It depends on your shell, but running these commands in the  terminal  will
+     It  depends  on your shell, but running these commands in the terminal will
      work for many people; adapt if needed:
 
             $ echo 'export LEDGER_FILE=~/finance/main.journal' >> ~/.profile
@@ -14515,14 +14515,14 @@ Setting LEDGER_FILE
    Set LEDGER_FILE on mac
      In a terminal window, follow the unix procedure above.
 
-     Note  GUI  applications  started  from the Dock or Spotlight, such as a GUI
-     Emacs, don't see variables set in your shell profile.  If needed,  you  can
+     Note GUI applications started from the Dock or Spotlight,  such  as  a  GUI
+     Emacs,  don't  see variables set in your shell profile.  If needed, you can
      set the variable for them too, until the next reboot, with launchctl setenv
      LEDGER_FILE ~/finance/main.journal (then restart the application).
 
    Set LEDGER_FILE on Windows
-     It  can  be easier to create a default file at C:\Users\USER\.hledger.jour-
-     nal, and have it include your other files.  See I'm on Windows,  how  do  I
+     It can be easier to create a default file  at  C:\Users\USER\.hledger.jour-
+     nal,  and  have  it include your other files.  See I'm on Windows, how do I
      keep my files in AppData\Roaming ?
 
      Otherwise: using the gui is easiest:
@@ -14530,12 +14530,12 @@ Setting LEDGER_FILE
      1. In task bar, search for environment variables, and choose "Edit environ-
         ment variables for your account".
 
-     2. Create  or  change  a LEDGER_FILE setting in the User variables pane.  A
+     2. Create or change a LEDGER_FILE setting in the User  variables  pane.   A
         typical value would be C:\Users\USER\finance\main.journal.
 
      3. Click OK to complete the change.
 
-     4. And open a new powershell  window.   (Existing  windows  won't  see  the
+     4. And  open  a  new  powershell  window.   (Existing windows won't see the
         change.)
 
      Or at the command line, you can do it this way:
@@ -14544,13 +14544,13 @@ Setting LEDGER_FILE
         able("LEDGER_FILE",  "C:\User\USER\finance\main.journal",  [System.Envi-
         ronmentVariableTarget]::User)
 
-     2. And  open  a  new  powershell  window.   (Existing windows won't see the
+     2. And open a new powershell  window.   (Existing  windows  won't  see  the
         change.)
 
-     Other methods you may find online are often unreliable: they may  not  per-
-     sist,  may  not affect the current window, or may need administrator rights
-     or a newer powershell.  If you still have trouble, see eg  Setting  Windows
-     PowerShell  environment variables or Adding path permanently to windows us-
+     Other  methods  you may find online are often unreliable: they may not per-
+     sist, may not affect the current window, or may need  administrator  rights
+     or  a  newer powershell.  If you still have trouble, see eg Setting Windows
+     PowerShell environment variables or Adding path permanently to windows  us-
      ing powershell doesn't appear to work.
 
      When correctly configured:
@@ -14560,20 +14560,20 @@ Setting LEDGER_FILE
      * and so should hledger setup and (once the file exists) hledger files.
 
 Reconciling
-     Periodically you should reconcile - compare your hledger-reported  balances
+     Periodically  you should reconcile - compare your hledger-reported balances
      against external sources of truth, like bank statements or your bank's web-
-     site  -  to  be  sure that your ledger accurately represents the real-world
-     balances (and, that the real-world institutions have not made a  mistake!).
-     This  gets easy and fast with (1) practice and (2) frequency.  If you do it
-     daily, it can take 2-10 minutes.  If you let it pile up, expect it to  take
+     site - to be sure that your ledger  accurately  represents  the  real-world
+     balances  (and, that the real-world institutions have not made a mistake!).
+     This gets easy and fast with (1) practice and (2) frequency.  If you do  it
+     daily,  it can take 2-10 minutes.  If you let it pile up, expect it to take
      longer as you hunt down errors and discrepancies.
 
      A typical workflow:
 
      1. Reconcile cash.  Count what's in your wallet.  Compare with what hledger
-        reports  (hledger bal cash).  If they are different, try to remember the
-        missing transaction, or look  for  the  error  in  the  already-recorded
-        transactions.   A register report can be helpful (hledger reg cash).  If
+        reports (hledger bal cash).  If they are different, try to remember  the
+        missing  transaction,  or  look  for  the  error in the already-recorded
+        transactions.  A register report can be helpful (hledger reg cash).   If
         you can't find the error, add an adjustment transaction.  Eg if you have
         $105 in your wallet but hledger says $107, and can't explain the missing
         $2, it could be:
@@ -14582,30 +14582,30 @@ Reconciling
                     assets:cash    $-2 = $105
                     expenses:misc
 
-     2. Reconcile checking.  Log in to your  bank's  website.   Compare  today's
-        (cleared)  balance  with hledger's cleared balance (hledger bal checking
-        -C).  If they are different, track down the error or record the  missing
-        transaction(s)  or  add an adjustment transaction, similar to the above.
-        Unlike the cash case, you can usually compare  the  transaction  history
-        and  running balance from your bank with the one reported by hledger reg
-        checking -C.  This will be easier if you  generally  record  transaction
+     2. Reconcile  checking.   Log  in  to your bank's website.  Compare today's
+        (cleared) balance with hledger's cleared balance (hledger  bal  checking
+        -C).   If they are different, track down the error or record the missing
+        transaction(s) or add an adjustment transaction, similar to  the  above.
+        Unlike  the  cash  case, you can usually compare the transaction history
+        and running balance from your bank with the one reported by hledger  reg
+        checking  -C.   This  will be easier if you generally record transaction
         dates quite similar to your bank's clearing dates.
 
      3. Repeat for other asset/liability accounts.
 
-     Tip:  an  institution's  numbers  can  be  rounded differently in different
-     places - its website, its CSV or  other  exports,  its  emailed  and  paper
+     Tip: an institution's numbers  can  be  rounded  differently  in  different
+     places  -  its  website,  its  CSV  or other exports, its emailed and paper
      statements.  Choose one as your reference (usually the official statement),
-     and  aim  to reproduce its numbers: adjust hledger's display precision with
-     -c or --round (see Display rounding), and record any small  remaining  dif-
-     ferences  with  an  adjustment  transaction, eg to an expenses:rounding ac-
+     and aim to reproduce its numbers: adjust hledger's display  precision  with
+     -c  or  --round (see Display rounding), and record any small remaining dif-
+     ferences with an adjustment transaction, eg  to  an  expenses:rounding  ac-
      count.
 
      Tip: instead of the register command, use hledger-ui to see a live-updating
      register while you edit the journal: hledger-ui --register checking -C
 
-     After reconciling, it could be a good time to mark the reconciled  transac-
-     tions'  status  as  "cleared  and confirmed", if you want to track that, by
+     After  reconciling, it could be a good time to mark the reconciled transac-
+     tions' status as "cleared and confirmed", if you want  to  track  that,  by
      adding the * marker after the date.
 
      If you're using version control, this can be a good time to commit:
@@ -14613,102 +14613,102 @@ Reconciling
             $ git commit -m 'txns' 2023.journal
 
 Closing a journal file
-     At the end of the year, you may want to continue  your  journal  in  a  new
+     At  the  end  of  the  year, you may want to continue your journal in a new
      file, so that old transactions don't slow down or clutter your reports, and
-     to  help  ensure  the  integrity of your accounting history.  See the close
+     to help ensure the integrity of your accounting  history.   See  the  close
      command.
 
      If using version control, don't forget to git add the new file.
 
 hledger 1 and hledger 2
      hledger 2 reads hledger 1 data, and most hledger 1 journals work unchanged.
-     hledger 1 (1.52.x) continues to receive essential fixes, and  both  can  be
-     installed  side  by  side  (eg  by  renaming  the  hledger  1 executable to
+     hledger  1  (1.52.x)  continues to receive essential fixes, and both can be
+     installed side by  side  (eg  by  renaming  the  hledger  1  executable  to
      hledger1).
 
      To upgrade from hledger 1:
 
      1. Back up your data files, or commit them to version control.
 
-     2. Run hledger check with hledger 2.  If you  import  CSV,  also  run  your
+     2. Run  hledger  check  with  hledger  2.  If you import CSV, also run your
         usual import command with --dry-run.
 
-     3. Compare  your usual reports with hledger 1's (eg hledger1 bs and hledger
+     3. Compare your usual reports with hledger 1's (eg hledger1 bs and  hledger
         bs), and investigate any differences.
 
-     Things that can need attention include cost basis annotations  like  {$50},
-     which  hledger 1 ignored but hledger 2 uses to track lots, and a few checks
-     that are now stricter.  Upgrading to hledger 2  describes  them  all,  with
+     Things  that  can need attention include cost basis annotations like {$50},
+     which hledger 1 ignored but hledger 2 uses to track lots, and a few  checks
+     that  are  now  stricter.   Upgrading to hledger 2 describes them all, with
      fixes, and how to switch back, or keep data usable with both versions.
 
 BUGS
      We    welcome    bug    reports    in    the    hledger    issue    tracker
-     (https://bugs.hledger.org),  or  on  the  hledger   chat   or   mail   list
+     (https://bugs.hledger.org),   or   on   the   hledger  chat  or  mail  list
      (https://hledger.org/support).
 
      Some known issues and limitations:
 
      hledger uses the system's text encoding when reading non-ascii text.  If no
-     system  encoding  is  configured,  or  if the data's encoding is different,
+     system encoding is configured, or if  the  data's  encoding  is  different,
      hledger will give an error.  (See Text encoding and Troubleshooting.)
 
-     On Microsoft Windows, depending what  kind  of  terminal  window  you  use,
-     non-ascii  characters,  ANSI  text formatting, and/or the add command's TAB
-     key, may not be fully supported.  (For best results, try a powershell  win-
+     On  Microsoft  Windows,  depending  what  kind  of terminal window you use,
+     non-ascii characters, ANSI text formatting, and/or the  add  command's  TAB
+     key,  may not be fully supported.  (For best results, try a powershell win-
      dow.)
 
      When showing colour, hledger sometimes asks the terminal for its background
-     colour,  to  choose  colours  that suit it (for headings, and for charts in
-     terminals advertising 24-bit colour).  Occasionally this can  misbehave:  a
-     terminal  that doesn't answer (eg some tmux setups) can delay the output by
-     up to half a second; over a slow connection, a late answer  may  appear  as
-     stray  characters  at  your shell prompt; on macOS, hledger can hang if its
+     colour, to choose colours that suit it (for headings,  and  for  charts  in
+     terminals  advertising  24-bit colour).  Occasionally this can misbehave: a
+     terminal that doesn't answer (eg some tmux setups) can delay the output  by
+     up  to  half  a second; over a slow connection, a late answer may appear as
+     stray characters at your shell prompt; on macOS, hledger can  hang  if  its
      input is explicitly redirected from /dev/tty; and hledger may be stopped if
      it is run in the background.  --color=no avoids these.
 
-     When processing large data files, hledger uses  more  memory  than  Ledger.
+     When  processing  large  data  files, hledger uses more memory than Ledger.
      You can cap its memory use with GHC runtime system options, eg hledger +RTS
-     -M2G  -RTS ... (if it needs more, it will stop with an error), and see mem-
-     ory and garbage collection statistics with +RTS -s -RTS.  To use less  mem-
-     ory  at  some cost in speed, add +RTS -c -RTS to use the compacting garbage
-     collector; on large journals this can reduce memory use  by  20-40%,  while
+     -M2G -RTS ... (if it needs more, it will stop with an error), and see  mem-
+     ory  and garbage collection statistics with +RTS -s -RTS.  To use less mem-
+     ory at some cost in speed, add +RTS -c -RTS to use the  compacting  garbage
+     collector;  on  large  journals this can reduce memory use by 20-40%, while
      running 40-60% slower.  (A RTS -M limit also enables this automatically, as
      memory use approaches the limit.)  To keep a typo (such as a mistyped year)
-     from  making  hledger hang or use up all memory, hledger limits how much it
-     will generate, to one million of each of these: report  periods;  multi-pe-
-     riod  balance report cells (accounts times periods); transactions generated
+     from making hledger hang or use up all memory, hledger limits how  much  it
+     will  generate,  to one million of each of these: report periods; multi-pe-
+     riod balance report cells (accounts times periods); transactions  generated
      by --forecast; and days in a timeclock session.  Exceeding one is an error,
-     which helps you find the mistyped date or narrow the report.   (Numbers  in
+     which  helps  you find the mistyped date or narrow the report.  (Numbers in
      amounts are also limited, to exponents of one million, eg 1e1000000.)
 
    Troubleshooting
-     Here  are  some common issues you might encounter when you run hledger, and
+     Here are some common issues you might encounter when you run  hledger,  and
      how to resolve them (and remember also you can usually get quick Support):
 
      PATH issues: I get an error like "No command 'hledger' found"
-     Depending how you installed hledger, the executables may  not  be  in  your
-     shell's  PATH.   Eg on unix systems, stack installs hledger in ~/.local/bin
-     and cabal installs it in ~/.cabal/bin.  You may need to add  one  of  these
+     Depending  how  you  installed  hledger, the executables may not be in your
+     shell's PATH.  Eg on unix systems, stack installs hledger  in  ~/.local/bin
+     and  cabal  installs  it in ~/.cabal/bin.  You may need to add one of these
      directories to your shell's PATH, and/or open a new terminal window.
 
      LEDGER_FILE issues: I configured LEDGER_FILE but hledger is not using it
 
      * LEDGER_FILE should be a real environment variable, not just a shell vari-
-       able.   Eg  on  unix,  the command env | grep LEDGER_FILE should show it.
+       able.  Eg on unix, the command env | grep  LEDGER_FILE  should  show  it.
        You may need to use export (see https://stackoverflow.com/a/7411509).  On
        Windows, $env:LEDGER_FILE should show it.
 
-     * You may need to force your shell to see the new configuration.  A  simple
+     * You  may need to force your shell to see the new configuration.  A simple
        way is to close your terminal window and open a new one.
 
      Text decoding issues: I get errors like "Illegal byte sequence" or "Invalid
-     or  incomplete multibyte or wide character" or "commitAndReleaseBuffer: in-
+     or incomplete multibyte or wide character" or "commitAndReleaseBuffer:  in-
      valid argument (invalid character)"
-     hledger usually needs its input to be decodable with  the  system  locale's
+     hledger  usually  needs  its input to be decodable with the system locale's
      text encoding.  See Text encoding and Install: Text encoding.
 
      COMPATIBILITY ISSUES: hledger gives an error with my Ledger file
-     Not  all  of Ledger's journal file syntax or feature set is supported.  See
+     Not all of Ledger's journal file syntax or feature set is  supported.   See
      hledger and Ledger for full details.
 
 
