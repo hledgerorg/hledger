@@ -115,7 +115,7 @@ $ hledger -f- bal -V -N
 
 # TODO #749
 
-# ** 8. Here the amount is parsed as 1. I think (hope) no country uses space 
+# ** 9. Here the amount is parsed as 1. I think (hope) no country uses space 
 # for decimal point, so we should parse this as 1000.
 <
 2018-01-01
@@ -123,7 +123,7 @@ $ hledger -f- bal -V -N
 
 $ hledger -f- reg amt:1
 
-# ** 9. This commodity directive should complain about a missing decimal separator,
+# ** 10. This commodity directive should complain about a missing decimal separator,
 # which we now require.
 <
 commodity 1 000  USD
@@ -135,7 +135,7 @@ $ hledger -f- bal
 >2 /decimal point or decimal comma/
 >=1
 
-# ** 10. After a space-grouped amount, a posting comment should parse.
+# ** 11. After a space-grouped amount, a posting comment should parse.
 <
 2018-01-01
   (a)   USD 1 000  ;comment
@@ -143,7 +143,7 @@ $ hledger -f- bal
 $ hledger -f- print
 > //    # any stdout, no stderr, 0 exit code
 
-# ** 11. After a space-grouped amount, trailing whitespace should parse.
+# ** 12. After a space-grouped amount, trailing whitespace should parse.
 <
 2018-01-01
   (a)   USD 1 000 
@@ -151,7 +151,7 @@ $ hledger -f- print
 $ hledger -f- print
 > //    # any stdout, no stderr, 0 exit code
 
-# ** 12. After commodity on the right, don't parse tab
+# ** 13. After commodity on the right, don't parse tab
 <
 2020-07-21
 	a    	-1600 EUR
@@ -166,7 +166,7 @@ $ hledger -f- bal a
                    0  
 >=
 
-# ** 12. Example of surprising decimal mark parsing behaviour.
+# ** 14. Example of surprising decimal mark parsing behaviour.
 # Without a commodity declaration, these amounts are parsed as 10 and 10000.
 # <
 # 2000/1/1
@@ -179,7 +179,7 @@ $ hledger -f- bal a
 #     a        $-10,000
 #     b     $10,000,000
 
-# ** 13. A commodity's display style should come from the first-parsed amount
+# ** 15. A commodity's display style should come from the first-parsed amount
 <
 2020-01-01
     (a)            1.00 $
@@ -196,7 +196,7 @@ $ hledger -f - print
 
 >=
 
-# ** 14. Balance assertion amounts are always displayed at their full precision,
+# ** 16. Balance assertion amounts are always displayed at their full precision,
 # overriding commodity styles. (#1465)
 <
 commodity A 1.
@@ -213,7 +213,7 @@ $ hledger -f - print
 
 # Unquoted commodity symbols containing digits or other special characters (#1532):
 
-# ** 15. on the left, give an error saying they need quotes, highlighting the whole symbol.
+# ** 17. on the left, give an error saying they need quotes, highlighting the whole symbol.
 <
 2021-01-01
   (a)   A1B 2
@@ -225,7 +225,7 @@ $ hledger -f- print
 commodity symbols containing digits or other special characters must be enclosed in double quotes/
 >=1
 
-# ** 16. on the right, the same.
+# ** 18. on the right, the same.
 <
 2021-01-01
   (a)   1000 DOGE420COIN
@@ -237,7 +237,7 @@ $ hledger -f- print
 commodity symbols containing digits or other special characters must be enclosed in double quotes/
 >=1
 
-# ** 17. Unquoted commodity symbol on the left ending with numbers, could parse successfully.
+# ** 19. Unquoted commodity symbol on the left ending with numbers, could parse successfully.
 <
 ; A 12
 2021-01-01
@@ -250,7 +250,7 @@ $ hledger -f- print cur:A amt:12
 
 >=
 
-# ** 18. Unquoted commodity symbol on the right beginning with numbers, could parse successfully.
+# ** 20. Unquoted commodity symbol on the right beginning with numbers, could parse successfully.
 <
 ; intended 1 "2A", parses as 12 A
 2021-01-01
@@ -263,7 +263,7 @@ $ hledger -f- print cur:A amt:12
 
 >=
 
-# ** 19. Unquoted commodity symbol on the left ending with numbers and E/e (exponent), unspaced, 
+# ** 21. Unquoted commodity symbol on the left ending with numbers and E/e (exponent), unspaced, 
 # could parse successfully.
 
 <
@@ -278,7 +278,7 @@ $ hledger -f- print cur:A amt:100
 
 >=
 
-# ** 20. Unquoted commodity symbol on the right beginning with E and numbers, unspaced, 
+# ** 22. Unquoted commodity symbol on the right beginning with E and numbers, unspaced, 
 # could parse successfully.
 
 <
@@ -293,7 +293,7 @@ $ hledger -f- print cur:e amt:100
 
 >=
 
-# ** 21. Unquoted commodity symbol on the left consisting of only numbers.
+# ** 23. Unquoted commodity symbol on the left consisting of only numbers.
 # It could happen..
 <
 ; intended "111" 2, parses as 1112.
@@ -307,7 +307,7 @@ $ hledger -f- print cur: amt:1112
 
 >=
 
-# ** 22. cur: and amt: match currency before cost/value conversion #1625 (balance)
+# ** 24. cur: and amt: match currency before cost/value conversion #1625 (balance)
 <
 P 2021-01-01 A  10 B
 2021-01-01
@@ -316,23 +316,23 @@ P 2021-01-01 A  10 B
 $ hledger -f- balance -NBV cur:A
                 10 B  a
 
-# ** 23. #1625 (register)
+# ** 25. #1625 (register)
 $ hledger -f- register -BV cur:A
 2021-01-01                      (a)                           10 B          10 B
 
-# ** 24. #1625 (aregister)
+# ** 26. #1625 (aregister)
 $ hledger -f- aregister a -BV cur:A
 Transactions in a and subaccounts (matching query):
 2021-01-01                      a                             10 B          10 B
 
-# ** 25. #1625 (print)
+# ** 27. #1625 (print)
 $ hledger -f- print -BV cur:A
 2021-01-01
     (a)                                           10 B
 
 >=
 
-# ** 26. A single tab does not separate an account name from an amount
+# ** 28. A single tab does not separate an account name from an amount
 # (two or more spaces or tabs are required, as in hledger 1; unlike Ledger).
 # Here the first posting's account name is "a<TAB>10 A" with no amount, so
 # the two implicit-amount postings can't be balanced.
@@ -344,7 +344,7 @@ $ hledger -f- print
 >2 /can't be more than one real posting with no amount/
 >=1
 
-# ** 27. A single space still does not separate account from amount; it is part
+# ** 29. A single space still does not separate account from amount; it is part
 # of the account name. Here "a b" is one account name and there is no amount, so
 # the two implicit-amount postings can't be balanced.
 <
@@ -355,21 +355,21 @@ $ hledger -f- print
 >2 /can't be more than one real posting with no amount/
 >=1
 
-# ** 28. In a commodity directive, the same.
+# ** 30. In a commodity directive, the same.
 <
 commodity S9MINER
 $ hledger -f- check
 >2 /commodity symbols containing digits or other special characters must be enclosed in double quotes/
 >=1
 
-# ** 29. In a P directive, the same.
+# ** 31. In a P directive, the same.
 <
 P 2021-01-01 S9MINER 5 USD
 $ hledger -f- check
 >2 /commodity symbols containing digits or other special characters must be enclosed in double quotes/
 >=1
 
-# ** 30. Quoted, they are fine.
+# ** 32. Quoted, they are fine.
 <
 commodity "S9MINER" 1.00
 P 2021-01-01 "S9MINER" 5 USD
