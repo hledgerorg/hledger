@@ -200,6 +200,7 @@ because the cost of designing and building it outweighed the need and the availa
 A few informative AI-related links - resources, experience reports, discussions, pro and con.
 
 ### Research
+- <http://www.incompleteideas.net/IncIdeas/BitterLesson.html> (2019)
 - [AI 2027](https://ai-2027.com)
 - [AI 2040](https://ai-2040.com)
 - Jaron Lanier: <https://www.newyorker.com/science/annals-of-artificial-intelligence/there-is-no-ai>
@@ -226,6 +227,7 @@ A few informative AI-related links - resources, experience reports, discussions,
   - [The Wonders of AI: We Are Retiring Our Bug Bounty Program](https://turso.tech/blog/the-wonders-of-ai) ([discussion](https://news.ycombinator.com/item?id=48148391))
   - <https://news.ycombinator.com/item?id=48142553> Have a Coherent AI Policy
   - <https://github.com/rust-lang/rust-forge/pull/1040> Add an LLM policy for rust-lang/rust
+  - <https://plicara.ai/essays/bitter-lesson-still-upon-us/> (2026) [discussion](https://news.ycombinator.com/item?id=51017768)
 
 ### Software Practitioners
 - Igor Babuschkin: <https://babuschk.in/posts/2026-01-25-life-on-claude-nine.html>
