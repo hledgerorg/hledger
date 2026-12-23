@@ -72,7 +72,7 @@ For a summary, see [hledger 2 and AI](whatsnew.md#hledger-2-and-ai); for the det
 
 First, here is an overview of the major releases since 1.0.
 
-- **[2.0](#2026-12-01-hledger-20)** (2026-12) - hledger 2: lot tracking and capital gains, a holdings report, charts, twelve UI languages, assert rules, new queries, easier setup and importing, journal format improvements, custom commands, a much more capable hledger-web, auto-reloading hledger-ui, and 2-3x more speed
+- **[2.0](#2026-12-01-hledger-20)** (2026-12) - hledger 2: lot tracking and capital gains, a holdings report, charts, twelve UI languages, assert rules, new queries, easier setup and importing, journal format improvements, custom commands, a much more capable hledger-web, auto-reloading hledger-ui, and 2-3x more speed. First major release using AI-assisted development.
 - **[1.52](#2026-03-20-hledger-152)** (2026-03) - More robust paging, faster valuation, commodity tags, and cost basis annotations which are preserved and can be exported (examples provided)
 - **[1.51](#2025-12-05-hledger-151)** (2025-12) - Small improvements, doc updates
 - **[1.50](#2025-09-03-hledger-150)** (2025-09) - Better transaction balancing, include improvements, auto posting account interpolation, csv data commands, import archiving, timeclock improvements, fixes
@@ -238,7 +238,7 @@ Here are all the breaking changes that might require you to change your data, co
 charts, twelve UI languages, assert rules, new queries,
 easier setup and importing, journal format improvements, custom commands,
 a much more capable hledger-web, auto-reloading hledger-ui,
-and 2-3x more speed.**
+and 2-3x more speed. First major release using AI-assisted development.**
 
 ### hledger 2.0
 
