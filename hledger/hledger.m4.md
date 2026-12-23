@@ -3455,7 +3455,6 @@ The following kinds of rule can appear in the rules file, in any order.
 |-------------------------------------------------|------------------------------------------------------------------------------------------|
 | [**`source`**](#source)                         | optionally declare which file to read data from                                          |
 | [**`archive`**](#archive)                       | optionally enable an archive of imported files                                           |
-| [**`dedup`**](#dedup)                           | select how import detects new records: by date (default), by key, or not at all          |
 | [**`separator`**](#separator)                   | declare the field separator, instead of relying on file extension                        |
 | [**`encoding`**](#encoding)                     | optionally declare which text encoding the data has                                      |
 | [**`skip`**](#skip)                             | skip header line(s) at start of file, or (inside an if rule) the current record(s)       |
@@ -3593,37 +3592,6 @@ troubleshooting your CSV rules,
 regenerating entries with improved rules,
 checking for variations in your bank's CSV,
 etc.
-
-### `dedup`
-
-```rules
-dedup date|uid TEMPLATE|record|none
-```
-
-This selects how the [import](#import) command (and `print --new`) detects the new records in the data,
-avoiding re-importing records it has seen before:
-
-- `dedup date` - by [overlap detection](#overlap-detection): skip the records up to the latest date seen before.
-  This is the default, used when there is no `dedup` rule.
-
-- `dedup uid TEMPLATE` - by [deduplication](#deduplication): skip the records whose key was seen before.
-  Each record's key is TEMPLATE, rendered like a [field assignment](#field-assignment)'s value.
-  Eg `dedup uid %id`, if the CSV has a unique id field named `id`.
-  If the bank reuses ids over time, include the date: `dedup uid %date %id`.
-  If there is no id, the fields which identify a record and don't change between downloads can work,
-  eg `dedup uid %date %amount %description`
-  (but not a running balance, or a status which changes from pending to posted).
-  Line breaks in a key are replaced by spaces, and its outer whitespace is removed.
-  If a record's key is empty, its whole record is used instead, as with `dedup record`.
-
-- `dedup record` - by deduplication, with each whole record as its key.
-  This needs no configuration, but any change to a record between downloads makes it look new.
-  Whole-record keys are saved as a hash, so that the state file doesn't hold a copy of your data.
-
-- `dedup none` - don't detect new records: import all of them, every time, and save no state.
-  This is for when you select the new records yourself, eg in a [`source`](#source) rule's data cleaning command.
-
-The `dedup` rule can't be used inside an [`if` rule](#if).
 
 ### File Extension
 
@@ -4525,84 +4493,6 @@ The pattern is, as usual in hledger, a POSIX extended regular expression
 that also supports GNU word boundaries (`\b`, `\B`, `\<`, `\>`) and nothing else.
 For more details and tips, see [Regular expressions in CSV rules](#regular-expressions-in-csv-rules) below.
 
-A field matcher can also [compare the field's number or date](#comparisons), eg `%amount > 0` or `%date < 2025-01-01`,
-or [test a date's day of month or month](#day-and-month-tests), eg `%date day 29..2`.
-
-### Comparisons
-
-In a field matcher, a comparison operator (`<`, `<=`, `>`, `>=` or `=`) and a number or date, in place of the pattern,
-compares the field's value numerically, or as a date. Eg:
-
-```rules
-if %amount < 0
- account2 expenses:unknown
-
-if %amount = 0
- skip
-
-if %amount >= 1000
-& %description transfer
- comment large transfer
-
-if %date < 2025-01-01
- skip
-```
-
-- Write a number plainly: an optional `+` or `-` sign, digits, and optionally a decimal part,
-  with no digit group marks or commodity symbol, eg `1000` or `-12.50`.
-  If you write a decimal mark here it must be a period.
-- Write a date in YYYY-MM-DD format, eg `2025-01-31`.
-- As with [`amt:` queries](#amt-query), a number without a sign is compared with the size of the field's value, ignoring its sign:
-  `%amount = 3.99` matches 3.99 and -3.99, and `%amount > 100` matches 150 and -150.
-  This keeps rules working with data sources that show signs differently.
-  A number with a `+` or `-` sign, or a zero, is compared with the signed value:
-  `%amount < 0` matches only negative values, and `%amount > +100` matches 150 but not -150.
-- With a number, the field's value is read like the [amount field](#setting-amounts):
-  using the [`decimal-mark`](#decimal-mark) rule if any,
-  with parentheses or a double minus sign meaning negative,
-  and ignoring any commodity symbol.
-- With a date, the field's value is read like the date field:
-  using the [`date-format`](#date-format) rule if any, otherwise the simple date formats.
-  So in a CSV with several date fields, only those in that format can be compared.
-  Any time in the value is ignored, and the date is the one written in the field, with no time zone conversion.
-- A value which can't be read as a number or date (eg an empty value) never matches (so with `!` it always matches).
-  If a comparison never matches, check that the field's values are in the expected format.
-- A field matcher pattern beginning with `<`, `>` or `=` is always a comparison.
-  To match text beginning with one of those characters, write the character in brackets, eg `%description [<]b>`.
-
-### Day and month tests
-
-In a field matcher, the word `day` and a day of month (1 to 31), or the word `month` and a month (1 to 12),
-or a range of these, in place of the pattern, tests the day of month or month of the field's date.
-This helps identify recurring transactions whose dates vary by a few days. Eg:
-
-```rules
-# a monthly charge, near the end or start of the month
-if APPLE.COM/BILL
-& %amount = 3.99
-& %date day 29..2
- account2 expenses:equipment
-
-# a yearly renewal, around March 15th
-if DOMAIN RENEWAL
-& %date month 3
-& %date day 13..17
- account2 expenses:web
-```
-
-- `day 15` matches the 15th of any month; `day 10..14` matches the 10th to the 14th.
-  Likewise `month 3` matches March, and `month 4..6` matches April to June.
-- A range whose first value is greater than its second wraps around:
-  `day 29..2` matches the 29th, 30th, 31st, 1st and 2nd, and `month 11..2` matches November to February.
-- Days a month doesn't have don't occur in it: in February, `day 29..2` matches only the 1st and 2nd
-  (use `day 28..2` to include February 28th).
-- The field's value is read as a date, as for [comparisons](#comparisons),
-  so this works however the CSV writes its dates, if the `date-format` rule matches them.
-  A value which can't be read as a date never matches (so with `!` it always matches).
-- A field matcher pattern beginning with `day` or `month` and a number is always a day or month test,
-  and an invalid value or range is an error.
-  Other patterns beginning with those words, like `%description day pass`, are regular expressions as usual.
-
 ### Multiple matchers
 
 When an `if` rule has multiple matchers, each on its own line,
@@ -4651,8 +4541,9 @@ Here are some examples that might be useful in CSV rules:
 - Is it non-empty ? `if %foo .`
 - Does it contain non-whitespace ? `if %foo [^ ]`
 
-To test the value of a numeric field, a [comparison](#comparisons) like `if %foo > 0` is usually easiest.
-But you can also use a regular expression, eg for values that can't be read as an amount.
+Testing the value of numeric fields is a little harder.
+You can't use hledger queries like `amt:0` or `amt:>10` in CSV rules.
+But you can often achieve the same thing with a regular expression.
 
 Note the content and layout of number fields in CSV varies,
 and can change over time (eg if you switch data providers).
@@ -4924,8 +4815,7 @@ The [import](#import) command will (a) detect the new
 transactions, and (b) append just those transactions to your main
 journal. It is idempotent, so you don't have to remember how many
 times you ran it or with which version of the CSV.
-(It keeps state in a hidden `.latest.FILE.csv` file,
-or with a [`dedup`](#dedup) rule, a `.seen.FILE.csv` file.)
+(It keeps state in a hidden `.latest.FILE.csv` file.)
 This is the easiest way to import CSV data. Eg:
 
 ```cli
@@ -4935,8 +4825,7 @@ $ hledger import *.csv [--dry]
 ```
 
 This method works for most CSV files.
-(Where records have a stable chronological order, and new records appear only at the new end.
-If not, but the records have unique ids, use a [`dedup uid`](#dedup) rule.)
+(Where records have a stable chronological order, and new records appear only at the new end.)
 
 A number of other tools and workflows, hledger-specific and otherwise,
 exist for converting, deduplicating, classifying and managing CSV

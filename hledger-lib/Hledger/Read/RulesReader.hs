@@ -61,7 +61,7 @@ import Data.ByteString.Lazy qualified as BL
 import Data.Csv qualified as Cassava
 import Data.Csv.Parser.Megaparsec qualified as CassavaMegaparsec
 import Data.Encoding (encodingFromStringExplicit, DynEncoding)
-import Data.Either (fromRight, isLeft)
+import Data.Either (fromRight)
 import Data.Functor ((<&>))
 import Data.Graph (SCC(..), stronglyConnComp)
 import Data.List (elemIndex, find, nub, sort, sortOn, isInfixOf, isPrefixOf)
@@ -78,7 +78,7 @@ import Data.Text qualified as T
 import Data.Text.Encoding qualified as T
 import Data.Text.IO qualified as T
 import Data.Word (Word8, Word64)
-import Data.Time ( Day, TimeZone, UTCTime, LocalTime, ZonedTime(ZonedTime), fromGregorian, toGregorian, utc,
+import Data.Time ( Day, TimeZone, UTCTime, LocalTime, ZonedTime(ZonedTime), toGregorian, utc,
   defaultTimeLocale, getCurrentTimeZone, localDay, parseTimeM, utcToLocalTime, localTimeToUTC, zonedTimeToUTC,
   utcToLocalZonedTime, zonedTimeToLocalTime)
 import Safe (atMay, headDef, headMay, lastDef, lastMay, readDef, readMay)
@@ -1091,7 +1091,7 @@ directives :: [Text]
 directives =
   ["source"
   ,"archive"
-  ,"dedup"
+  -- ,"dedup"  -- hidden in 2.0.1, as a new feature for 2.1; without it, import uses overlap detection as before
   ,"encoding"
   ,"date-format"
   ,"decimal-mark"
@@ -1459,9 +1459,17 @@ matcherp' end = do
   mf <- optional $ try $ csvfieldreferencep <* lift skipNonNewlineSpaces <* notFollowedBy (matcherendp end)
   case mf of
     Nothing -> RecordMatcher p <$> regexp end                                <?> "record matcher"
-    Just f  -> (uncurry (FieldComparison p f) <$> comparisonp end)
+    Just f
+      | csvFieldComparisons ->
+               (uncurry (FieldComparison p f) <$> comparisonp end)
                <|> ((\(dp, a, b) -> FieldDatePart p f dp a b) <$> datePartp end)
                <|> (FieldMatcher p f <$> regexp end)                         <?> "field matcher"
+      | otherwise -> FieldMatcher p f <$> regexp end                         <?> "field matcher"
+
+-- | Are field matchers' comparisons (eg @%amount > 0@) and date parts (eg @%date day 29..2@) recognised ?
+-- Not in 2.0.1, where they are hidden as new features for 2.1: a field matcher is always a regular expression, as in 2.0.
+csvFieldComparisons :: Bool
+csvFieldComparisons = False
 
 matcherp :: CsvRulesParser Matcher
 matcherp = matcherp' (lift eolof)
@@ -2833,45 +2841,16 @@ tests_RulesReader = testGroup "RulesReader" [
    ,testCase "fieldmatcherp.starts-with-&&-!" $
       parseWithState' defrules matcherp "&& ! %description A A\n" @?= (Right $ FieldMatcher AndNot "%description" $ toRegexCI' "A A")
 
-   ,testCase "fieldmatcherp.comparison" $
-      parseWithState' defrules matcherp "%amount > 0\n" @?= (Right $ FieldComparison Or "%amount" Gt $ NumberValue 0)
-
-   ,testCase "fieldmatcherp.comparison-explicit-plus" $
-      parseWithState' defrules matcherp "%amount > +10\n" @?= (Right $ FieldComparison Or "%amount" Gt $ NumberValue 10)
-
-   ,testCase "fieldmatcherp.comparison-signed-decimal" $
-      parseWithState' defrules matcherp "& %amount<=-100.5\n" @?= (Right $ FieldComparison And "%amount" LtEq $ NumberValue (-100.5))
-
-   ,testCase "fieldmatcherp.comparison-then-&&" $
-      parseWithState' defrules (many matcherp) "%amount >= 10 && %description A\n"
-        @?= (Right [FieldComparison Or "%amount" GtEq $ MagnitudeValue 10, FieldMatcher And "%description" $ toRegexCI' "A"])
-
-   ,testCase "fieldmatcherp.comparison-date" $
-      parseWithState' defrules matcherp "%date < 2025-01-31\n" @?= (Right $ FieldComparison Or "%date" Lt $ DateValue $ fromGregorian 2025 1 31)
+   ,testCase "fieldmatcherp.comparisons-hidden" $
+      -- In 2.0.1, comparisons and date parts are hidden (csvFieldComparisons): these are regular expressions, as in 2.0.
+      parseWithState' defrules (many matcherp) "%amount > 0\n& %date day 29..2\n"
+        @?= (Right [FieldMatcher Or "%amount" $ toRegexCI' "> 0", FieldMatcher And "%date" $ toRegexCI' "day 29..2"])
 
    ,testCase "fieldmatcherp.comparison-escaped" $
       parseWithState' defrules matcherp "%description [<]b>\n" @?= (Right $ FieldMatcher Or "%description" $ toRegexCI' "[<]b>")
 
-   ,testCase "fieldmatcherp.comparison-bad-value" $
-      assertBool "" $ all (isLeft . parseWithState' defrules matcherp)
-        ["%amount > 1,000\n", "%amount > $5\n", "%description <b>\n"
-        ,"%date < 2025/01/31\n", "%date < 2025-1-31\n", "%date < 2025-02-30\n"]
-
-   ,testCase "fieldmatcherp.days" $
-      parseWithState' defrules (many matcherp) "%date day 15\n& %date day 29..2\n"
-        @?= (Right [FieldDatePart Or "%date" DayOfMonthPart 15 15, FieldDatePart And "%date" DayOfMonthPart 29 2])
-
-   ,testCase "fieldmatcherp.months" $
-      parseWithState' defrules (many matcherp) "%date month 3\n& %date month 11..2\n"
-        @?= (Right [FieldDatePart Or "%date" MonthPart 3 3, FieldDatePart And "%date" MonthPart 11 2])
-
    ,testCase "fieldmatcherp.days-not-a-number" $
       parseWithState' defrules matcherp "%description day pass\n" @?= (Right $ FieldMatcher Or "%description" $ toRegexCI' "day pass")
-
-   ,testCase "fieldmatcherp.days-bad" $
-      assertBool "" $ all (isLeft . parseWithState' defrules matcherp)
-        ["%date day 0\n", "%date day 32\n", "%date day 29-2\n", "%date day 29..\n", "%date day 1 2\n"
-        ,"%date month 0\n", "%date month 13\n", "%date month 11-2\n"]
    ]
 
 
