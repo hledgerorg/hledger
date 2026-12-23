@@ -96,7 +96,7 @@ General input flags:
   -I                        shortcut for --ignore-assertions --ignore-lots
      --txn-tolerance=...    how much imbalance to allow in transactions:
                             'entry':   - the entry's precision (default)
-                            'display': - display precision (legacy)
+                            'display': - display precision (deprecated)
      --infer-costs          infer costs from conversion equity postings
      --infer-equity         infer conversion equity postings from costs
      --infer-imbalance      add postings showing tolerated imbalances
@@ -216,7 +216,7 @@ General input flags:
   -I                        shortcut for --ignore-assertions --ignore-lots
      --txn-tolerance=...    how much imbalance to allow in transactions:
                             'entry':   - the entry's precision (default)
-                            'display': - display precision (legacy)
+                            'display': - display precision (deprecated)
      --infer-costs          infer costs from conversion equity postings
      --infer-equity         infer conversion equity postings from costs
      --infer-imbalance      add postings showing tolerated imbalances
@@ -334,7 +334,7 @@ General input flags:
   -I                        shortcut for --ignore-assertions --ignore-lots
      --txn-tolerance=...    how much imbalance to allow in transactions:
                             'entry':   - the entry's precision (default)
-                            'display': - display precision (legacy)
+                            'display': - display precision (deprecated)
      --infer-costs          infer costs from conversion equity postings
      --infer-equity         infer conversion equity postings from costs
      --infer-imbalance      add postings showing tolerated imbalances
