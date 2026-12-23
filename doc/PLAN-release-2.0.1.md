@@ -80,6 +80,7 @@ Before the hiding commit, which changed no web code: browser tests 97/97; `just 
 
 ## Breaking changes (for relnotes.md's list)
 
+- Relative dates in periodic rules are relative to today, not January 1st (#1843, #1849).
 - Ledger's fixated costs (`{=X}`, `@ =X`) are an error (#2854).
 - Some lot disposals with equity conversion postings are now errors: conversion postings at the sale price
   instead of the cost basis, or not matching the lots' basis; a loss posted to an expense account there needs
@@ -91,14 +92,16 @@ Before the hiding commit, which changed no web code: browser tests 97/97; `just 
 ## Release process
 
 - [x] Scope, backport, build and tests (2026-12-23)
-- [ ] Move 2.0-branch to `backport-2.0.1` (local), then delete the work bookmark
-- [ ] Set the version to 2.0.1; manuals (`just manuals`)
-- [ ] Changelogs (`just changelogs`; edit; `just changelogs-finalise`), mentioning --to and the packaging notes,
+- [x] Move 2.0-branch to `backport-2.0.1` (local), then delete the work bookmark
+- [x] Set the version to 2.0.1; manuals (`just manuals`)
+- [x] Changelogs (`just changelogs`; edit; `just changelogs-finalise`), mentioning --to and the packaging notes,
   and leaving out the hidden features (their copied commits will show up in the drafts)
-- [ ] Relnotes (`just relnotes`), with a summary and the Breaking changes entry above
-- [ ] Install docs (`just installpage`), ghrelnotes
+- [x] Relnotes (`just relnotes`), with a summary and the Breaking changes entry above
+- [x] Install docs (`just installpage`), ghrelnotes
+  - the Install page changes are in the site repo, uncommitted until the release is published
 - [ ] Binaries from the final commit (`just ghbin`, run by the maintainer); check `--version`
-- [ ] Copy the changelogs and relnotes to main
+  - `just oldest` and `just ghbin` started 2026-12-23, from 185905676
+- [x] Copy the changelogs and relnotes to main
 - [ ] Tags, Hackage, push, GitHub release (each confirmed separately)
 - [ ] Announce
 - [ ] Maybe a 2.1 preview (2.0.99.1) soon after
@@ -108,4 +111,4 @@ Before the hiding commit, which changed no web code: browser tests 97/97; `just 
 Session 70f0d250 (Claude Opus 5.5), 2026-12-23: about 107k output tokens for the release planning, scope discussions,
 backport and this plan. 5k is on 1a2cfa8ef (test renumbering); the rest, about 100k, is on this plan's commit.
 Then 27k on 7e77e80b6 (hiding dedup and the if comparisons), and this update's on its own commit.
-Later steps record their own usage, measured since the latest of these.
+Later steps record their own usage, measured since the latest of these, in their commits.
