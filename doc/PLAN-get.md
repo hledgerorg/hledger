@@ -141,6 +141,18 @@ whether `pricehist` is installed, if `getprices` mentions it other than in comme
 Missing scripts or rules files are shown as info, not problems, since downloading is optional. It doesn't run the scripts.
 There are no functional tests for `setup`, since it makes a network request.
 
+### 8. Tidier output - done
+
+- Prices: one line per commodity (new or unchanged, and the latest price's date), instead of 2-4 lines with long paths.
+  `getprices`' stderr is captured, and shown only if it fails or provides no prices; or always, and immediately, with `--debug`.
+  This changes step 4's behaviour. The drawback: if `getprices` asks for input, the question isn't seen without `--debug`,
+  unless it uses the terminal directly (`/dev/tty`, tested).
+  The manual just says to use environment variables or a password manager.
+- `getdata`'s output is still shown immediately, since it's more likely to ask for input.
+- The commands shown (by `--dry-run`, `--debug`, and after a failure) can be run in a shell.
+  They no longer seem to overwrite the prices files.
+- The starter `getdata`'s "sample stub" message is one line.
+
 ### Later
 
 - Remove `get` and `setup`'s check for unsafe `getprices` scripts, after a few releases.
@@ -157,7 +169,7 @@ There are no functional tests for `setup`, since it makes a network request.
 - `get` is lenient about failed downloads, as it was in 2.0: they are often temporary, so it collects what it can, shows warnings, and exits
   successfully; and `import --get` imports what was downloaded. (At first, on main, any failure was an error, and `import --get` stopped
   if `getdata` failed.) But when a script can't be run at all (not executable, or exit code 127), which needs fixing, it's an error,
-  and `import --get` stops if that's `getdata`. A drawback: a cron job can't detect failed downloads by the exit code, only by the warnings.
+  and `import --get` stops if that's `getdata`. A drawback: a cron job can't detect failed downloads by the exit code, only by the output.
 - `get` keeps fetching each commodity's whole price history, up to today. This fills in past gaps,
   caused by failed requests, rate limits, or changing providers. And fetching just the new prices would save little:
   in a rough test (on a slow link), one year's prices took no longer than three days' (from yahoo or coinmarketcap).

@@ -39,12 +39,7 @@ fetch() {
 }
 
 # Remove this message when you have added some downloads below.
-cat >&2 <<'EOF'
-getdata: this is the sample stub script.
-It does not fetch anything yet. Customise this script to download CSV or other data files
-from your bank, brokerage, or other financial providers, into the working directory,
-for later processing by your rules files.
-EOF
+echo "getdata: nothing to download yet; to add some downloads, edit this script" >&2
 
 # Whether you can automate data fetching depends on your institutions and appetite for scripting.
 # Here are two easy ways, using scripts from https://github.com/hledgerorg/hledger/tree/main/bin
