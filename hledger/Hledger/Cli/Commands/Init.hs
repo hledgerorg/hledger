@@ -313,7 +313,7 @@ showGetNextSteps d = putStr $ unlines
   [ ""
   , "Next steps:"
   , "- Customise " <> normalise (d </> "data" </> "getdata") <> " to download your transaction data."
-  , "- Install pricehist, or customise " <> normalise (d </> "prices" </> "getprices") <> " to download prices some other way."
+  , "- Install pricehist (needed for stock and cryptocurrency prices), or customise " <> normalise (d </> "prices" </> "getprices") <> " to download prices some other way."
   , "- In your main journal, which should be in the same directory as data and prices, include the prices:"
   , "    include prices/*.prices"
   , "- If it uses a symbol like $, declare the currency code used by downloaded prices as its alias:"

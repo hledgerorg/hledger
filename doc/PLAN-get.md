@@ -99,6 +99,7 @@ Issues 5, 7, 8, 9, 12, 19.
   it does the rest and then exits with an error (see Decisions).
 - The prices phase ends with a one-line summary.
 - When `getprices` exits with 127 (a needed command was not found), it's not run for the remaining commodities.
+  (Changed in step 9.)
 - `import --get` stops if `getdata` can't be run at all.
 - `init` suggests `import --dry-run`, when there is example data.
 
@@ -153,8 +154,25 @@ There are no functional tests for `setup`, since it makes a network request.
   They no longer seem to overwrite the prices files.
 - The starter `getdata`'s "sample stub" message is one line.
 
+### 9. Faster, easier currency prices - done
+
+- The starter `getprices` now gets currencies' prices from frankfurter.dev, using curl, instead of from alphavantage.
+  Tested 2026-12: free, no API key, no daily cap (alphavantage: 25 requests per day, 1 per second); it had daily USD prices for
+  103 of the script's 108 other currencies (the rest are TVD, and the discontinued BGN, HRK, VEF, ZWD); within 0.14% of ECB's rates on average.
+  Drawbacks: no uptime guarantee; its rates are blended from several sources; it has weekend prices, so prices files are bigger.
+- Not yahoo, for currencies: it lacked more of them, and pricehist 1.4.16 dates summer rates a day early when run in winter
+  (it applies the current UTC offset to all dates).
+- Stocks still use yahoo, and cryptocurrencies coinmarketcap, with pricehist. No better free, keyless source was found.
+  Stooq now blocks scripts. If yahoo stops working, Tiingo (free signup) might be the best replacement.
+- The `sleep 0.5` is gone; only alphavantage was seen to need a delay.
+- So `pricehist` is needed only for some commodities, and after an exit code of 127, `get` now tries the remaining ones.
+  A message which is the same as last time is not repeated.
+
 ### Later
 
+- Run several `getprices` at once, eg 4 (4 downloads took 1s instead of 4s). But existing scripts still use alphavantage,
+  which rejects simultaneous requests; so perhaps retry failed commodities one at a time.
+- Report the pricehist date bug.
 - Remove `get` and `setup`'s check for unsafe `getprices` scripts, after a few releases.
 
 ## Open questions

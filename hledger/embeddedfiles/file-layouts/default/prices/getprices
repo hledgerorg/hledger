@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # getprices is a helper for hledger's `get` command (prices phase). You can also run it yourself.
-# It is a simple, customisable front end for price-fetching tools like pricehist.
+# It is a simple, customisable front end for price-fetching tools and services.
 # It attempts to hide the variability between tools, price sources, and commodities,
 # and allow for customisation, without hardcoding too much into hledger.
 #
-# Requires:
-# https://github.com/chrisberkhout/pricehist
+# By default it uses:
+# - for currencies: https://frankfurter.dev, a free service providing central banks' rates. Requires curl.
+# - for cryptocurrencies: coinmarketcap, and for stocks and everything else: yahoo.
+#   These require https://github.com/chrisberkhout/pricehist.
 #
 # See also:
 # https://hledger.org/prices.html
@@ -16,7 +18,7 @@ usage() {
 getprices BASECUR COMM START [END]
 
 Fetch daily historical prices for one commodity over a date range,
-as hledger P directives, using pricehist by default.
+as hledger P directives.
 
 Arguments:
   BASECUR  ISO code of your base currency (eg USD, EUR), prices are quoted in this
@@ -116,45 +118,54 @@ if ! [[ "$COMM" =~ $TICKER && "$BASECUR" =~ $TICKER ]]; then
     exit 0
 fi
 
+TMPFILE=$(mktemp)
+trap 'rm -f "$TMPFILE"' EXIT
+
+# Print COMM's prices in BASECUR from frankfurter.dev, as P directives. For currencies.
+fromFrankfurter() {
+    local url="https://api.frankfurter.dev/v2/rates.csv?from=$START&to=$END&base=$COMM&quotes=$BASECUR" code
+    echo "curl '$url'" >&2
+    code=$(curl -sS --max-time 60 -o "$TMPFILE" -w '%{http_code}' "$url") || return
+    if [ "$code" != 200 ]; then
+        echo "error: HTTP status $code: $(head -c 500 "$TMPFILE")" >&2
+        return 1
+    fi
+    # Convert the CSV records (date,base,quote,rate), ignoring the headings.
+    awk -F, '$4 ~ /^[0-9.]+\r?$/ { sub(/\r$/, ""); print "P", $1, $2, $4, $3 }' "$TMPFILE"
+}
+
+# fromPricehist SOURCE PAIR
+# Print prices from one of pricehist's sources, as P directives.
+fromPricehist() {
+    local cmd=(pricehist fetch -o ledger --fmt-time '' -s "$START" -e "$END" "$1" "$2")
+    if ! hash pricehist 2>/dev/null; then
+        echo "getprices: pricehist is needed for this, please install it, eg with: uv tool install pricehist" >&2
+        return 127  # command not found; tells hledger get that this needs fixing
+    fi
+    { printf '%q ' "${cmd[@]}"; echo; } >&2
+    # alphavantage's free accounts are limited to 1 request per second (and 25 per day). If you use it, uncomment this:
+    # [ "$1" = alphavantage ] && sleep 1
+    if ! "${cmd[@]}" 2>"$TMPFILE" | sed -e "s|[-/]$BASECUR||"; then
+        sed -E 's/^(CRITICAL )?/error: /' "$TMPFILE" >&2
+        return 1
+    fi
+}
+
 # Select an appropriate price provider and pair format.
-# Customise as needed.
+# Customise as needed. To list price providers supported by pricehist: pricehist sources
 
 if isCurrency "$COMM"; then
-    SOURCE="alphavantage"
-    PAIR="$COMM/$BASECUR"
+    fromFrankfurter
 
 elif isCryptocurrency "$COMM"; then
-    SOURCE="coinmarketcap"
-    PAIR="$COMM/$BASECUR"
+    fromPricehist coinmarketcap "$COMM/$BASECUR"
 
 # other cases
 elif [[ "$COMM" =~ ^(OMG)$ ]]; then
-    SOURCE="coinmarketcap"
-    PAIR="$COMM/$BASECUR"
+    fromPricehist coinmarketcap "$COMM/$BASECUR"
 
 # default
 else
-    SOURCE="yahoo"
-    PAIR="$COMM"
+    fromPricehist yahoo "$COMM"
 
-fi
-
-if ! hash pricehist 2>/dev/null; then
-    echo "getprices: this script needs pricehist, please install it, eg with: uv tool install pricehist" >&2
-    exit 127  # command not found; tells hledger get not to try the other commodities
-fi
-
-# Run pricehist to fetch prices in the date range, as P directives, and print them.
-TMPFILE=$(mktemp)
-trap 'rm -f "$TMPFILE"' EXIT
-CMD=(pricehist fetch -o ledger --fmt-time '' -s "$START" -e "$END" "$SOURCE" "$PAIR")
-
-# some providers work better with a delay
-# echo "sleeping for 1" >&2
-sleep 0.5
-
-{ printf '%q ' "${CMD[@]}"; echo; } >&2
-if ! "${CMD[@]}" 2>"$TMPFILE" | sed -e "s|[-/]$BASECUR||"; then
-    sed -E 's/^(CRITICAL )?/error: /' "$TMPFILE" >&2
-    exit 1
 fi

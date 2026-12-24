@@ -30,14 +30,17 @@ Prices in EUR: running prices/getprices
 Prices: 1 updated, 1 with no prices, 1 failed
 Warning: some data could not be fetched, see the messages above.
 
-# ** 5. After a getprices exit code of 127 (a needed command is missing), the other commodities are not tried, and get fails.
-$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices rules; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  a  1 Z\n  b\n" >main.journal; printf "#!/bin/sh\nexit 127\n" >prices/getprices; chmod +x prices/getprices; hledger --no-conf -f main.journal get --prices 2>err; echo "exit $?"; sed -E "s/([0-9]) [0-9-]{10}$/\1 TODAY/" err; rm -rf "$D"'
+# ** 5. After a getprices exit code of 127 (a needed command is missing), the other commodities are still tried,
+# repeated messages are not shown, and get fails.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices rules; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  a  1 Z\n  b\n" >main.journal; printf "#!/bin/sh\ncase \$2 in Z) echo \"P 2024-01-02 Z 5 EUR\";; *) echo \"foo not found\" >&2; exit 127;; esac\n" >prices/getprices; chmod +x prices/getprices; hledger --no-conf -f main.journal get --prices 2>err; echo "exit $?"; sed -E "s/([0-9]) [0-9-]{10}$/\1 TODAY/; /^These/,/^  include/d" err; rm -rf "$D"'
 exit 1
 Prices in EUR: running prices/getprices
   X  failed (exit code 127)
-      prices/getprices EUR X 2024-01-01 TODAY
-Prices: 1 failed, 2 not tried
-hledger: Error: a helper script could not be run, see the messages above.
+      foo not found
+  Y  failed (exit code 127)
+  Z  1 new, latest 2024-01-02
+Prices: 1 updated, 2 failed
+hledger: Error: a helper script, or a command it needs, could not be run. See the messages above.
 
 # ** 6. When a helper script is not executable, get says how to fix it, and fails.
 $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices rules; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  a  1 Z\n  b\n" >main.journal; touch data/getdata; hledger --no-conf -f main.journal get --transactions 2>err; echo "exit $?"; grep -oE "data/getdata is not executable. You can fix it with: chmod" err; rm -rf "$D"'
@@ -150,3 +153,12 @@ message about Y
 running: prices/getprices EUR Z 2024-01-01 TODAY
 message about Z
 Prices: 1 unchanged, 1 with no prices, 1 failed
+
+# ** 19. When getprices is not executable, get says so once, and fails.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir prices; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  b\n" >main.journal; touch prices/getprices; hledger --no-conf -f main.journal get --prices 2>&1; echo "exit $?"; rm -rf "$D"'
+Prices in EUR: running prices/getprices
+  X  failed
+      prices/getprices is not executable. You can fix it with: chmod +x prices/getprices
+Prices: 1 failed, 1 not tried
+hledger: Error: a helper script, or a command it needs, could not be run. See the messages above.
+exit 1

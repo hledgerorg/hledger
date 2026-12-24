@@ -111,8 +111,13 @@ If you want `get` to download historical market prices (useful for currency conv
 install a `getprices` script in the `prices` directory next to your main journal file.
 
 You can start with the hledger repo's [getprices](https://github.com/hledgerorg/hledger/blob/main/hledger/embeddedfiles/file-layouts/default/prices/getprices), customising it if needed.
-This script uses [pricehist](https://github.com/chrisberkhout/pricehist), so you will need to install that python tool also (eg with `uv tool install pricehist`).
-Some price providers limit the commodity pairs, history, or number of requests available for free; you can get better data by paying them and setting up their API keys as environment variables.
+By default, this script gets
+
+- currencies' prices from [Frankfurter](https://frankfurter.dev), a free service providing rates from central banks. This needs `curl`.
+- cryptocurrencies' prices from CoinMarketCap, and stocks' and other prices from Yahoo Finance.
+  These need [pricehist](https://github.com/chrisberkhout/pricehist), a python tool which you can install with eg `uv tool install pricehist`.
+
+If you use other providers, some of them require an API key, or limit the commodity pairs, history, or number of requests available for free.
 
 Or, you can make your own `getprices` script. It should accept 3-4 arguments:
 
@@ -125,8 +130,8 @@ and print P directives on stdout (or nothing, if it has no prices for that commo
 Anything it prints on stderr is shown only if it fails or provides no prices, or with `--debug`.
 So it should not ask for input; get any API keys from environment variables or a password manager.
 If something goes wrong, it should exit with a non-zero exit code;
-or with 127 if it can't work for any commodity (eg because a command it needs is not installed),
-and then `get` will not run it for the remaining commodities.
+or with 127 (the shell's code for a command not found) if a command it needs is not installed.
+In that case `get` will still try the other commodities, but will report an error at the end.
 
 #### Updating getprices
 
