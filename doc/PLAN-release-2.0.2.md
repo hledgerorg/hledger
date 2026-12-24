@@ -4,7 +4,7 @@ A small bugfix release for 2.0.1 (2026-12-23), made from 2.0-branch,
 mainly to fix a security problem in the starter `getprices` script. Planned and backported on 2026-12-24.
 Target date: not yet set. Soon, but it's not an emergency (see below).
 
-**Until it's released, don't push main or backport-2.0.2:** their commits describe the problem.
+**Until it's released, don't push main or 2.0-branch:** their commits describe the problem.
 
 ## The security problem
 
@@ -19,7 +19,7 @@ So shell code in a commodity symbol was executed. Affected: the script provided 
 
 ## Scope
 
-Four commits from main, on the local bookmark `backport-2.0.2` (based on 2.0-branch).
+Four commits from main, on the local 2.0-branch.
 The first three were copied with `jj duplicate`, without conflicts; the last was adapted by hand to 2.0's Get.hs,
 and its manual section describes updating the script without `init --template get`. They change only the hledger package, helper scripts and examples.
 
@@ -60,16 +60,16 @@ and its manual section describes updating the script without `init --template ge
 - [x] Scope and backport (2026-12-24)
 - [x] Build and tests at the backport's tip (8bc8f37cb, 2026-12-24): `stack build hledger --ghc-options=-Werror`;
   `just functest --hide` 2753/2753
-- [ ] Build hledger-ui and hledger-web there (their code is unchanged)
-- [ ] Move 2.0-branch to `backport-2.0.2` (local), then delete the work bookmark
-- [ ] Set the version to 2.0.2; manuals (`just manuals`)
-- [ ] Changelogs (`just changelogs`; edit; `just changelogs-finalise`), security first
-- [ ] Relnotes (`just relnotes`), with a summary
+- [x] Build all packages there, with -Werror
+- [x] Move 2.0-branch to the backport (local)
+- [x] Set the version to 2.0.2; manuals (`just manuals`); functional tests again, 2753/2753
+- [ ] Changelogs (`just changelogs`; edit; `just changelogs-finalise`), security first: drafted, to be reviewed
+- [ ] Relnotes (`just relnotes`), with a summary: drafted, to be reviewed. Rerun after finalising the changelogs, if they or the date change
 - [ ] Announcement, mentioning the script; install docs (`just installpage`), ghrelnotes
 - [ ] Copy the changelogs and relnotes to main
 - [ ] Binaries from the final commit (`just ghbin`, by the maintainer); check `--version`
 - [ ] Tags, Hackage
 - [ ] Push 2.0-branch and the tags; GitHub release
 - [ ] Then push main and the site repo (these go live on hledger.org)
+- [ ] Update the site's 2.0 manuals for 2.0.2, before announcing: the release notes link to the new "Updating getprices" section
 - [ ] Announce
-- [ ] Update the site's 2.0 manuals for 2.0.2
