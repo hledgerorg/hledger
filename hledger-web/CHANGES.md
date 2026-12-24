@@ -16,6 +16,11 @@ User-visible changes in hledger-web.
 See also the hledger changelog.
 
 
+# 2.0.2 2026-12-24
+
+- Uses hledger 2.0.2.
+
+
 # 2.0.1 2026-12-23
 
 - Links made from a search now preserve terms containing double quotes, such as an `expr:` query with a quoted part.
