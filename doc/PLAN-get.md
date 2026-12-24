@@ -1,11 +1,11 @@
 # Plan: get command and data-fetching setup UX improvement
 
-Status: steps 1-5 done, and on main (2026-12-24). Step 6 is next, to be discussed.
+Status: all steps done (2026-12-24). See "Later" and "Open questions" for what remains.
 
 Released so far:
 
 - In 2.0.2 (2026-12-24): steps 1 and 2, and `get`'s warning about unsafe `getprices` scripts (see PLAN-release-2.0.2.md).
-- For 2.1: steps 3-5. They are in main's changelogs.
+- For 2.1: steps 3-5 (in main's changelogs), and step 6's changes to `getdata`.
 
 Goal: a new user can go from `hledger init` to `hledger import --get` and reports using
 downloaded transactions and prices, with each step working or saying what to do next.
@@ -52,12 +52,20 @@ The scripts:
 17. [x] `getprices` documented a `-v` option which it didn't have, and which was read as the base currency.
 18. [x] `getprices` showed just "command not found" when `pricehist` was not installed.
 19. [x] That message is repeated for every commodity.
-20. [ ] SimpleFIN setup needs three scripts copied, and secrets pasted into two of them.
+20. [x] SimpleFIN setup needs three scripts copied, and secrets pasted into two of them.
 
 Docs:
 
-21. [ ] There's no single walkthrough of automated downloading. site/src/simplefin.md's workflow doesn't mention `get`,
+21. [x] There's no single walkthrough of automated downloading. site/src/simplefin.md's workflow doesn't mention `get`,
     and its `hledger import *.rules` predates `import`'s reading of the `rules/` directory by default.
+    Its `source` rule also didn't work in a `rules/` directory.
+
+Found in step 6:
+
+22. [x] When a download failed, `simplefinjson` and `paypaljson` printed nothing and exited with success, so `get` couldn't warn,
+    and the old data was replaced by an empty file.
+23. [x] `simplefincsv` failed if SimpleFIN reported a problem with any bank, which stopped the import of all accounts,
+    when used in a rules file as a data cleaning command. An empty file caused a python traceback, similarly.
 
 ## Steps
 
@@ -108,18 +116,20 @@ Issue 10.
 `hledger init --template get DIR` adds just the starter scripts and `prices/manual.prices` to an existing setup,
 and suggests next steps. When a script is missing, `get` shows this command.
 
-### 6. Write the walkthrough
+### 6. Write the walkthrough - done
 
-Issues 20, 21. One "Automating downloads" page on the site: `init`, `getdata`, a rules file, `import -g --dry-run`, `import -g`,
-with SimpleFIN as the worked example. The SimpleFIN scripts should read `SIMPLEFIN_ACCESS_URL` from the environment,
-as `paypaljson` does with its credentials.
+Issues 20-23.
 
-The starter `getdata` could also show a safer pattern: its examples (`simplefinjson >simplefin.json`) empty the old file
-if the download fails, and `set -e` then skips the remaining downloads. Better to download to a temporary file,
-replace the old one only on success, continue with the rest, and exit with an error at the end.
-
-To decide: publish it now, describing 2.0.2's behaviour, or with 2.1, when `init --template get`,
-prompting for passwords and the clearer errors are released.
+- "Automating downloads" (site/src/automating-downloads.md) goes from `init` to `import -g`, using SimpleFIN's public demo account,
+  so readers can try it without signing up. It's written for main/2.1, and says so.
+  (The demo account's transaction ids change with every request, so `dedup uid %id` re-imports them; the page mentions this.)
+- simplefin.md now covers just SimpleFIN setup, and use with hledger 1.50+.
+- `simplefinjson` reads `SIMPLEFIN_ACCESS_URL` from the environment, and no longer needs GNU date.
+  `simplefinsetup` asks for the setup token. So no secrets need to be pasted into scripts, except perhaps `getdata`.
+- `simplefinjson` and `paypaljson` exit with an error when credentials are missing or the download fails.
+- `simplefincsv` shows SimpleFIN's messages about banks as warnings, without failing.
+- The starter `getdata` has a `fetch FILE COMMAND` function, which replaces the old file only on success,
+  continues after a failure, and makes the script exit with an error at the end.
 
 ### Later
 
