@@ -104,6 +104,12 @@ if [[ "$COMM" == "$BASECUR" || "$COMM" =~ ^($SKIPCOMMS)$ ]]; then
     exit 0
 fi
 
+# Skip commodities whose symbol doesn't look like a currency code or ticker, eg "My Fund".
+TICKER='^[A-Za-z0-9.^=_-]+$'
+if ! [[ "$COMM" =~ $TICKER && "$BASECUR" =~ $TICKER ]]; then
+    echo "getprices: skipping $COMM in $BASECUR, not currency codes or tickers" >&2
+    exit 0
+fi
 
 # Select an appropriate price provider and pair format.
 # Customise as needed.
@@ -131,14 +137,14 @@ fi
 # Run pricehist to fetch prices in the date range, as P directives, and print them.
 TMPFILE=$(mktemp)
 trap 'rm -f "$TMPFILE"' EXIT
-CMD="pricehist fetch -o ledger --fmt-time '' -s $START -e $END $SOURCE $PAIR | sed -e 's|[-/]$BASECUR||'"
+CMD=(pricehist fetch -o ledger --fmt-time '' -s "$START" -e "$END" "$SOURCE" "$PAIR")
 
 # some providers work better with a delay
 # echo "sleeping for 1" >&2
 sleep 0.5
 
-echo "$CMD" >&2
-if ! eval "$CMD" 2>"$TMPFILE"; then
+{ printf '%q ' "${CMD[@]}"; echo; } >&2
+if ! "${CMD[@]}" 2>"$TMPFILE" | sed -e "s|[-/]$BASECUR||"; then
     sed -E 's/^(CRITICAL )?/error: /' "$TMPFILE" >&2
     exit 1
 fi

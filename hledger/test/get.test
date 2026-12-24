@@ -7,3 +7,7 @@ $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); mkdir "$D/prices";
 P 2024-01-02 X 1000,5EUR
 P 2024-01-03 X 1.001,25 EUR
 P 2024-01-04 X 1002,75 EUR
+
+# ** 2. The starter getprices script skips commodity symbols which can't be tickers, and doesn't run shell code in them.
+$ bash ../embeddedfiles/file-layouts/default/prices/getprices USD 'X$(echo injected)' 2026-01-01 2026-01-02
+>2 /^getprices: skipping X\$\(echo injected\) in USD/
