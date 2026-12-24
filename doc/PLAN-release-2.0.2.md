@@ -79,5 +79,7 @@ The release note is in the changelogs and relnotes.md. doc/ANNOUNCE remains the 
 - [x] Push 2.0-branch and the tags; GitHub release
 - [x] Then push main and the site repo (these go live on hledger.org)
 - [x] Update the site's 2.0 manuals for 2.0.2, before announcing: the release notes link to the new "Updating getprices" section
-- [ ] Announce
-- [ ] main: when next drafting changelogs, leave out the four backported fixes, already announced in 2.0.2
+- [x] Announce
+- [x] main: update the changelogs, leaving out what was announced in 2.0.1 and 2.0.2
+
+Follow-up work on `get` and its scripts is in PLAN-get.md.
