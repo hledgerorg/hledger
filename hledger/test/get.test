@@ -106,3 +106,10 @@ P 2024-01-02 ".D" 5 EUR
 ./prices/A_B.prices
 ./prices/_._C.prices
 ./prices/_D.prices
+
+# ** 17. The commands shown can be run in a shell: they are quoted if needed, and don't overwrite the prices files.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 \"Y z\"\n  a  1 \"Y|z\"\n  b\n" >main.journal; touch data/getdata prices/getprices; hledger --no-conf -f main.journal get --dry-run 2>&1 | sed -E "s/ [0-9-]{10}$/ TODAY/"; rm -rf "$D"'
+would run: cd data && ./getdata
+would run: prices/getprices EUR X 2024-01-01 TODAY
+would run: prices/getprices EUR 'Y z' 2024-01-01 TODAY
+would run: prices/getprices EUR 'Y|z' 2024-01-01 TODAY

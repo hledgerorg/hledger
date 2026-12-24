@@ -44,6 +44,8 @@ After writing prices files, `get` tells you if the journal does not include them
 
 Commands being run, and files being updated, are logged to stderr.
 With `--dry-run`, you can preview the commands without running them.
+You can also run these commands yourself, to test your scripts.
+(`getprices` just prints prices; it's `get` which merges them into the prices files.)
 
 If a script does not exist, that phase is skipped.
 If a script fails, `get` shows a warning and continues with the remaining work.

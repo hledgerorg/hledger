@@ -53,7 +53,7 @@ import Data.Text.IO qualified as T
 import Data.Time.Calendar (Day)
 import GHC.IO.Handle (hDuplicate)
 import System.Console.CmdArgs.Explicit
-import System.Directory (canonicalizePath, createDirectoryIfMissing, doesFileExist, makeAbsolute)
+import System.Directory (canonicalizePath, createDirectoryIfMissing, doesFileExist, makeAbsolute, makeRelativeToCurrentDirectory)
 import System.Exit (ExitCode(..))
 import System.FilePath (isPathSeparator, makeValid, takeDirectory, takeFileName, (</>))
 import System.IO (hClose, hPutStr, hPutStrLn, stderr)
@@ -113,8 +113,13 @@ warnIfIncomplete :: FetchResult -> IO ()
 warnIfIncomplete result = when (result == FetchIncomplete) $ warnIO "some data could not be fetched, see the messages above."
 
 -- | Show a helper script's command line on stderr (stdout is kept for data).
+-- It should be one that the user can run in their shell, to troubleshoot.
 logCommand :: Bool -> String -> IO ()
 logCommand dryRun cmdline = hPutStrLn stderr $ (if dryRun then "would run: " else "running: ") <> cmdline
+
+-- | Show a file path as a shell argument, relative to the current directory if it's below that.
+showPathArg :: FilePath -> IO String
+showPathArg = fmap shellQuoteIfNeeded . makeRelativeToCurrentDirectory
 
 
 -- | Say that a phase is being skipped because its helper script does not exist, and how to add one.
@@ -202,7 +207,8 @@ fetchData CliOpts{rawopts_=rawopts} j = do
   if not exists
     then logNoScript script "transactions" >> return Fetched
     else do
-      logCommand dryRun $ "cd " <> dataDir <> " && " <> dataScriptName
+      dirarg <- showPathArg dataDir
+      logCommand dryRun $ "cd " <> dirarg <> " && ./" <> dataScriptName
       if dryRun
         then return Fetched
         else runHelper script [] (Just dataDir) ShowStdout "" >>= \case
@@ -257,8 +263,10 @@ fetchPrices opts@CliOpts{rawopts_=rawopts} j = do
     codes     = nub . filter (/= base) . map toCurrencyCode $ journalCommoditiesUsed j
     outfile   = \code -> fromMaybe (pricesFileFor jdir code) moutput
     args      = \(code, start) -> [T.unpack base, T.unpack code, show start, show today]
-    logFetch fetch@(code, _) = logCommand dryRun $ unwords (pricesScriptName : args fetch) <>
-      (if outfile code == "-" then "" else " >" <> outfile code)
+    -- (Its output is not shown as being redirected to the prices file, since that would lose older prices.)
+    logFetch  = \fetch -> do
+      scriptarg <- showPathArg script
+      logCommand dryRun $ unwords $ scriptarg : map shellQuoteIfNeeded (args fetch)
 
     -- Fetch and save each commodity's prices, stopping early if the script is unusable.
     fetchAll [] = return []
