@@ -8,6 +8,10 @@ include accounts.journal
 include commodities.journal
 include payees.journal
 
+; Market prices, entered by hand or downloaded by hledger get.
+
+include prices/*.prices
+
 
 ; Opening balances. 
 ; Pick a start date for this journal, some assets and liabilities to be tracked,

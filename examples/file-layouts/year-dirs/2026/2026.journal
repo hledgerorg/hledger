@@ -3,6 +3,7 @@
 
 include accts26.journal
 include comms26.journal
+include prices/*.prices
 
 2026-01-01 opening balances
     ; clopen:2026

@@ -1,13 +1,19 @@
 # bankofireland-checking.csv.rules
+# An example rules file. Preview what it imports with: hledger import --dry-run
+# Delete it (and the example data file) when you no longer need it.
+
+# read this file, in the data directory next to the main journal file
+source  bankofireland-checking.csv
 
 # skip the header line
 skip
 
 # name the csv fields, and assign some of them as journal entry fields
-fields  date, description, amount-out, amount-in, balance
+fields  date, description, amount-out, amount-in, _balance
 
-# We generate balance assertions by assigning to "balance"
-# above, but you may sometimes need to remove these because:
+# To generate balance assertions, change "_balance" above to "balance",
+# after recording this account's opening balance in the journal.
+# You may sometimes need to disable these because:
 #
 # - the CSV balance differs from the true balance, 
 #   by up to 0.0000000000005 in my experience
