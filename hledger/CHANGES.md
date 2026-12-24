@@ -9,7 +9,7 @@
 
 User-visible changes in the hledger command line tool and library.
 
-# cd472beb
+# adf9ac99
 
 ## Breaking changes
 
@@ -26,7 +26,14 @@ In brief; each is described more fully in its section below.
 
 - init: The next steps shown now include previewing an import of the example data.
 
+- init: The example transactions, CSV data and price are now dated in the current year.
+  Previously, except in the `years` template's journal, they were always dated in 2026.
+
 - init: The new `get` template (`hledger init --template get [DIR]`) adds just the files needed by `get` to an existing setup.
+
+- setup: There is a new "downloads" section, which checks the scripts and files used by `get` and `import`.
+  Eg it shows if a script is not executable, if `getprices` is the old version with a security problem,
+  if `pricehist` is needed but not installed, or if the journal doesn't include your prices files, and how to fix these.
 
 - get: There is now more help with setting up and troubleshooting:
 
@@ -38,6 +45,15 @@ In brief; each is described more fully in its section below.
   - It shows a one-line summary after fetching prices.
   - If a command needed by `getprices` is not installed, this is reported once, not for each commodity.
   - `getdata` now works when the journal is read from standard input (`-f -`). The scripts are then looked for under the current directory.
+
+- get: Prices files are now reliably saved in the `prices` directory, where `include prices/*.prices` will find them.
+  Previously, if a commodity symbol contained `/` or began with `.`, they could be saved in a subdirectory, or as a hidden file.
+  Now those characters are replaced by `_` in the file name.
+
+- get: The starter `getdata` script now has a `fetch` function, which handles failed downloads better.
+  If a download fails, the previously downloaded file is kept, the other downloads continue, and `get` shows a warning at the end.
+  The script's SimpleFIN and PayPal examples use this, and show how to provide your credentials.
+  (You may want to add this to your existing `getdata` script.)
 
 - get, import: When run in a terminal, your `getdata` and `getprices` scripts can now ask for input.
   Eg `getdata` could ask for your bank password.
@@ -111,6 +127,17 @@ In brief; each is described more fully in its section below.
 ## Scripts/addons
 
 - Added Ledgeline, a cross-platform GUI and CLI, to the add-ons list, and removed the defunct hledger-macos. (Patrick Walsh)
+
+- simplefinsetup, simplefinjson: You no longer need to paste secrets into these scripts.
+  simplefinsetup asks for your setup token, and simplefinjson reads your access url from the `SIMPLEFIN_ACCESS_URL` environment variable.
+  Also, simplefinjson no longer needs GNU date.
+
+- simplefinjson, paypaljson: If credentials are missing or the download fails, these now show an error and exit with a non-zero exit code.
+  Previously they failed silently.
+
+- simplefincsv: If SimpleFIN reports a problem with one of your banks, this is now shown without failing,
+  so you can still import from the others.
+  And there is a clearer error message when the input is empty or not JSON.
 
 [#1019]: https://github.com/hledgerorg/hledger/issues/1019
 [#2879]: https://github.com/hledgerorg/hledger/issues/2879
