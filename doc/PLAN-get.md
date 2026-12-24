@@ -1,0 +1,112 @@
+# Plan: get command and data-fetching setup UX
+
+Status: steps 1 and 2 done (2026-12-24); step 3 is next, to be discussed.
+
+Goal: a new user can go from `hledger init` to `hledger import --get` and reports using
+downloaded transactions and prices, with each step working or saying what to do next.
+
+This came from a review of 2.0.1's `get` command, its helper scripts, and their
+interaction with `init` and `import`, by trying them in a scratch directory.
+
+## Issues found
+
+Starter files (`init`):
+
+1. [x] `import` failed after `init`: the example rules file had no `source` rule.
+   This also stopped any other rules files being imported.
+2. [x] The starter journals didn't include the `prices/*.prices` files saved by `get`, so they had no effect.
+3. [x] `get` fetches prices in standard codes (USD), but the starter journals use `$`,
+   so value reports showed separate `$` and `USD` amounts.
+4. [ ] The example CSV's dates are always in 2026, though the years layout's journal is named for the current year.
+5. [ ] `init`'s next steps don't mention `import` or `get`.
+
+The `get` command:
+
+6. [x] It created `data/` and `prices/` directories even with `--dry-run` or when there were no scripts
+   (eg in the home directory, for users of `~/.hledger.journal`).
+7. [ ] It doesn't say when the prices files it writes are not included by the journal.
+8. [ ] When a script is missing, it doesn't say how to get one. Get.md doesn't mention `init` either.
+9. [ ] When a script fails or is not executable, it warns but exits with success, and `import -g` continues.
+   Permission errors are shown as raw Haskell exceptions.
+10. [ ] Scripts receive an empty stdin, and their output is shown only when they finish.
+    So they can't ask for a password or 2FA code, and slow downloads look like a hang.
+11. [ ] It is slow: each run refetches every commodity's whole price history, one commodity at a time.
+    (Four commodities with less than a month of prices took 49s.)
+12. [ ] A price parse error in the new prices is reported as "could not read existing prices: could not parse new prices".
+13. [ ] A commodity symbol containing `/` gives a prices file path in a subdirectory, which `prices/*.prices` doesn't match.
+
+The scripts:
+
+14. [x] `simplefinjson` and `paypaljson` failed when GNU date was not installed as `gdate`, as on most Linux systems
+    (their `date` function called itself endlessly).
+15. [x] `getprices` ran its command with `eval`, with the commodity symbol unquoted,
+    so a journal's commodity symbol could run shell commands.
+    Copies which users have already installed (from 2.0, 2.0.1) are still affected: mention this in the release notes.
+16. [x] `getprices` tried to fetch prices for symbols which can't be tickers (eg "My Fund").
+17. [x] `getprices` documented a `-v` option which it didn't have, and which was read as the base currency.
+18. [x] `getprices` showed just "command not found" when `pricehist` was not installed.
+19. [ ] That message is repeated for every commodity.
+20. [ ] SimpleFIN setup needs three scripts copied, and secrets pasted into two of them.
+
+Docs:
+
+21. [ ] There's no single walkthrough of automated downloading. site/src/simplefin.md's workflow doesn't mention `get`,
+    and its `hledger import *.rules` predates `import`'s reading of the `rules/` directory by default.
+
+## Steps
+
+### 1. Fix the small bugs - done
+
+Issues 6, 14-18. `get` now never creates `data/` or `prices/`; a script can't exist without its directory.
+
+### 2. Make the starter files work together - done
+
+Issues 1-3.
+
+- The example rules file reads the example CSV with a `source` rule, so `hledger import --dry-run` shows something right after `init`.
+  Its balance assertions are disabled, since they need the account's opening balance.
+- The starter `commodity $` directive has `alias:USD`.
+- The starter journals have `include prices/*.prices`. An include pattern matching no files is an error,
+  so there is a new `prices/manual.prices` file, containing only comments. It's also a place for prices entered by hand.
+- The simple layout and the year-dirs example were updated similarly, where applicable.
+
+### 3. Make `get` say what to do next
+
+Issues 5, 7, 8, 9, 12, 19.
+
+- When a prices file it wrote is not one of the journal's files, print the `include` line to add.
+- When a script is missing, say that `hledger init` can create a starter one.
+- When a script is not executable, say so, with the `chmod` command.
+- Exit with non-zero status if anything failed, after attempting everything.
+- End the prices phase with a one-line summary (updated, unchanged, failed).
+- Mention `init` in Get.md, and `import --dry-run` in init's next steps.
+
+### 4. Let scripts use the terminal
+
+Issue 10. `getdata` inherits stdin; its stdout and stderr go straight to our stderr.
+For `getprices`, only stderr goes straight through, since its stdout is the data.
+Check that Ctrl-C works, and that `hledger run` and `import -g` are not affected.
+
+### 5. Fetch only new prices
+
+Issue 11. When a commodity's prices file already covers its earliest needed date,
+start from the file's last date. Consider how to ask for a full refetch (deleting the file does it).
+Weekends and holidays mean the first saved date can be a few days after the needed one.
+
+### 6. Write the walkthrough
+
+Issues 20, 21. One "Automating downloads" page on the site: `init`, `getdata`, a rules file, `import -g --dry-run`, `import -g`,
+with SimpleFIN as the worked example. The SimpleFIN scripts should read `SIMPLEFIN_ACCESS_URL` from the environment,
+as `paypaljson` does with its credentials.
+
+### Later
+
+- `hledger setup` could check the scripts (present, executable), `pricehist`, and that the prices files are included.
+- Issues 4 and 13.
+
+## Open questions
+
+- Should `import -g` stop if `getdata` fails? Recommended: yes, importing stale data quietly is confusing.
+  But then one unreliable bank blocks importing from the others, unless the script handles that.
+- Should `get` write prices in the journal's own symbols (`$`)? It would help existing users with no alias,
+  but could mix symbols in their existing prices files. Recommended: not for now; rely on the alias, and hint about it.
