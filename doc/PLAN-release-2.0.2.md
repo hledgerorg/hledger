@@ -1,0 +1,75 @@
+# Plan: hledger 2.0.2 release
+
+A small bugfix release for 2.0.1 (2026-12-23), made from 2.0-branch,
+mainly to fix a security problem in the starter `getprices` script. Planned and backported on 2026-12-24.
+Target date: not yet set. Soon, but it's not an emergency (see below).
+
+**Until it's released, don't push main or backport-2.0.2:** their commits describe the problem.
+
+## The security problem
+
+`prices/getprices`, the starter script for `hledger get`, ran its download command with `eval`, with the commodity symbol unquoted.
+So shell code in a commodity symbol was executed. Affected: the script provided with 2.0 and 2.0.1
+(by `hledger init`, or copied from the repo), or in the repo since the 1.99.3 preview, and users' copies of it, which upgrading hledger doesn't change.
+
+- **Severity: high.** It can run any command as the user, with nothing obvious on screen.
+- **Likelihood: low.** The user must have this script, run `get` or `import --get`,
+  and have a malicious commodity symbol in their journal, eg from importing data containing names chosen by others.
+- The odd symbol would be visible in `import --dry-run` and in the journal. No known attacks.
+
+## Scope
+
+Four commits from main, on the local bookmark `backport-2.0.2` (based on 2.0-branch).
+The first three were copied with `jj duplicate`, without conflicts; the last was adapted by hand to 2.0's Get.hs,
+and its manual section describes updating the script without `init --template get`. They change only the hledger package, helper scripts and examples.
+
+- 260844fc7 `getprices`: the security fix; symbols that can't be tickers are skipped
+- 5c6b3d461 `get` doesn't create unneeded directories; `getprices` explains a missing `pricehist`;
+  `simplefinjson` and `paypaljson` work without `gdate`
+- d6b0dd768 `init`: the starter files work with `import` and `get`
+  (in 2.0.1, `import` fails right after `init`, and downloaded prices have no effect)
+- b40dda27b `get` warns about an unsafe `getprices` script, and limits what it's passed (see Decisions)
+
+**Left for 2.1:** `get`'s new guidance and error exit status, and letting scripts use the terminal
+(larger, and they change behaviour); `init`'s `get` template and its `--template` option (new features).
+
+## Decisions
+
+- **Protect users who upgrade but keep their old script:** `get` recognises the unsafe script by its `eval "$CMD"` line,
+  always warns, and doesn't pass it symbols containing shell characters. With any other script, no symbols are skipped,
+  so people whose own scripts handle unusual symbols aren't affected. The remedy is to update the script,
+  described in the get manual. This check could be removed after a few releases.
+- **Don't publish example exploits** in the release notes, announcement or this plan. (The fix and its test do show the mechanism.)
+- **A full release** of all four packages, as RELEASING.md recommends, though only hledger has changes.
+- **Building the binaries discloses the fix,** since `just ghbin` pushes the branch to GitHub.
+  So finish everything else first, then build, publish and announce with little delay.
+
+## Draft release note
+
+> **Security**
+>
+> - The starter `getprices` script, used by `hledger get` and `import --get` to download market prices,
+>   could run shell commands contained in a commodity symbol.
+>   This is unlikely to affect you, but could be serious, especially if you import data containing names chosen by others.
+>   **If you have a `prices/getprices` script which came from hledger 2.0, 2.0.1 or a 1.99 preview, please replace it;
+>   upgrading hledger does not update it.** See https://hledger.org/hledger.html#updating-getprices.
+>   Until you do, `get` will now show a warning, and won't fetch prices for symbols containing special characters.
+
+## Release process
+
+- [x] Scope and backport (2026-12-24)
+- [x] Build and tests at the backport's tip (8bc8f37cb, 2026-12-24): `stack build hledger --ghc-options=-Werror`;
+  `just functest --hide` 2753/2753
+- [ ] Build hledger-ui and hledger-web there (their code is unchanged)
+- [ ] Move 2.0-branch to `backport-2.0.2` (local), then delete the work bookmark
+- [ ] Set the version to 2.0.2; manuals (`just manuals`)
+- [ ] Changelogs (`just changelogs`; edit; `just changelogs-finalise`), security first
+- [ ] Relnotes (`just relnotes`), with a summary
+- [ ] Announcement, mentioning the script; install docs (`just installpage`), ghrelnotes
+- [ ] Copy the changelogs and relnotes to main
+- [ ] Binaries from the final commit (`just ghbin`, by the maintainer); check `--version`
+- [ ] Tags, Hackage
+- [ ] Push 2.0-branch and the tags; GitHub release
+- [ ] Then push main and the site repo (these go live on hledger.org)
+- [ ] Announce
+- [ ] Update the site's 2.0 manuals for 2.0.2
