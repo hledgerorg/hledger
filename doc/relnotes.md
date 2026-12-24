@@ -240,6 +240,79 @@ Here are all the breaking changes that might require you to change your data, co
   - With several `-f` files, directives like `Y` and `alias` no longer carry over from one file to the next.
 
 
+## 2026-12-24 hledger-2.0.2
+
+**A security fix for the `getprices` script used by `hledger get`: if you have a copy of it, please replace it.
+Also, after `hledger init`, `import` now works, and reports use the prices downloaded by `get`.**
+
+
+### hledger 2.0.2
+
+
+#### Security
+
+- get: The starter `getprices` script, used by `hledger get` and `import --get` to download market prices,
+  no longer runs shell commands contained in a commodity symbol.
+  This is unlikely to have affected you, but could be serious, especially if you import data containing names chosen by others.
+  **If you have a `prices/getprices` script which came from hledger 2.0, 2.0.1 or a 1.99 preview, please replace it;
+  upgrading hledger does not update it.**
+  See <https://hledger.org/hledger.html#updating-getprices>.
+
+- get: If your `getprices` script is one of the unsafe ones, `get` and `import --get` now show a warning,
+  and don't fetch prices for commodities whose symbol contains special characters.
+
+#### Fixes
+
+- init: The starter files now work with `import` and `get`:
+  the example CSV rules file now says which data file to read, so `hledger import` no longer fails right after `hledger init`;
+  and the starter journals now include `prices/*.prices` and declare `USD` as an alias of `$`, so reports use the market prices downloaded by `hledger get`.
+  There is also a new `prices/manual.prices` file, for prices entered by hand.
+  (`init` doesn't change existing files, so if you ran it with 2.0 or 2.0.1, make these changes by hand if you need them.)
+
+- get: The `data` and `prices` directories are no longer auto-created (use `init` to create them).
+  If the `getdata` or `getprices` script is missing, that step is just skipped, with a message.
+
+- get: The manual now explains how to include the downloaded prices in your journal.
+
+- get: getprices: Commodity symbols which can't be currency codes or tickers, such as `"My Fund"`, are now skipped with a message,
+  instead of causing a failed fetch.
+
+- get: getprices: If `pricehist` is not installed, the script now says how to install it.
+
+- get: getprices: Unknown options are now rejected. (The documented `-v` option didn't exist, and was read as the base currency.)
+
+#### Scripts/addons
+
+- simplefinjson, paypaljson: These now work when GNU date is installed as `date` rather than `gdate`, as on most Linux systems.
+  Previously they failed.
+
+
+### hledger-ui 2.0.2
+
+
+- Uses hledger 2.0.2.
+
+
+### hledger-web 2.0.2
+
+
+- Uses hledger 2.0.2.
+
+
+### project changes 2.0.2
+
+
+
+
+
+### credits 2.0.2
+
+
+Simon Michael.
+
+
+
+
 ## 2026-12-23 hledger-2.0.1
 
 **Fixes for importing, lot tracking, forecasting, hledger-web and Windows;

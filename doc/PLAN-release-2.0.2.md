@@ -63,10 +63,10 @@ and its manual section describes updating the script without `init --template ge
 - [x] Build all packages there, with -Werror
 - [x] Move 2.0-branch to the backport (local)
 - [x] Set the version to 2.0.2; manuals (`just manuals`); functional tests again, 2753/2753
-- [ ] Changelogs (`just changelogs`; edit; `just changelogs-finalise`), security first: drafted, to be reviewed
-- [ ] Relnotes (`just relnotes`), with a summary: drafted, to be reviewed. Rerun after finalising the changelogs, if they or the date change
+- [x] Changelogs, security first; dated 2026-12-24. If releasing on another day, `just changelogs-finalise`
+- [x] Relnotes, with a summary. Rerun `just relnotes` if the changelogs or the date change
 - [ ] Announcement, mentioning the script; install docs (`just installpage`), ghrelnotes
-- [ ] Copy the changelogs and relnotes to main
+- [x] Copy the changelogs and relnotes to main (again, if they change)
 - [ ] Binaries from the final commit (`just ghbin`, by the maintainer); check `--version`
 - [ ] Tags, Hackage
 - [ ] Push 2.0-branch and the tags; GitHub release
