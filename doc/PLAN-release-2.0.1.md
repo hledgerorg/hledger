@@ -99,11 +99,18 @@ Before the hiding commit, which changed no web code: browser tests 97/97; `just 
 - [x] Relnotes (`just relnotes`), with a summary and the Breaking changes entry above
 - [x] Install docs (`just installpage`), ghrelnotes
   - the Install page changes are in the site repo, uncommitted until the release is published
-- [ ] Binaries from the final commit (`just ghbin`, run by the maintainer); check `--version`
-  - `just oldest` and `just ghbin` started 2026-12-23, from 185905676
+- [x] Binaries from the final commit (`just ghbin`); check `--version`
+  - `just oldest` passed at 185905676; the binaries are from 00f355edd, which changes only stack.yaml
+  - it took three tries: 2.0's snapshot has encoding-0.10.3, which doesn't build with containers-0.8.1 (GHC 9.14.2);
+    nightly-2026-12-07 has crypton-2.1.12, which doesn't build on Intel macs.
+    So: 2.0's snapshot, plus encoding-0.10.4.
 - [x] Copy the changelogs and relnotes to main
-- [ ] Tags, Hackage, push, GitHub release (each confirmed separately)
+- [x] Tags (local), Hackage (all four packages match the tag)
+- [ ] Push 2.0-branch and the tags; GitHub release
+- [ ] Then push main and the site repo (these go live on hledger.org)
 - [ ] Announce
+- [ ] main: move stack.yaml off crypton-2.1.12: it doesn't build on Intel macs, and x86-64 binaries built with it
+  (eg main's Windows binaries since 2026-12-07) can crash on machines without AVX2. Needs crypton >=2.2.3 or <2.1.2.
 - [ ] Maybe a 2.1 preview (2.0.99.1) soon after
 
 ## AI usage
