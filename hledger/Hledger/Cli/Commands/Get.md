@@ -42,13 +42,20 @@ After writing prices files, `get` tells you if the journal does not include them
 
 ### Output and errors
 
-Commands being run, and files being updated, are logged to stderr.
+Progress is shown on stderr:
+
+- `getdata`'s output is shown as it happens.
+- For prices, there is one line for each commodity, showing the number of new prices and the date of the latest one.
+  `getprices`' messages are shown only if it fails or provides no prices.
+  If it fails, the command is shown too, so you can run it yourself to investigate.
+- With `--debug`, all commands and all of the scripts' output are shown as they happen (along with hledger's other debug output).
+
 With `--dry-run`, you can preview the commands without running them.
 You can also run these commands yourself, to test your scripts.
 (`getprices` just prints prices; it's `get` which merges them into the prices files.)
 
 If a script does not exist, that phase is skipped.
-If a script fails, `get` shows a warning and continues with the remaining work.
+If a script fails, `get` shows that and continues with the remaining work.
 Such failures are often temporary (eg a price provider is unavailable), so they don't make `get` fail; just try again later.
 
 But if a script can't be run at all, because it is not executable or a command it needs is not installed,
@@ -115,7 +122,8 @@ Or, you can make your own `getprices` script. It should accept 3-4 arguments:
 - optional ISO end date (default: today)
 
 and print P directives on stdout (or nothing, if it has no prices for that commodity).
-Anything it prints on stderr is shown immediately.
+Anything it prints on stderr is shown only if it fails or provides no prices, or with `--debug`.
+So it should not ask for input; get any API keys from environment variables or a password manager.
 If something goes wrong, it should exit with a non-zero exit code;
 or with 127 if it can't work for any commodity (eg because a command it needs is not installed),
 and then `get` will not run it for the remaining commodities.

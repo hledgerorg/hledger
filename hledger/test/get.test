@@ -13,23 +13,30 @@ $ bash ../embeddedfiles/file-layouts/default/prices/getprices USD 'X$(echo injec
 >2 /^getprices: skipping X\$\(echo injected\) in USD/
 
 # ** 3. With no helper scripts, get says so, and creates no directories.
-$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; echo >main.journal; hledger --no-conf -f main.journal get 2>&1 | grep -c "^no .* script, skipping"; ls; rm -rf "$D"'
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; echo >main.journal; hledger --no-conf -f main.journal get 2>&1 | grep -c ": no .* script, skipping"; ls; rm -rf "$D"'
 2
 main.journal
 
-# ** 4. When a helper script fails, get continues, summarises, and shows a final warning, but succeeds.
-$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices rules; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  a  1 Z\n  b\n" >main.journal; printf "#!/bin/sh\nexit 3\n" >data/getdata; printf "#!/bin/sh\ncase \$2 in X) exit 4;; Y) ;; Z) echo \"P 2024-01-02 Z 5 EUR\";; esac\n" >prices/getprices; chmod +x data/getdata prices/getprices; hledger --no-conf -f main.journal get >/dev/null 2>err; echo "exit $?"; grep -E "^(Warning|prices|hledger)" err; rm -rf "$D"'
+# ** 4. When a helper script fails, get continues, and shows what failed, but succeeds.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices rules; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  a  1 Z\n  b\n" >main.journal; printf "#!/bin/sh\nexit 3\n" >data/getdata; printf "#!/bin/sh\ncase \$2 in X) exit 4;; Y) ;; Z) echo \"P 2024-01-02 Z 5 EUR\";; esac\n" >prices/getprices; chmod +x data/getdata prices/getprices; hledger --no-conf -f main.journal get >/dev/null 2>err; echo "exit $?"; sed -E "s/([0-9]) [0-9-]{10}$/\1 TODAY/; /^These/,/^  include/d" err; rm -rf "$D"'
 exit 0
+Transactions: running data/getdata
 Warning: getdata failed, with exit code 3
-Warning: getprices failed for X, with exit code 4
-prices: 1 updated, 1 with no prices, 1 failed
+Prices in EUR: running prices/getprices
+  X  failed (exit code 4)
+      prices/getprices EUR X 2024-01-01 TODAY
+  Y  no prices
+  Z  1 new, latest 2024-01-02
+Prices: 1 updated, 1 with no prices, 1 failed
 Warning: some data could not be fetched, see the messages above.
 
 # ** 5. After a getprices exit code of 127 (a needed command is missing), the other commodities are not tried, and get fails.
-$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices rules; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  a  1 Z\n  b\n" >main.journal; printf "#!/bin/sh\nexit 127\n" >prices/getprices; chmod +x prices/getprices; hledger --no-conf -f main.journal get --prices 2>err; echo "exit $?"; grep -E "^(Warning|prices|hledger)" err; rm -rf "$D"'
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices rules; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  a  1 Z\n  b\n" >main.journal; printf "#!/bin/sh\nexit 127\n" >prices/getprices; chmod +x prices/getprices; hledger --no-conf -f main.journal get --prices 2>err; echo "exit $?"; sed -E "s/([0-9]) [0-9-]{10}$/\1 TODAY/" err; rm -rf "$D"'
 exit 1
-Warning: getprices failed for X, with exit code 127
-prices: 1 failed, 2 not tried
+Prices in EUR: running prices/getprices
+  X  failed (exit code 127)
+      prices/getprices EUR X 2024-01-01 TODAY
+Prices: 1 failed, 2 not tried
 hledger: Error: a helper script could not be run, see the messages above.
 
 # ** 6. When a helper script is not executable, get says how to fix it, and fails.
@@ -46,7 +53,7 @@ To include all prices files, add this line to main.journal:
 
 # ** 8. It does not say that if they are included, even if they have just been created.
 $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices rules; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  a  1 Z\n  b\n" >main.journal; touch prices/manual.prices; echo "include prices/*.prices" >>main.journal; printf "#!/bin/sh\necho \"P 2024-01-02 \$2 5 EUR\"\n" >prices/getprices; chmod +x prices/getprices; hledger --no-conf -f main.journal get --prices 2>&1 | tail -n 1; rm -rf "$D"'
-prices: 3 updated
+Prices: 3 updated
 
 # ** 9. When getdata fails, import --get shows a final warning and imports what there is.
 $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices rules; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  a  1 Z\n  b\n" >main.journal; printf "#!/bin/sh\nexit 3\n" >data/getdata; chmod +x data/getdata; printf "source a.csv\nfields date,amount\n" >rules/a.rules; echo 2024-02-01,1 >data/a.csv; hledger --no-conf -f main.journal import --get 2>err; echo "exit $?"; grep ^Warning err; grep -c 2024-02-01 main.journal; rm -rf "$D"'
@@ -74,7 +81,7 @@ a
 b
 
 # ** 13. With a copy of 2.0's unsafe getprices script, get warns, and skips symbols containing shell characters.
-$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir prices; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 \"Y|z\"\n  b\n" >main.journal; printf "#!/bin/sh\nCMD=\"echo P 2024-01-02 \$2 5 EUR\"\neval \"\$CMD\"\n" >prices/getprices; chmod +x prices/getprices; hledger --no-conf -f main.journal get --prices 2>&1 | grep -A1 ^Warning | grep -v ^running | sed "s|: .*/prices/|: prices/|"; (cd prices; ls *.prices); rm -rf "$D"'
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir prices; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 \"Y|z\"\n  b\n" >main.journal; printf "#!/bin/sh\nCMD=\"echo P 2024-01-02 \$2 5 EUR\"\neval \"\$CMD\"\n" >prices/getprices; chmod +x prices/getprices; hledger --no-conf -f main.journal get --prices 2>&1 | grep -A1 ^Warning | grep -v ^Prices | sed "s|: .*/prices/|: prices/|"; (cd prices; ls *.prices); rm -rf "$D"'
 Warning: prices/getprices is an old version with a security problem.
 Please replace it: see https://hledger.org/hledger.html#updating-getprices
 Warning: until then, not fetching prices for: Y|z
@@ -108,8 +115,38 @@ P 2024-01-02 ".D" 5 EUR
 ./prices/_D.prices
 
 # ** 17. The commands shown can be run in a shell: they are quoted if needed, and don't overwrite the prices files.
-$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 \"Y z\"\n  a  1 \"Y|z\"\n  b\n" >main.journal; touch data/getdata prices/getprices; hledger --no-conf -f main.journal get --dry-run 2>&1 | sed -E "s/ [0-9-]{10}$/ TODAY/"; rm -rf "$D"'
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 \"Y z\"\n  a  1 \"Y|z\"\n  b\n" >main.journal; touch data/getdata prices/getprices; hledger --no-conf -f main.journal get --dry-run 2>&1 | sed -E "s/([0-9]) [0-9-]{10}$/\1 TODAY/"; rm -rf "$D"'
 would run: cd data && ./getdata
 would run: prices/getprices EUR X 2024-01-01 TODAY
 would run: prices/getprices EUR 'Y z' 2024-01-01 TODAY
 would run: prices/getprices EUR 'Y|z' 2024-01-01 TODAY
+
+# ** 18. getprices' messages are shown only if it fails or provides no prices; and --debug shows them always.
+# A lot of output on both stdout and stderr doesn't block.
+<
+#!/bin/sh
+echo "message about $2" >&2
+case $2 in
+  X) seq 20000 | sed 's/.*/a long line of output &/' >&2
+     seq 20000 | sed 's/.*/; a long line of output &/'
+     echo "P 2024-01-02 X 5 EUR"; echo "P 2024-01-03 X 6 EUR";;
+  Z) echo "P 2024-01-02 Z 5 EUR"; echo "a problem on stdout"; exit 1;;
+esac
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir prices; printf "include prices/*.prices\n\n2024-01-01\n  a  1 EUR\n  a  1 EUR\n  a  1 X\n  a  1 Y\n  a  1 Z\n  b\n" >main.journal; cat >prices/getprices; chmod +x prices/getprices; touch prices/manual.prices; hledger --no-conf -f main.journal get --prices 2>&1 | sed -E "s/([0-9]) [0-9-]{10}$/\1 TODAY/"; hledger --no-conf -f main.journal get --prices --debug 2>&1 | sed -E "s/([0-9]) [0-9-]{10}$/\1 TODAY/" | grep "^running: \|^message\|unchanged,"; rm -rf "$D"'
+Prices in EUR: running prices/getprices
+  X  2 new, latest 2024-01-03
+  Y  no prices
+      message about Y
+  Z  failed (exit code 1)
+      prices/getprices EUR Z 2024-01-01 TODAY
+      message about Z
+      a problem on stdout
+Prices: 1 updated, 1 with no prices, 1 failed
+running: prices/getprices EUR X 2024-01-01 TODAY
+message about X
+  X  unchanged, latest 2024-01-03
+running: prices/getprices EUR Y 2024-01-01 TODAY
+message about Y
+running: prices/getprices EUR Z 2024-01-01 TODAY
+message about Z
+Prices: 1 unchanged, 1 with no prices, 1 failed
