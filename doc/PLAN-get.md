@@ -168,10 +168,20 @@ There are no functional tests for `setup`, since it makes a network request.
 - So `pricehist` is needed only for some commodities, and after an exit code of 127, `get` now tries the remaining ones.
   A message which is the same as last time is not repeated.
 
+### 10. Parallel price downloads - done
+
+- `get` runs up to 4 `getprices` at once. The output is the same, in the same order, and files are still written one at a time.
+- 2.0's starter script gets currencies from alphavantage, which rejects simultaneous requests. So when a download fails,
+  `get` waits for the others to finish, then tries it once more, alone, showing only the second result.
+  Drawbacks: commodities which always fail are tried twice, and the retries might use up some of alphavantage's 25 requests per day.
+- There's no retry when a command is missing (127), or when there's just one commodity, or with `--debug`, which downloads one at a time.
+- If a `getprices` asks for input with `/dev/tty`, several questions could appear at once.
+- Rejected: running in parallel only if the script says that's safe (a hidden rule, and no gain for existing scripts).
+  A `--jobs` option could be added if someone needs it.
+
 ### Later
 
-- Run several `getprices` at once, eg 4 (4 downloads took 1s instead of 4s). But existing scripts still use alphavantage,
-  which rejects simultaneous requests; so perhaps retry failed commodities one at a time.
+- Ask for prices only since the last saved one, instead of the full history each time.
 - Report the pricehist date bug.
 - Remove `get` and `setup`'s check for unsafe `getprices` scripts, after a few releases.
 

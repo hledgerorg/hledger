@@ -162,3 +162,30 @@ Prices in EUR: running prices/getprices
 Prices: 1 failed, 1 not tried
 hledger: Error: a helper script, or a command it needs, could not be run. See the messages above.
 exit 1
+
+# ** 20. Several commodities' prices are downloaded at once, but shown in order. Any which fail are retried one at a time,
+# and only the last result is shown. This getprices waits until four have been started, or fails after a few seconds.
+<
+#!/bin/sh
+echo "$2" >>log
+n() { grep -c . log; }
+i=0; while [ "$(n)" -lt 4 ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
+[ "$(n)" -lt 4 ] && echo "not run at once" >&2 && exit 9
+case $2 in
+  A) sleep 0.5;;
+  B) [ "$(grep -c B log)" = 1 ] && echo "too many requests" >&2 && exit 1;;
+  C) echo "never works" >&2; exit 2;;
+esac
+echo "P 2024-01-02 $2 5 EUR"
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir prices; printf "P 2024-01-01 A 1 EUR\n\n2024-01-01\n  a  1 A\n  a  1 B\n  a  1 C\n  a  1 D\n  a  1 E\n  b\n" >main.journal; cat >prices/getprices; chmod +x prices/getprices; hledger --no-conf -f main.journal get --prices 2>&1 | sed -E "s/([0-9]) [0-9-]{10}$/\1 TODAY/; /^These/,/^  include/d"; sort log | uniq -c | xargs; rm -rf "$D"'
+>
+Prices in EUR: running prices/getprices
+  A  1 new, latest 2024-01-02
+  B  1 new, latest 2024-01-02
+  C  failed (exit code 2)
+      prices/getprices EUR C 2024-01-01 TODAY
+      never works
+  D  1 new, latest 2024-01-02
+  E  1 new, latest 2024-01-02
+Prices: 4 updated, 1 failed
+1 A 2 B 2 C 1 D 1 E

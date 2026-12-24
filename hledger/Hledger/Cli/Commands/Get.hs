@@ -13,7 +13,8 @@ If a helper can't be run at all, which needs fixing, the rest is still attempted
 
 Progress is shown on stderr (stdout is kept for data): @getdata@'s output as it happens, since it might ask for input;
 and for prices, one line per commodity, with @getprices@' messages and command line only when there's a problem.
-With --debug, all commands and script output are shown as they happen.
+Several commodities' prices are downloaded at once; those which fail are retried one at a time.
+With --debug, all commands and script output are shown as they happen, and prices are downloaded one at a time.
 
 -}
 
@@ -41,9 +42,9 @@ module Hledger.Cli.Commands.Get (
  ,updatingGetpricesUrl
 ) where
 
-import Control.Concurrent (forkIO, newEmptyMVar, putMVar, takeMVar)
-import Control.Exception (IOException, try)
-import Control.Monad (filterM, forM_, unless, when)
+import Control.Concurrent (forkIO, killThread, modifyMVar, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar)
+import Control.Exception (IOException, SomeException, finally, throwIO, try)
+import Control.Monad (filterM, forM, forM_, replicateM, unless, when)
 import Data.Bifunctor (first)
 import Data.ByteString.Char8 qualified as B8
 import Data.Char (isAlphaNum, isSpace)
@@ -52,7 +53,7 @@ import Data.List (intercalate, isPrefixOf, nub, partition, sortOn)
 import Data.List (foldl')
 #endif
 import Data.Map.Strict qualified as M
-import Data.Maybe (fromMaybe)
+import Data.Maybe (fromMaybe, listToMaybe)
 import Data.Set qualified as S
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
@@ -223,6 +224,20 @@ readInBackground h = do
     >>= putMVar var . either (const "") (TE.decodeUtf8With lenientDecode)
   return $ takeMVar var
 
+-- | Start running these actions in other threads, in order, at most this many at once.
+-- Meanwhile, run the given function with a list of actions which wait for and return each one's result
+-- (or rethrow its exception). When the function ends, any actions still running are stopped.
+withConcurrently :: forall a b. Int -> [IO a] -> ([IO a] -> IO b) -> IO b
+withConcurrently n actions f = do
+  jobs  <- forM actions $ \action -> do
+    var <- newEmptyMVar
+    return (try action >>= putMVar var, readMVar var >>= either (throwIO :: SomeException -> IO a) return)
+  queue <- newMVar $ map fst jobs
+  let
+    worker = modifyMVar queue (\js -> return (drop 1 js, listToMaybe js)) >>= mapM_ (>> worker)
+  threads <- replicateM n $ forkIO worker
+  f (map snd jobs) `finally` (swapMVar queue [] >> mapM_ killThread threads)
+
 
 -- ====================================================================
 -- 2. Data fetching (transactions)
@@ -289,8 +304,14 @@ parsePrices txt = do
   hdl <- textToHandle txt
   fmap jpricedirectives <$> runExceptT (readJournal definputopts Nothing hdl)
 
+-- | How many commodities' prices to download at once.
+-- Enough to be much faster, but not so many as to trouble the providers.
+maxPriceDownloads :: Int
+maxPriceDownloads = 4
+
 -- | Run the prices-fetching phase. If prices/getprices is present, runs it for each of the journal's commodities
--- other than the base currency, merging the results into prices/<COMM>.prices files (see 'mergeAndWritePrices').
+-- other than the base currency (several at once, except with --debug),
+-- merging the results into prices/<COMM>.prices files (see 'mergeAndWritePrices').
 -- Shows the outcome for each commodity, then a summary, and if the journal doesn't include the updated files, says how to do that.
 -- If the helper is missing, logs a skip notice.
 fetchPrices :: CliOpts -> Journal -> IO FetchResult
@@ -302,40 +323,52 @@ fetchPrices opts@CliOpts{rawopts_=rawopts} j = do
     -- This doesn't show the output being redirected to the prices file, since that would lose older prices.
     cmdline fetch = unwords $ scriptarg : map shellQuoteIfNeeded (args fetch)
 
-    -- Fetch and save each commodity's prices, showing the outcomes, stopping early if the script can't be run.
+    -- Start downloading each commodity's prices, then save them and show the outcomes, in order.
+    fetchAll fetches
+      | n > 1     = withConcurrently n downloads $ \waits -> saveAll width [] $ zip fetches $ zipWith (orRetry waits) waits downloads
+      | otherwise = saveAll width [] $ zip fetches downloads
+      where
+        n         = if showAll then 1 else min maxPriceDownloads (length fetches)
+        downloads = map download fetches
+        width     = foldl' max 0 $ map (strWidth . T.unpack . fst) fetches
+
+    -- Some providers reject simultaneous requests. So if a download fails, let the others finish, then try it again alone.
+    orRetry others wait retry = wait >>= \case
+      HelperFailed n _ | n /= commandNotFound -> sequence_ others >> retry
+      result -> return result
+
+    download fetch = do
+      when showAll $ logLn $ "running: " <> cmdline fetch
+      runHelper script (args fetch) Nothing Capture (if showAll then ShowLive else Capture)
+
+    -- Wait for and save each download, showing the outcomes, stopping early if the script can't be run.
     -- When it fails because a command it needs is missing, it might still work for other commodities, so continue;
     -- but show the details only if they are different from last time.
-    fetchAll _ _ [] = return []
-    fetchAll width lastmissing (fetch@(code, _) : rest) = do
-      let
-        label = "  " <> T.unpack code <> replicate (width - strWidth (T.unpack code)) ' ' <> "  "
-        f     = outfile code
-      if showAll
-        then logLn $ "running: " <> cmdline fetch
-        else hPutStr stderr label  -- show what we are waiting for
-      (outcome, details) <- fetchOne fetch
+    saveAll _ _ [] = return []
+    saveAll width lastmissing ((fetch@(code, _), getresult) : rest) = do
+      let label = "  " <> T.unpack code <> replicate (width - strWidth (T.unpack code)) ' ' <> "  "
+      unless showAll $ hPutStr stderr label  -- show what we are waiting for
+      (outcome, details) <- getresult >>= save fetch
       status <- showOutcome outcome
       logLn $ (if showAll then label else "") <> status
       let ismissing = outcome == FetchFailed commandNotFound
       unless (ismissing && details == lastmissing) $ forM_ details $ logLn . ("      " <>)
-      ((f, outcome) :) <$>
+      ((outfile code, outcome) :) <$>
         if outcome == ScriptNotRun
-        then return [(outfile c, NotTried) | (c, _) <- rest]
-        else fetchAll width (if ismissing then details else lastmissing) rest
+        then return [(outfile c, NotTried) | ((c, _), _) <- rest]
+        else saveAll width (if ismissing then details else lastmissing) rest
 
-    -- Fetch and save one commodity's prices, returning the outcome and any details worth showing.
-    fetchOne fetch@(code, _) = do
-      result <- runHelper script (args fetch) Nothing Capture (if showAll then ShowLive else Capture)
-      case result of
-        HelperSucceeded output -> savePrices (outfile code) (helperStdout output) >>= \case
-          Left err       -> return (SaveFailed, lines err)
-          Right NoPrices -> return (NoPrices, messages output)
-          Right outcome  -> return (outcome, [])
-        HelperFailed n output -> return
-          (FetchFailed n
-          ,[cmdline fetch | not showAll, n /= commandNotFound] <> messages output <> filter (not . ("P " `isPrefixOf`)) (map T.unpack $ T.lines $ helperStdout output)
-          )
-        HelperNotStarted msg -> return (ScriptNotRun, [msg])
+    -- Save one commodity's downloaded prices, returning the outcome and any details worth showing.
+    save fetch@(code, _) = \case
+      HelperSucceeded output -> savePrices (outfile code) (helperStdout output) >>= \case
+        Left err       -> return (SaveFailed, lines err)
+        Right NoPrices -> return (NoPrices, messages output)
+        Right outcome  -> return (outcome, [])
+      HelperFailed n output -> return
+        (FetchFailed n
+        ,[cmdline fetch | not showAll, n /= commandNotFound] <> messages output <> filter (not . ("P " `isPrefixOf`)) (map T.unpack $ T.lines $ helperStdout output)
+        )
+      HelperNotStarted msg -> return (ScriptNotRun, [msg])
     messages = map T.unpack . T.lines . helperStderr
 
   exists <- doesFileExist script
@@ -348,7 +381,7 @@ fetchPrices opts@CliOpts{rawopts_=rawopts} j = do
          | dryRun       -> mapM_ (logLn . ("would run: " <>) . cmdline) fetches >> return Fetched
          | otherwise    -> do
             logLn $ "Prices in " <> T.unpack base <> ": running " <> pricesDirName <> "/" <> pricesScriptName
-            outcomes <- fetchAll (foldl' max 0 $ map (strWidth . T.unpack . fst) fetches) [] fetches
+            outcomes <- fetchAll fetches
             logLn $ pricesSummary $ map snd outcomes
             unincluded <- filesNotInJournal opts j $ nub [f | (f, PricesAdded _ _) <- outcomes]
             unless (null unincluded) $ hPutStr stderr $ unlines

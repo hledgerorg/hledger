@@ -33,6 +33,10 @@ by running `getprices BASECUR COMM START END`.
 Each commodity's prices are merged into `prices/<COMM>.prices`, preserving existing prices.
 (In the file name, any `/` or leading `.` in the commodity symbol is replaced by `_`.)
 
+To save time, up to 4 commodities' prices are downloaded at once.
+Some price providers reject simultaneous requests, so any downloads which fail are tried once more, one at a time.
+(With `--debug`, prices are always downloaded one at a time, and are not retried.)
+
 For reports to use these prices, your journal must include the files, eg with `include prices/*.prices`.
 Prices are fetched and saved using standard currency codes, like USD.
 If your journal uses a symbol instead, like $, declare the code as its [alias](#commodity-aliases),
@@ -129,6 +133,7 @@ Or, you can make your own `getprices` script. It should accept 3-4 arguments:
 and print P directives on stdout (or nothing, if it has no prices for that commodity).
 Anything it prints on stderr is shown only if it fails or provides no prices, or with `--debug`.
 So it should not ask for input; get any API keys from environment variables or a password manager.
+Several copies of it can be running at once, so if it writes any temporary files, their names should be unique (eg use `mktemp`).
 If something goes wrong, it should exit with a non-zero exit code;
 or with 127 (the shell's code for a command not found) if a command it needs is not installed.
 In that case `get` will still try the other commodities, but will report an error at the end.

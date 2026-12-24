@@ -143,7 +143,8 @@ fromPricehist() {
         return 127  # command not found; tells hledger get that this needs fixing
     fi
     { printf '%q ' "${cmd[@]}"; echo; } >&2
-    # alphavantage's free accounts are limited to 1 request per second (and 25 per day). If you use it, uncomment this:
+    # alphavantage's free accounts are limited to 1 request per second (and 25 per day). If you use it, uncomment this.
+    # (hledger get does several downloads at once, then retries any failures one at a time; this delay helps the retries.)
     # [ "$1" = alphavantage ] && sleep 1
     if ! "${cmd[@]}" 2>"$TMPFILE" | sed -e "s|[-/]$BASECUR||"; then
         sed -E 's/^(CRITICAL )?/error: /' "$TMPFILE" >&2
