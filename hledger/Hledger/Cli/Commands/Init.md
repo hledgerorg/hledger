@@ -28,7 +28,8 @@ This is a good maintainable layout that hledger commands understand well.
 - `main.journal` - the main journal file, with a few example transactions
 - `accounts.journal`, `commodities.journal`, `payees.journal` - declarations
 - `data/` - downloaded CSV files go here, with `data/getdata`, a starter script for [get](#get)
-- `prices/` - market prices go here, with `prices/getprices`, a starter script for [get](#get)
+- `prices/` - market prices go here, with `prices/getprices`, a starter script for [get](#get),
+  and `prices/manual.prices`, for prices entered by hand
 - `rules/` - CSV rules files go here
 - an example CSV file and rules file
 

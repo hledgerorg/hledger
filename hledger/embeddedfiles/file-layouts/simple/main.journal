@@ -6,7 +6,7 @@
 ; ; COMMODITIES
 ; ; https://hledger.org/hledger.html#commodity-directive
 ;
-; commodity $1000.00
+; commodity $1000.00  ; alias:USD
 ; commodity 1000.00 EUR
 ; ;commodity 1 000 000,00 EUR   ; https://hledger.org/hledger.html#commodity-display-style can be customised
 ; ; A lots: tag enables lots and capital gains tracking.

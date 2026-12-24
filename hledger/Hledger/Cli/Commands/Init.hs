@@ -137,6 +137,7 @@ defaultFiles =
   , LayoutFile ("data" </> "bankofireland-checking.csv")        False $(embedFileRelativeBytes "embeddedfiles/file-layouts/default/data/bankofireland-checking.csv")
   , LayoutFile ("data" </> "archive" </> "README.md")           False $(embedFileRelativeBytes "embeddedfiles/file-layouts/default/data/archive/README.md")
   , LayoutFile ("prices" </> "getprices")                       True  $(embedFileRelativeBytes "embeddedfiles/file-layouts/default/prices/getprices")
+  , LayoutFile ("prices" </> "manual.prices")                   False $(embedFileRelativeBytes "embeddedfiles/file-layouts/default/prices/manual.prices")
   , LayoutFile ("rules" </> "bankofireland-checking.csv.rules") False $(embedFileRelativeBytes "embeddedfiles/file-layouts/default/rules/bankofireland-checking.csv.rules")
   ]
 

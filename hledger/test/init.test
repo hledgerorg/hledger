@@ -16,6 +16,7 @@ created data/getdata
 created data/bankofireland-checking.csv
 created data/archive/README.md
 created prices/getprices
+created prices/manual.prices
 created rules/bankofireland-checking.csv.rules
 
 Next steps:
@@ -35,6 +36,7 @@ would create data/getdata
 would create data/bankofireland-checking.csv
 would create data/archive/README.md
 would create prices/getprices
+would create prices/manual.prices
 would skip rules/bankofireland-checking.csv.rules (exists)
 Warning: skipped main.journal, it already exists
 Warning: skipped rules/bankofireland-checking.csv.rules, it already exists
@@ -79,7 +81,7 @@ ok
 
 # ** 11. Running it again skips all the files.
 $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init --layout years >/dev/null; hledger -n init --layout years 2>&1 >/dev/null | grep -c skipped; rm -rf "$D"'
-10
+11
 
 # ** 12. --layout simple DIR writes just DIR/main.journal.
 $ sh -c 'E=$(pwd)/../../examples/file-layouts; D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init --layout simple fin >/dev/null; ls fin; diff fin/main.journal "$E/simple/main.journal" && echo ok; rm -rf "$D"'
@@ -102,3 +104,20 @@ $ hledger -n init --layout nosuch
   default .*
   years .*/
 >= 1
+
+# ** 16. The default layout's example rules file works: import can preview the example data.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init >/dev/null; hledger -n -f main.journal import --dry-run 2>/dev/null; rm -rf "$D"'
+2026-01-07 LODGMENT       529898
+    assets:bank:boi:checking                      10.0 EUR
+    income:unknown                               -10.0 EUR
+
+2026-01-07 PAYMENT
+    assets:bank:boi:checking                      -5 EUR
+    expenses:unknown                               5 EUR
+
+>=
+
+# ** 17. The default layout uses the prices files saved by get, and converts their USD prices to $.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init >/dev/null; printf "#!/bin/sh\necho \"P 2026-01-05 \$2 300 \$1\"\n" >prices/getprices; printf "\n2026-01-04 buy\n  assets:cash  2 AAPL @ \$200\n  assets:bank:checking\n" >>main.journal; hledger -n -f main.journal get --prices 2>/dev/null; cat prices/AAPL.prices; hledger -n -f main.journal bal -N -V cur:AAPL; rm -rf "$D"'
+P 2026-01-05 AAPL 300 USD
+             $600.00  assets:cash

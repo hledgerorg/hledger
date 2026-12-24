@@ -1,0 +1,6 @@
+; Market prices entered by hand can be kept here, eg:
+; P 2026-01-01 EUR 1.17 USD
+; https://hledger.org/hledger.html#p-directive
+;
+; hledger get saves downloaded prices in other files in this directory, one per commodity.
+; The main journal includes all of this directory's .prices files.

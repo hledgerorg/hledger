@@ -11,6 +11,10 @@ include accounts.journal
 include commodities.journal
 include payees.journal
 
+; Market prices, entered by hand or downloaded by hledger get.
+
+include prices/*.prices
+
 
 ; Opening balances.
 ; Record the balances of the assets and liabilities to be tracked, at the start of the year

@@ -32,6 +32,14 @@ from that commodity's earliest transaction until today,
 by running `getprices BASECUR COMM START END`.
 Each commodity's prices are merged into `prices/<COMM>.prices`, preserving existing prices.
 
+For reports to use these prices, your journal must include the files, eg with `include prices/*.prices`.
+Prices are fetched and saved using standard currency codes, like USD.
+If your journal uses a symbol instead, like $, declare the code as its [alias](#commodity-aliases),
+eg: `commodity $1000.00  ; alias:USD`.
+
+Commands being run, and files being updated, are logged to stderr.
+With `--dry-run`, you can preview the commands without running them.
+
 ### Merging new prices
 
 Complete historical price data can be hard to get, so the prices phase is careful to preserve older prices.
