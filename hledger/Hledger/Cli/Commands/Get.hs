@@ -8,10 +8,13 @@ The @get@ command fetches data for the journal:
    @prices/@ directory.
 
 Each phase is skipped (with a notice) when its helper is not present.
+If anything fails, the rest is still attempted, then the command fails.
 
 -}
 
 {-# LANGUAGE CPP                 #-}
+{-# LANGUAGE LambdaCase          #-}
+{-# LANGUAGE MultiWayIf          #-}
 {-# LANGUAGE OverloadedStrings   #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TemplateHaskell     #-}
@@ -19,29 +22,33 @@ Each phase is skipped (with a notice) when its helper is not present.
 module Hledger.Cli.Commands.Get (
   getmode
  ,getcmd
+ ,fetchData
+ ,fetchPrices
 ) where
 
 import Control.Exception (IOException, try)
-import Control.Monad (unless, when, (>=>))
-import Data.List (nub, sortOn)
+import Control.Monad (filterM, unless)
+import Data.List (intercalate, nub, sortOn)
 #if !MIN_VERSION_base(4,20,0)
 import Data.List (foldl')
 #endif
 import Data.Map.Strict qualified as M
-import Data.Maybe (catMaybes)
+import Data.Maybe (fromMaybe)
 import Data.Set qualified as S
 import Data.Text qualified as T
 import Data.Text.IO qualified as T
 import Data.Time.Calendar (Day)
 import System.Console.CmdArgs.Explicit
-import System.Directory (createDirectoryIfMissing, doesFileExist)
+import System.Directory (canonicalizePath, createDirectoryIfMissing, doesFileExist, makeAbsolute)
 import System.Exit (ExitCode(..))
-import System.FilePath (takeDirectory, (</>))
+import System.FilePath (takeDirectory, takeFileName, (</>))
 import System.IO (hPutStr, hPutStrLn, stderr)
+import System.IO.Error (isPermissionError)
 import System.Process (cwd, proc, readCreateProcessWithExitCode)
 
 import Hledger
 import Hledger.Cli.CliOptions
+import Hledger.Cli.Utils (journalReload)
 
 
 -- ====================================================================
@@ -66,24 +73,61 @@ getmode = hledgerCommandMode
   ([], Nothing)
 
 -- | The get command. By default runs both phases (data then prices);
--- with -t/--transactions or -p/--prices, runs only the selected phase(s).
+-- with --transactions or --prices, runs only the selected phase(s).
+-- Raises an error at the end if anything failed.
 getcmd :: CliOpts -> Journal -> IO ()
 getcmd opts@CliOpts{rawopts_=rawopts} j = do
   let
     txns    = boolopt "transactions" rawopts
     prices  = boolopt "prices" rawopts
     noflags = not txns && not prices
-  when (txns   || noflags) $ fetchData opts j
-  when (prices || noflags) $ fetchPrices opts j
-
--- | Like 'warn' but throws away the trailing-action argument; for the common
--- "log a warning, then continue" pattern.
-warn_ :: String -> IO ()
-warn_ msg = warn msg (return ())
+  dataok   <- if txns   || noflags then fetchData opts j   else return True
+  pricesok <- if prices || noflags then fetchPrices opts j else return True
+  unless (dataok && pricesok) $ error' "some data could not be fetched, see the messages above."
 
 -- | Show a helper script's command line on stderr (stdout is kept for data).
 logCommand :: Bool -> String -> IO ()
 logCommand dryRun cmdline = hPutStrLn stderr $ (if dryRun then "would run: " else "running: ") <> cmdline
+
+
+-- | Say that a phase is being skipped because its helper script does not exist, and where to read about it.
+logNoScript :: FilePath -> String -> IO ()
+logNoScript script what = hPutStrLn stderr $
+  "no " <> script <> " script, skipping " <> what <> " (see: hledger help " <> takeFileName script <> ")"
+
+-- | The result of running a helper script.
+data HelperResult
+  = HelperSucceeded String  -- ^ it exited successfully, with this stdout
+  | HelperFailed            -- ^ it ran and reported failure
+  | HelperUnusable          -- ^ it, or a command it needs, can't be run, so there's no point in trying it again
+  deriving (Eq)
+
+-- | Run a helper script with these arguments, optionally in another directory. Its stderr is forwarded to ours.
+-- If it fails, its stdout is too, and a warning is shown, mentioning this context (eg a commodity) if non-empty.
+runHelper :: FilePath -> [String] -> Maybe FilePath -> String -> IO HelperResult
+runHelper script args mdir context = do
+  absscript <- makeAbsolute script  -- so that it's still found from another directory
+  eres <- try (readCreateProcessWithExitCode (proc absscript args){cwd = mdir} "")
+            :: IO (Either IOException (ExitCode, String, String))
+  case eres of
+    Left e
+      | isPermissionError e -> do
+          warnIO $ script <> " is not executable. You can fix it with: chmod +x " <> shellQuoteIfNeeded script
+          return HelperUnusable
+      | otherwise -> do
+          warnIO $ name <> " could not be run: " <> show e
+          return HelperUnusable
+    Right (ec, out, err) -> do
+      hPutStr stderr err
+      case ec of
+        ExitSuccess -> return $ HelperSucceeded out
+        ExitFailure n -> do
+          hPutStr stderr out
+          warnIO $ name <> " failed" <> (if null context then "" else " for " <> context) <> ", with exit code " <> show n
+          return $ if n == commandNotFound then HelperUnusable else HelperFailed
+  where
+    name = takeFileName script
+    commandNotFound = 127  -- the usual shell convention
 
 
 -- ====================================================================
@@ -96,8 +140,8 @@ dataScriptName = "getdata"
 -- | Run the data-fetching phase. If data/getdata is present, runs it with cwd = data/, forwarding both
 -- its stdout and its stderr to our stderr (it saves its data in files, so its
 -- output is progress information, and stdout is kept for data). If the helper
--- is missing, logs a skip notice and returns.
-fetchData :: CliOpts -> Journal -> IO ()
+-- is missing, logs a skip notice. Returns false if the helper failed.
+fetchData :: CliOpts -> Journal -> IO Bool
 fetchData CliOpts{rawopts_=rawopts} j = do
   let
     dryRun  = boolopt "dry-run" rawopts
@@ -106,22 +150,14 @@ fetchData CliOpts{rawopts_=rawopts} j = do
     script  = dataDir </> dataScriptName
   exists <- doesFileExist script
   if not exists
-    then hPutStrLn stderr $ "no " <> script <> " script, skipping data fetch"
+    then logNoScript script "transactions" >> return True
     else do
-      let cmdline = "cd " <> dataDir <> " && " <> dataScriptName
-      logCommand dryRun cmdline
-      unless dryRun $ do
-        eres <- try (readCreateProcessWithExitCode (proc script []){cwd = Just dataDir} "")
-                  :: IO (Either IOException (ExitCode, String, String))
-        case eres of
-          Left e ->
-            warn_ $ dataScriptName <> " failed: " <> show e
-          Right (ec, out, err) -> do
-            hPutStr stderr out
-            hPutStr stderr err
-            case ec of
-              ExitFailure n -> warn_ $ dataScriptName <> " exited " <> show n
-              ExitSuccess   -> return ()
+      logCommand dryRun $ "cd " <> dataDir <> " && " <> dataScriptName
+      if dryRun
+        then return True
+        else runHelper script [] (Just dataDir) "" >>= \case
+          HelperSucceeded out -> hPutStr stderr out >> return True
+          _                   -> return False
 
 
 -- ====================================================================
@@ -144,97 +180,115 @@ parsePrices txt = do
   hdl <- textToHandle txt
   fmap jpricedirectives <$> runExceptT (readJournal definputopts Nothing hdl)
 
--- | How the command's stdout will be presented, used only for logging.
--- The actual file write is done by the merge code at the end of the run.
-data Redirect
-  = ToStdout         -- ^ stdout (-o -); shown without any "> ..." suffix
-  | ToFile FilePath  -- ^ collected into a file; shown as " >FILE"
-
-redirSuffix :: Redirect -> String
-redirSuffix ToStdout    = ""
-redirSuffix (ToFile f)  = " >" <> f
-
--- | Run the prices-fetching phase. If prices/getprices is present, iterates over journal commodities
--- and invokes the helper once per commodity, merging results into
--- prices/<COMM>.prices files. If the helper is missing, logs a skip notice
--- and returns.
-fetchPrices :: CliOpts -> Journal -> IO ()
-fetchPrices CliOpts{rawopts_=rawopts} j = do
+-- | Run the prices-fetching phase. If prices/getprices is present, runs it for each of the journal's commodities
+-- other than the base currency, merging the results into prices/<COMM>.prices files (see 'mergeAndWritePrices').
+-- Then shows a summary, and if the journal doesn't include the updated files, says how to do that.
+-- If the helper is missing, logs a skip notice. Returns false if any prices could not be fetched or saved.
+fetchPrices :: CliOpts -> Journal -> IO Bool
+fetchPrices opts@CliOpts{rawopts_=rawopts} j = do
+  today <- getCurrentDay
   let
-    dryRun  = boolopt "dry-run" rawopts
-    moutput = case stringopt "output" rawopts of
-                "" -> Nothing
-                s  -> Just s
-    jdir     = takeDirectory (journalFilePath j)
-    script   = jdir </> pricesDirName </> pricesScriptName
-  exists <- doesFileExist script
-  if not exists
-    then hPutStrLn stderr $ "no " <> script <> " script, skipping prices fetch"
-    else do
-      today <- getCurrentDay
-      let
-        base      = journalBaseCurrencyCode j
-        commspans = commodityDateSpansByCode (journalPostings j)
-        codes     = nub . filter (/= base) . map toCurrencyCode $ journalCommoditiesUsed j
-        runFor    = runFetch script base commspans today dryRun
-      case moutput of
-        Just "-" ->
-          mapM_ (\code -> runFor ToStdout code >>= maybe (return ()) T.putStr) codes
-        Just outfile -> do
-          outs <- mapM (runFor (ToFile outfile)) codes
-          let combined = T.concat (catMaybes outs)
-          unless (T.null combined) $
-            mergeAndWritePrices outfile combined >>= reportOutcome outfile
-        Nothing ->
-          mapM_ (\code -> do
-                  let outfile = pricesFileFor jdir code
-                  mout <- runFor (ToFile outfile) code
-                  maybe (return ()) (mergeAndWritePrices outfile >=> reportOutcome outfile) mout)
-                codes
+    dryRun    = boolopt "dry-run" rawopts
+    moutput   = maybestringopt "output" rawopts
+    jdir      = takeDirectory (journalFilePath j)
+    script    = jdir </> pricesDirName </> pricesScriptName
+    base      = journalBaseCurrencyCode j
+    commspans = commodityDateSpansByCode (journalPostings j)
+    codes     = nub . filter (/= base) . map toCurrencyCode $ journalCommoditiesUsed j
+    fetches   = [(code, start) | code <- codes, Just (start, _) <- [M.lookup code commspans]]
+    outfile   = \code -> fromMaybe (pricesFileFor jdir code) moutput
+    args      = \(code, start) -> [T.unpack base, T.unpack code, show start, show today]
+    logFetch fetch@(code, _) = logCommand dryRun $ unwords (pricesScriptName : args fetch) <>
+      (if outfile code == "-" then "" else " >" <> outfile code)
 
--- | Fetch prices for one commodity. Logs the command line (see 'logCommand'),
--- runs the script (unless dry-run), and forwards its stderr.
--- Returns 'Nothing' if there are no prices to write — either because the
--- script failed (in which case a warning has been logged to stderr) or
--- because it produced no output. Otherwise returns 'Just' the captured stdout.
-runFetch :: FilePath -> CurrencyCode -> M.Map CurrencyCode (Day, Day) -> Day -> Bool
-         -> Redirect -> CurrencyCode -> IO (Maybe T.Text)
-runFetch script base commspans today dryRun redir code =
-  case M.lookup code commspans of
-    Nothing -> return Nothing
-    Just (start, _end) -> do
-      let code'   = T.unpack code
-          args    = [T.unpack base, code', show start, show today]
-          cmdline = unwords (pricesScriptName : args) <> redirSuffix redir
-      logCommand dryRun cmdline
-      if dryRun
-        then return Nothing
-        else do
-          eres <- try (readCreateProcessWithExitCode (proc script args) "")
-                    :: IO (Either IOException (ExitCode, String, String))
-          case eres of
-            Left e -> do
-              warn_ $ pricesScriptName <> " failed for " <> code' <> ": " <> show e
-              return Nothing
-            Right (ec, out, err) -> do
-              hPutStr stderr err
-              case ec of
-                ExitFailure n -> do
-                  warn_ $ pricesScriptName <> " exited " <> show n <> " for " <> code'
-                  return Nothing
-                ExitSuccess ->
-                  return $ if null out then Nothing else Just (T.pack out)
+    -- Fetch and save each commodity's prices, stopping early if the script is unusable.
+    fetchAll [] = return []
+    fetchAll (fetch@(code, _) : rest) = do
+      logFetch fetch
+      result <- runHelper script (args fetch) Nothing (T.unpack code)
+      outcome <- case result of
+        HelperSucceeded ""  -> return NoPrices
+        HelperSucceeded out -> savePrices (outfile code) (T.pack out)
+        _                   -> return FetchFailed
+      ((outfile code, outcome) :) <$>
+        if result == HelperUnusable then return [(outfile c, NotTried) | (c, _) <- rest] else fetchAll rest
+
+  exists <- doesFileExist script
+  if | not exists   -> logNoScript script "prices" >> return True
+     | null fetches -> hPutStrLn stderr "no commodities need prices" >> return True
+     | dryRun       -> mapM_ logFetch fetches >> return True
+     | otherwise    -> do
+        outcomes <- fetchAll fetches
+        hPutStrLn stderr $ pricesSummary $ map snd outcomes
+        unincluded <- filesNotInJournal opts j [f | (f, MergedWritten _ _) <- outcomes]
+        unless (null unincluded) $ hPutStr stderr $ unlines
+          ["These prices files are not included in the journal, so reports will not use them:"
+          ,"  " <> intercalate ", " (map takeFileName unincluded)
+          ,"To include all prices files, add this line to " <> journalFilePath j <> ":"
+          ,"  include " <> pricesDirName <> "/*.prices"
+          ]
+        return $ not $ any (isFailure . snd) outcomes
+
+-- | Merge some fetched prices into a file and report the outcome; or if the file is "-", print them.
+savePrices :: FilePath -> T.Text -> IO PricesOutcome
+savePrices "-" txt = T.putStr txt >> return Printed
+savePrices f txt = do
+  outcome <- mergeAndWritePrices f txt
+  reportOutcome f outcome
+  return outcome
+
+-- | Which of these files, which may have just been created, would not be read as part of the journal ?
+-- If any were not read before, this re-reads the journal, to see if it includes them now (eg with a glob pattern).
+-- If the journal can't be re-read, returns none.
+filesNotInJournal :: CliOpts -> Journal -> [FilePath] -> IO [FilePath]
+filesNotInJournal opts j fs
+  | "-" `elem` journalFilePaths j = return []
+  | otherwise = do
+      missing <- fs `notReadBy` j
+      if null missing
+        then return []
+        else runExceptT (journalReload opts) >>= either (const $ return []) (missing `notReadBy`)
+  where
+    paths `notReadBy` j' = do
+      jpaths <- mapM canonicalizePath $ journalFilePaths j'
+      filterM (fmap (`notElem` jpaths) . canonicalizePath) paths
 
 -- | Key by which we deduplicate two P directives.
 priceKey :: PriceDirective -> (Day, CommoditySymbol, CommoditySymbol)
 priceKey pd = (pddate pd, pdcommodity pd, acommodity (pdamount pd))
 
--- | Outcome of attempting to merge new prices into a file.
-data MergeOutcome
+-- | The outcome of attempting to fetch and save a commodity's prices.
+data PricesOutcome
   = MergedWritten Int Int       -- ^ wrote the file: existing kept, new added
+  | Printed                     -- ^ printed on stdout
   | NothingNew                  -- ^ no new keys; file untouched
+  | NoPrices                    -- ^ the helper succeeded but provided no prices
+  | FetchFailed                 -- ^ the helper failed (and a warning has been shown)
+  | NotTried                    -- ^ the helper was found to be unusable before this
   | NotPureFileRefused          -- ^ existing file has non-price content; refused
-  | PriceParseError String      -- ^ couldn't parse a prices blob
+  | OldPricesParseError String  -- ^ couldn't parse the existing prices file
+  | NewPricesParseError String  -- ^ couldn't parse the helper's output
+
+isFailure :: PricesOutcome -> Bool
+isFailure = \case
+  MergedWritten _ _ -> False
+  Printed           -> False
+  NothingNew        -> False
+  NoPrices          -> False
+  _                 -> True
+
+-- | A one-line summary of all the outcomes.
+pricesSummary :: [PricesOutcome] -> String
+pricesSummary outcomes = "prices: " <> intercalate ", " [show n <> " " <> label | (n, label) <- counts, n > 0]
+  where
+    count p = length $ filter p outcomes
+    counts =
+      [(count (\case MergedWritten _ _ -> True; Printed -> True; _ -> False), "updated")
+      ,(count (\case NothingNew -> True; _ -> False), "unchanged")
+      ,(count (\case NoPrices -> True; _ -> False), "with no prices")
+      ,(count (\o -> isFailure o && case o of NotTried -> False; _ -> True), "failed")
+      ,(count (\case NotTried -> True; _ -> False), "not tried")
+      ]
 
 -- | Quick textual safeguard: file contains only P directives and blank lines.
 isPurePricesFile :: T.Text -> Bool
@@ -245,7 +299,7 @@ isPurePricesFile =
 -- | Load existing P directives from a file. Empty list if file is missing.
 -- Returns Left if the file exists but contains content other than P
 -- directives / blank lines, or if it can't be parsed.
-loadExistingPrices :: FilePath -> IO (Either MergeOutcome [PriceDirective])
+loadExistingPrices :: FilePath -> IO (Either PricesOutcome [PriceDirective])
 loadExistingPrices f = do
   exists <- doesFileExist f
   if not exists
@@ -254,7 +308,7 @@ loadExistingPrices f = do
       txt <- T.readFile f
       if not (isPurePricesFile txt)
         then return (Left NotPureFileRefused)
-        else either (Left . PriceParseError) Right <$> parsePrices txt
+        else either (Left . OldPricesParseError) Right <$> parsePrices txt
 
 -- | Merge new prices into a destination file (creating if needed).
 -- 'newcontent' is the raw text we'd otherwise write — a journal-format
@@ -262,7 +316,7 @@ loadExistingPrices f = do
 -- new prices on unseen keys are added. The merged set is written sorted
 -- ascending by (date, from, to). If nothing new would be added, the file
 -- is left untouched.
-mergeAndWritePrices :: FilePath -> T.Text -> IO MergeOutcome
+mergeAndWritePrices :: FilePath -> T.Text -> IO PricesOutcome
 mergeAndWritePrices outfile newcontent = do
   eexisting <- loadExistingPrices outfile
   case eexisting of
@@ -270,7 +324,7 @@ mergeAndWritePrices outfile newcontent = do
     Right existing -> do
       enew <- parsePrices newcontent
       case enew of
-        Left e -> return (PriceParseError ("could not parse new prices: " <> e))
+        Left e -> return (NewPricesParseError e)
         Right newpds -> do
           let existingKeys = S.fromList (map priceKey existing)
               added        = filter ((`S.notMember` existingKeys) . priceKey) newpds
@@ -283,18 +337,20 @@ mergeAndWritePrices outfile newcontent = do
               T.writeFile outfile out
               return (MergedWritten (length existing) (length added))
 
--- | Write a one-line summary of a merge outcome to stderr.
-reportOutcome :: FilePath -> MergeOutcome -> IO ()
-reportOutcome outfile outcome = hPutStrLn stderr $ case outcome of
+-- | Report the outcome of merging prices into a file, on stderr.
+reportOutcome :: FilePath -> PricesOutcome -> IO ()
+reportOutcome outfile = \case
   MergedWritten ex ad ->
-    "wrote " <> outfile <> " (existing " <> show ex <> ", added " <> show ad <> ")"
+    hPutStrLn stderr $ "wrote " <> outfile <> " (existing " <> show ex <> ", added " <> show ad <> ")"
   NothingNew ->
-    outfile <> ": no new prices"
+    hPutStrLn stderr $ outfile <> ": no new prices"
   NotPureFileRefused ->
-    "Refusing to overwrite " <> outfile <>
-    ": it contains content other than P directives, which would be lost."
-  PriceParseError msg ->
-    outfile <> ": could not read existing prices: " <> msg
+    warnIO $ "not updating " <> outfile <> ", because it contains content other than P directives, which would be lost."
+  OldPricesParseError msg ->
+    warnIO $ "not updating " <> outfile <> ", because its existing prices could not be read: " <> msg
+  NewPricesParseError msg ->
+    warnIO $ "not updating " <> outfile <> ", because " <> pricesScriptName <> "'s output could not be read: " <> msg
+  _ -> return ()
 
 -- | Identify the (earliest, latest) posting date for each commodity used in these postings' main amounts.
 commodityDateSpansByCode :: [Posting] -> M.Map CurrencyCode (Day, Day)

@@ -1,6 +1,6 @@
 # Plan: get command and data-fetching setup UX
 
-Status: steps 1 and 2 done (2026-12-24); step 3 is next, to be discussed.
+Status: steps 1-3 done (2026-12-24); step 4 is next, to be discussed.
 
 Goal: a new user can go from `hledger init` to `hledger import --get` and reports using
 downloaded transactions and prices, with each step working or saying what to do next.
@@ -18,21 +18,21 @@ Starter files (`init`):
 3. [x] `get` fetches prices in standard codes (USD), but the starter journals use `$`,
    so value reports showed separate `$` and `USD` amounts.
 4. [ ] The example CSV's dates are always in 2026, though the years layout's journal is named for the current year.
-5. [ ] `init`'s next steps don't mention `import` or `get`.
+5. [x] `init`'s next steps don't mention `import` or `get`.
 
 The `get` command:
 
 6. [x] It created `data/` and `prices/` directories even with `--dry-run` or when there were no scripts
    (eg in the home directory, for users of `~/.hledger.journal`).
-7. [ ] It doesn't say when the prices files it writes are not included by the journal.
-8. [ ] When a script is missing, it doesn't say how to get one. Get.md doesn't mention `init` either.
-9. [ ] When a script fails or is not executable, it warns but exits with success, and `import -g` continues.
+7. [x] It doesn't say when the prices files it writes are not included by the journal.
+8. [x] When a script is missing, it doesn't say how to get one. Get.md doesn't mention `init` either.
+9. [x] When a script fails or is not executable, it warns but exits with success, and `import -g` continues.
    Permission errors are shown as raw Haskell exceptions.
 10. [ ] Scripts receive an empty stdin, and their output is shown only when they finish.
     So they can't ask for a password or 2FA code, and slow downloads look like a hang.
 11. [ ] It is slow: each run refetches every commodity's whole price history, one commodity at a time.
     (Four commodities with less than a month of prices took 49s.)
-12. [ ] A price parse error in the new prices is reported as "could not read existing prices: could not parse new prices".
+12. [x] A price parse error in the new prices is reported as "could not read existing prices: could not parse new prices".
 13. [ ] A commodity symbol containing `/` gives a prices file path in a subdirectory, which `prices/*.prices` doesn't match.
 
 The scripts:
@@ -45,7 +45,7 @@ The scripts:
 16. [x] `getprices` tried to fetch prices for symbols which can't be tickers (eg "My Fund").
 17. [x] `getprices` documented a `-v` option which it didn't have, and which was read as the base currency.
 18. [x] `getprices` showed just "command not found" when `pricehist` was not installed.
-19. [ ] That message is repeated for every commodity.
+19. [x] That message is repeated for every commodity.
 20. [ ] SimpleFIN setup needs three scripts copied, and secrets pasted into two of them.
 
 Docs:
@@ -70,16 +70,20 @@ Issues 1-3.
   so there is a new `prices/manual.prices` file, containing only comments. It's also a place for prices entered by hand.
 - The simple layout and the year-dirs example were updated similarly, where applicable.
 
-### 3. Make `get` say what to do next
+### 3. Make `get` say what to do next - done
 
 Issues 5, 7, 8, 9, 12, 19.
 
-- When a prices file it wrote is not one of the journal's files, print the `include` line to add.
-- When a script is missing, say that `hledger init` can create a starter one.
-- When a script is not executable, say so, with the `chmod` command.
-- Exit with non-zero status if anything failed, after attempting everything.
-- End the prices phase with a one-line summary (updated, unchanged, failed).
-- Mention `init` in Get.md, and `import --dry-run` in init's next steps.
+- When it writes a prices file that the journal doesn't include, it shows the `include` line to add.
+  A new file may be matched by an existing glob pattern, so it re-reads the journal to find out (only if needed).
+- When a script is missing, it points to the script's section of the manual, which mentions `init`.
+  (`init` itself is not ideal for an existing setup, since it also adds the other starter files.)
+- When a script is not executable, it says so, with the `chmod` command.
+- After attempting everything, it exits with an error if anything failed.
+- The prices phase ends with a one-line summary.
+- When `getprices` exits with 127 (a needed command was not found), it's not run for the remaining commodities.
+- `import --get` stops if `getdata` fails, but not if `getprices` fails.
+- `init` suggests `import --dry-run`, when there is example data.
 
 ### 4. Let scripts use the terminal
 
@@ -106,7 +110,13 @@ as `paypaljson` does with its credentials.
 
 ## Open questions
 
-- Should `import -g` stop if `getdata` fails? Recommended: yes, importing stale data quietly is confusing.
-  But then one unreliable bank blocks importing from the others, unless the script handles that.
 - Should `get` write prices in the journal's own symbols (`$`)? It would help existing users with no alias,
   but could mix symbols in their existing prices files. Recommended: not for now; rely on the alias, and hint about it.
+- Should there be a way to add just the starter scripts to an existing setup ? Eg an `init` layout with only those.
+
+## Decisions
+
+- `get` doesn't create the `data/` and `prices/` directories: they do nothing without a script in them,
+  they would appear in unexpected places like the home directory, and `init` creates them with the scripts.
+- `import --get` stops if `getdata` fails, since importing old data quietly is confusing.
+  A `getdata` which downloads from several places can handle failures itself, and exit successfully.

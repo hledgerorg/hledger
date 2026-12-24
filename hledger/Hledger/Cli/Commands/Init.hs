@@ -180,8 +180,8 @@ initcmd CliOpts{rawopts_=rawopts} _ = do
       | dryRun    -> putStrLn $ "would skip " <> p <> " (exists)"
       | otherwise -> warnIO $ "skipped " <> p <> ", it already exists"
   unless dryRun $ case target of
-    InitFile f -> showNextSteps f Nothing
-    InitDir d  -> showNextSteps (normalise $ d </> lMainJournal flayout) ((normalise . (d </>)) <$> lCombinedJournal flayout)
+    InitFile f -> showNextSteps f False Nothing
+    InitDir d  -> showNextSteps (normalise $ d </> lMainJournal flayout) (hasRules flayout) ((normalise . (d </>)) <$> lCombinedJournal flayout)
 
 -- | A usage error message for an unknown layout name, listing the layouts.
 unknownLayoutMsg :: String -> String
@@ -259,10 +259,15 @@ writeLayoutFile p f = do
   B.writeFile p $ lfContent f
   when (lfExecutable f) $ getPermissions p >>= setPermissions p . setOwnerExecutable True
 
--- | Suggest some next steps for using this main journal file, and the combining journal if any.
+-- | Does this layout have an example rules file, so that import has something to do ?
+hasRules :: FileLayout -> Bool
+hasRules = any ((== ".rules") . takeExtension . lfPath) . lFiles
+
+-- | Suggest some next steps for using this main journal file (which has example data to import, or not),
+-- and the combining journal if any.
 -- The commands use -f unless LEDGER_FILE already selects the main journal.
-showNextSteps :: FilePath -> Maybe FilePath -> IO ()
-showNextSteps mainj mcombinedj = do
+showNextSteps :: FilePath -> Bool -> Maybe FilePath -> IO ()
+showNextSteps mainj hasexampledata mcombinedj = do
   absj <- makeAbsolute mainj
   isdefault <- defaultJournalPathSafely >>= \case
     Left _  -> return False
@@ -276,6 +281,7 @@ showNextSteps mainj mcombinedj = do
       , ("hledger" <> fopt <> " is",    "show an income statement")
       , ("hledger" <> fopt <> " add",   "add transactions")
       ] ++
+      [ ("hledger" <> fopt <> " import --dry-run", "preview importing the example CSV data") | hasexampledata ] ++
       [ ("hledger -f " <> shellQuoteIfNeeded cj <> " bs", "show a balance sheet using all years' journals") | cj <- maybeToList mcombinedj ] ++
       [ ("hledger setup",               "check/show more details about your hledger installation")
       ]

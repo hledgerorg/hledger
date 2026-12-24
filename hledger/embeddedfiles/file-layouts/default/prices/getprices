@@ -141,7 +141,7 @@ fi
 
 if ! hash pricehist 2>/dev/null; then
     echo "getprices: this script needs pricehist, please install it, eg with: uv tool install pricehist" >&2
-    exit 1
+    exit 127  # command not found; tells hledger get not to try the other commodities
 fi
 
 # Run pricehist to fetch prices in the date range, as P directives, and print them.

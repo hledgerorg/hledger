@@ -37,8 +37,16 @@ Prices are fetched and saved using standard currency codes, like USD.
 If your journal uses a symbol instead, like $, declare the code as its [alias](#commodity-aliases),
 eg: `commodity $1000.00  ; alias:USD`.
 
+After writing prices files, `get` tells you if the journal does not include them.
+
+### Output and errors
+
 Commands being run, and files being updated, are logged to stderr.
 With `--dry-run`, you can preview the commands without running them.
+
+If a script does not exist, that phase is skipped.
+If a script fails, `get` shows a warning and continues with the remaining work,
+then reports an error (with a non-zero exit code) at the end.
 
 ### Merging new prices
 
@@ -60,12 +68,18 @@ Data downloading varies for everyone, and needs to be easily customisable, so it
 If you want `get` to download transaction data for you,
 make your own `getdata` shell script (or executable program),
 and install it in the `data` directory next to your main journal file.
+Create that directory if needed, and make the script executable (eg with `chmod +x data/getdata`).
 
 It should download zero or more transaction data files into its current directory.
 Anything it prints (on stdout or stderr) is shown on stderr, as progress output.
 These are typically bank/brokerage CSV/TSV/SSV files, but could be anything that your hledger rules files can read.
 The hledger repo's [getdata](https://github.com/hledgerorg/hledger/blob/main/hledger/embeddedfiles/file-layouts/default/data/getdata)
 is a stub you can start from, with commented examples.
+(If you are starting a new journal, [`hledger init`](#init) will install this and `getprices` for you.)
+
+If something goes wrong, it should exit with a non-zero exit code.
+Then `import --get` will stop, rather than importing old data.
+If you download from several places and want to import what succeeded, make your script handle those failures and exit successfully.
 
 #### getprices
 
@@ -82,3 +96,8 @@ Or, you can make your own `getprices` script. It should accept 3-4 arguments:
 - ISO code for the commodity to be priced
 - ISO start date
 - optional ISO end date (default: today)
+
+and print P directives on stdout (or nothing, if it has no prices for that commodity).
+If something goes wrong, it should exit with a non-zero exit code;
+or with 127 if it can't work for any commodity (eg because a command it needs is not installed),
+and then `get` will not run it for the remaining commodities.

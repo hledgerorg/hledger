@@ -25,7 +25,7 @@ import Hledger
 import Hledger.Cli.CliOptions
 import Hledger.Cli.Commands.Add (appendToJournalFileOrStdout, journalFileTextAfterAppends)
 import Hledger.Cli.Utils (journalCheckChange)
-import Hledger.Cli.Commands.Get (getcmd)
+import Hledger.Cli.Commands.Get (fetchData, fetchPrices)
 import Hledger.Cli.Commands.Print (layoutFlag, layoutFromRawOpts)
 import System.Directory (canonicalizePath, doesDirectoryExist, getCurrentDirectory, listDirectory)
 import System.IO (stderr)
@@ -44,8 +44,12 @@ importmode = hledgerCommandMode
   ([], Just $ argsFlag "[-f JOURNALFILE] [DATAFILES]")
 
 importcmd opts@CliOpts{rawopts_=rawopts,inputopts_=iopts} j = do
-  -- With -g/--get, run the get command first to fetch new data before importing.
-  when (boolopt "get" rawopts) $ getcmd opts j
+  -- With -g/--get, do what the get command does first, to fetch new data before importing.
+  -- If fetching transactions fails, stop, rather than quietly importing old data. Prices are not essential.
+  when (boolopt "get" rawopts) $ do
+    dataok <- fetchData opts j
+    unless dataok $ error' "could not fetch new transactions, so nothing was imported.\nTo import without fetching, omit -g/--get."
+    void $ fetchPrices opts j
   -- XXX could be helpful to show the last-seen date, and number of old transactions, too
   target <- importTarget j $ maybestringopt "to" rawopts
   let

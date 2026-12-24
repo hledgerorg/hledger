@@ -20,11 +20,12 @@ created prices/manual.prices
 created rules/bankofireland-checking.csv.rules
 
 Next steps:
-  hledger check  # check the journal
-  hledger bs     # show a balance sheet
-  hledger is     # show an income statement
-  hledger add    # add transactions
-  hledger setup  # check/show more details about your hledger installation
+  hledger check             # check the journal
+  hledger bs                # show a balance sheet
+  hledger is                # show an income statement
+  hledger add               # add transactions
+  hledger import --dry-run  # preview importing the example CSV data
+  hledger setup             # check/show more details about your hledger installation
 
 # ** 3. Existing files are skipped with a warning and left unchanged; missing files are created.
 $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; mkdir rules; echo mine > main.journal; echo mine > rules/bankofireland-checking.csv.rules; hledger -n init --dry-run; hledger -n init 2>&1 >/dev/null; echo "exit $?"; cat main.journal rules/bankofireland-checking.csv.rules; test -f payees.journal && echo ok; rm -rf "$D"'
