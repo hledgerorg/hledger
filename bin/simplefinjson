@@ -13,7 +13,7 @@
 # (Or use a secrets manager, like https://bitwarden.com/help/secrets-manager-quick-start.)
 SIMPLEFIN_ACCESS_URL=''
 
-date() { if hash gdate 2>/dev/null; then gdate "$@"; else date "$@"; fi }
+date() { if hash gdate 2>/dev/null; then gdate "$@"; else command date "$@"; fi }
 
 START=`date +%s -d '-30 days'`
 ACCTPARAM=${1:+&account=$1}

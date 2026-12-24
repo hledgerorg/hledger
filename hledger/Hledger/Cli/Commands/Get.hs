@@ -3,9 +3,9 @@
 The @get@ command fetches data for the journal:
 
 1. Transactions, by running a @getdata@ helper script in the journal's
-   @data/@ directory (creating the directory if missing).
+   @data/@ directory.
 2. Market prices, by running a @getprices@ helper script in the journal's
-   @prices/@ directory (creating the directory if missing).
+   @prices/@ directory.
 
 Each phase is skipped (with a notice) when its helper is not present.
 
@@ -93,8 +93,7 @@ logCommand dryRun cmdline = hPutStrLn stderr $ (if dryRun then "would run: " els
 dataScriptName :: FilePath
 dataScriptName = "getdata"
 
--- | Run the data-fetching phase. Ensures the journal's data/ directory exists,
--- then if data/getdata is present, runs it with cwd = data/, forwarding both
+-- | Run the data-fetching phase. If data/getdata is present, runs it with cwd = data/, forwarding both
 -- its stdout and its stderr to our stderr (it saves its data in files, so its
 -- output is progress information, and stdout is kept for data). If the helper
 -- is missing, logs a skip notice and returns.
@@ -105,7 +104,6 @@ fetchData CliOpts{rawopts_=rawopts} j = do
     jdir    = takeDirectory (journalFilePath j)
     dataDir = jdir </> dataDirName
     script  = dataDir </> dataScriptName
-  createDirectoryIfMissing True dataDir
   exists <- doesFileExist script
   if not exists
     then hPutStrLn stderr $ "no " <> script <> " script, skipping data fetch"
@@ -156,8 +154,7 @@ redirSuffix :: Redirect -> String
 redirSuffix ToStdout    = ""
 redirSuffix (ToFile f)  = " >" <> f
 
--- | Run the prices-fetching phase. Ensures the journal's prices/ directory
--- exists, then if prices/getprices is present, iterates over journal commodities
+-- | Run the prices-fetching phase. If prices/getprices is present, iterates over journal commodities
 -- and invokes the helper once per commodity, merging results into
 -- prices/<COMM>.prices files. If the helper is missing, logs a skip notice
 -- and returns.
@@ -169,9 +166,7 @@ fetchPrices CliOpts{rawopts_=rawopts} j = do
                 "" -> Nothing
                 s  -> Just s
     jdir     = takeDirectory (journalFilePath j)
-    pricesDir = jdir </> pricesDirName
-    script    = pricesDir </> pricesScriptName
-  createDirectoryIfMissing True pricesDir
+    script   = jdir </> pricesDirName </> pricesScriptName
   exists <- doesFileExist script
   if not exists
     then hPutStrLn stderr $ "no " <> script <> " script, skipping prices fetch"

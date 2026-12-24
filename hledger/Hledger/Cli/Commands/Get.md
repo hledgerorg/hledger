@@ -16,25 +16,21 @@ By default, this command fetches both transactions and prices.
 
 ### Phase 1: transactions data
 
-1. Creates a `data/` directory next to the main journal file, if it does not exist.
-2. If the `data/getdata` helper script exists, runs it in the data directory,
-   so it can save downloaded files (CSV/TSV/JSON/OFX/etc.) there.
+If there is a `data/getdata` helper script next to the main journal file,
+hledger runs it in the `data/` directory,
+so it can save downloaded files (CSV/TSV/JSON/OFX/etc.) there.
 
 ### Phase 2: prices
 
-1. Creates a `prices/` directory next to the main journal file, if it does not exist.
-2. If the `prices/getprices` helper script exists,
-   hledger first guesses the journal's base currency
-   (the commodity most used as the target in P price directives;
-   or if there are no P directives, the commodity most used in postings;
-   or if there are no postings, "USD").
-   Then for each other commodity in the journal, it fetches daily market prices in the base currency,
-   from that commodity's earliest transaction until today,
-   by running `getprices BASECUR COMM START END`.
-   Each commodity's prices are merged into `prices/<COMM>.prices`, preserving existing prices.
-
-Commands being run, and files being updated, are logged to stderr.
-With `--dry-run`, you can preview the commands without running them.
+If there is a `prices/getprices` helper script next to the main journal file,
+hledger first guesses the journal's base currency
+(the commodity most used as the target in P price directives;
+or if there are no P directives, the commodity most used in postings;
+or if there are no postings, "USD").
+Then for each other commodity in the journal, it fetches daily market prices in the base currency,
+from that commodity's earliest transaction until today,
+by running `getprices BASECUR COMM START END`.
+Each commodity's prices are merged into `prices/<COMM>.prices`, preserving existing prices.
 
 ### Merging new prices
 
