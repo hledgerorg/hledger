@@ -7,6 +7,7 @@
 module Hledger.Cli.Commands.Import (
   importmode
  ,importcmd
+ ,discoverRulesFiles
 )
 where
 

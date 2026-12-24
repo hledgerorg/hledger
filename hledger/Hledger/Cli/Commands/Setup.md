@@ -11,6 +11,9 @@ no command-specific flags
 This is a good first command to run after installing hledger.
 Also after upgrading, or when something's not working, or just when you want a reminder of where things are.
 
+It also checks the scripts and files used by [get](#get) and [import](#import) for downloading data, if you have them,
+but does not run the scripts; you can use `hledger get` to test those.
+
 It makes one network request to detect the latest hledger release version. It's ok if this fails or times out.
 It will use ANSI color by default, unless disabled by NO_COLOR or --color=n.
 It does not use a pager or a config file.
@@ -40,5 +43,9 @@ terminal
 journal
   the LEDGER_FILE variable is defined ?    yes  /Users/user/finance/main.journal
   a default journal file is readable ?     yes  /Users/user/finance/main.journal
+  ...
+downloads
+  a getdata script exists ?                yes  /Users/user/finance/data/getdata
+  it is executable ?                       yes  
   ...
 ```

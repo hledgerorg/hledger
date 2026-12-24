@@ -1,11 +1,11 @@
 # Plan: get command and data-fetching setup UX improvement
 
-Status: all steps done (2026-12-24). See "Later" and "Open questions" for what remains.
+Status: all steps and issues done (2026-12-24). See "Later" and "Open questions" for what remains.
 
 Released so far:
 
 - In 2.0.2 (2026-12-24): steps 1 and 2, and `get`'s warning about unsafe `getprices` scripts (see PLAN-release-2.0.2.md).
-- For 2.1: steps 3-5 (in main's changelogs), step 6's changes to `getdata`, and issues 4 and 13.
+- For 2.1: steps 3-5 (in main's changelogs), step 6's changes to `getdata`, issues 4 and 13, and step 7.
 
 Goal: a new user can go from `hledger init` to `hledger import --get` and reports using
 downloaded transactions and prices, with each step working or saying what to do next.
@@ -134,10 +134,16 @@ Issues 20-23.
 - The starter `getdata` has a `fetch FILE COMMAND` function, which replaces the old file only on success,
   continues after a failure, and makes the script exit with an error at the end.
 
+### 7. Check the scripts in `setup` - done
+
+`hledger setup` has a "downloads" group, checking that the scripts exist, are executable, and are not the unsafe `getprices`;
+that `pricehist` is installed, if `getprices` mentions it (other than in comments); that there are rules files; and that the prices files are included.
+Missing scripts or rules files are shown as info, not problems, since downloading is optional. It doesn't run the scripts.
+There are no functional tests for `setup`, since it makes a network request.
+
 ### Later
 
-- `hledger setup` could check the scripts (present, executable), `pricehist`, and that the prices files are included.
-- Remove `get`'s check for unsafe `getprices` scripts, after a few releases.
+- Remove `get` and `setup`'s check for unsafe `getprices` scripts, after a few releases.
 
 ## Open questions
 

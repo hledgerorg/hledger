@@ -52,6 +52,8 @@ Such failures are often temporary (eg a price provider is unavailable), so they 
 But if a script can't be run at all, because it is not executable or a command it needs is not installed,
 `get` does the remaining work and then reports an error (with a non-zero exit code).
 
+To check that your scripts and prices files are set up correctly, you can run [`hledger setup`](#setup).
+
 ### Merging new prices
 
 Complete historical price data can be hard to get, so the prices phase is careful to preserve older prices.

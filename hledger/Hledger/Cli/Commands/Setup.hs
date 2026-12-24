@@ -54,7 +54,7 @@ where
 import Control.Concurrent (rtsSupportsBoundThreads)
 import Control.Exception
 import Control.Monad
--- import Data.ByteString qualified as B
+import Data.ByteString qualified as B
 import Data.Char
 import Data.Default (def)
 import Data.List
@@ -62,6 +62,7 @@ import Data.Map qualified as M
 import Data.Maybe
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as T
+import Data.Text.Encoding.Error qualified as T (lenientDecode)
 import Data.Version qualified (showVersion)
 import Network.HTTP.Client
 import Network.HTTP.Types (statusCode, hLocation)
@@ -77,6 +78,8 @@ import Text.Printf (printf)
 
 import Hledger
 import Hledger.Cli.CliOptions
+import Hledger.Cli.Commands.Get
+import Hledger.Cli.Commands.Import (discoverRulesFiles)
 import Hledger.Cli.Conf
 import Hledger.Cli.Version
 import System.Console.ANSI (hSupportsANSIColor)
@@ -122,7 +125,7 @@ setup _opts@CliOpts{rawopts_=_rawopts, reportspec_=_rspec} _ignoredj = do
   elatestversionnumstr <- getLatestHledgerVersion
   meconf <- setupHledger elatestversionnumstr
   setupTerminal meconf
-  setupJournal meconf
+  setupJournal meconf >>= mapM_ setupDownloads
   -- putStr "\n"
 
 ------------------------------------------------------------------------------
@@ -377,6 +380,8 @@ setupTerminal meconf = do
 
 ------------------------------------------------------------------------------
 
+-- Returns the default journal, if it could be read.
+setupJournal :: Maybe (Either String Conf) -> IO (Maybe Journal)
 setupJournal meconf = do
   pgroup "journal"
   let
@@ -541,6 +546,67 @@ setupJournal meconf = do
       if strict
       then i Y "commodities and accounts must be declared"
       else i N "you can add -s to check them"
+
+  return $ either (const Nothing) Just ej
+
+------------------------------------------------------------------------------
+
+-- | Check the things used by the get and import commands to download and import data, for this journal.
+-- They are optional, so if they don't exist that's shown as info, not as a problem.
+-- This doesn't run the helper scripts.
+setupDownloads :: Journal -> IO ()
+setupDownloads j = do
+  pgroup "downloads"
+  let
+    jdir       = takeDirectory $ journalFilePath j
+    pricesdir  = jdir </> pricesDirName
+    dataScript = jdir </> dataDirName </> dataScriptName
+    pricesScript = pricesdir </> pricesScriptName
+
+    -- Check for a helper script, and if it exists, check that it's executable, then do any other checks.
+    checkScript script othercheck = do
+      pdesc $ "a " <> takeFileName script <> " script exists ?"
+      exists <- doesFileExist script
+      if not exists
+      then i N $ "to add one: " <> addScriptsCommand jdir
+      else do
+        i Y script
+        pdesc "it is executable ?"
+        isexecutable <- executable <$> getPermissions script
+        if isexecutable then p Y "" else p N $ "to fix: chmod +x " <> shellQuoteIfNeeded script
+        othercheck
+
+  checkScript dataScript $ return ()
+
+  pdesc "import rules files exist ?"
+  rulesfiles <- discoverRulesFiles $ jdir </> rulesDirName
+  if null rulesfiles then i N "" else i Y $ show (length rulesfiles) <> " rules files"
+
+  checkScript pricesScript $ do
+    pdesc "it is a safe version ?"
+    unsafe <- isUnsafePricesScript pricesScript
+    if unsafe then p N $ "please replace it: " <> updatingGetpricesUrl else p Y ""
+
+    usespricehist <- pricesScript `mentions` "pricehist"
+    when usespricehist $ do
+      pdesc "pricehist, which it uses, is installed ?"
+      findExecutable "pricehist" >>= maybe (p N "eg: uv tool install pricehist") (p Y)
+
+  pricesfiles <- filter ((== ".prices") . takeExtension) <$> listDirectorySafely pricesdir
+  unless (null pricesfiles) $ do
+    pdesc "prices files are included ?"
+    unincluded <- map (pricesdir </>) pricesfiles `filesNotReadBy` j
+    if null unincluded
+    then p Y $ show (length pricesfiles) <> " prices files"
+    else p N $ show (length unincluded) <> " are not; to include all, add to journal: include " <> pricesDirName <> "/*.prices"
+
+  where
+    listDirectorySafely d = either (\(_ :: IOException) -> []) id <$> try (listDirectory d)
+
+    -- Does this script contain this text, other than in comment lines ?
+    mentions f txt = either (\(_ :: IOException) -> False) (any ismention . T.lines . T.decodeUtf8With T.lenientDecode)
+      <$> try (B.readFile f)
+      where ismention l = not ("#" `T.isPrefixOf` T.stripStart l) && txt `T.isInfixOf` l
 
 ------------------------------------------------------------------------------
 

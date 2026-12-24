@@ -27,6 +27,14 @@ module Hledger.Cli.Commands.Get (
  ,fetchPrices
  ,FetchResult(..)
  ,warnIfIncomplete
+  -- * Helpers for checking the setup
+ ,dataScriptName
+ ,pricesScriptName
+ ,pricesDirName
+ ,addScriptsCommand
+ ,filesNotReadBy
+ ,isUnsafePricesScript
+ ,updatingGetpricesUrl
 ) where
 
 import Control.Exception (IOException, try)
@@ -112,8 +120,12 @@ logCommand dryRun cmdline = hPutStrLn stderr $ (if dryRun then "would run: " els
 -- | Say that a phase is being skipped because its helper script does not exist, and how to add one.
 logNoScript :: FilePath -> String -> IO ()
 logNoScript script what = hPutStrLn stderr $
-  "no " <> script <> " script, skipping " <> what <> " (to add one: hledger init --template get " <> shellQuoteIfNeeded jdir <> ")"
+  "no " <> script <> " script, skipping " <> what <> " (to add one: " <> addScriptsCommand jdir <> ")"
   where jdir = takeDirectory $ takeDirectory script
+
+-- | The command which adds any missing helper scripts to this directory, where the main journal file is.
+addScriptsCommand :: FilePath -> String
+addScriptsCommand jdir = "hledger init --template get " <> shellQuoteIfNeeded jdir
 
 -- | The result of running a helper script.
 data HelperResult
@@ -296,14 +308,16 @@ filesNotInJournal :: CliOpts -> Journal -> [FilePath] -> IO [FilePath]
 filesNotInJournal opts j fs
   | "-" `elem` journalFilePaths j = return []
   | otherwise = do
-      missing <- fs `notReadBy` j
+      missing <- fs `filesNotReadBy` j
       if null missing
         then return []
-        else runExceptT (journalReload opts) >>= either (const $ return []) (missing `notReadBy`)
-  where
-    paths `notReadBy` j' = do
-      jpaths <- mapM canonicalizePath $ journalFilePaths j'
-      filterM (fmap (`notElem` jpaths) . canonicalizePath) paths
+        else runExceptT (journalReload opts) >>= either (const $ return []) (missing `filesNotReadBy`)
+
+-- | Which of these files were not read when reading this journal ?
+filesNotReadBy :: [FilePath] -> Journal -> IO [FilePath]
+filesNotReadBy fs j = do
+  jpaths <- mapM canonicalizePath $ journalFilePaths j
+  filterM (fmap (`notElem` jpaths) . canonicalizePath) fs
 
 -- | Does this script contain the line in 2.0 and 2.0.1's starter getprices script
 -- which could run shell code found in commodity symbols ? (Ignoring commented-out lines.)
@@ -312,6 +326,10 @@ isUnsafePricesScript :: FilePath -> IO Bool
 isUnsafePricesScript f = either (const False) (any isUnsafeLine . B8.lines) <$> (try (B8.readFile f) :: IO (Either IOException B8.ByteString))
   where
     isUnsafeLine l = not ("#" `B8.isPrefixOf` B8.dropWhile isSpace l) && "eval \"$CMD\"" `B8.isInfixOf` l
+
+-- | Where we explain how to replace an unsafe getprices script.
+updatingGetpricesUrl :: String
+updatingGetpricesUrl = "https://hledger.org/hledger.html#updating-getprices"
 
 -- | Is this commodity symbol free of characters that are special to the shell ?
 isShellSafe :: CurrencyCode -> Bool
@@ -326,7 +344,7 @@ withoutUnsafe script base code xs = do
     then return xs
     else do
       warnIO $ script <> " is an old version with a security problem.\n"
-        <> "Please replace it: see https://hledger.org/hledger.html#updating-getprices"
+        <> "Please replace it: see " <> updatingGetpricesUrl
       let (ok, notok) = partition (\x -> isShellSafe base && isShellSafe (code x)) xs
       unless (null notok) $ warnIO $
         "until then, not fetching prices for: " <> intercalate ", " (map (T.unpack . code) notok)
