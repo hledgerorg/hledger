@@ -19,7 +19,7 @@ SECRET=$PAYPAL_SECRET
 # GNU date (gdate on mac)
 date() 
 { 
-    if hash gdate 2>/dev/null; then gdate "$@"; else date "$@"; fi
+    if hash gdate 2>/dev/null; then gdate "$@"; else command date "$@"; fi
 }
 
 # max date range is 31d

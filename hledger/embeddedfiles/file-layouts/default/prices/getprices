@@ -13,7 +13,7 @@
 
 usage() {
     cat <<EOF
-getprices [-v] BASECUR COMM START [END]
+getprices BASECUR COMM START [END]
 
 Fetch daily historical prices for one commodity over a date range,
 as hledger P directives, using pricehist by default.
@@ -28,7 +28,7 @@ Examples:
 
 \$ getprices USD EUR 2026-01-01
 \$ getprices USD EUR 2026-01-01 2026-12-31
-\$ getprices -v USD BTC 2026-01-01
+\$ getprices USD BTC 2026-01-01
 
 EOF
 }
@@ -83,6 +83,11 @@ while [ $# -gt 0 ]; do
             usage
             exit 0
             ;;
+        -*)
+            echo "getprices: unknown option $1" >&2
+            usage >&2
+            exit 1
+            ;;
         *)
             break
             ;;
@@ -132,6 +137,11 @@ else
     SOURCE="yahoo"
     PAIR="$COMM"
 
+fi
+
+if ! hash pricehist 2>/dev/null; then
+    echo "getprices: this script needs pricehist, please install it, eg with: uv tool install pricehist" >&2
+    exit 1
 fi
 
 # Run pricehist to fetch prices in the date range, as P directives, and print them.

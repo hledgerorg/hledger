@@ -11,3 +11,8 @@ P 2024-01-04 X 1002,75 EUR
 # ** 2. The starter getprices script skips commodity symbols which can't be tickers, and doesn't run shell code in them.
 $ bash ../embeddedfiles/file-layouts/default/prices/getprices USD 'X$(echo injected)' 2026-01-01 2026-01-02
 >2 /^getprices: skipping X\$\(echo injected\) in USD/
+
+# ** 3. With no helper scripts, get says so, and creates no directories.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; echo >main.journal; hledger --no-conf -f main.journal get 2>&1 | grep -c "^no .* script, skipping"; ls; rm -rf "$D"'
+2
+main.journal
