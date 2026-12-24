@@ -103,7 +103,8 @@ $ hledger -n init --template nosuch
 >2 /There is no "nosuch" template. The templates are:
   simple .*
   default .*
-  years .*/
+  years .*
+  get .*/
 >= 1
 
 # ** 16. The default layout's example rules file works: import can preview the example data.
@@ -127,3 +128,13 @@ P 2026-01-05 AAPL 300 USD
 $ hledger -n init --dry-run --layout simple
 would create main.journal
 >2 /Warning: init's --layout option is deprecated, please use --template instead/
+
+# ** 19. --template get adds just the get command's files to an existing setup.
+$ sh -c 'E=$(pwd)/../../examples/file-layouts; D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init --template get fin | head -n 6; diff -r fin "$E/get" && test -x fin/data/getdata && test -x fin/prices/getprices && echo ok; rm -rf "$D"'
+created fin/data/getdata
+created fin/prices/getprices
+created fin/prices/manual.prices
+
+Next steps:
+- Customise fin/data/getdata to download your transaction data.
+ok

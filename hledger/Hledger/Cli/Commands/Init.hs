@@ -67,7 +67,8 @@ data FileLayout = FileLayout
   { lName            :: String
   , lDescription     :: String
   , lFiles           :: [LayoutFile]  -- ^ in the order they are reported
-  , lMainJournal     :: FilePath      -- ^ the journal to use day to day, relative to the layout's root
+  , lMainJournal     :: Maybe FilePath  -- ^ the journal to use day to day, relative to the layout's root;
+                                        --   or nothing, if this layout just adds to an existing setup
   , lCombinedJournal :: Maybe FilePath  -- ^ a journal combining several main journals, if any
   }
 
@@ -75,18 +76,21 @@ data FileLayout = FileLayout
 -- Their files are in embeddedfiles/file-layouts/LAYOUT/; keep these definitions synced with those
 -- (and with package.yaml's extra-source-files). The init functional tests compare the results with those directories.
 layouts :: [FileLayout]
-layouts = [simpleLayout, defaultLayout, yearsLayout]
+layouts = [simpleLayout, defaultLayout, yearsLayout, getLayout]
 
-simpleLayout, defaultLayout, yearsLayout :: FileLayout
+simpleLayout, defaultLayout, yearsLayout, getLayout :: FileLayout
 simpleLayout = FileLayout "simple" "one journal file, with optional declarations commented out"
-  [simpleMainJournal] "main.journal" Nothing
+  [simpleMainJournal] (Just "main.journal") Nothing
 defaultLayout = FileLayout "default" "a main journal, declaration files, and directories for data, prices and rules"
-  defaultFiles "main.journal" Nothing
+  defaultFiles (Just "main.journal") Nothing
 yearsLayout = FileLayout "years" "like default, but with a journal for each year, and all.journal to combine them"
   ([ LayoutFile "2026.journal" False $(embedFileRelativeBytes "embeddedfiles/file-layouts/years/2026.journal")
    , LayoutFile "all.journal"  False $(embedFileRelativeBytes "embeddedfiles/file-layouts/years/all.journal")
    ] ++ filter ((/= "main.journal") . lfPath) defaultFiles)
-  "2026.journal" (Just "all.journal")
+  (Just "2026.journal") (Just "all.journal")
+getLayout = FileLayout "get" "just the files needed by the get command, for adding to an existing setup"
+  (filter ((`elem` ["getdata", "getprices", "manual.prices"]) . takeFileName . lfPath) defaultFiles)
+  Nothing Nothing
 
 -- | Find a built-in layout by name.
 lookupLayout :: String -> Maybe FileLayout
@@ -99,7 +103,7 @@ layoutYear = "2026"
 -- | Adapt a layout to the given year: in files whose name contains 'layoutYear',
 -- replace it with this year, in their name and their content.
 layoutForYear :: Integer -> FileLayout -> FileLayout
-layoutForYear y l = l{lFiles = map forYear $ lFiles l, lMainJournal = forYearPath $ lMainJournal l}
+layoutForYear y l = l{lFiles = map forYear $ lFiles l, lMainJournal = forYearPath <$> lMainJournal l}
   where
     year = show y
     hasYear = (layoutYear `isInfixOf`) . takeFileName
@@ -186,7 +190,9 @@ initcmd CliOpts{rawopts_=rawopts} _ = do
       | otherwise -> warnIO $ "skipped " <> p <> ", it already exists"
   unless dryRun $ case target of
     InitFile f -> showNextSteps f False Nothing
-    InitDir d  -> showNextSteps (normalise $ d </> lMainJournal flayout) (hasRules flayout) ((normalise . (d </>)) <$> lCombinedJournal flayout)
+    InitDir d  -> case lMainJournal flayout of
+      Just f  -> showNextSteps (normalise $ d </> f) (hasRules flayout) ((normalise . (d </>)) <$> lCombinedJournal flayout)
+      Nothing -> showGetNextSteps d
 
 -- | A usage error message for an unknown template name, listing the templates.
 unknownLayoutMsg :: String -> String
@@ -227,7 +233,7 @@ classifyInitArg isdir arg
 -- | The files to write, at their destination paths.
 -- A journal file target gets the layout's main journal content.
 destinations :: FileLayout -> InitTarget -> [(FilePath, LayoutFile)]
-destinations l (InitFile f) = [(normalise f, mf) | mf <- take 1 $ filter ((== lMainJournal l) . lfPath) $ lFiles l]
+destinations l (InitFile f) = [(normalise f, mf) | mf <- take 1 $ filter ((== lMainJournal l) . Just . lfPath) $ lFiles l]
 destinations l (InitDir d)  = [(normalise $ d </> lfPath f, f) | f <- lFiles l]
 
 -- | All the directories above a path, nearest first, as far as the path reaches
@@ -302,6 +308,21 @@ showNextSteps mainj hasexampledata mcombinedj = do
       , "(see https://hledger.org/hledger.html#setting-ledger_file)."
       ]]
 
+-- | Suggest some next steps after adding the get command's files, in this directory, to an existing setup.
+showGetNextSteps :: FilePath -> IO ()
+showGetNextSteps d = putStr $ unlines
+  [ ""
+  , "Next steps:"
+  , "- Customise " <> normalise (d </> "data" </> "getdata") <> " to download your transaction data."
+  , "- Install pricehist, or customise " <> normalise (d </> "prices" </> "getprices") <> " to download prices some other way."
+  , "- In your main journal, which should be in the same directory as data and prices, include the prices:"
+  , "    include prices/*.prices"
+  , "- If it uses a symbol like $, declare the currency code used by downloaded prices as its alias:"
+  , "    commodity $1000.00  ; alias:USD"
+  , "- Preview what will be run: hledger get --dry-run"
+  , "For more about these, see: hledger help get"
+  ]
+
 tests_Init = testGroup "Init" [
    testCase "classifyInitArg" $ do
     classifyInitArg True  "x.journal"      @?= Right (InitDir "x.journal")
@@ -324,7 +345,7 @@ tests_Init = testGroup "Init" [
   ,testCase "layoutForYear" $ do
     let l = layoutForYear 2031 yearsLayout
         yearfile = find ((== "2031.journal") . lfPath) (lFiles l)
-    lMainJournal l @?= "2031.journal"
+    lMainJournal l @?= Just "2031.journal"
     map lfPath (take 2 $ lFiles l) @?= ["2031.journal", "all.journal"]
     fmap (B.isInfixOf "2026" . lfContent) yearfile @?= Just False
     fmap (B.isInfixOf "2031-01-01" . lfContent) yearfile @?= Just True

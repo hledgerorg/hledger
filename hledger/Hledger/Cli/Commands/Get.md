@@ -77,7 +77,10 @@ When you run `get` in a terminal, the script can also ask for input, such as a p
 These are typically bank/brokerage CSV/TSV/SSV files, but could be anything that your hledger rules files can read.
 The hledger repo's [getdata](https://github.com/hledgerorg/hledger/blob/main/hledger/embeddedfiles/file-layouts/default/data/getdata)
 is a stub you can start from, with commented examples.
-(If you are starting a new journal, [`hledger init`](#init) will install this and `getprices` for you.)
+
+You can install this, and the `getprices` script below, with [`hledger init --template get DIR`](#init),
+where DIR is the directory containing your main journal file.
+(Or if you are starting a new journal, `hledger init` will install them.)
 
 If something goes wrong, it should exit with a non-zero exit code.
 Then `import --get` will stop, rather than importing old data.

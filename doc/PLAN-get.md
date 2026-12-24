@@ -1,6 +1,6 @@
 # Plan: get command and data-fetching setup UX
 
-Status: steps 1-4 done (2026-12-24); step 5 is next, to be discussed.
+Status: steps 1-5 done (2026-12-24); step 6 is next, to be discussed.
 
 Goal: a new user can go from `hledger init` to `hledger import --get` and reports using
 downloaded transactions and prices, with each step working or saying what to do next.
@@ -30,8 +30,7 @@ The `get` command:
    Permission errors are shown as raw Haskell exceptions.
 10. [x] Scripts receive an empty stdin, and their output is shown only when they finish.
     So they can't ask for a password or 2FA code, and slow downloads look like a hang.
-11. [ ] It is slow: each run refetches every commodity's whole price history, one commodity at a time.
-    (Four commodities with less than a month of prices took 49s.)
+11. [x] Each run refetches every commodity's whole price history. Not changing this, see Decisions.
 12. [x] A price parse error in the new prices is reported as "could not read existing prices: could not parse new prices".
 13. [ ] A commodity symbol containing `/` gives a prices file path in a subdirectory, which `prices/*.prices` doesn't match.
 
@@ -76,8 +75,7 @@ Issues 5, 7, 8, 9, 12, 19.
 
 - When it writes a prices file that the journal doesn't include, it shows the `include` line to add.
   A new file may be matched by an existing glob pattern, so it re-reads the journal to find out (only if needed).
-- When a script is missing, it points to the script's section of the manual, which mentions `init`.
-  (`init` itself is not ideal for an existing setup, since it also adds the other starter files.)
+- When a script is missing, it says how to add one (see step 5).
 - When a script is not executable, it says so, with the `chmod` command.
 - After attempting everything, it exits with an error if anything failed.
 - The prices phase ends with a one-line summary.
@@ -97,11 +95,10 @@ Issue 10.
 - Tested in a pseudo-terminal: a hidden 2FA-style prompt, in `get` and in the REPL; live output;
   Ctrl-C in both scripts, leaving no processes behind. The functional tests can't cover these.
 
-### 5. Fetch only new prices
+### 5. Add a `get` template to `init` - done
 
-Issue 11. When a commodity's prices file already covers its earliest needed date,
-start from the file's last date. Consider how to ask for a full refetch (deleting the file does it).
-Weekends and holidays mean the first saved date can be a few days after the needed one.
+`hledger init --template get DIR` adds just the starter scripts and `prices/manual.prices` to an existing setup,
+and suggests next steps. When a script is missing, `get` shows this command.
 
 ### 6. Write the walkthrough
 
@@ -118,7 +115,6 @@ as `paypaljson` does with its credentials.
 
 - Should `get` write prices in the journal's own symbols (`$`)? It would help existing users with no alias,
   but could mix symbols in their existing prices files. Recommended: not for now; rely on the alias, and hint about it.
-- Should there be a way to add just the starter scripts to an existing setup ? Eg an `init` layout with only those.
 
 ## Decisions
 
@@ -126,5 +122,11 @@ as `paypaljson` does with its credentials.
   they would appear in unexpected places like the home directory, and `init` creates them with the scripts.
 - `import --get` stops if `getdata` fails, since importing old data quietly is confusing.
   A `getdata` which downloads from several places can handle failures itself, and exit successfully.
-- `init`'s `--layout` option was renamed to `--template`, to avoid giving `--layout` a third meaning,
-  besides those in the balance commands and print. The old name, released in 2.0, still works, with a deprecation warning.
+- `get` keeps fetching each commodity's whole price history, up to today. This fills in past gaps,
+  caused by failed requests, rate limits, or changing providers. And fetching just the new prices would save little:
+  in a rough test (on a slow link), one year's prices took no longer than three days' (from yahoo or coinmarketcap).
+  A possible improvement: for commodities no longer held, stop at the date the balance reached zero,
+  which would also avoid repeated errors for delisted ones.
+- `init`'s `--layout` option was renamed to `--template`, which is a better fit for `get` (not a whole layout),
+  and avoids giving `--layout` a third meaning, besides those in the balance commands and print.
+  The old name, released in 2.0, still works, with a deprecation warning.

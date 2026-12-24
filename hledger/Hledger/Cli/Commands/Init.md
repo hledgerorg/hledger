@@ -4,8 +4,8 @@ Create starter files for a new hledger setup, or add missing ones to an existing
 
 ```flags
 Flags:
-     --template=TEMPLATE   which set of files to write: simple, default, years
-                           (default: default)
+     --template=TEMPLATE   which set of files to write: simple, default, years,
+                           get (default: default)
      --dry-run             just show the files that would be created
 ```
 
@@ -45,6 +45,14 @@ or if you want to compartmentalise the data for other reasons.
 - `all.journal` - includes all the year journals, for multi-year reports
 - the same declaration files, directories and examples as default
 
+**get**:
+
+Just the files needed by the [get](#get) command, for adding to an existing setup.
+Use this in the directory containing your main journal file (or specify that directory).
+
+- `data/getdata`, `prices/getprices` - starter scripts
+- `prices/manual.prices` - for prices entered by hand
+
 With a journal file argument (a path ending with `.journal`, `.j`, `.hledger` or `.ledger`),
 you'll get the simple template, written to that file.
 
@@ -60,5 +68,6 @@ Examples:
 $ hledger init --dry-run       # show what would be created in the current directory
 $ hledger init ~/finance       # create a standard setup in ~/finance
 $ hledger init --template years ~/finance  # create a setup with a journal per year in ~/finance
+$ hledger init --template get ~/finance    # add the get command's scripts to ~/finance
 $ hledger init 2026.journal    # create a single journal file
 ```

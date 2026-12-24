@@ -14,11 +14,14 @@ Pick one that feels good for now, you can always evolve it later.
   Like default, but with a journal file for each year, and all.journal to combine them.
   Good when you have enough data to make a single file slow.
 
+- get:
+  Just the files needed by the `get` command, for adding to an existing setup.
+
 - year-dirs:
   Each year's files kept in their own directory; years can be combined or not.
   Adds more complexity, but good if you want each year to be self-contained.
 
-simple, default and years are built in to hledger, and `hledger init [--template TEMPLATE]` can write them for you.
+simple, default, years and get are built in to hledger, and `hledger init [--template TEMPLATE]` can write them for you.
 Their files are kept in [hledger/embeddedfiles/file-layouts](../../hledger/embeddedfiles/file-layouts);
 the directories here are symbolic links to those.
 (When written by init, years' 2026.journal is named for the current year, and 2026 in its content is replaced also.)

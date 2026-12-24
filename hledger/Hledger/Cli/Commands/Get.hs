@@ -91,10 +91,11 @@ logCommand :: Bool -> String -> IO ()
 logCommand dryRun cmdline = hPutStrLn stderr $ (if dryRun then "would run: " else "running: ") <> cmdline
 
 
--- | Say that a phase is being skipped because its helper script does not exist, and where to read about it.
+-- | Say that a phase is being skipped because its helper script does not exist, and how to add one.
 logNoScript :: FilePath -> String -> IO ()
 logNoScript script what = hPutStrLn stderr $
-  "no " <> script <> " script, skipping " <> what <> " (see: hledger help " <> takeFileName script <> ")"
+  "no " <> script <> " script, skipping " <> what <> " (to add one: hledger init --template get " <> shellQuoteIfNeeded jdir <> ")"
+  where jdir = takeDirectory $ takeDirectory script
 
 -- | The result of running a helper script.
 data HelperResult
