@@ -4,7 +4,7 @@ A small bugfix release for 2.0.1 (2026-12-23), made from 2.0-branch,
 mainly to fix a security problem in the starter `getprices` script. Planned and backported on 2026-12-24.
 Release date: 2026-12-24.
 
-**Until it's released, don't push main or 2.0-branch:** their commits describe the problem.
+**Released 2026-12-24.** Until then, main and 2.0-branch were not pushed, since their commits describe the problem.
 
 ## The security problem
 
@@ -72,11 +72,12 @@ The release note is in the changelogs and relnotes.md. doc/ANNOUNCE remains the 
 - [x] Changelogs, security first; dated 2026-12-24. If releasing on another day, `just changelogs-finalise`
 - [x] Relnotes, with a summary. Rerun `just relnotes` if the changelogs or the date change
 - [x] Announcement (above); install docs (`just installpage`); ghrelnotes needs no change
-  - the Install page changes are in the site repo, uncommitted until the release is published
+  - the Install page changes were committed in the site repo just before the release was published
 - [x] Copy the changelogs and relnotes to main (again, if they change)
-- [ ] Binaries from the final commit (`just ghbin`, by the maintainer); check `--version`
-- [ ] Tags, Hackage
-- [ ] Push 2.0-branch and the tags; GitHub release
-- [ ] Then push main and the site repo (these go live on hledger.org)
-- [ ] Update the site's 2.0 manuals for 2.0.2, before announcing: the release notes link to the new "Updating getprices" section
+- [x] Binaries from the final commit, 0e791eb69 (`just ghbin`, by the maintainer; about 23 minutes); check `--version`
+- [x] Tags, Hackage
+- [x] Push 2.0-branch and the tags; GitHub release
+- [x] Then push main and the site repo (these go live on hledger.org)
+- [x] Update the site's 2.0 manuals for 2.0.2, before announcing: the release notes link to the new "Updating getprices" section
 - [ ] Announce
+- [ ] main: when next drafting changelogs, leave out the four backported fixes, already announced in 2.0.2
