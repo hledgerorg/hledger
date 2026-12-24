@@ -172,7 +172,7 @@ singleQuote s = "'"++s++"'"
 shellQuoteIfNeeded :: String -> String
 shellQuoteIfNeeded
   | os == "mingw32" = quoteIfNeeded
-  | otherwise       = singleQuoteIfNeeded
+  | otherwise       = quoteForCommandLine
 
 -- | Try to single- and backslash-quote a string as needed to make it usable
 -- as an argument on a (sh/bash) shell command line. At least, well enough 
@@ -186,6 +186,8 @@ shellQuoteIfNeeded
 -- "'$'"
 -- >>> quoteForCommandLine "it's"
 -- "'it'\\''s'"
+-- >>> quoteForCommandLine "a|b;c"
+-- "'a|b;c'"
 --
 quoteForCommandLine :: String -> String
 quoteForCommandLine s
@@ -206,7 +208,7 @@ quotechars, whitespacechars, redirectchars, shellchars :: [Char]
 quotechars      = "'\""
 whitespacechars = " \t\n\r"
 redirectchars   = "<>"
-shellchars      = "<>(){}[]$&?#!~`*+\\"
+shellchars      = "<>(){}[]$&|;?#!~`*+\\"
 
 -- | Quote-aware version of words, splitting a string into words like the
 -- shell does: spaces inside single or double quotes don't split, quotes enclosing
