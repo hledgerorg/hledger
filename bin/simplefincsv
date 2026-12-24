@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# simplefincsv 1.1 - (c) Simon Michael 2025
+# simplefincsv 1.2 - (c) Simon Michael 2025-2026
 
-__version__ = "1.1"
+__version__ = "1.2"
 __author__  = "Simon Michael"
-versionmsg = f"%prog {__version__}, by {__author__} 2025; part of the hledger project."
+versionmsg = f"%prog {__version__}, by {__author__} 2025-2026; part of the hledger project."
 usagemsg   = """%prog [options] [JSONFILE|-] [REGEX]
 
 Read SimpleFIN /accounts JSON from JSONFILE or stdin, and for each account with transactions,
@@ -15,8 +15,10 @@ by the given regular expression, print CSV records to stdout:
 3. the transaction records, in date order.
 
 Excess whitespace (more than single spaces) will be trimmed.
-Also, if the JSON includes error messages, they will be displayed on stderr,
-and the exit code will be non-zero.
+
+If the JSON includes error messages from SimpleFIN, eg because one bank's connection needs attention,
+they are shown on stderr. This is not a failure (the other accounts' data is still usable).
+If the input is not SimpleFIN JSON, the exit code will be non-zero.
 
 Requirements:
  python 3
@@ -63,7 +65,10 @@ def main():
     r = re.compile(args[1], re.I) if len(args) > 1 else None
     with open(infile,'r') if infile != '-' else sys.stdin as inp:
         with sys.stdout as out:
-            j = json.load(inp)
+            try:
+                j = json.load(inp)
+            except ValueError as e:
+                sys.exit(f"simplefincsv: could not read JSON from {'stdin' if infile == '-' else infile}: {e}")
             w = csv.writer(out, quoting=csv.QUOTE_ALL)
 
             for a in j['accounts']:
@@ -102,9 +107,6 @@ def main():
                       t['id'],
                       ])
   
-            errors = j['errors']
-            if errors:
-                for e in errors: print(f"simplefincsv: {e}", file=sys.stderr)
-                sys.exit(1)
+            for e in j['errors']: print(f"simplefincsv: {e}", file=sys.stderr)
 
 if __name__ == "__main__": main()

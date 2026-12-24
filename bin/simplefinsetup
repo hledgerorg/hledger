@@ -1,9 +1,29 @@
-#!/usr/bin/env sh
-# Acquire an access url for SimpleFIN.
+#!/usr/bin/env bash
+# simplefinsetup 1.2 - (c) Simon Michael 2025-2026
+# simplefinsetup [SETUPTOKEN]
+#  exchange a SimpleFIN setup token for an access url, and print that.
+#
+# Get a setup token by adding an app connection at https://beta-bridge.simplefin.org,
+# then run this and paste it when asked. (Or, provide it as an argument.)
+# Each setup token can be used just once, so save the access url, which is what simplefinjson needs.
+# Keep it secret; it allows reading your bank data.
+#
+# Requirements: curl
 
-# Insert a setup token here, acquired from the website, then run this script once.
-SETUP_TOKEN=''  # demo: aHR0cHM6Ly9iZXRhLWJyaWRnZS5zaW1wbGVmaW4ub3JnL3NpbXBsZWZpbi9jbGFpbS9ERU1PLXYyLTM5RTFGQThFM0Y5NjUxNTQ3REZB
+set -euo pipefail
 
-CLAIM_URL="$(echo "$SETUP_TOKEN" | base64 --decode)"
-export SIMPLEFIN_ACCESS_URL=$(curl -s -H "Content-Length: 0" -X POST "$CLAIM_URL")
-echo $SIMPLEFIN_ACCESS_URL
+fail() { echo "simplefinsetup: $*" >&2; exit 1; }
+
+SETUP_TOKEN=${1:-}
+if [ -z "$SETUP_TOKEN" ]; then
+    read -r -p "SimpleFIN setup token: " SETUP_TOKEN || true
+fi
+
+CLAIM_URL=$(echo "$SETUP_TOKEN" | base64 --decode 2>/dev/null) || CLAIM_URL=
+[[ "$CLAIM_URL" == https://* ]] || fail "that is not a valid setup token"
+
+ACCESS_URL=$(curl -sSf -H "Content-Length: 0" -X POST "$CLAIM_URL") \
+    || fail "could not get an access url. If this setup token was already used, please create a new one."
+
+echo "Your SimpleFIN access url is below. Save it, keep it secret, and provide it to simplefinjson as SIMPLEFIN_ACCESS_URL." >&2
+echo "$ACCESS_URL"

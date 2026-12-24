@@ -1,24 +1,30 @@
-#!/bin/bash
-# simplefinjson 1.1 - (c) Simon Michael 2025
+#!/usr/bin/env bash
+# simplefinjson 1.2 - (c) Simon Michael 2025-2026
 # simplefinjson [ACCTID]
 #  download the last 30 days' transaction history of one or all accounts from SimpleFIN, and print as tidy JSON.
+#  If the download fails, print an error and exit with a non-zero exit code.
 #
 # Requirements:
 #  a SimpleFIN account with financial institution(s) and app connection configured
+#  an access url, from simplefinsetup, in the SIMPLEFIN_ACCESS_URL environment variable
 #  curl
-#  GNU date
 #  jq to prettify
 
-# Insert an access token here, acquired with simplefinsetup.
-# (Or use a secrets manager, like https://bitwarden.com/help/secrets-manager-quick-start.)
-SIMPLEFIN_ACCESS_URL=''
+set -euo pipefail
 
-date() { if hash gdate 2>/dev/null; then gdate "$@"; else command date "$@"; fi }
+# Get the access url from the environment. (Or you can replace this with your access url;
+# or with a secrets manager command, eg: SIMPLEFIN_ACCESS_URL=$(pass simplefin).)
+SIMPLEFIN_ACCESS_URL=${SIMPLEFIN_ACCESS_URL:-}
 
-START=`date +%s -d '-30 days'`
+if [ -z "$SIMPLEFIN_ACCESS_URL" ]; then
+    echo "simplefinjson: please set SIMPLEFIN_ACCESS_URL to your access url (see simplefinsetup)" >&2
+    exit 1
+fi
+
+START=$(( $(date +%s) - 30*24*60*60 ))
 ACCTPARAM=${1:+&account=$1}
 
-curl -sL "$SIMPLEFIN_ACCESS_URL/accounts?start-date=$START$ACCTPARAM" | jq
+curl -sSfL "$SIMPLEFIN_ACCESS_URL/accounts?start-date=$START$ACCTPARAM" | jq .
 
 # https://www.simplefin.org/protocol.html#http-endpoints
 # https://www.simplefin.org/protocol.html#get-accounts

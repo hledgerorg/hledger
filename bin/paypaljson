@@ -1,8 +1,9 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Download recent transaction history from Paypal as JSON,
 # and print on stdout.
+# If the download fails, print an error and exit with a non-zero exit code.
 #
-# Requirements: a Paypal developer account, curl, jq (optional, just for pretty-printing)
+# Requirements: a Paypal developer account, curl, jq
 #
 # brew install jq
 #
@@ -12,9 +13,16 @@
 #
 # Paypal API doc: https://developer.paypal.com/docs/api/transaction-search/v1
 
+set -euo pipefail
+
 # credentials for an API app which you have created in https://developer.paypal.com
-CLIENT_ID=$PAYPAL_CLIENT_ID
-SECRET=$PAYPAL_SECRET
+CLIENT_ID=${PAYPAL_CLIENT_ID:-}
+SECRET=${PAYPAL_SECRET:-}
+
+if [ -z "$CLIENT_ID" ] || [ -z "$SECRET" ]; then
+    echo "paypaljson: please set PAYPAL_CLIENT_ID and PAYPAL_SECRET to your API app's credentials" >&2
+    exit 1
+fi
 
 # GNU date (gdate on mac)
 date() 
@@ -30,11 +38,9 @@ END=`date +%Y-%m-%dT00:00:00Z -d '+1 day'`
 # END=2021-05-22T00:00:00-0000
 
 # get a token allowing temporary access to the API
-TOKEN=`curl -s https://api-m.paypal.com/v1/oauth2/token -d "grant_type=client_credentials" -u "$CLIENT_ID:$SECRET" | jq .access_token -r`
+TOKEN=`curl -sSf https://api-m.paypal.com/v1/oauth2/token -d "grant_type=client_credentials" -u "$CLIENT_ID:$SECRET" | jq .access_token -r`
 
 # 1. fetch json from paypal
 # 2. prettify it with jq
-curl -s -H "Authorization: Bearer $TOKEN" "https://api.paypal.com/v1/reporting/transactions?start_date=$START&end_date=$END&fields=all&page_size=500&page=1" \
-| jq
-
-echo
+curl -sSf -H "Authorization: Bearer $TOKEN" "https://api.paypal.com/v1/reporting/transactions?start_date=$START&end_date=$END&fields=all&page_size=500&page=1" \
+| jq .

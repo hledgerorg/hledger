@@ -65,7 +65,8 @@ It might be useful for converting Ledger's amount expressions  to simple amounts
 ### paypaljson
 
 [`paypaljson`](https://github.com/hledgerorg/hledger/blob/main/bin/paypaljson)
-downloads the last 30 days of Paypal transactions (requires a free developer account & API key).
+downloads the last 30 days of Paypal transactions (requires a free developer account & API key,
+provided in the `PAYPAL_CLIENT_ID` and `PAYPAL_SECRET` environment variables).
 
 ### paypalcsv
 
@@ -81,11 +82,13 @@ then convert to CSV in the rules file: `source | paypalcsv paypal.json`.
 
 [`simplefinsetup`](https://github.com/hledgerorg/hledger/blob/main/bin/simplefinsetup)
 helps set up access to SimpleFIN ([simplefin.org](https://simplefin.org)), a developer-friendly aggregator of US bank data.
+It exchanges a setup token from their website for an access url.
 
 ### simplefinjson
 
 [`simplefinjson`](https://github.com/hledgerorg/hledger/blob/main/bin/simplefinjson)
-downloads data for one or more bank accounts from SimpleFIN's API, as JSON.
+downloads the last 30 days' data for one or all of your bank accounts from SimpleFIN's API, as JSON.
+It needs your access url, in the `SIMPLEFIN_ACCESS_URL` environment variable.
 
 ### simplefincsv
 
@@ -95,8 +98,9 @@ converts SimpleFIN's JSON data to CSV, for one or more bank accounts.
 Example usage with hledger 1.50+:
 download multi-account JSON once with `simplefinjson >simplefin.json`,
 and in each account's CSV [rules file](https://hledger.org/hledger.html#csv), extract that account's CSV, eg:
-`source | simplefincsv simplefin.json 'wells fargo.*checking'`.
-See also [hledger and SimpleFIN](https://hledger.org/simplefin.html).
+`source simplefin.json | simplefincsv - 'wells fargo.*checking'`.
+See also [hledger and SimpleFIN](https://hledger.org/simplefin.html)
+and [Automating downloads](https://hledger.org/automating-downloads.html).
 
 
 ### Ledgeline
