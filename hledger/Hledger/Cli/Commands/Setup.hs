@@ -589,10 +589,13 @@ setupDownloads j = do
       pdesc "it is safe to use ?"
       p N $ "old version with a security problem, please replace it: " <> updatingGetpricesUrl
 
-    usespricehist <- pricesScript `mentions` "pricehist"
-    when usespricehist $ do
-      pdesc "pricehist, which it uses, is installed ?"
-      findExecutable "pricehist" >>= maybe (p N "eg: uv tool install pricehist") (p Y)
+    -- The starter script needs pricehist in PATH. A custom script which mentions it might not, so this is just info.
+    mentionspricehist <- pricesScript `mentions` "pricehist"
+    when mentionspricehist $ do
+      pdesc "pricehist is installed ?"
+      findExecutable "pricehist" >>= maybe
+        (i N $ pricesScriptName <> " mentions it; if needed, install it, eg: uv tool install pricehist")
+        (i Y)
 
   pricesfiles <- filter ((== ".prices") . takeExtension) <$> listDirectorySafely pricesdir
   unless (null pricesfiles) $ do

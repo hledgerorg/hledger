@@ -137,7 +137,7 @@ Issues 20-23.
 ### 7. Check the scripts in `setup` - done
 
 `hledger setup` has a "downloads" group, checking that the scripts exist, are executable, and are not the unsafe `getprices`;
-that `pricehist` is installed, if `getprices` mentions it (other than in comments); that there are rules files; and that the prices files are included.
+whether `pricehist` is installed, if `getprices` mentions it other than in comments (just as info, since a custom script might not need it); that there are rules files; and that the prices files are included.
 Missing scripts or rules files are shown as info, not problems, since downloading is optional. It doesn't run the scripts.
 There are no functional tests for `setup`, since it makes a network request.
 
