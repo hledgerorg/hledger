@@ -883,8 +883,8 @@ changelogs-finalise:
 # http://www.haskell.org/haddock/doc/html/invoking.html
 
 # update the website (the live one if run on hledger.org)
-site: #Shake
-    ./Shake.hs -V site 2>&1 | tee -a site.log
+site: Shake
+    ./Shake -V site 2>&1 | tee -a site.log
 
 # Use the existing Shake executable without recompiling it, so as not to automatially run unreviewed code by hook ? I think this no longer applies.
 # site: $(call def-help,site-build, update the hledger.org website (run this on hledger.org, or run "make hledgerorg" elsewhere) )
@@ -899,11 +899,12 @@ BROWSEDELAY := '5'
 LOCALSITEURL := 'http://localhost:3000/index.html'
 
 # open a browser on the website (in ./site) and rerender when docs or web pages change
-@site-watch: #Shake
+@site-watch: Shake
+    # Shake is compiled just once, above; a change to Shake.hs while this is running is not picked up.
     (printf "\nbrowser will open in {{ BROWSEDELAY }}s (adjust BROWSE if needed)...\n\n"; sleep $BROWSEDELAY; $BROWSE "$LOCALSITEURL" ) &
     $WATCHEXEC --no-vcs-ignore -e md,m4 -i hledger.md -i hledger-ui.md -i hledger-web.md \
       -i '**/node_modules/**' -i '**/.stack-work/**' -i 'site/out*/**' -i 'doc/old/**' \
-      -r './Shake.hs webmanuals && make -sC site serve'
+      -r './Shake webmanuals && make -sC site serve'
 # --no-vcs-ignore to include site/src/*.md
 # The -i patterns skip other .md files that don't affect the site (dependencies, build output, old docs),
 # so that irrelevant changes don't restart the build.
