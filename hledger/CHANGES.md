@@ -41,18 +41,18 @@ In brief; each is described more fully in its section below.
   Eg it shows if a script is not executable, if `getprices` is the old version with a security problem,
   if `getprices` mentions `pricehist` but that's not installed, or if the journal doesn't include your prices files, and how to fix these.
 
-- get: The starter `getprices` script now gets currencies' prices from [Frankfurter](https://frankfurter.dev),
-  a free service providing central banks' rates, instead of from Alpha Vantage.
-  So currency prices no longer need `pricehist` or an API key (just `curl`), and are not limited to 25 downloads per day.
+- get: The starter `getprices` script now gets fiat currencies' prices from [Frankfurter](https://frankfurter.dev),
+  instead of from Alpha Vantage.  So currency prices no longer need `pricehist` or an API key (just `curl`),
+  and are not limited to 25 downloads per day and one per second.
   For most currencies there are also prices for weekends.
   Stock and cryptocurrency prices still need `pricehist`.
 
   To get this in an existing setup, rename your old `prices/getprices` script, run `hledger init --template get DIR`
-  (where DIR is your main journal file's directory), and copy any customisations to the new script.
+  (where DIR is your main journal file's directory), and copy your customisations, if any, to the new script.
 
-- get, import: Downloading prices is faster, often several times faster, because up to 4 commodities' prices are now downloaded at once.
+- get, import: up to 4 commodities' prices are now downloaded at once, for greater speed.
   Some price providers reject simultaneous requests, so any downloads which fail are tried once more, one at a time.
-  If you have a custom `getprices` script, note that several copies of it can now be running at once.
+  If you have a custom `getprices` script, note that several copies of it might now be run at once.
 
 - get, import: The output when downloading prices is now more concise:
   one line for each commodity, with the number of new prices and the date of the latest one, then a summary. Eg:
