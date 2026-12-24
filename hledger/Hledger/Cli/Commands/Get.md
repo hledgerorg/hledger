@@ -82,3 +82,17 @@ Or, you can make your own `getprices` script. It should accept 3-4 arguments:
 - ISO code for the commodity to be priced
 - ISO start date
 - optional ISO end date (default: today)
+
+#### Updating getprices
+
+The `getprices` script provided with hledger 2.0 and 2.0.1 had a security problem:
+it could run shell commands contained in a commodity symbol.
+Upgrading hledger does not update your copy of the script.
+So if you have one of these, `get` will show a warning,
+and will not fetch prices for commodities whose symbol contains special characters.
+To fix this:
+
+1. Rename your old `prices/getprices` script.
+2. Get the new version, from the link above or by running `hledger init` in an empty directory,
+   and install it in your `prices` directory. Make it executable, eg with `chmod +x prices/getprices`.
+3. Copy any customisations from your old script to the new one (but not the line containing `eval`).
