@@ -121,8 +121,7 @@ Here are all the breaking changes that might require you to change your data, co
   - Relative dates in periodic rules, like `~ monthly from 15`, are relative to today, not January 1st.
   - Ledger's fixated costs (`{=X}`, `@ =X`) are errors.
   - `--infer-equity` uses one conversion account per commodity pair (`equity:conversion:A-B`), without subaccounts.
-  - Lot names show costs without digit group marks.
-  - Lot outflows without a price are recorded as disposed at cost.
+  - Lots without a price received by one posting (a fee or gift paid in kind, eg), with costs in different commodities, are an error.
   - In lot disposals with equity conversion postings, those postings must match the cost basis, and the gain must be posted to a Gain account.
 - **[2.0](#2026-12-01-hledger-20)** (2026-12)
   - See also [Upgrading to hledger 2](upgrading.md).
@@ -336,10 +335,7 @@ In brief; each is described more fully in its section below.
 - `--infer-equity` now uses one conversion account per commodity pair (`equity:conversion:A-B`), without subaccounts.
   (Reports)
 
-- Lot names and cost basis annotations now show costs without digit group marks: `{2022-02-21, INR 3268}`, not `{2022-02-21, INR 3,268}`.
-  (Lot tracking)
-
-- Lot outflows without a price (a fee or gift paid in kind, eg) are now recorded as disposed at cost.
+- A posting which receives lots without a price (a fee or gift paid in kind, eg), whose costs are in different commodities, is now an error.
   (Lot tracking)
 
 - Some lot disposals written with equity conversion postings now raise a clear error:

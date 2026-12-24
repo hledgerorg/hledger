@@ -9,8 +9,112 @@
 
 User-visible changes in the hledger command line tool and library.
 
-# 2004746d
+# cd472beb
 
+## Breaking changes
+
+In brief; each is described more fully in its section below.
+
+- In CSV rules, a field matcher's pattern beginning with `<`, `>` or `=` is now a comparison, not a regular expression.
+  (CSV rules)
+
+## Data import
+
+- init: The `--layout` option is now named `--template`.
+  This describes it better, and avoids confusion with the `--layout` option of other commands.
+  The old name still works but is deprecated.
+
+- init: The next steps shown now include previewing an import of the example data.
+
+- init: The new `get` template (`hledger init --template get [DIR]`) adds just the files needed by `get` to an existing setup.
+
+- get: There is now more help with setting up and troubleshooting:
+
+  - After saving prices files which the journal doesn't include, `get` shows the `include` directive to add.
+  - If your `getdata` or `getprices` script is missing or not executable, it shows a command to fix that.
+  - If some data could not be fetched, a final warning says so. As before, this doesn't make the command fail.
+  - But if a script can't be run at all (it's not executable, or a command it needs is not installed),
+    `get` now does the rest and then exits with an error.
+  - It shows a one-line summary after fetching prices.
+  - If a command needed by `getprices` is not installed, this is reported once, not for each commodity.
+  - `getdata` now works when the journal is read from standard input (`-f -`). The scripts are then looked for under the current directory.
+
+- get, import: When run in a terminal, your `getdata` and `getprices` scripts can now ask for input.
+  Eg `getdata` could ask for your bank password.
+  And the scripts' progress and error messages are now shown immediately, not just when they finish.
+
+- import: `import --get` now stops if your `getdata` script can't be run at all.
+  If it runs but fails, whatever was downloaded is still imported.
+
+- import: The new `dedup` CSV rule selects how `import` (and `print --new`) detects new records.
+  With `dedup uid %id`, eg, records are recognised by their id, not their date,
+  so items which the bank adds late, dated before items already imported, are no longer skipped.
+  `dedup record` uses the whole record as the id, `dedup none` imports all records every time,
+  and `dedup date` is the usual date-based overlap detection, still the default.
+  The ids seen are saved in a `.seen.FILE` file, next to `.latest.FILE`.
+
+## CSV rules
+
+- One transaction can now be made from a variable number of CSV records, with these new rules:
+
+  - `merge by`, eg `merge by %id`, joins consecutive records with the same id (or other fields).
+  - `merge while`, eg `merge while %id ^$`, joins the following records for as long as they match a pattern.
+  - An `each row` block generates one or more postings from each of the joined records.
+
+  This means hledger can now read QuickBooks journal reports, or its own `print -O csv` output.
+  In rules files with an `each row` block, `amount`, `amount-in`, `amount-out` and `balance` rules are allowed only within the block.
+  (Patrick Walsh, Simon Michael, [#2883])
+
+- Errors about merged records are now clearer, showing each record on its own line, with its line number in the CSV file.
+  (Patrick Walsh)
+
+- `if` rules can now compare a field's amount or date, eg `if %amount < 0`, `if %amount >= 1000`, or `if %date < 2025-01-01`.
+  As with `amt:` queries, a number without a sign ignores the sign of the field's value.
+  To match text beginning with `<`, `>` or `=`, write that character in brackets, eg `[<]`.
+
+- `if` rules can now test the day or month of a date, eg `if %date day 10..14` or `if %date month 4..6`.
+  Ranges can wrap around, eg `%date day 29..2`. This helps to recognise recurring transactions whose dates vary by a few days.
+
+## Reports
+
+- balancesheetequity now balances (its Net is zero) without needing `close --retain` first:
+  a new `equity:retained earnings` row shows the revenues and expenses not yet moved to equity, as if they had been.
+  So a non-zero Net now points to a specific problem, such as unbalanced commodity conversions or accounts with no type.
+
+- balancesheetequity now also balances when showing market value (with `-V`, `-X`, or `--value=end`, `now` or a date):
+  a new row in Equity shows the unrealised gain, ie how much the value of amounts with a cost exceeds that cost.
+  It is shown in your account of type `U` (UnrealisedGain) if you have declared one, or `equity:unrealised gain`.
+  ([#1019])
+
+- balancesheetequity: In HTML output with `--base-url`, the retained earnings, Equity total and Net figures link to registers which add up to them.
+
+## Performance
+
+- Reading journals is faster and uses less memory. Journals with many market prices gain the most:
+  eg with a million prices, it takes about 25% less time and half the memory;
+  with 100k transactions, about 15% less of each.
+
+- Having many `alias` directives no longer slows down reading.
+  Eg a journal with 15k transactions and 50 regular expression aliases is now read in 0.13s, not 1.26s.
+  ([#2879])
+
+- prices: `--summary`, `--show-reverse` and `--infer-market-prices` are much faster with many prices.
+
+## Docs
+
+- The quick reference shown by `hledger` now includes the `bal` and `init` commands.
+
+## Examples
+
+- home-page-example.journal now includes buying and selling shares, tracked as lots.
+
+## Scripts/addons
+
+- Added Ledgeline, a cross-platform GUI and CLI, to the add-ons list, and removed the defunct hledger-macos. (Patrick Walsh)
+
+[#1019]: https://github.com/hledgerorg/hledger/issues/1019
+[#2879]: https://github.com/hledgerorg/hledger/issues/2879
+[#2883]: https://github.com/hledgerorg/hledger/issues/2883
 
 
 # 2.0.2 2026-12-24
@@ -68,10 +172,7 @@ In brief; each is described more fully in its section below.
 - `--infer-equity` now uses one conversion account per commodity pair (`equity:conversion:A-B`), without subaccounts.
   (Reports)
 
-- Lot names and cost basis annotations now show costs without digit group marks: `{2022-02-21, INR 3268}`, not `{2022-02-21, INR 3,268}`.
-  (Lot tracking)
-
-- Lot outflows without a price (a fee or gift paid in kind, eg) are now recorded as disposed at cost.
+- A posting which receives lots without a price (a fee or gift paid in kind, eg), whose costs are in different commodities, is now an error.
   (Lot tracking)
 
 - Some lot disposals written with equity conversion postings now raise a clear error:

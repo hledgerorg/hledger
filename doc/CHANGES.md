@@ -20,7 +20,23 @@ General changes in the hledger project.
 For package-specific changes, see the hledger package changelogs.
 
 
-# 2004746d
+# cd472beb
+
+## Docs
+
+- AI: The AI usage report has moved here from the website, and there is more about how we measure and record usage, for use by other projects.
+- FINANCE: Charts are shown instead of tables, with a link to the full reports.
+- REGRESSIONS: Updated, and clarified that bounties have ended.
+
+## Tools/infrastructure
+
+- AI agents: The project's instructions for coding agents (CLAUDE.md), and an ai-usage skill, are now shared in the repo.
+- AI usage: The scripts now work on Linux too, and `just ai reconcile` finds usage which hasn't been recorded.
+- just git-main: A new recipe which reattaches git HEAD to the main branch, after using jj.
+- just push: Now waits for the pushed commit's own CI run, before pushing to main.
+- just screenshots, just tour: New recipes which make the website's screenshots and terminal recordings.
+- stack: The default snapshot is now nightly-2026-12-18.
+  This fixes building on Intel macs, and x86-64 binaries which could crash on machines without AVX2.
 
 
 # 2.0.2 2026-12-24

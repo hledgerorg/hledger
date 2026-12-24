@@ -16,8 +16,32 @@ API/developer-ish changes in hledger-lib.
 For user-visible changes, see the hledger package changelog.
 
 
-# 2004746d
+# cd472beb
 
+## Breaking changes
+
+- `CBCSubreportSpec` has new fields `cbcsubreportunrealisedgain` and `cbcsubreportretainedearnings`,
+  saying whether to add unrealised gain or retained earnings postings.
+
+- `accountNameApplyModifiers` is replaced by `applyAccountNameModifiers`, which runs in the journal parser,
+  and `accountNameApplyAliasesMemo` is removed.
+  Parsers changing the account aliases in effect should use the new `setAccountAliases`, which also resets the parse state's cache of aliased names.
+
+## Improvements
+
+- Hledger.Write.Edit is a new module for editing journal files in place.
+  It replaces, deletes or inserts whole lines, keeping line endings, any byte order mark, and the presence of a final newline.
+  It writes nothing if a file has changed meanwhile, or if the journal would then be unreadable. And edits can be undone.
+  Journal items now record the lines they occupy (`ItemLines`), for use with this.
+  ([#632])
+
+- `journalUnrealisedGainAccount` (Hledger.Data.Journal) is a new function.
+
+- The fields of `PriceDirective` are now strict, which saves memory.
+
+- hledger-lib now depends on hashable.
+
+[#632]: https://github.com/hledgerorg/hledger/issues/632
 
 
 # 2.0.2 2026-12-24

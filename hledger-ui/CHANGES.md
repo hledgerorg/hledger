@@ -16,8 +16,22 @@ User-visible changes in hledger-ui.
 See also the hledger changelog.
 
 
-# 2004746d
+# cd472beb
 
+- On the register and transaction screens, `*` now marks the current transaction as cleared, and `!` marks it as pending.
+  Pressing the same key again unmarks it.
+  This edits the transaction's entry in the journal file, changing only the mark.
+  If the file has been changed by something else since hledger-ui read it, it is reloaded instead.
+  Transactions with no journal entry of their own (forecasted, or from CSV), or read from standard input, can't be marked.
+  ([#632])
+
+- `u` undoes the latest such change, from any screen; pressing it again undoes the one before, and so on.
+  A change can't be undone once its file has been changed in some other way.
+  ([#632])
+
+- In watch mode, reloading after a file change no longer hides a recently shown warning.
+
+[#632]: https://github.com/hledgerorg/hledger/issues/632
 
 
 # 2.0.2 2026-12-24
