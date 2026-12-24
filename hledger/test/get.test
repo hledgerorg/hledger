@@ -22,12 +22,13 @@ $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir dat
 exit 0
 Transactions: running data/getdata
 Warning: getdata failed, with exit code 3
+  no files saved in data/
 Prices in EUR: running prices/getprices
   X  failed (exit code 4)
       prices/getprices EUR X 2024-01-01 TODAY
   Y  no prices
   Z  1 new, latest 2024-01-02
-Prices: 1 updated, 1 with no prices, 1 failed
+  3 commodities: 1 updated, 1 with no prices, 1 failed
 Warning: some data could not be fetched, see the messages above.
 
 # ** 5. After a getprices exit code of 127 (a needed command is missing), the other commodities are still tried,
@@ -39,7 +40,7 @@ Prices in EUR: running prices/getprices
       foo not found
   Y  failed (exit code 127)
   Z  1 new, latest 2024-01-02
-Prices: 1 updated, 2 failed
+  3 commodities: 1 updated, 2 failed
 hledger: Error: a helper script, or a command it needs, could not be run. See the messages above.
 
 # ** 6. When a helper script is not executable, get says how to fix it, and fails.
@@ -56,7 +57,7 @@ To include all prices files, add this line to main.journal:
 
 # ** 8. It does not say that if they are included, even if they have just been created.
 $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices rules; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  a  1 Z\n  b\n" >main.journal; touch prices/manual.prices; echo "include prices/*.prices" >>main.journal; printf "#!/bin/sh\necho \"P 2024-01-02 \$2 5 EUR\"\n" >prices/getprices; chmod +x prices/getprices; hledger --no-conf -f main.journal get --prices 2>&1 | tail -n 1; rm -rf "$D"'
-Prices: 3 updated
+  3 commodities: 3 updated
 
 # ** 9. When getdata fails, import --get shows a final warning and imports what there is.
 $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices rules; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  a  1 Z\n  b\n" >main.journal; printf "#!/bin/sh\nexit 3\n" >data/getdata; chmod +x data/getdata; printf "source a.csv\nfields date,amount\n" >rules/a.rules; echo 2024-02-01,1 >data/a.csv; hledger --no-conf -f main.journal import --get 2>err; echo "exit $?"; grep ^Warning err; grep -c 2024-02-01 main.journal; rm -rf "$D"'
@@ -78,7 +79,7 @@ exit 0
 1
 
 # ** 12. When stdin is not a terminal, helper scripts can't read it, so eg they don't consume run's commands.
-$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices rules; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  a  1 Z\n  b\n" >main.journal; printf "#!/bin/sh\nread x; echo \"got [\$x]\"\n" >data/getdata; chmod +x data/getdata; printf "get --transactions\naccounts --used\n" | hledger --no-conf -f main.journal run 2>&1 | tail -n +2; rm -rf "$D"'
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices rules; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  a  1 Z\n  b\n" >main.journal; printf "#!/bin/sh\nread x; echo \"got [\$x]\"\n" >data/getdata; chmod +x data/getdata; printf "get --transactions\naccounts --used\n" | hledger --no-conf -f main.journal run 2>&1 | grep -v "^Transactions\|files saved"; rm -rf "$D"'
 got []
 a
 b
@@ -144,7 +145,7 @@ Prices in EUR: running prices/getprices
       prices/getprices EUR Z 2024-01-01 TODAY
       message about Z
       a problem on stdout
-Prices: 1 updated, 1 with no prices, 1 failed
+  3 commodities: 1 updated, 1 with no prices, 1 failed
 running: prices/getprices EUR X 2024-01-01 TODAY
 message about X
   X  unchanged, latest 2024-01-03
@@ -152,14 +153,14 @@ running: prices/getprices EUR Y 2024-01-01 TODAY
 message about Y
 running: prices/getprices EUR Z 2024-01-01 TODAY
 message about Z
-Prices: 1 unchanged, 1 with no prices, 1 failed
+  3 commodities: 1 unchanged, 1 with no prices, 1 failed
 
 # ** 19. When getprices is not executable, get says so once, and fails.
 $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir prices; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  b\n" >main.journal; touch prices/getprices; hledger --no-conf -f main.journal get --prices 2>&1; echo "exit $?"; rm -rf "$D"'
 Prices in EUR: running prices/getprices
   X  failed
       prices/getprices is not executable. You can fix it with: chmod +x prices/getprices
-Prices: 1 failed, 1 not tried
+  2 commodities: 1 failed, 1 not tried
 hledger: Error: a helper script, or a command it needs, could not be run. See the messages above.
 exit 1
 
@@ -187,5 +188,25 @@ Prices in EUR: running prices/getprices
       never works
   D  1 new, latest 2024-01-02
   E  1 new, latest 2024-01-02
-Prices: 4 updated, 1 failed
+  5 commodities: 4 updated, 1 failed
 1 A 2 B 2 C 1 D 1 E
+
+# ** 21. After running getdata, get shows which files it saved in data/: those created or rewritten,
+# but not unchanged, hidden, temporary or subdirectories' files. If there are many, only the number is shown.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir -p data/sub; touch main.journal data/old.csv data/rewritten.csv; printf "#!/bin/sh\necho 1 | tee new.csv rewritten.csv .hidden part.tmp sub/x.csv >/dev/null\n" >data/getdata; chmod +x data/getdata; hledger --no-conf -f main.journal get --transactions 2>&1; echo "touch 1 2 3 4" >>data/getdata; hledger --no-conf -f main.journal get --transactions 2>&1; rm -rf "$D"'
+>
+Transactions: running data/getdata
+  2 files saved: new.csv, rewritten.csv
+Transactions: running data/getdata
+  6 files saved
+
+# ** 22. With colour, headings are bold, and new prices and failures are highlighted, here with {B}, {G}, {R}.
+# With just one commodity, there's no summary line.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir prices; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  b\n" >main.journal; cp main.journal one.journal; printf "  a  1 Y\n" >>main.journal; printf "#!/bin/sh\n[ \$2 = X ] && echo \"P 2024-01-02 X 5 EUR\"\n" >prices/getprices; chmod +x prices/getprices; for f in main one; do hledger --no-conf -f $f.journal get --prices --color=yes 2>&1 | sed -E "/getprices EUR/d; /^These/,\$d; s/$(printf "\033")\[0?m/{}/g; s/$(printf "\033")\[1m/{B}/g; s/$(printf "\033")\[92m/{G}/g; s/$(printf "\033")\[91m/{R}/g"; done; rm -rf "$D"'
+>
+{B}Prices in EUR: running prices/getprices{}
+  X  {G}1 new{}, latest 2024-01-02
+  Y  {R}failed (exit code 1){}
+  2 commodities: {G}1 updated{}, {R}1 failed{}
+{B}Prices in EUR: running prices/getprices{}
+  X  unchanged, latest 2024-01-02

@@ -48,8 +48,11 @@ After writing prices files, `get` tells you if the journal does not include them
 
 Progress is shown on stderr:
 
-- `getdata`'s output is shown as it happens.
-- For prices, there is one line for each commodity, showing the number of new prices and the date of the latest one.
+- `getdata`'s output is shown as it happens. Then `get` shows which files were saved (created or rewritten) in the `data/` directory.
+  This doesn't mean they contain new transactions; `import` will find that out.
+  If no files were saved, that could be normal for your script, or a sign that something went wrong.
+- For prices, there is one line for each commodity, showing the number of new prices and the date of the latest one,
+  then a summary.
   `getprices`' messages are shown only if it fails or provides no prices.
   If it fails, the command is shown too, so you can run it yourself to investigate.
 - With `--debug`, all commands and all of the scripts' output are shown as they happen (along with hledger's other debug output).

@@ -11,7 +11,8 @@ Each phase is skipped (with a notice) when its helper is not present.
 If a download fails, there's a warning and the rest is still attempted, since such failures are often temporary.
 If a helper can't be run at all, which needs fixing, the rest is still attempted, then the command fails.
 
-Progress is shown on stderr (stdout is kept for data): @getdata@'s output as it happens, since it might ask for input;
+Progress is shown on stderr (stdout is kept for data): @getdata@'s output as it happens, since it might ask for input,
+then the names of the files it saved;
 and for prices, one line per commodity, with @getprices@' messages and command line only when there's a problem.
 Several commodities' prices are downloaded at once; those which fail are retried one at a time.
 With --debug, all commands and script output are shown as they happen, and prices are downloaded one at a time.
@@ -24,6 +25,7 @@ With --debug, all commands and script output are shown as they happen, and price
 {-# LANGUAGE OverloadedStrings   #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TemplateHaskell     #-}
+{-# LANGUAGE TupleSections       #-}
 
 module Hledger.Cli.Commands.Get (
   getmode
@@ -48,24 +50,26 @@ import Control.Monad (filterM, forM, forM_, replicateM, unless, when)
 import Data.Bifunctor (first)
 import Data.ByteString.Char8 qualified as B8
 import Data.Char (isAlphaNum, isSpace)
+import Data.Either (fromRight)
 import Data.List (intercalate, isPrefixOf, nub, partition, sortOn)
 #if !MIN_VERSION_base(4,20,0)
 import Data.List (foldl')
 #endif
 import Data.Map.Strict qualified as M
-import Data.Maybe (fromMaybe, listToMaybe)
+import Data.Maybe (catMaybes, fromMaybe, listToMaybe)
 import Data.Set qualified as S
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import Data.Text.Encoding.Error (lenientDecode)
 import Data.Text.IO qualified as T
 import Data.Time.Calendar (Day)
+import Data.Time.Clock (UTCTime)
 import GHC.IO.Handle (hDuplicate)
-import System.Console.ANSI (Color(..), ColorIntensity(..), ConsoleLayer(..), SGR(..), setSGRCode)
+import System.Console.ANSI (Color(..), ColorIntensity(..), ConsoleIntensity(..), ConsoleLayer(..), SGR(..), setSGRCode)
 import System.Console.CmdArgs.Explicit
-import System.Directory (canonicalizePath, createDirectoryIfMissing, doesFileExist, makeAbsolute, makeRelativeToCurrentDirectory)
+import System.Directory (canonicalizePath, createDirectoryIfMissing, doesFileExist, getFileSize, getModificationTime, listDirectory, makeAbsolute, makeRelativeToCurrentDirectory)
 import System.Exit (ExitCode(..))
-import System.FilePath (isPathSeparator, makeValid, takeDirectory, takeFileName, (</>))
+import System.FilePath (isPathSeparator, makeValid, takeDirectory, takeExtension, takeFileName, (</>))
 import System.IO (Handle, hClose, hPutStr, hPutStrLn, stderr)
 import System.IO.Error (isPermissionError)
 import System.Process (CreateProcess(..), StdStream(..), proc, waitForProcess, withCreateProcess)
@@ -126,11 +130,19 @@ warnIfIncomplete result = when (result == FetchIncomplete) $ warnIO "some data c
 logLn :: String -> IO ()
 logLn = hPutStrLn stderr
 
+-- | Show the heading of a fetching phase, in bold if supported. The phase's results are shown below it, indented.
+logHeading :: String -> IO ()
+logHeading s = styled [SetConsoleIntensity BoldIntensity] s >>= logLn
+
 -- | Color this text, if color should be used on stderr.
 colored :: Color -> String -> IO String
-colored c s = do
+colored c = styled [SetColor Foreground Vivid c]
+
+-- | Style this text, if color should be used on stderr.
+styled :: [SGR] -> String -> IO String
+styled sgrs s = do
   usecolor <- useColorOnStderr
-  return $ if usecolor then setSGRCode [SetColor Foreground Vivid c] <> s <> setSGRCode [Reset] else s
+  return $ if usecolor then setSGRCode sgrs <> s <> setSGRCode [Reset] else s
 
 -- | Should commands, and all of their output, be shown as they happen ?
 showAll :: Bool
@@ -266,13 +278,40 @@ fetchData CliOpts{rawopts_=rawopts} j = do
       if dryRun
         then logLn ("would run: " <> cmdline) >> return Fetched
         else do
-          logLn $ "Transactions: running " <> dataDirName <> "/" <> dataScriptName
+          logHeading $ "Transactions: running " <> dataDirName <> "/" <> dataScriptName
           when showAll $ logLn $ "running: " <> cmdline
+          oldfiles <- dataFiles dataDir
           result <- runHelper script [] (Just dataDir) ShowLive ShowLive
+          newfiles <- dataFiles dataDir
+          let showsaved = logLn $ "  " <> savedFilesSummary [f | (f, info) <- M.toList newfiles, M.lookup f oldfiles /= Just info]
           case result of
-            HelperSucceeded _    -> return Fetched
-            HelperFailed n _     -> warnIO (dataScriptName <> " failed, with exit code " <> show n) >> return (exitCodeResult n)
+            HelperSucceeded _    -> showsaved >> return Fetched
+            HelperFailed n _     -> do
+              warnIO $ dataScriptName <> " failed, with exit code " <> show n
+              showsaved
+              return $ exitCodeResult n
             HelperNotStarted msg -> warnIO msg >> return HelperNotRun
+
+-- | The files directly in this directory, with their modification time and size, so we can see which ones a script saves.
+-- Hidden and temporary (.tmp) files are ignored, and so are any which can't be read.
+dataFiles :: FilePath -> IO (M.Map FilePath (UTCTime, Integer))
+dataFiles dir = do
+  names <- filter (\f -> not ("." `isPrefixOf` f) && takeExtension f /= ".tmp") . fromRight [] <$> tryIO (listDirectory dir)
+  M.fromList . catMaybes <$> forM names (\f -> do
+    let path = dir </> f
+    isfile <- doesFileExist path
+    info   <- tryIO $ (,) <$> getModificationTime path <*> getFileSize path
+    return $ if isfile then (f,) <$> either (const Nothing) Just info else Nothing)
+  where
+    tryIO = try :: IO a -> IO (Either IOException a)
+
+-- | Describe the data files saved by the script, naming them if there are just a few.
+-- They were not necessarily new, or changed: we can't tell if they contain any new transactions.
+savedFilesSummary :: [FilePath] -> String
+savedFilesSummary files
+  | null files = "no files saved in " <> dataDirName <> "/"
+  | otherwise  = show n <> (if n == 1 then " file" else " files") <> " saved" <> (if n <= 5 then ": " <> intercalate ", " files else "")
+  where n = length files
 
 
 -- ====================================================================
@@ -380,9 +419,9 @@ fetchPrices opts@CliOpts{rawopts_=rawopts} j = do
       if | null fetches -> logLn "Prices: no commodities to fetch prices for" >> return Fetched
          | dryRun       -> mapM_ (logLn . ("would run: " <>) . cmdline) fetches >> return Fetched
          | otherwise    -> do
-            logLn $ "Prices in " <> T.unpack base <> ": running " <> pricesDirName <> "/" <> pricesScriptName
+            logHeading $ "Prices in " <> T.unpack base <> ": running " <> pricesDirName <> "/" <> pricesScriptName
             outcomes <- fetchAll fetches
-            logLn $ pricesSummary $ map snd outcomes
+            when (length outcomes > 1) $ pricesSummary (map snd outcomes) >>= logLn . ("  " <>)
             unincluded <- filesNotInJournal opts j $ nub [f | (f, PricesAdded _ _) <- outcomes]
             unless (null unincluded) $ hPutStr stderr $ unlines
               ["These prices files are not included in the journal, so reports will not use them:"
@@ -493,16 +532,18 @@ showOutcome = \case
   NotTried             -> return "not tried"
 
 -- | A one-line summary of all the outcomes.
-pricesSummary :: [PricesOutcome] -> String
-pricesSummary outcomes = "Prices: " <> intercalate ", " [show n <> " " <> label | (n, label) <- counts, n > 0]
+pricesSummary :: [PricesOutcome] -> IO String
+pricesSummary outcomes = do
+  parts <- sequence [style $ show n <> " " <> label | (n, label, style) <- counts, n > 0]
+  return $ show (length outcomes) <> " commodities: " <> intercalate ", " parts
   where
     count p = length $ filter p outcomes
     counts =
-      [(count (\case PricesAdded _ _ -> True; Printed -> True; _ -> False), "updated")
-      ,(count (\case NothingNew _ -> True; _ -> False), "unchanged")
-      ,(count (\case NoPrices -> True; _ -> False), "with no prices")
-      ,(count (\o -> outcomeResult o /= Fetched && o /= NotTried), "failed")
-      ,(count (\case NotTried -> True; _ -> False), "not tried")
+      [(count (\case PricesAdded _ _ -> True; Printed -> True; _ -> False), "updated", colored Green)
+      ,(count (\case NothingNew _ -> True; _ -> False), "unchanged", return)
+      ,(count (\case NoPrices -> True; _ -> False), "with no prices", return)
+      ,(count (\o -> outcomeResult o /= Fetched && o /= NotTried), "failed", colored Red)
+      ,(count (\case NotTried -> True; _ -> False), "not tried", return)
       ]
 
 -- | Quick textual safeguard: file contains only P directives and blank lines.

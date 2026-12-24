@@ -179,6 +179,18 @@ There are no functional tests for `setup`, since it makes a network request.
 - Rejected: running in parallel only if the script says that's safe (a hidden rule, and no gain for existing scripts).
   A `--jobs` option could be added if someone needs it.
 
+### 11. Show which data files were saved, and tidy the layout - done
+
+- After running `getdata`, `get` shows the files created or rewritten in `data/` ("2 files saved: a.csv, b.json", or "no files saved in data/"),
+  so that it's clear whether a quiet script did anything. More than 5 are just counted.
+- It compares modification times and sizes. So a download which keeps the server's modification time (eg `curl -R`),
+  and has the same time and size as before, is not noticed.
+- Not the number of new transactions, as for prices: only the rules files can tell that, and reading them is `import`'s job.
+  To see that without importing, run `import --dry-run` after `get`.
+- Each phase has a heading, bold if supported, with its results indented below; the last line for prices is eg "6 commodities: 1 updated, 5 unchanged".
+  Starting with "6 commodities", so it doesn't look like another commodity's line. It's omitted when there's just one.
+- Not fetching transactions and prices at the same time: prices now take just a second or two, and there could be two password prompts at once.
+
 ### Later
 
 - Ask for prices only since the last saved one, instead of the full history each time.
