@@ -583,9 +583,11 @@ setupDownloads j = do
   if null rulesfiles then i N "" else i Y $ show (length rulesfiles) <> " rules files"
 
   checkScript pricesScript $ do
-    pdesc "it is a safe version ?"
+    -- Mention this only if there's a problem; we can't know that a script is safe.
     unsafe <- isUnsafePricesScript pricesScript
-    if unsafe then p N $ "please replace it: " <> updatingGetpricesUrl else p Y ""
+    when unsafe $ do
+      pdesc "it is safe to use ?"
+      p N $ "old version with a security problem, please replace it: " <> updatingGetpricesUrl
 
     usespricehist <- pricesScript `mentions` "pricehist"
     when usespricehist $ do
