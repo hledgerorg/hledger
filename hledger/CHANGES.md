@@ -9,7 +9,7 @@
 
 User-visible changes in the hledger command line tool and library.
 
-# adf9ac99
+# e819ab57
 
 ## Breaking changes
 
@@ -17,6 +17,12 @@ In brief; each is described more fully in its section below.
 
 - In CSV rules, a field matcher's pattern beginning with `<`, `>` or `=` is now a comparison, not a regular expression.
   (CSV rules)
+
+## Fixes
+
+- run, repl, and shell command aliases: Arguments containing `|` or `;` are now passed on correctly.
+  Previously, when running an add-on command or shell command alias, a query like `desc:'a|b'` was not quoted,
+  so the shell treated the rest of it as another command.
 
 ## Data import
 
@@ -33,7 +39,40 @@ In brief; each is described more fully in its section below.
 
 - setup: There is a new "downloads" section, which checks the scripts and files used by `get` and `import`.
   Eg it shows if a script is not executable, if `getprices` is the old version with a security problem,
-  if `pricehist` is needed but not installed, or if the journal doesn't include your prices files, and how to fix these.
+  if `getprices` mentions `pricehist` but that's not installed, or if the journal doesn't include your prices files, and how to fix these.
+
+- get: The starter `getprices` script now gets currencies' prices from [Frankfurter](https://frankfurter.dev),
+  a free service providing central banks' rates, instead of from Alpha Vantage.
+  So currency prices no longer need `pricehist` or an API key (just `curl`), and are not limited to 25 downloads per day.
+  For most currencies there are also prices for weekends.
+  Stock and cryptocurrency prices still need `pricehist`.
+
+  To get this in an existing setup, rename your old `prices/getprices` script, run `hledger init --template get DIR`
+  (where DIR is your main journal file's directory), and copy any customisations to the new script.
+
+- get, import: Downloading prices is faster, often several times faster, because up to 4 commodities' prices are now downloaded at once.
+  Some price providers reject simultaneous requests, so any downloads which fail are tried once more, one at a time.
+  If you have a custom `getprices` script, note that several copies of it can now be running at once.
+
+- get, import: The output when downloading prices is now more concise:
+  one line for each commodity, with the number of new prices and the date of the latest one, then a summary. Eg:
+
+  ```
+  Prices in USD: running prices/getprices
+    AAPL  3 new, latest 2026-12-03
+    EUR   unchanged, latest 2026-12-03
+    VTI   failed (exit code 1)
+        prices/getprices USD VTI 2026-01-01 2026-12-24
+        error: Quote data for the pair is not available
+  Prices: 1 updated, 1 unchanged, 1 failed
+  ```
+
+  Messages from `getprices` are shown only if it fails or provides no prices.
+  With `--debug`, all commands and all of the scripts' output are shown as they happen, and prices are downloaded one at a time.
+
+- get: The commands shown, eg by `--dry-run`, can now be copied and run in a shell, to test your scripts.
+  Special characters are quoted, and the scripts' directories are included.
+  And the `getprices` commands no longer seem to write to the prices file; running those would have lost any older prices in it.
 
 - get: There is now more help with setting up and troubleshooting:
 
@@ -42,8 +81,7 @@ In brief; each is described more fully in its section below.
   - If some data could not be fetched, a final warning says so. As before, this doesn't make the command fail.
   - But if a script can't be run at all (it's not executable, or a command it needs is not installed),
     `get` now does the rest and then exits with an error.
-  - It shows a one-line summary after fetching prices.
-  - If a command needed by `getprices` is not installed, this is reported once, not for each commodity.
+    Scripts can report a missing command by exiting with code 127; the starter `getprices` now does this.
   - `getdata` now works when the journal is read from standard input (`-f -`). The scripts are then looked for under the current directory.
 
 - get: Prices files are now reliably saved in the `prices` directory, where `include prices/*.prices` will find them.
@@ -53,11 +91,11 @@ In brief; each is described more fully in its section below.
 - get: The starter `getdata` script now has a `fetch` function, which handles failed downloads better.
   If a download fails, the previously downloaded file is kept, the other downloads continue, and `get` shows a warning at the end.
   The script's SimpleFIN and PayPal examples use this, and show how to provide your credentials.
+  And until you add some downloads, its reminder to do so is just one line.
   (You may want to add this to your existing `getdata` script.)
 
-- get, import: When run in a terminal, your `getdata` and `getprices` scripts can now ask for input.
-  Eg `getdata` could ask for your bank password.
-  And the scripts' progress and error messages are now shown immediately, not just when they finish.
+- get, import: When run in a terminal, your `getdata` script can now ask for input, such as your bank password.
+  And its progress and error messages are now shown immediately, not just when it finishes.
 
 - import: `import --get` now stops if your `getdata` script can't be run at all.
   If it runs but fails, whatever was downloaded is still imported.

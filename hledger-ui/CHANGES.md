@@ -16,7 +16,7 @@ User-visible changes in hledger-ui.
 See also the hledger changelog.
 
 
-# adf9ac99
+# e819ab57
 
 - On the register and transaction screens, `*` now marks the current transaction as cleared, and `!` marks it as pending.
   Pressing the same key again unmarks it.
@@ -30,6 +30,8 @@ See also the hledger changelog.
   ([#632])
 
 - In watch mode, reloading after a file change no longer hides a recently shown warning.
+
+- Opening an editor (or hledger-iadd) now works when the file's path contains characters special to the shell, such as `&` or `(`.
 
 [#632]: https://github.com/hledgerorg/hledger/issues/632
 

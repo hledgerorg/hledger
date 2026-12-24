@@ -16,7 +16,7 @@ API/developer-ish changes in hledger-lib.
 For user-visible changes, see the hledger package changelog.
 
 
-# adf9ac99
+# e819ab57
 
 ## Breaking changes
 
@@ -38,6 +38,8 @@ For user-visible changes, see the hledger package changelog.
 - `journalUnrealisedGainAccount` (Hledger.Data.Journal) is a new function.
 
 - The fields of `PriceDirective` are now strict, which saves memory.
+
+- `quoteForCommandLine` now also quotes `|` and `;`, and `shellQuoteIfNeeded` now quotes all special shell characters (except on Windows).
 
 - hledger-lib now depends on hashable.
 

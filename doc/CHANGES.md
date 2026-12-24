@@ -20,7 +20,7 @@ General changes in the hledger project.
 For package-specific changes, see the hledger package changelogs.
 
 
-# adf9ac99
+# e819ab57
 
 ## Docs
 
