@@ -14,25 +14,27 @@ By default, this command fetches both transactions and prices.
 
 Phase 1: transactions data
 
-1.  Creates a data/ directory next to the main journal file, if it does
-    not exist.
-2.  If the data/getdata helper script exists, runs it in the data
-    directory, so it can save downloaded files (CSV/TSV/JSON/OFX/etc.)
-    there.
+If there is a data/getdata helper script next to the main journal file,
+hledger runs it in the data/ directory, so it can save downloaded files
+(CSV/TSV/JSON/OFX/etc.) there.
 
 Phase 2: prices
 
-1.  Creates a prices/ directory next to the main journal file, if it
-    does not exist.
-2.  If the prices/getprices helper script exists, hledger first guesses
-    the journal's base currency (the commodity most used as the target
-    in P price directives; or if there are no P directives, the
-    commodity most used in postings; or if there are no postings,
-    "USD"). Then for each other commodity in the journal, it fetches
-    daily market prices in the base currency, from that commodity's
-    earliest transaction until today, by running
-    getprices BASECUR COMM START END. Each commodity's prices are merged
-    into prices/<COMM>.prices, preserving existing prices.
+If there is a prices/getprices helper script next to the main journal
+file, hledger first guesses the journal's base currency (the commodity
+most used as the target in P price directives; or if there are no P
+directives, the commodity most used in postings; or if there are no
+postings, "USD"). Then for each other commodity in the journal, it
+fetches daily market prices in the base currency, from that commodity's
+earliest transaction until today, by running
+getprices BASECUR COMM START END. Each commodity's prices are merged
+into prices/<COMM>.prices, preserving existing prices.
+
+For reports to use these prices, your journal must include the files, eg
+with include prices/*.prices. Prices are fetched and saved using
+standard currency codes, like USD. If your journal uses a symbol
+instead, like $, declare the code as its alias, eg:
+commodity $1000.00  ; alias:USD.
 
 Commands being run, and files being updated, are logged to stderr. With
 --dry-run, you can preview the commands without running them.
@@ -90,3 +92,18 @@ arguments:
 - ISO code for the commodity to be priced
 - ISO start date
 - optional ISO end date (default: today)
+
+Updating getprices
+
+The getprices script provided with hledger 2.0 and 2.0.1 had a security
+problem: it could run shell commands contained in a commodity symbol.
+Upgrading hledger does not update your copy of the script. So if you
+have one of these, get will show a warning, and will not fetch prices
+for commodities whose symbol contains special characters. To fix this:
+
+1.  Rename your old prices/getprices script.
+2.  Get the new version, from the link above or by running hledger init
+    in an empty directory, and install it in your prices directory. Make
+    it executable, eg with chmod +x prices/getprices.
+3.  Copy any customisations from your old script to the new one (but not
+    the line containing eval).

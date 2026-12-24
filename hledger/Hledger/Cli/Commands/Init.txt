@@ -31,7 +31,7 @@ hledger commands understand well.
 - data/ - downloaded CSV files go here, with data/getdata, a starter
   script for get
 - prices/ - market prices go here, with prices/getprices, a starter
-  script for get
+  script for get, and prices/manual.prices, for prices entered by hand
 - rules/ - CSV rules files go here
 - an example CSV file and rules file
 
