@@ -1,9 +1,11 @@
 # * init command
 # Each test works in a new temporary directory.
+# init writes the current year instead of the examples' 2026, so when comparing with those,
+# lines containing a year are ignored (diff -I). The Init unit tests check the replacing of years.
 
 # ** 1. init DIR writes the default layout, identical to examples/file-layouts/default,
 # with executable helper scripts, and a journal that passes strict checks.
-$ sh -c 'E=$(pwd)/../../examples/file-layouts; D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init fin >/dev/null; diff -r fin "$E/default" && test -x fin/data/getdata && test -x fin/prices/getprices && hledger -n -f fin/main.journal check -s && echo ok; rm -rf "$D"'
+$ sh -c 'E=$(pwd)/../../examples/file-layouts; D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init fin >/dev/null; diff -r -I "20[0-9][0-9]" fin "$E/default" && test -x fin/data/getdata && test -x fin/prices/getprices && hledger -n -f fin/main.journal check -s && echo ok; rm -rf "$D"'
 ok
 
 # ** 2. With no argument, it writes in the current directory, listing the files and next steps.
@@ -51,7 +53,7 @@ $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger 
 []
 
 # ** 5. A journal file argument gets the simple layout's main journal, creating parent directories.
-$ sh -c 'E=$(pwd)/../../examples/file-layouts; D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init a/b/my.journal | head -1; diff a/b/my.journal "$E/simple/main.journal" && hledger -n -f a/b/my.journal check && echo ok; rm -rf "$D"'
+$ sh -c 'E=$(pwd)/../../examples/file-layouts; D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init a/b/my.journal | head -1; diff -I "20[0-9][0-9]" a/b/my.journal "$E/simple/main.journal" && hledger -n -f a/b/my.journal check && echo ok; rm -rf "$D"'
 created a/b/my.journal
 ok
 
@@ -77,7 +79,7 @@ data
 
 # ** 10. --template years writes the years layout, with the year journal named for the current year,
 # and journals that pass strict checks.
-$ sh -c 'E=$(pwd)/../../examples/file-layouts; Y=$(date +%Y); D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init --template years fin >/dev/null; sed "s/2026/$Y/g" "$E/years/2026.journal" | diff - "fin/$Y.journal" && diff -r -x 2026.journal -x "$Y.journal" fin "$E/years" && hledger -n -f "fin/$Y.journal" check -s && hledger -n -f fin/all.journal check -s && echo ok; rm -rf "$D"'
+$ sh -c 'E=$(pwd)/../../examples/file-layouts; Y=$(date +%Y); D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init --template years fin >/dev/null; sed "s/2026/$Y/g" "$E/years/2026.journal" | diff - "fin/$Y.journal" && diff -r -I "20[0-9][0-9]" -x 2026.journal -x "$Y.journal" fin "$E/years" && hledger -n -f "fin/$Y.journal" check -s && hledger -n -f fin/all.journal check -s && echo ok; rm -rf "$D"'
 ok
 
 # ** 11. Running it again skips all the files.
@@ -85,7 +87,7 @@ $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger 
 11
 
 # ** 12. --template simple DIR writes just DIR/main.journal.
-$ sh -c 'E=$(pwd)/../../examples/file-layouts; D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init --template simple fin >/dev/null; ls fin; diff fin/main.journal "$E/simple/main.journal" && echo ok; rm -rf "$D"'
+$ sh -c 'E=$(pwd)/../../examples/file-layouts; D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init --template simple fin >/dev/null; ls fin; diff -I "20[0-9][0-9]" fin/main.journal "$E/simple/main.journal" && echo ok; rm -rf "$D"'
 main.journal
 ok
 
@@ -107,13 +109,13 @@ $ hledger -n init --template nosuch
   get .*/
 >= 1
 
-# ** 16. The default layout's example rules file works: import can preview the example data.
-$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init >/dev/null; hledger -n -f main.journal import --dry-run 2>/dev/null; rm -rf "$D"'
-2026-01-07 LODGMENT       529898
+# ** 16. The default layout's example rules file works: import can preview the example data, dated this year.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init >/dev/null; hledger -n -f main.journal import --dry-run 2>/dev/null | sed "s/^$(date +%Y)-/YEAR-/"; rm -rf "$D"'
+YEAR-01-07 LODGMENT       529898
     assets:bank:boi:checking                      10.0 EUR
     income:unknown                               -10.0 EUR
 
-2026-01-07 PAYMENT
+YEAR-01-07 PAYMENT
     assets:bank:boi:checking                      -5 EUR
     expenses:unknown                               5 EUR
 
@@ -130,7 +132,7 @@ would create main.journal
 >2 /Warning: init's --layout option is deprecated, please use --template instead/
 
 # ** 19. --template get adds just the get command's files to an existing setup.
-$ sh -c 'E=$(pwd)/../../examples/file-layouts; D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init --template get fin | head -n 6; diff -r fin "$E/get" && test -x fin/data/getdata && test -x fin/prices/getprices && echo ok; rm -rf "$D"'
+$ sh -c 'E=$(pwd)/../../examples/file-layouts; D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init --template get fin | head -n 6; diff -r -I "20[0-9][0-9]" fin "$E/get" && test -x fin/data/getdata && test -x fin/prices/getprices && echo ok; rm -rf "$D"'
 created fin/data/getdata
 created fin/prices/getprices
 created fin/prices/manual.prices

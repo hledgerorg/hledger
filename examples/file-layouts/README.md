@@ -24,5 +24,5 @@ Pick one that feels good for now, you can always evolve it later.
 simple, default, years and get are built in to hledger, and `hledger init [--template TEMPLATE]` can write them for you.
 Their files are kept in [hledger/embeddedfiles/file-layouts](../../hledger/embeddedfiles/file-layouts);
 the directories here are symbolic links to those.
-(When written by init, years' 2026.journal is named for the current year, and 2026 in its content is replaced also.)
+(When written by init, their example dates, and the name of years' 2026.journal, use the current year instead of 2026.)
 year-dirs is not built in.

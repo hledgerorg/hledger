@@ -56,6 +56,8 @@ Use this in the directory containing your main journal file (or specify that dir
 With a journal file argument (a path ending with `.journal`, `.j`, `.hledger` or `.ledger`),
 you'll get the simple template, written to that file.
 
+The example transactions and data are dated in the current year.
+
 Files that already exist are never changed; they are skipped, with a warning.
 So you can run `init` again to add missing files.
 After writing the files, it suggests some next steps.

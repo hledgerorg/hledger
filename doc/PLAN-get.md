@@ -5,7 +5,7 @@ Status: all steps done (2026-12-24). See "Later" and "Open questions" for what r
 Released so far:
 
 - In 2.0.2 (2026-12-24): steps 1 and 2, and `get`'s warning about unsafe `getprices` scripts (see PLAN-release-2.0.2.md).
-- For 2.1: steps 3-5 (in main's changelogs), and step 6's changes to `getdata`.
+- For 2.1: steps 3-5 (in main's changelogs), step 6's changes to `getdata`, and issue 4.
 
 Goal: a new user can go from `hledger init` to `hledger import --get` and reports using
 downloaded transactions and prices, with each step working or saying what to do next.
@@ -22,7 +22,8 @@ Starter files (`init`):
 2. [x] The starter journals didn't include the `prices/*.prices` files saved by `get`, so they had no effect.
 3. [x] `get` fetches prices in standard codes (USD), but the starter journals use `$`,
    so value reports showed separate `$` and `USD` amounts.
-4. [ ] The example CSV's dates are always in 2026, though the years layout's journal is named for the current year.
+4. [x] The example CSV's dates are always in 2026, though the years layout's journal is named for the current year.
+   So were the default and simple layouts' journals. Now all the example data is dated in the current year.
 5. [x] `init`'s next steps don't mention `import` or `get`.
 
 The `get` command:
@@ -134,7 +135,7 @@ Issues 20-23.
 ### Later
 
 - `hledger setup` could check the scripts (present, executable), `pricehist`, and that the prices files are included.
-- Issues 4 and 13.
+- Issue 13.
 - Remove `get`'s check for unsafe `getprices` scripts, after a few releases.
 
 ## Open questions

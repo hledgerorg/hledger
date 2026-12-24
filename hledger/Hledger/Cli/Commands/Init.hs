@@ -28,7 +28,7 @@ import Data.ByteString qualified as B
 import Data.ByteString.Char8 qualified as B8
 import Data.Char (toLower)
 import Data.Containers.ListUtils (nubOrd)
-import Data.List (find, intercalate, isInfixOf, stripPrefix)
+import Data.List (find, intercalate, stripPrefix)
 import Data.Map.Strict qualified as M
 import Data.Maybe (isJust, maybeToList)
 import Data.Time.Calendar (toGregorian)
@@ -96,21 +96,20 @@ getLayout = FileLayout "get" "just the files needed by the get command, for addi
 lookupLayout :: String -> Maybe FileLayout
 lookupLayout name = find ((== name) . lName) layouts
 
--- | The year used in layout file names and content, which init replaces with the current year.
+-- | The year used in layout file names and example data, which init replaces with the current year.
 layoutYear :: String
 layoutYear = "2026"
 
--- | Adapt a layout to the given year: in files whose name contains 'layoutYear',
--- replace it with this year, in their name and their content.
+-- | Adapt a layout to the given year: replace 'layoutYear' with it in file names,
+-- and in the content of all files except scripts.
 layoutForYear :: Integer -> FileLayout -> FileLayout
 layoutForYear y l = l{lFiles = map forYear $ lFiles l, lMainJournal = forYearPath <$> lMainJournal l}
   where
     year = show y
-    hasYear = (layoutYear `isInfixOf`) . takeFileName
-    forYearPath p = if hasYear p then replaceString layoutYear year p else p
-    forYear f
-      | hasYear (lfPath f) = f{lfPath = forYearPath $ lfPath f, lfContent = replaceBytes (B8.pack layoutYear) (B8.pack year) $ lfContent f}
-      | otherwise          = f
+    forYearPath = replaceString layoutYear year
+    forYearContent = replaceBytes (B8.pack layoutYear) (B8.pack year)
+    forYear f = f{lfPath    = forYearPath $ lfPath f
+                 ,lfContent = (if lfExecutable f then id else forYearContent) $ lfContent f}
 
 -- | Replace all occurrences of a non-empty string (an empty one changes nothing).
 replaceString :: String -> String -> String -> String
@@ -344,12 +343,15 @@ tests_Init = testGroup "Init" [
     fmap lName (lookupLayout "nosuch") @?= Nothing
   ,testCase "layoutForYear" $ do
     let l = layoutForYear 2031 yearsLayout
-        yearfile = find ((== "2031.journal") . lfPath) (lFiles l)
+        content lay p = lfContent <$> find ((== p) . lfPath) (lFiles lay)
+        csv = "data" </> "bankofireland-checking.csv"
+        getprices = "prices" </> "getprices"
     lMainJournal l @?= Just "2031.journal"
     map lfPath (take 2 $ lFiles l) @?= ["2031.journal", "all.journal"]
-    fmap (B.isInfixOf "2026" . lfContent) yearfile @?= Just False
-    fmap (B.isInfixOf "2031-01-01" . lfContent) yearfile @?= Just True
-    map lfContent (drop 1 $ lFiles l) @?= map lfContent (drop 1 $ lFiles yearsLayout)
+    [lfPath f | f <- lFiles l, not $ lfExecutable f, "2026" `B.isInfixOf` lfContent f] @?= []
+    B.isInfixOf "2031-01-01" <$> content l "2031.journal" @?= Just True
+    B.isInfixOf "07/01/2031" <$> content l csv @?= Just True
+    content l getprices @?= content yearsLayout getprices
   ,testCase "replaceString, replaceBytes" $ do
     replaceString "26" "31" "a26b26" @?= "a31b31"
     replaceString "" "x" "ab"        @?= "ab"
