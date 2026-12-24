@@ -60,7 +60,7 @@ h2, h2:last-child > h3 { margin-top:4em; }
 
 User-visible changes in the core hledger tools.
 
-hledger 2 is the current release; for a quick overview, see [What's new in hledger 2](whatsnew.md).
+hledger [2.0.1](#2026-12-23-hledger-201) is the current release; for a quick overview, see [What's new in hledger 2](whatsnew.md).
 (What's new since the preview releases, 1.99.1 to 1.99.6, can be seen in [Preview release notes](relnotes199.md)).
 If you have been using hledger 1, [upgrading to hledger 2](upgrading.md) normally requires no changes to your data.
 
