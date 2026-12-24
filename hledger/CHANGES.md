@@ -9,7 +9,7 @@
 
 User-visible changes in the hledger command line tool and library.
 
-# e819ab57
+# edbed7a8
 
 ## Breaking changes
 
@@ -54,19 +54,9 @@ In brief; each is described more fully in its section below.
   Some price providers reject simultaneous requests, so any downloads which fail are tried once more, one at a time.
   If you have a custom `getprices` script, note that several copies of it might now be run at once.
 
-- get, import: The output when downloading prices is now more concise:
-  one line for each commodity, with the number of new prices and the date of the latest one, then a summary. Eg:
-
-  ```
-  Prices in USD: running prices/getprices
-    AAPL  3 new, latest 2026-12-03
-    EUR   unchanged, latest 2026-12-03
-    VTI   failed (exit code 1)
-        prices/getprices USD VTI 2026-01-01 2026-12-24
-        error: Quote data for the pair is not available
-  Prices: 1 updated, 1 unchanged, 1 failed
-  ```
-
+- get, import: The output when downloading is now clearer and more concise.
+  It shows which data files your `getdata` script saved,
+  and one line for each commodity's prices, with the number of new prices and the date of the latest one.
   Messages from `getprices` are shown only if it fails or provides no prices.
   With `--debug`, all commands and all of the scripts' output are shown as they happen, and prices are downloaded one at a time.
 

@@ -16,7 +16,7 @@ User-visible changes in hledger-ui.
 See also the hledger changelog.
 
 
-# e819ab57
+# edbed7a8
 
 - On the register and transaction screens, `*` now marks the current transaction as cleared, and `!` marks it as pending.
   Pressing the same key again unmarks it.
