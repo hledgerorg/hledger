@@ -5,7 +5,7 @@ Status: all steps done (2026-12-24). See "Later" and "Open questions" for what r
 Released so far:
 
 - In 2.0.2 (2026-12-24): steps 1 and 2, and `get`'s warning about unsafe `getprices` scripts (see PLAN-release-2.0.2.md).
-- For 2.1: steps 3-5 (in main's changelogs), step 6's changes to `getdata`, and issue 4.
+- For 2.1: steps 3-5 (in main's changelogs), step 6's changes to `getdata`, and issues 4 and 13.
 
 Goal: a new user can go from `hledger init` to `hledger import --get` and reports using
 downloaded transactions and prices, with each step working or saying what to do next.
@@ -39,7 +39,9 @@ The `get` command:
     So they can't ask for a password or 2FA code, and slow downloads look like a hang.
 11. [x] Each run refetches every commodity's whole price history. Not changing this, see Decisions.
 12. [x] A price parse error in the new prices is reported as "could not read existing prices: could not parse new prices".
-13. [ ] A commodity symbol containing `/` gives a prices file path in a subdirectory, which `prices/*.prices` doesn't match.
+13. [x] A commodity symbol containing `/` gives a prices file path in a subdirectory, which `prices/*.prices` doesn't match.
+    (Or outside `prices/`, if it contains `../` or begins with `/`; or a hidden file, if it begins with `.`.)
+    Now these characters are replaced by `_` in the file name.
 
 The scripts:
 
@@ -135,7 +137,6 @@ Issues 20-23.
 ### Later
 
 - `hledger setup` could check the scripts (present, executable), `pricehist`, and that the prices files are included.
-- Issue 13.
 - Remove `get`'s check for unsafe `getprices` scripts, after a few releases.
 
 ## Open questions

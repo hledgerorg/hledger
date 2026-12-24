@@ -47,7 +47,7 @@ import GHC.IO.Handle (hDuplicate)
 import System.Console.CmdArgs.Explicit
 import System.Directory (canonicalizePath, createDirectoryIfMissing, doesFileExist, makeAbsolute)
 import System.Exit (ExitCode(..))
-import System.FilePath (takeDirectory, takeFileName, (</>))
+import System.FilePath (isPathSeparator, makeValid, takeDirectory, takeFileName, (</>))
 import System.IO (hClose, hPutStr, hPutStrLn, stderr)
 import System.IO.Error (isPermissionError)
 import System.Process (CreateProcess(..), StdStream(..), proc, waitForProcess, withCreateProcess)
@@ -210,8 +210,17 @@ pricesDirName :: FilePath
 pricesDirName = "prices"
 
 -- | The path of the per-commodity prices file in 'dir' for the given code.
+-- So that the file will be directly in the prices directory, and matched by *.prices,
+-- any path separators or leading dot in the code are replaced by underscores
+-- (and on Windows, so are other characters not allowed in file names).
+-- Different codes could get the same file; that's ok, prices are merged by commodity.
 pricesFileFor :: FilePath -> CurrencyCode -> FilePath
-pricesFileFor dir code = dir </> pricesDirName </> T.unpack code <> ".prices"
+pricesFileFor dir code = dir </> makeValid (pricesDirName </> unhide (map unseparate $ T.unpack code) <> ".prices")
+  where
+    unseparate c = if isPathSeparator c then '_' else c
+    unhide = \case
+      '.':cs -> '_':cs
+      cs     -> cs
 
 -- | Parse a journal-format text blob and extract its P directives.
 parsePrices :: T.Text -> IO (Either String [PriceDirective])
@@ -263,7 +272,7 @@ fetchPrices opts@CliOpts{rawopts_=rawopts} j = do
          | otherwise    -> do
             outcomes <- fetchAll fetches
             hPutStrLn stderr $ pricesSummary $ map snd outcomes
-            unincluded <- filesNotInJournal opts j [f | (f, MergedWritten _ _) <- outcomes]
+            unincluded <- filesNotInJournal opts j $ nub [f | (f, MergedWritten _ _) <- outcomes]
             unless (null unincluded) $ hPutStr stderr $ unlines
               ["These prices files are not included in the journal, so reports will not use them:"
               ,"  " <> intercalate ", " (map takeFileName unincluded)

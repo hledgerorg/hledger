@@ -95,3 +95,14 @@ getdata: fetching b.csv
 Warning: getdata failed, with exit code 1
 a.csv:old
 b.csv:new
+
+# ** 16. Symbols which would make a prices file land outside prices/, or be hidden, get a safer file name,
+# which include prices/*.prices will match. Symbols sharing a file name share the file.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir prices; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 \"A/B\"\n  a  1 \"A_B\"\n  a  1 \"../C\"\n  a  1 \".D\"\n  b\n" >main.journal; printf "#!/bin/sh\necho \"P 2024-01-02 \\\\\"\$2\\\\\" 5 EUR\"\n" >prices/getprices; chmod +x prices/getprices; hledger --no-conf -f main.journal get --prices 2>/dev/null; echo "include prices/*.prices" >>main.journal; hledger --no-conf -f main.journal prices | grep 2024-01-02; find . -name "*.prices" | LC_ALL=C sort; rm -rf "$D"'
+P 2024-01-02 A/B 5 EUR
+P 2024-01-02 A_B 5 EUR
+P 2024-01-02 "../C" 5 EUR
+P 2024-01-02 ".D" 5 EUR
+./prices/A_B.prices
+./prices/_._C.prices
+./prices/_D.prices

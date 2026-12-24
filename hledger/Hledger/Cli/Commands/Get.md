@@ -31,6 +31,7 @@ Then for each other commodity in the journal, it fetches daily market prices in 
 from that commodity's earliest transaction until today,
 by running `getprices BASECUR COMM START END`.
 Each commodity's prices are merged into `prices/<COMM>.prices`, preserving existing prices.
+(In the file name, any `/` or leading `.` in the commodity symbol is replaced by `_`.)
 
 For reports to use these prices, your journal must include the files, eg with `include prices/*.prices`.
 Prices are fetched and saved using standard currency codes, like USD.
