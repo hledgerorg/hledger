@@ -11,11 +11,34 @@
 # and customise it for your accounts and tools.
 #
 # See also:
+# https://hledger.org/automating-downloads.html
 # https://hledger.org/import-csv.html
 # https://hledger.org/csv.html
 
-set -euo pipefail
+set -uo pipefail
 
+STATUS=0
+
+# fetch FILE COMMAND [ARGS..]
+# Run a command which prints data, and save its output as FILE.
+# If it fails, keep the old FILE if any, continue with the other downloads,
+# and exit with an error at the end, so that hledger will show a warning.
+fetch() {
+    local file=$1 err
+    shift
+    echo "getdata: fetching $file" >&2
+    if "$@" >"$file.tmp"; then
+        mv "$file.tmp" "$file"
+    else
+        err=$?
+        rm -f "$file.tmp"
+        echo "getdata: could not fetch $file" >&2
+        # 127 means a command was not found; hledger reports that as an error, so don't lose it
+        [ $STATUS -eq 127 ] || STATUS=$err
+    fi
+}
+
+# Remove this message when you have added some downloads below.
 cat >&2 <<'EOF'
 getdata: this is the sample stub script.
 It does not fetch anything yet. Customise this script to download CSV or other data files
@@ -24,11 +47,23 @@ for later processing by your rules files.
 EOF
 
 # Whether you can automate data fetching depends on your institutions and appetite for scripting.
-# Here are two easy ways to automate data fetching, using other scripts from the hledger repo's bin directory:
-#
-# simplefinjson >simplefin.json   # fetch recent transactions from SimpleFIN (see also simplefinsetup)
-# paypaljson    >paypal.json      # fetch recent transactions from PayPal
-#
-# For an example of rules files converting these, see
+# Here are two easy ways, using scripts from https://github.com/hledgerorg/hledger/tree/main/bin
+# (install them in your PATH). Uncomment and customise these if you want to use them.
+# Keep the secrets private; or get them from a password manager, eg: "$(pass simplefin)".
+
+# Recent transactions from US banks, via SimpleFIN. See also simplefinsetup.
+# export SIMPLEFIN_ACCESS_URL='...'
+# fetch simplefin.json simplefinjson
+
+# Recent transactions from PayPal.
+# export PAYPAL_CLIENT_ID='...' PAYPAL_SECRET='...'
+# fetch paypal.json paypaljson
+
+# Any other command which prints data, eg:
+# fetch mybank.csv curl -sSf https://mybank.example.com/transactions.csv
+
+# For examples of rules files converting SimpleFIN and PayPal data, see
 # https://github.com/hledgerorg/hledger/blob/main/examples/csv/banking/unify-checking.rules
-# https://github.com/hledgerorg/hledger/blob/main/examples/csv/other/paypal-simplefin.rules
+# https://github.com/hledgerorg/hledger/blob/main/examples/csv/other/paypal-json.rules
+
+exit $STATUS

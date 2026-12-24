@@ -80,6 +80,7 @@ When you run `get` in a terminal, the script can also ask for input, such as a p
 These are typically bank/brokerage CSV/TSV/SSV files, but could be anything that your hledger rules files can read.
 The hledger repo's [getdata](https://github.com/hledgerorg/hledger/blob/main/hledger/embeddedfiles/file-layouts/default/data/getdata)
 is a stub you can start from, with commented examples.
+For a walkthrough, see [Automating downloads](https://hledger.org/automating-downloads.html).
 
 You can install this, and the `getprices` script below, with [`hledger init --template get DIR`](#init),
 where DIR is the directory containing your main journal file.
@@ -88,6 +89,8 @@ where DIR is the directory containing your main journal file.
 If something goes wrong, it should exit with a non-zero exit code, and `get` will show a warning.
 `import --get` will still import whatever was downloaded.
 So if you download from several places, it's best to continue after one fails, and exit with the error at the end.
+Also, a failed download should not replace the previously downloaded file with an empty or partial one.
+(The stub's `fetch` function takes care of these.)
 If it exits with 127 (the shell's code for a command not found), `get` will report an error, and `import --get` will not import.
 
 #### getprices

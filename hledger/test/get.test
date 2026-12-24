@@ -85,3 +85,13 @@ $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir pri
 0
 X.prices
 Y|z.prices
+
+# ** 15. The starter getdata's fetch function: when a download fails, the old file is kept, the other downloads
+# are done, and there's a warning.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; hledger -n init --template get . >/dev/null; sed "s/^exit .*/fetch a.csv false; fetch b.csv echo new/" data/getdata >x; echo "exit \$STATUS" >>x; cat x >data/getdata; touch main.journal; echo old >data/a.csv; hledger --no-conf -f main.journal get --transactions 2>&1 | grep -E "^(getdata: (fetching|could)|Warning: getdata)"; cd data; grep . *.csv; ls *.tmp 2>/dev/null; rm -rf "$D"'
+getdata: fetching a.csv
+getdata: could not fetch a.csv
+getdata: fetching b.csv
+Warning: getdata failed, with exit code 1
+a.csv:old
+b.csv:new
