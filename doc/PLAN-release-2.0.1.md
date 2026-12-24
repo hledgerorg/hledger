@@ -106,11 +106,14 @@ Before the hiding commit, which changed no web code: browser tests 97/97; `just 
     So: 2.0's snapshot, plus encoding-0.10.4.
 - [x] Copy the changelogs and relnotes to main
 - [x] Tags (local), Hackage (all four packages match the tag)
-- [ ] Push 2.0-branch and the tags; GitHub release
-- [ ] Then push main and the site repo (these go live on hledger.org)
-- [ ] Announce
-- [ ] main: move stack.yaml off crypton-2.1.12: it doesn't build on Intel macs, and x86-64 binaries built with it
-  (eg main's Windows binaries since 2026-12-07) can crash on machines without AVX2. Needs crypton >=2.2.3 or <2.1.2.
+- [x] Push 2.0-branch and the tags; GitHub release
+- [x] Then push main and the site repo (these go live on hledger.org)
+- [x] Announce
+- [x] main: move stack.yaml off crypton-2.1.12: it doesn't build on Intel macs, and x86-64 binaries built with it
+  (eg main's Windows binaries from 2026-12-07 to 12-23) can crash on machines without AVX2.
+  Now nightly-2026-12-18, with crypton 2.3.4. (stack912.yaml and the scripts are still on nightly-2026-12-07.)
+  - snapshots from 2026-12-20 on use GHC 9.14, and lack req, warp, yesod etc. for now
+- [x] Update the site's 2.0 manuals for 2.0.1
 - [ ] Maybe a 2.1 preview (2.0.99.1) soon after
 
 ## AI usage
