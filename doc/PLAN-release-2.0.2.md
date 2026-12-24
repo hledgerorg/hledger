@@ -2,7 +2,7 @@
 
 A small bugfix release for 2.0.1 (2026-12-23), made from 2.0-branch,
 mainly to fix a security problem in the starter `getprices` script. Planned and backported on 2026-12-24.
-Target date: not yet set. Soon, but it's not an emergency (see below).
+Release date: 2026-12-24.
 
 **Until it's released, don't push main or 2.0-branch:** their commits describe the problem.
 
@@ -44,16 +44,22 @@ and its manual section describes updating the script without `init --template ge
 - **Building the binaries discloses the fix,** since `just ghbin` pushes the branch to GitHub.
   So finish everything else first, then build, publish and announce with little delay.
 
-## Draft release note
+## Announcement
 
-> **Security**
+The release note is in the changelogs and relnotes.md. doc/ANNOUNCE remains the 2.0 announcement.
+
+> hledger 2.0.2 is released. It fixes a security problem in the starter `getprices` script,
+> used by `hledger get` and `import --get` to download market prices:
+> it could run shell commands contained in a commodity symbol.
+> This is unlikely to affect you, but could be serious, especially if you import data containing names chosen by others.
 >
-> - The starter `getprices` script, used by `hledger get` and `import --get` to download market prices,
->   could run shell commands contained in a commodity symbol.
->   This is unlikely to affect you, but could be serious, especially if you import data containing names chosen by others.
->   **If you have a `prices/getprices` script which came from hledger 2.0, 2.0.1 or a 1.99 preview, please replace it;
->   upgrading hledger does not update it.** See https://hledger.org/hledger.html#updating-getprices.
->   Until you do, `get` will now show a warning, and won't fetch prices for symbols containing special characters.
+> If you have a `prices/getprices` script which came from hledger 2.0, 2.0.1 or a 1.99 preview, please replace it;
+> upgrading hledger does not update it. See https://hledger.org/hledger.html#updating-getprices.
+>
+> Also, after `hledger init`, `import` now works, and reports use the prices downloaded by `get`.
+>
+> https://hledger.org/relnotes.html
+> https://hledger.org/install
 
 ## Release process
 
@@ -65,7 +71,8 @@ and its manual section describes updating the script without `init --template ge
 - [x] Set the version to 2.0.2; manuals (`just manuals`); functional tests again, 2753/2753
 - [x] Changelogs, security first; dated 2026-12-24. If releasing on another day, `just changelogs-finalise`
 - [x] Relnotes, with a summary. Rerun `just relnotes` if the changelogs or the date change
-- [ ] Announcement, mentioning the script; install docs (`just installpage`), ghrelnotes
+- [x] Announcement (above); install docs (`just installpage`); ghrelnotes needs no change
+  - the Install page changes are in the site repo, uncommitted until the release is published
 - [x] Copy the changelogs and relnotes to main (again, if they change)
 - [ ] Binaries from the final commit (`just ghbin`, by the maintainer); check `--version`
 - [ ] Tags, Hackage
