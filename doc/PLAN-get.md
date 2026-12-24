@@ -1,6 +1,11 @@
-# Plan: get command and data-fetching setup UX
+# Plan: get command and data-fetching setup UX improvement
 
-Status: steps 1-5 done (2026-12-24); step 6 is next, to be discussed.
+Status: steps 1-5 done, and on main (2026-12-24). Step 6 is next, to be discussed.
+
+Released so far:
+
+- In 2.0.2 (2026-12-24): steps 1 and 2, and `get`'s warning about unsafe `getprices` scripts (see PLAN-release-2.0.2.md).
+- For 2.1: steps 3-5. They are in main's changelogs.
 
 Goal: a new user can go from `hledger init` to `hledger import --get` and reports using
 downloaded transactions and prices, with each step working or saying what to do next.
@@ -27,6 +32,7 @@ The `get` command:
 7. [x] It doesn't say when the prices files it writes are not included by the journal.
 8. [x] When a script is missing, it doesn't say how to get one. Get.md doesn't mention `init` either.
 9. [x] When a script fails or is not executable, it warns but exits with success, and `import -g` continues.
+   This turned out to be right for failed downloads, but not when a script can't be run, see Decisions.
    Permission errors are shown as raw Haskell exceptions.
 10. [x] Scripts receive an empty stdin, and their output is shown only when they finish.
     So they can't ask for a password or 2FA code, and slow downloads look like a hang.
@@ -40,7 +46,8 @@ The scripts:
     (their `date` function called itself endlessly).
 15. [x] `getprices` ran its command with `eval`, with the commodity symbol unquoted,
     so a journal's commodity symbol could run shell commands.
-    Copies which users have already installed (from 2.0, 2.0.1) are still affected: mention this in the release notes.
+    Upgrading doesn't fix copies which users have already installed (from 2.0, 2.0.1 or a 1.99 preview),
+    so `get` warns about those, and the 2.0.2 release notes, announcement and get manual say to replace them.
 16. [x] `getprices` tried to fetch prices for symbols which can't be tickers (eg "My Fund").
 17. [x] `getprices` documented a `-v` option which it didn't have, and which was read as the base currency.
 18. [x] `getprices` showed just "command not found" when `pricehist` was not installed.
@@ -77,10 +84,11 @@ Issues 5, 7, 8, 9, 12, 19.
   A new file may be matched by an existing glob pattern, so it re-reads the journal to find out (only if needed).
 - When a script is missing, it says how to add one (see step 5).
 - When a script is not executable, it says so, with the `chmod` command.
-- After attempting everything, it exits with an error if anything failed.
+- When some data could not be fetched, a final warning says so. When a script can't be run at all,
+  it does the rest and then exits with an error (see Decisions).
 - The prices phase ends with a one-line summary.
 - When `getprices` exits with 127 (a needed command was not found), it's not run for the remaining commodities.
-- `import --get` stops if `getdata` fails, but not if `getprices` fails.
+- `import --get` stops if `getdata` can't be run at all.
 - `init` suggests `import --dry-run`, when there is example data.
 
 ### 4. Let scripts use the terminal - done
@@ -106,10 +114,18 @@ Issues 20, 21. One "Automating downloads" page on the site: `init`, `getdata`, a
 with SimpleFIN as the worked example. The SimpleFIN scripts should read `SIMPLEFIN_ACCESS_URL` from the environment,
 as `paypaljson` does with its credentials.
 
+The starter `getdata` could also show a safer pattern: its examples (`simplefinjson >simplefin.json`) empty the old file
+if the download fails, and `set -e` then skips the remaining downloads. Better to download to a temporary file,
+replace the old one only on success, continue with the rest, and exit with an error at the end.
+
+To decide: publish it now, describing 2.0.2's behaviour, or with 2.1, when `init --template get`,
+prompting for passwords and the clearer errors are released.
+
 ### Later
 
 - `hledger setup` could check the scripts (present, executable), `pricehist`, and that the prices files are included.
 - Issues 4 and 13.
+- Remove `get`'s check for unsafe `getprices` scripts, after a few releases.
 
 ## Open questions
 
@@ -120,8 +136,10 @@ as `paypaljson` does with its credentials.
 
 - `get` doesn't create the `data/` and `prices/` directories: they do nothing without a script in them,
   they would appear in unexpected places like the home directory, and `init` creates them with the scripts.
-- `import --get` stops if `getdata` fails, since importing old data quietly is confusing.
-  A `getdata` which downloads from several places can handle failures itself, and exit successfully.
+- `get` is lenient about failed downloads, as it was in 2.0: they are often temporary, so it collects what it can, shows warnings, and exits
+  successfully; and `import --get` imports what was downloaded. (At first, on main, any failure was an error, and `import --get` stopped
+  if `getdata` failed.) But when a script can't be run at all (not executable, or exit code 127), which needs fixing, it's an error,
+  and `import --get` stops if that's `getdata`. A drawback: a cron job can't detect failed downloads by the exit code, only by the warnings.
 - `get` keeps fetching each commodity's whole price history, up to today. This fills in past gaps,
   caused by failed requests, rate limits, or changing providers. And fetching just the new prices would save little:
   in a rough test (on a slow link), one year's prices took no longer than three days' (from yahoo or coinmarketcap).

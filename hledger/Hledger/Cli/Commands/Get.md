@@ -45,8 +45,11 @@ Commands being run, and files being updated, are logged to stderr.
 With `--dry-run`, you can preview the commands without running them.
 
 If a script does not exist, that phase is skipped.
-If a script fails, `get` shows a warning and continues with the remaining work,
-then reports an error (with a non-zero exit code) at the end.
+If a script fails, `get` shows a warning and continues with the remaining work.
+Such failures are often temporary (eg a price provider is unavailable), so they don't make `get` fail; just try again later.
+
+But if a script can't be run at all, because it is not executable or a command it needs is not installed,
+`get` does the remaining work and then reports an error (with a non-zero exit code).
 
 ### Merging new prices
 
@@ -82,9 +85,10 @@ You can install this, and the `getprices` script below, with [`hledger init --te
 where DIR is the directory containing your main journal file.
 (Or if you are starting a new journal, `hledger init` will install them.)
 
-If something goes wrong, it should exit with a non-zero exit code.
-Then `import --get` will stop, rather than importing old data.
-If you download from several places and want to import what succeeded, make your script handle those failures and exit successfully.
+If something goes wrong, it should exit with a non-zero exit code, and `get` will show a warning.
+`import --get` will still import whatever was downloaded.
+So if you download from several places, it's best to continue after one fails, and exit with the error at the end.
+If it exits with 127 (the shell's code for a command not found), `get` will report an error, and `import --get` will not import.
 
 #### getprices
 

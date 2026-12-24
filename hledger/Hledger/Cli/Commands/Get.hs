@@ -8,7 +8,8 @@ The @get@ command fetches data for the journal:
    @prices/@ directory.
 
 Each phase is skipped (with a notice) when its helper is not present.
-If anything fails, the rest is still attempted, then the command fails.
+If a download fails, there's a warning and the rest is still attempted, since such failures are often temporary.
+If a helper can't be run at all, which needs fixing, the rest is still attempted, then the command fails.
 
 -}
 
@@ -24,10 +25,12 @@ module Hledger.Cli.Commands.Get (
  ,getcmd
  ,fetchData
  ,fetchPrices
+ ,FetchResult(..)
+ ,warnIfIncomplete
 ) where
 
 import Control.Exception (IOException, try)
-import Control.Monad (filterM, unless)
+import Control.Monad (filterM, unless, when)
 import Data.ByteString.Char8 qualified as B8
 import Data.Char (isAlphaNum, isSpace)
 import Data.List (intercalate, nub, partition, sortOn)
@@ -77,16 +80,29 @@ getmode = hledgerCommandMode
 
 -- | The get command. By default runs both phases (data then prices);
 -- with --transactions or --prices, runs only the selected phase(s).
--- Raises an error at the end if anything failed.
+-- If a helper script could not be run, raises an error at the end; other failures cause just a warning.
 getcmd :: CliOpts -> Journal -> IO ()
 getcmd opts@CliOpts{rawopts_=rawopts} j = do
   let
     txns    = boolopt "transactions" rawopts
     prices  = boolopt "prices" rawopts
     noflags = not txns && not prices
-  dataok   <- if txns   || noflags then fetchData opts j   else return True
-  pricesok <- if prices || noflags then fetchPrices opts j else return True
-  unless (dataok && pricesok) $ error' "some data could not be fetched, see the messages above."
+  dataresult   <- if txns   || noflags then fetchData opts j   else return Fetched
+  pricesresult <- if prices || noflags then fetchPrices opts j else return Fetched
+  let result = max dataresult pricesresult
+  warnIfIncomplete result
+  when (result == HelperNotRun) $ error' "a helper script could not be run, see the messages above."
+
+-- | The result of a fetching phase, from best to worst.
+data FetchResult
+  = Fetched          -- ^ nothing failed (or there was nothing to do)
+  | FetchIncomplete  -- ^ some data could not be fetched or saved; trying again later might work
+  | HelperNotRun     -- ^ the helper script, or a command it needs, could not be run; this needs fixing
+  deriving (Eq, Ord)
+
+-- | Remind the user, after any other output, that some data could not be fetched.
+warnIfIncomplete :: FetchResult -> IO ()
+warnIfIncomplete result = when (result == FetchIncomplete) $ warnIO "some data could not be fetched, see the messages above."
 
 -- | Show a helper script's command line on stderr (stdout is kept for data).
 logCommand :: Bool -> String -> IO ()
@@ -162,8 +178,8 @@ dataScriptName = "getdata"
 -- | Run the data-fetching phase. If data/getdata is present, runs it with cwd = data/, showing both
 -- its stdout and its stderr on our stderr (it saves its data in files, so its
 -- output is progress information, and stdout is kept for data). If the helper
--- is missing, logs a skip notice. Returns false if the helper failed.
-fetchData :: CliOpts -> Journal -> IO Bool
+-- is missing, logs a skip notice.
+fetchData :: CliOpts -> Journal -> IO FetchResult
 fetchData CliOpts{rawopts_=rawopts} j = do
   let
     dryRun  = boolopt "dry-run" rawopts
@@ -172,14 +188,15 @@ fetchData CliOpts{rawopts_=rawopts} j = do
     script  = dataDir </> dataScriptName
   exists <- doesFileExist script
   if not exists
-    then logNoScript script "transactions" >> return True
+    then logNoScript script "transactions" >> return Fetched
     else do
       logCommand dryRun $ "cd " <> dataDir <> " && " <> dataScriptName
       if dryRun
-        then return True
+        then return Fetched
         else runHelper script [] (Just dataDir) ShowStdout "" >>= \case
-          HelperSucceeded _ -> return True
-          _                 -> return False
+          HelperSucceeded _ -> return Fetched
+          HelperFailed      -> return FetchIncomplete
+          HelperUnusable    -> return HelperNotRun
 
 
 -- ====================================================================
@@ -205,8 +222,8 @@ parsePrices txt = do
 -- | Run the prices-fetching phase. If prices/getprices is present, runs it for each of the journal's commodities
 -- other than the base currency, merging the results into prices/<COMM>.prices files (see 'mergeAndWritePrices').
 -- Then shows a summary, and if the journal doesn't include the updated files, says how to do that.
--- If the helper is missing, logs a skip notice. Returns false if any prices could not be fetched or saved.
-fetchPrices :: CliOpts -> Journal -> IO Bool
+-- If the helper is missing, logs a skip notice.
+fetchPrices :: CliOpts -> Journal -> IO FetchResult
 fetchPrices opts@CliOpts{rawopts_=rawopts} j = do
   today <- getCurrentDay
   let
@@ -230,18 +247,19 @@ fetchPrices opts@CliOpts{rawopts_=rawopts} j = do
       outcome <- case result of
         HelperSucceeded ""  -> return NoPrices
         HelperSucceeded out -> savePrices (outfile code) out
-        _                   -> return FetchFailed
+        HelperFailed        -> return FetchFailed
+        HelperUnusable      -> return ScriptUnusable
       ((outfile code, outcome) :) <$>
         if result == HelperUnusable then return [(outfile c, NotTried) | (c, _) <- rest] else fetchAll rest
 
   exists <- doesFileExist script
   if not exists
-    then logNoScript script "prices" >> return True
+    then logNoScript script "prices" >> return Fetched
     else do
       fetches <- withoutUnsafe script base fst
         [(code, start) | code <- codes, Just (start, _) <- [M.lookup code commspans]]
-      if | null fetches -> hPutStrLn stderr "no commodities to fetch prices for" >> return True
-         | dryRun       -> mapM_ logFetch fetches >> return True
+      if | null fetches -> hPutStrLn stderr "no commodities to fetch prices for" >> return Fetched
+         | dryRun       -> mapM_ logFetch fetches >> return Fetched
          | otherwise    -> do
             outcomes <- fetchAll fetches
             hPutStrLn stderr $ pricesSummary $ map snd outcomes
@@ -252,7 +270,7 @@ fetchPrices opts@CliOpts{rawopts_=rawopts} j = do
               ,"To include all prices files, add this line to " <> journalFilePath j <> ":"
               ,"  include " <> pricesDirName <> "/*.prices"
               ]
-            return $ not $ any (isFailure . snd) outcomes
+            return $ foldl' max Fetched $ map (outcomeResult . snd) outcomes
 
 -- | Merge some fetched prices into a file and report the outcome; or if the file is "-", print them.
 savePrices :: FilePath -> T.Text -> IO PricesOutcome
@@ -316,18 +334,22 @@ data PricesOutcome
   | NothingNew                  -- ^ no new keys; file untouched
   | NoPrices                    -- ^ the helper succeeded but provided no prices
   | FetchFailed                 -- ^ the helper failed (and a warning has been shown)
+  | ScriptUnusable              -- ^ the helper, or a command it needs, could not be run (and a warning has been shown)
   | NotTried                    -- ^ the helper was found to be unusable before this
   | NotPureFileRefused          -- ^ existing file has non-price content; refused
   | OldPricesParseError String  -- ^ couldn't parse the existing prices file
   | NewPricesParseError String  -- ^ couldn't parse the helper's output
 
-isFailure :: PricesOutcome -> Bool
-isFailure = \case
-  MergedWritten _ _ -> False
-  Printed           -> False
-  NothingNew        -> False
-  NoPrices          -> False
-  _                 -> True
+-- | What one commodity's outcome means for the whole prices phase.
+outcomeResult :: PricesOutcome -> FetchResult
+outcomeResult = \case
+  MergedWritten _ _ -> Fetched
+  Printed           -> Fetched
+  NothingNew        -> Fetched
+  NoPrices          -> Fetched
+  ScriptUnusable    -> HelperNotRun
+  NotTried          -> HelperNotRun
+  _                 -> FetchIncomplete
 
 -- | A one-line summary of all the outcomes.
 pricesSummary :: [PricesOutcome] -> String
@@ -338,7 +360,7 @@ pricesSummary outcomes = "prices: " <> intercalate ", " [show n <> " " <> label 
       [(count (\case MergedWritten _ _ -> True; Printed -> True; _ -> False), "updated")
       ,(count (\case NothingNew -> True; _ -> False), "unchanged")
       ,(count (\case NoPrices -> True; _ -> False), "with no prices")
-      ,(count (\o -> isFailure o && case o of NotTried -> False; _ -> True), "failed")
+      ,(count (\o -> outcomeResult o /= Fetched && case o of NotTried -> False; _ -> True), "failed")
       ,(count (\case NotTried -> True; _ -> False), "not tried")
       ]
 

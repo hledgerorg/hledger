@@ -77,8 +77,9 @@ which runs your `data/getdata` and `prices/getprices` scripts (if any)
 to download new transaction and price data.
 The import then proceeds normally, with the new transaction data (if any)
 readable by your rules files' `source` rules.
-But if `getdata` fails, `import` stops with an error, importing nothing.
-(If `getprices` fails, there's just a warning.)
+If a script fails, there's a warning, and `import` continues with whatever was downloaded.
+But if `getdata` can't be run at all (it's not executable, or a command it needs is not installed),
+`import` stops with an error, importing nothing.
 
 ### Import dry run
 
