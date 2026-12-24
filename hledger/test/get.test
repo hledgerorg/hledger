@@ -62,3 +62,16 @@ $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir dat
 got []
 a
 b
+
+# ** 12. With a copy of 2.0's unsafe getprices script, get warns, and skips symbols containing shell characters.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir prices; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 \"Y|z\"\n  b\n" >main.journal; printf "#!/bin/sh\nCMD=\"echo P 2024-01-02 \$2 5 EUR\"\neval \"\$CMD\"\n" >prices/getprices; chmod +x prices/getprices; hledger --no-conf -f main.journal get --prices 2>&1 | grep -A1 ^Warning | grep -v ^running | sed "s|: .*/prices/|: prices/|"; (cd prices; ls *.prices); rm -rf "$D"'
+Warning: prices/getprices is an old version with a security problem.
+Please replace it: see https://hledger.org/hledger.html#updating-getprices
+Warning: until then, not fetching prices for: Y|z
+X.prices
+
+# ** 13. With any other script, no symbols are skipped.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir prices; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 \"Y|z\"\n  b\n" >main.journal; printf "#!/bin/sh\n# eval \"\$CMD\"\necho \"P 2024-01-02 \\\"\$2\\\" 5 EUR\"\n" >prices/getprices; chmod +x prices/getprices; hledger --no-conf -f main.journal get --prices 2>&1 | grep -c ^Warning; (cd prices; ls *.prices); rm -rf "$D"'
+0
+X.prices
+Y|z.prices

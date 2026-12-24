@@ -28,7 +28,9 @@ module Hledger.Cli.Commands.Get (
 
 import Control.Exception (IOException, try)
 import Control.Monad (filterM, unless)
-import Data.List (intercalate, nub, sortOn)
+import Data.ByteString.Char8 qualified as B8
+import Data.Char (isAlphaNum, isSpace)
+import Data.List (intercalate, nub, partition, sortOn)
 #if !MIN_VERSION_base(4,20,0)
 import Data.List (foldl')
 #endif
@@ -215,7 +217,6 @@ fetchPrices opts@CliOpts{rawopts_=rawopts} j = do
     base      = journalBaseCurrencyCode j
     commspans = commodityDateSpansByCode (journalPostings j)
     codes     = nub . filter (/= base) . map toCurrencyCode $ journalCommoditiesUsed j
-    fetches   = [(code, start) | code <- codes, Just (start, _) <- [M.lookup code commspans]]
     outfile   = \code -> fromMaybe (pricesFileFor jdir code) moutput
     args      = \(code, start) -> [T.unpack base, T.unpack code, show start, show today]
     logFetch fetch@(code, _) = logCommand dryRun $ unwords (pricesScriptName : args fetch) <>
@@ -234,20 +235,24 @@ fetchPrices opts@CliOpts{rawopts_=rawopts} j = do
         if result == HelperUnusable then return [(outfile c, NotTried) | (c, _) <- rest] else fetchAll rest
 
   exists <- doesFileExist script
-  if | not exists   -> logNoScript script "prices" >> return True
-     | null fetches -> hPutStrLn stderr "no commodities need prices" >> return True
-     | dryRun       -> mapM_ logFetch fetches >> return True
-     | otherwise    -> do
-        outcomes <- fetchAll fetches
-        hPutStrLn stderr $ pricesSummary $ map snd outcomes
-        unincluded <- filesNotInJournal opts j [f | (f, MergedWritten _ _) <- outcomes]
-        unless (null unincluded) $ hPutStr stderr $ unlines
-          ["These prices files are not included in the journal, so reports will not use them:"
-          ,"  " <> intercalate ", " (map takeFileName unincluded)
-          ,"To include all prices files, add this line to " <> journalFilePath j <> ":"
-          ,"  include " <> pricesDirName <> "/*.prices"
-          ]
-        return $ not $ any (isFailure . snd) outcomes
+  if not exists
+    then logNoScript script "prices" >> return True
+    else do
+      fetches <- withoutUnsafe script base fst
+        [(code, start) | code <- codes, Just (start, _) <- [M.lookup code commspans]]
+      if | null fetches -> hPutStrLn stderr "no commodities to fetch prices for" >> return True
+         | dryRun       -> mapM_ logFetch fetches >> return True
+         | otherwise    -> do
+            outcomes <- fetchAll fetches
+            hPutStrLn stderr $ pricesSummary $ map snd outcomes
+            unincluded <- filesNotInJournal opts j [f | (f, MergedWritten _ _) <- outcomes]
+            unless (null unincluded) $ hPutStr stderr $ unlines
+              ["These prices files are not included in the journal, so reports will not use them:"
+              ,"  " <> intercalate ", " (map takeFileName unincluded)
+              ,"To include all prices files, add this line to " <> journalFilePath j <> ":"
+              ,"  include " <> pricesDirName <> "/*.prices"
+              ]
+            return $ not $ any (isFailure . snd) outcomes
 
 -- | Merge some fetched prices into a file and report the outcome; or if the file is "-", print them.
 savePrices :: FilePath -> T.Text -> IO PricesOutcome
@@ -272,6 +277,33 @@ filesNotInJournal opts j fs
     paths `notReadBy` j' = do
       jpaths <- mapM canonicalizePath $ journalFilePaths j'
       filterM (fmap (`notElem` jpaths) . canonicalizePath) paths
+
+-- | Does this script contain the line in 2.0 and 2.0.1's starter getprices script
+-- which could run shell code found in commodity symbols ? (Ignoring commented-out lines.)
+-- Users' copies of that script are not updated when they upgrade hledger, so we check for it.
+isUnsafePricesScript :: FilePath -> IO Bool
+isUnsafePricesScript f = either (const False) (any isUnsafeLine . B8.lines) <$> (try (B8.readFile f) :: IO (Either IOException B8.ByteString))
+  where
+    isUnsafeLine l = not ("#" `B8.isPrefixOf` B8.dropWhile isSpace l) && "eval \"$CMD\"" `B8.isInfixOf` l
+
+-- | Is this commodity symbol free of characters that are special to the shell ?
+isShellSafe :: CurrencyCode -> Bool
+isShellSafe = T.all (\c -> isAlphaNum c || c `elem` (".^=_-/:" :: String))
+
+-- | Given the base currency and the commodities to fetch prices for,
+-- if this prices script is unsafe, show a warning and drop any commodities which should not be passed to it.
+withoutUnsafe :: FilePath -> CurrencyCode -> (a -> CurrencyCode) -> [a] -> IO [a]
+withoutUnsafe script base code xs = do
+  unsafescript <- isUnsafePricesScript script
+  if not unsafescript
+    then return xs
+    else do
+      warnIO $ script <> " is an old version with a security problem.\n"
+        <> "Please replace it: see https://hledger.org/hledger.html#updating-getprices"
+      let (ok, notok) = partition (\x -> isShellSafe base && isShellSafe (code x)) xs
+      unless (null notok) $ warnIO $
+        "until then, not fetching prices for: " <> intercalate ", " (map (T.unpack . code) notok)
+      return ok
 
 -- | Key by which we deduplicate two P directives.
 priceKey :: PriceDirective -> (Day, CommoditySymbol, CommoditySymbol)

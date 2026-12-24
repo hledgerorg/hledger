@@ -107,3 +107,16 @@ Anything it prints on stderr is shown immediately.
 If something goes wrong, it should exit with a non-zero exit code;
 or with 127 if it can't work for any commodity (eg because a command it needs is not installed),
 and then `get` will not run it for the remaining commodities.
+
+#### Updating getprices
+
+The `getprices` script provided with hledger 2.0 and 2.0.1 had a security problem:
+it could run shell commands contained in a commodity symbol.
+Upgrading hledger does not update your copy of the script.
+So if you have one of these, `get` will show a warning,
+and will not fetch prices for commodities whose symbol contains special characters.
+To fix this:
+
+1. Rename your old `prices/getprices` script.
+2. Install the new version: `hledger init --template get DIR`, where DIR is the directory containing your main journal file.
+3. Copy any customisations from your old script to the new one (but not the line containing `eval`).
