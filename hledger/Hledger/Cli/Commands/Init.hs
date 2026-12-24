@@ -20,6 +20,7 @@ module Hledger.Cli.Commands.Init (
  ,tests_Init
 ) where
 
+import Control.Applicative ((<|>))
 import Control.Exception (IOException, try)
 import Control.Monad (forM, forM_, unless, when)
 import Data.ByteString (ByteString)
@@ -29,7 +30,7 @@ import Data.Char (toLower)
 import Data.Containers.ListUtils (nubOrd)
 import Data.List (find, intercalate, isInfixOf, stripPrefix)
 import Data.Map.Strict qualified as M
-import Data.Maybe (maybeToList)
+import Data.Maybe (isJust, maybeToList)
 import Data.Time.Calendar (toGregorian)
 import Safe (maximumDef)
 import System.Console.CmdArgs.Explicit
@@ -44,12 +45,14 @@ import Hledger.Cli.CliOptions
 
 initmode = hledgerCommandMode
   $(embedFileRelative "Hledger/Cli/Commands/Init.txt")
-  [flagReq  ["layout"] (\s opts -> Right $ setopt "layout" s opts) "LAYOUT"
-     ("which file layout to write: " <> intercalate ", " (map lName layouts) <> " (default: " <> lName defaultLayout <> ")")
+  [flagReq  ["template"] (\s opts -> Right $ setopt "template" s opts) "TEMPLATE"
+     ("which set of files to write: " <> intercalate ", " (map lName layouts) <> " (default: " <> lName defaultLayout <> ")")
   ,flagNone ["dry-run"] (setboolopt "dry-run") "just show the files that would be created"
   ]
   [generalflagsgroup3]
-  hiddenflags
+  (hiddenflags ++
+  [flagReq  ["layout"] (\s opts -> Right $ setopt "layout" s opts) "TEMPLATE" "deprecated, renamed to --template"
+  ])
   ([], Just $ argsFlag "[DIR|FILE.journal]")
 
 -- | A file in a layout: its path relative to the layout's root, whether it should be executable, and its content.
@@ -59,7 +62,7 @@ data LayoutFile = LayoutFile
   , lfContent    :: ByteString
   }
 
--- | A set of files which can be written by init.
+-- | A set of files which can be written by init. Called a template in the user interface.
 data FileLayout = FileLayout
   { lName            :: String
   , lDescription     :: String
@@ -163,7 +166,9 @@ initcmd CliOpts{rawopts_=rawopts} _ = do
       isdir <- doesDirectoryExist arg
       either usageError return $ classifyInitArg isdir arg
     _     -> usageError "init takes at most one argument, a directory or a journal file path."
-  mlayout <- forM (maybestringopt "layout" rawopts) $ \name ->
+  let moldopt = maybestringopt "layout" rawopts
+  when (isJust moldopt) $ warnIO "init's --layout option is deprecated, please use --template instead."
+  mlayout <- forM (maybestringopt "template" rawopts <|> moldopt) $ \name ->
     maybe (usageError $ unknownLayoutMsg name) return $ lookupLayout name
   (y, _, _) <- toGregorian <$> getCurrentDay
   flayout <- either usageError (return . layoutForYear y) $ chooseLayout mlayout target
@@ -183,14 +188,14 @@ initcmd CliOpts{rawopts_=rawopts} _ = do
     InitFile f -> showNextSteps f False Nothing
     InitDir d  -> showNextSteps (normalise $ d </> lMainJournal flayout) (hasRules flayout) ((normalise . (d </>)) <$> lCombinedJournal flayout)
 
--- | A usage error message for an unknown layout name, listing the layouts.
+-- | A usage error message for an unknown template name, listing the templates.
 unknownLayoutMsg :: String -> String
 unknownLayoutMsg name = unlines $
-  ("There is no " <> show name <> " layout. The layouts are:")
+  ("There is no " <> show name <> " template. The templates are:")
   : ["  " <> lName l <> replicate (width - length (lName l)) ' ' <> "  " <> lDescription l | l <- layouts]
   where width = maximumDef 0 $ map (length . lName) layouts
 
--- | Choose the layout to write, given the --layout option's layout if any, and the target.
+-- | Choose the layout to write, given the --template option's layout if any, and the target.
 -- A journal file target can only have the simple layout.
 chooseLayout :: Maybe FileLayout -> InitTarget -> Either String FileLayout
 chooseLayout mlayout target = case (target, mlayout) of
@@ -199,7 +204,7 @@ chooseLayout mlayout target = case (target, mlayout) of
   (InitFile _, Nothing) -> Right simpleLayout
   (InitFile f, Just l)
     | lName l == lName simpleLayout -> Right l
-    | otherwise -> Left $ "The " <> lName l <> " layout needs a directory, not a journal file (" <> show f <> ")."
+    | otherwise -> Left $ "The " <> lName l <> " template needs a directory, not a journal file (" <> show f <> ")."
 
 -- | Decide what kind of path the command argument is, given whether it is an existing directory.
 -- A path ending with a path separator is a directory; a path with a journal file extension is a journal file;

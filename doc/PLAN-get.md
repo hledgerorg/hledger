@@ -126,3 +126,5 @@ as `paypaljson` does with its credentials.
   they would appear in unexpected places like the home directory, and `init` creates them with the scripts.
 - `import --get` stops if `getdata` fails, since importing old data quietly is confusing.
   A `getdata` which downloads from several places can handle failures itself, and exit successfully.
+- `init`'s `--layout` option was renamed to `--template`, to avoid giving `--layout` a third meaning,
+  besides those in the balance commands and print. The old name, released in 2.0, still works, with a deprecation warning.

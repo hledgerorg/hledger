@@ -75,32 +75,32 @@ exit 1
 data
 >2 /"data" needs to be a directory/
 
-# ** 10. --layout years writes the years layout, with the year journal named for the current year,
+# ** 10. --template years writes the years layout, with the year journal named for the current year,
 # and journals that pass strict checks.
-$ sh -c 'E=$(pwd)/../../examples/file-layouts; Y=$(date +%Y); D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init --layout years fin >/dev/null; sed "s/2026/$Y/g" "$E/years/2026.journal" | diff - "fin/$Y.journal" && diff -r -x 2026.journal -x "$Y.journal" fin "$E/years" && hledger -n -f "fin/$Y.journal" check -s && hledger -n -f fin/all.journal check -s && echo ok; rm -rf "$D"'
+$ sh -c 'E=$(pwd)/../../examples/file-layouts; Y=$(date +%Y); D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init --template years fin >/dev/null; sed "s/2026/$Y/g" "$E/years/2026.journal" | diff - "fin/$Y.journal" && diff -r -x 2026.journal -x "$Y.journal" fin "$E/years" && hledger -n -f "fin/$Y.journal" check -s && hledger -n -f fin/all.journal check -s && echo ok; rm -rf "$D"'
 ok
 
 # ** 11. Running it again skips all the files.
-$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init --layout years >/dev/null; hledger -n init --layout years 2>&1 >/dev/null | grep -c skipped; rm -rf "$D"'
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init --template years >/dev/null; hledger -n init --template years 2>&1 >/dev/null | grep -c skipped; rm -rf "$D"'
 11
 
-# ** 12. --layout simple DIR writes just DIR/main.journal.
-$ sh -c 'E=$(pwd)/../../examples/file-layouts; D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init --layout simple fin >/dev/null; ls fin; diff fin/main.journal "$E/simple/main.journal" && echo ok; rm -rf "$D"'
+# ** 12. --template simple DIR writes just DIR/main.journal.
+$ sh -c 'E=$(pwd)/../../examples/file-layouts; D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init --template simple fin >/dev/null; ls fin; diff fin/main.journal "$E/simple/main.journal" && echo ok; rm -rf "$D"'
 main.journal
 ok
 
-# ** 13. --layout default is the same as no --layout.
-$ sh -c '[ "$(hledger -n init --dry-run --layout default fin)" = "$(hledger -n init --dry-run fin)" ] && echo ok'
+# ** 13. --template default is the same as no --template.
+$ sh -c '[ "$(hledger -n init --dry-run --template default fin)" = "$(hledger -n init --dry-run fin)" ] && echo ok'
 ok
 
 # ** 14. A journal file argument can only be used with the simple layout.
-$ hledger -n init --layout years x.journal
->2 /The years layout needs a directory/
+$ hledger -n init --template years x.journal
+>2 /The years template needs a directory/
 >= 1
 
-# ** 15. An unknown layout name is an error, which lists the layouts.
-$ hledger -n init --layout nosuch
->2 /There is no "nosuch" layout. The layouts are:
+# ** 15. An unknown template name is an error, which lists the templates.
+$ hledger -n init --template nosuch
+>2 /There is no "nosuch" template. The templates are:
   simple .*
   default .*
   years .*/
@@ -122,3 +122,8 @@ $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger 
 $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-init.XXXXXX"); cd "$D"; hledger -n init >/dev/null; printf "#!/bin/sh\necho \"P 2026-01-05 \$2 300 \$1\"\n" >prices/getprices; printf "\n2026-01-04 buy\n  assets:cash  2 AAPL @ \$200\n  assets:bank:checking\n" >>main.journal; hledger -n -f main.journal get --prices 2>/dev/null; cat prices/AAPL.prices; hledger -n -f main.journal bal -N -V cur:AAPL; rm -rf "$D"'
 P 2026-01-05 AAPL 300 USD
              $600.00  assets:cash
+
+# ** 18. --layout, the old name for --template, still works, with a warning.
+$ hledger -n init --dry-run --layout simple
+would create main.journal
+>2 /Warning: init's --layout option is deprecated, please use --template instead/

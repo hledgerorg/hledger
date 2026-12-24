@@ -2,7 +2,7 @@
 # The files in tools/tour/ are copied to the session's home directory first.
 env LEDGER_FILE=~/main.journal
 
-$ hledger init --layout=simple
+$ hledger init --template=simple
 $ hledger import checking.csv
 $ hledger areg checking -b 2026-05
 $ hledger is -M --chart

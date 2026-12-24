@@ -4,14 +4,14 @@ Create starter files for a new hledger setup, or add missing ones to an existing
 
 ```flags
 Flags:
-     --layout=LAYOUT       which file layout to write: simple, default, years
+     --template=TEMPLATE   which set of files to write: simple, default, years
                            (default: default)
      --dry-run             just show the files that would be created
 ```
 
 With no argument, or a directory argument, `init` writes a set of files in that directory
 (the current directory by default), creating it if needed.
-Which files depends on the layout chosen with `--layout`.
+Which files depends on the template chosen with `--template`.
 Note, these are just to help you get started; you can always change the file layout to suit your needs.
 
 **simple**:
@@ -46,7 +46,7 @@ or if you want to compartmentalise the data for other reasons.
 - the same declaration files, directories and examples as default
 
 With a journal file argument (a path ending with `.journal`, `.j`, `.hledger` or `.ledger`),
-you'll get the simple layout, written to that file.
+you'll get the simple template, written to that file.
 
 Files that already exist are never changed; they are skipped, with a warning.
 So you can run `init` again to add missing files.
@@ -59,6 +59,6 @@ Examples:
 ```cli
 $ hledger init --dry-run       # show what would be created in the current directory
 $ hledger init ~/finance       # create a standard setup in ~/finance
-$ hledger init --layout years ~/finance  # create a setup with a journal per year in ~/finance
+$ hledger init --template years ~/finance  # create a setup with a journal per year in ~/finance
 $ hledger init 2026.journal    # create a single journal file
 ```
