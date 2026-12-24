@@ -24,7 +24,7 @@ accounting and a simple, editable file format.  hledger is inspired by
 and largely compatible with ledger(1), and largely interconvertible with
 beancount(1).
 
-   This manual is for hledger's command line interface, version 2.0.1.
+   This manual is for hledger's command line interface, version 2.0.2.
 It also describes the common options, file formats and concepts used by
 all hledger programs.  It might accidentally teach you some
 bookkeeping/accounting as well!  You don't need to know everything in
@@ -1288,11 +1288,9 @@ File: hledger.info,  Node: Phase 1 transactions data,  Next: Phase 2 prices,  Up
 8.2.1 Phase 1: transactions data
 --------------------------------
 
-  1. Creates a 'data/' directory next to the main journal file, if it
-     does not exist.
-  2. If the 'data/getdata' helper script exists, runs it in the data
-     directory, so it can save downloaded files (CSV/TSV/JSON/OFX/etc.)
-     there.
+If there is a 'data/getdata' helper script next to the main journal
+file, hledger runs it in the 'data/' directory, so it can save
+downloaded files (CSV/TSV/JSON/OFX/etc.)  there.
 
 
 File: hledger.info,  Node: Phase 2 prices,  Next: Merging new prices,  Prev: Phase 1 transactions data,  Up: get
@@ -1300,17 +1298,21 @@ File: hledger.info,  Node: Phase 2 prices,  Next: Merging new prices,  Prev: Pha
 8.2.2 Phase 2: prices
 ---------------------
 
-  1. Creates a 'prices/' directory next to the main journal file, if it
-     does not exist.
-  2. If the 'prices/getprices' helper script exists, hledger first
-     guesses the journal's base currency (the commodity most used as the
-     target in P price directives; or if there are no P directives, the
-     commodity most used in postings; or if there are no postings,
-     "USD"). Then for each other commodity in the journal, it fetches
-     daily market prices in the base currency, from that commodity's
-     earliest transaction until today, by running 'getprices BASECUR
-     COMM START END'.  Each commodity's prices are merged into
-     'prices/<COMM>.prices', preserving existing prices.
+If there is a 'prices/getprices' helper script next to the main journal
+file, hledger first guesses the journal's base currency (the commodity
+most used as the target in P price directives; or if there are no P
+directives, the commodity most used in postings; or if there are no
+postings, "USD"). Then for each other commodity in the journal, it
+fetches daily market prices in the base currency, from that commodity's
+earliest transaction until today, by running 'getprices BASECUR COMM
+START END'.  Each commodity's prices are merged into
+'prices/<COMM>.prices', preserving existing prices.
+
+   For reports to use these prices, your journal must include the files,
+eg with 'include prices/*.prices'.  Prices are fetched and saved using
+standard currency codes, like USD. If your journal uses a symbol
+instead, like $, declare the code as its alias, eg: 'commodity $1000.00
+; alias:USD'.
 
    Commands being run, and files being updated, are logged to stderr.
 With '--dry-run', you can preview the commands without running them.
@@ -1347,6 +1349,7 @@ customisable, so it is done via helper scripts:
 
 * getdata::
 * getprices::
+* Updating getprices::
 
 
 File: hledger.info,  Node: getdata,  Next: getprices,  Up: get's helper scripts
@@ -1366,7 +1369,7 @@ can read.  The hledger repo's getdata is a stub you can start from, with
 commented examples.
 
 
-File: hledger.info,  Node: getprices,  Prev: getdata,  Up: get's helper scripts
+File: hledger.info,  Node: getprices,  Next: Updating getprices,  Prev: getdata,  Up: get's helper scripts
 
 8.2.4.2 getprices
 .................
@@ -1389,6 +1392,27 @@ arguments:
    * ISO code for the commodity to be priced
    * ISO start date
    * optional ISO end date (default: today)
+
+
+File: hledger.info,  Node: Updating getprices,  Prev: getprices,  Up: get's helper scripts
+
+8.2.4.3 Updating getprices
+..........................
+
+The 'getprices' script provided with hledger 2.0 and 2.0.1 had a
+security problem: it could run shell commands contained in a commodity
+symbol.  Upgrading hledger does not update your copy of the script.  So
+if you have one of these, 'get' will show a warning, and will not fetch
+prices for commodities whose symbol contains special characters.  To fix
+this:
+
+  1. Rename your old 'prices/getprices' script.
+  2. Get the new version, from the link above or by running 'hledger
+     init' in an empty directory, and install it in your 'prices'
+     directory.  Make it executable, eg with 'chmod +x
+     prices/getprices'.
+  3. Copy any customisations from your old script to the new one (but
+     not the line containing 'eval').
 
 
 File: hledger.info,  Node: import,  Prev: get,  Up: Data entry commands
@@ -6119,7 +6143,8 @@ hledger commands understand well.
    * 'data/' - downloaded CSV files go here, with 'data/getdata', a
      starter script for get
    * 'prices/' - market prices go here, with 'prices/getprices', a
-     starter script for get
+     starter script for get, and 'prices/manual.prices', for prices
+     entered by hand
    * 'rules/' - CSV rules files go here
    * an example CSV file and rules file
 
@@ -17977,461 +18002,462 @@ Node: add and balance assertions48809
 Node: add and balance assignments49340
 Node: get50169
 Node: Phase 1 transactions data50870
-Node: Phase 2 prices51271
-Node: Merging new prices52273
-Node: get's helper scripts53137
-Node: getdata53426
-Node: getprices54101
-Node: import55048
-Node: Default import sources57549
-Node: Fetching new data first58547
-Node: Import dry run59022
-Node: Overlap detection60271
-Node: First import63486
-Node: Imported amounts64666
-Node: Importing balance assignments65357
-Node: Import and commodity styles66400
-Node: Import and declarations67120
-Node: Importing to an included file68565
-Node: Import archiving69952
-Node: Import special cases70994
-Node: Multiple journals in the same directory71291
-Node: Import configurations to avoid71989
-Node: Deduplication72965
-Node: Varying file name73495
-Node: Multiple versions73879
-Node: Report commands74986
-Node: accounts75436
-Node: activity78696
-Node: aregister81974
-Node: aregister and posting dates89032
-Node: balance90073
-Node: balance features97309
-Node: Simple balance report99385
-Node: Balance report line format101193
-Node: Filtered balance report103687
-Node: List or tree mode104204
-Node: Depth limiting107688
-Node: Dropping top-level accounts108453
-Node: Showing declared accounts108961
-Node: Sorting by amount109689
-Node: Percentages110541
-Node: Multi-period balance report111246
-Node: Balance change end balance114094
-Node: Balance report modes115729
-Node: Calculation mode116406
-Node: Accumulation mode117785
-Node: Valuation mode118884
-Node: Combining balance report modes120226
-Node: Budget report122183
-Node: Using the budget report124489
-Node: Budget date surprises127145
-Node: Selecting budget goals128507
-Node: Budgeting vs forecasting129453
-Node: Balance report layout131128
-Node: Wide layout132761
-Node: Tall layout135164
-Node: Bare layout136468
-Node: Barewide layout138534
-Node: Tidy layout140662
-Node: Balance report output142208
-Node: Balance charts143487
-Node: Some useful balance reports153392
-Node: balancesheet154777
-Node: balancesheetequity161454
-Node: cashflow168500
-Node: codes174968
-Node: commodities175982
-Node: descriptions178112
-Node: files178577
-Node: holdings181999
-Node: Gains during a period194587
-Node: Holdings over time196882
-Node: Holdings charts198948
-Node: incomestatement201421
-Node: notes207971
-Node: payees208487
-Node: prices209940
-Node: prices summary212204
-Node: print213219
-Node: print explicitness217075
-Node: print layout218229
-Node: print amount style219277
-Node: print parseability220607
-Node: print export mode222940
-Node: print other features226227
-Node: print output format227188
-Node: register231263
-Node: Custom register output239877
-Node: Register charts241091
-Node: roi242049
-Node: Spaces and special characters in --inv and --pnl246446
-Node: Semantics of --inv and --pnl247180
-Node: Using roi with lots250151
-Node: IRR and TWR explained250844
-Node: Checking the results256849
-Node: stats259669
-Node: tags262209
-Node: transactions264355
-Node: Maintenance commands265125
-Node: setup265340
-Node: init267317
-Node: check270205
-Node: Default checks271447
-Node: Strict checks273340
-Node: Other checks274558
-Node: Assert rules276402
-Node: Custom checks277290
-Node: diff277640
-Node: Data generation commands278833
-Node: close279044
-Node: close --clopen282345
-Node: close --close284241
-Node: close --open284765
-Node: close --assert285015
-Node: close --assign285342
-Node: close --retain286021
-Node: close customisation286878
-Node: close and balance assertions289217
-Node: close examples290937
-Node: Retain earnings291174
-Node: Migrate balances to a new file291677
-Node: More detailed close examples293039
-Node: rewrite293261
-Node: Re-write rules in a file296255
-Node: Diff output format297556
-Node: rewrite vs print --auto300213
-Node: PART 3 DATA FORMATS300927
-Node: Journal301085
-Node: Journal cheatsheet303527
-Node: Comments309780
-Node: Transactions310901
-Node: Dates312040
-Node: Simple dates312194
-Node: Posting dates312787
-Node: Status314074
-Node: Code315842
-Node: Description316456
-Node: Payee and note317145
-Node: Transaction comments318159
-Node: Postings318677
-Node: Debits and credits319995
-Node: Account names320556
-Node: Two space delimiter321628
-Node: Account hierarchy322957
-Node: Other account name features323842
-Node: Amounts324262
-Node: Decimal marks325399
-Node: Digit group marks326463
-Node: Commodity327166
-Node: Costs328624
-Node: Cost basis330950
-Node: Balance assertions332326
-Node: Assertions and ordering333738
-Node: Assertions and multiple files334459
-Node: Assertions and costs335382
-Node: Assertions and commodities336031
-Node: Assertions and subaccounts337692
-Node: Assertions and lot subaccounts338363
-Node: Assertions and status339436
-Node: Assertions and virtual postings339862
-Node: Assertions and auto postings340229
-Node: Assertions and precision341106
-Node: Assertions and hledger add341594
-Node: Posting comments341952
-Node: Tags342477
-Node: Tag propagation344009
-Node: Displaying tags345510
-Node: When to use tags ?345905
-Node: Tag names346571
-Node: Tag values349389
-Node: Directives349707
-Node: Directive scopes350184
-Node: Combining file trees352061
-Node: Directives summary354153
-Node: account directive358127
-Node: Account comments359575
-Node: Account tags360164
-Node: Account aliases360635
-Node: Account error checking362616
-Node: Account display order364394
-Node: Account types365594
-Node: alias directive370405
-Node: Basic aliases371702
-Node: Regex aliases372614
-Node: --alias option373660
-Node: Combining aliases374580
-Node: Aliases and multiple files376465
-Node: end aliases directive377526
-Node: Aliases can generate bad account names377930
-Node: Aliases and account types378765
-Node: assert directive379659
-Node: How assert rules work385268
-Node: Tips for writing assert rules389163
-Node: comment directive391173
-Node: end comment directive391497
-Node: commodity directive391726
-Node: Commodity directive syntax392752
-Node: Commodity tags394792
-Node: Commodity aliases395326
-Node: Commodity units396662
-Node: Commodity aliases or market prices?398251
-Node: Commodity alias scope398888
-Node: Commodity error checking399825
-Node: decimal-mark directive400265
-Node: include directive401773
-Node: P directive404961
-Node: payee directive405997
-Node: tag directive406614
-Node: Periodic transactions407220
-Node: Periodic rule syntax408690
-Node: Periodic rules and relative dates409516
-Node: Two spaces between period expression and description!410230
-Node: Auto postings411193
-Node: Auto postings and multiple files414481
-Node: Auto postings and dates414888
-Node: Auto postings and transaction balancing / inferred amounts / balance assertions415331
-Node: Auto posting tags416122
-Node: Auto postings on forecast transactions only417019
-Node: Other syntax417491
-Node: Amount expressions418331
-Node: Amount expression syntax419387
-Node: Amount expression rounding420956
-Node: Amount expressions are not kept423267
-Node: Balance assignments423734
-Node: Balance assignments and costs425331
-Node: Balance assignments and subaccounts425752
-Node: Balance assignments and multiple files426927
-Node: Bracketed posting dates427358
-Node: D directive428058
-Node: apply account directive429903
-Node: Y directive431190
-Node: apply year directive432169
-Node: Secondary dates432996
-Node: Star comments434492
-Node: Valuation expressions434896
-Node: Virtual postings435199
-Node: Other Ledger directives436827
-Node: Ledger virtual costs437725
-Node: Ledger cost basis438069
-Node: CSV438776
-Node: CSV rules cheatsheet441116
-Node: Finding the data443518
-Node: source445015
-Node: Data cleaning / data generating commands446539
-Node: archive449093
-Node: File Extension450073
-Node: Reading CSV from standard input450806
-Node: Reading multiple CSV files451192
-Node: Reading the data451804
-Node: Valid CSV452333
-Node: separator453181
-Node: encoding453858
-Node: skip454625
-Node: date-format455296
-Node: timezone456260
-Node: decimal-mark457405
-Node: newest-first458140
-Node: intra-day-reversed458876
-Node: CSV fields and hledger fields459474
-Node: fields461306
-Node: Field assignment463126
-Node: Functions464726
-Node: Referencing other fields468394
-Node: hledger fields470456
-Node: date field471057
-Node: date2 field471323
-Node: status field471521
-Node: code field471714
-Node: description field472090
-Node: comment field472549
-Node: account field473109
-Node: amount field473831
-Node: Setting amounts477211
-Node: Amount signs479635
-Node: Amount decimal places480998
-Node: currency field482388
-Node: Setting currency/commodity483619
-Node: balance field484890
-Node: balance-type485408
-Node: if486236
-Node: Matchers488044
-Node: Multiple matchers490134
-Node: Match groups490884
-Node: Regular expressions in CSV rules491790
-Node: ifs493241
-Node: end496884
-Node: merge497255
-Node: include500085
-Node: Working with CSV500836
-Node: CSV rules examples501183
-Node: Rapid feedback501572
-Node: Well factored rules502194
-Node: Deduplicating importing502705
-Node: Valid transactions503999
-Node: How CSV rules are evaluated504786
-Node: Timeclock507975
-Node: Timedot512046
-Node: Timedot examples516055
-Node: PART 4 CONCEPTS518135
-Node: Time periods518269
-Node: Report start & end date518514
-Node: Smart dates519990
-Node: Report intervals522361
-Node: Date adjustments522935
-Node: Start date adjustment523158
-Node: End date adjustment524022
-Node: Period expressions524771
-Node: Period expressions with a report interval526906
-Node: More complex report intervals527354
-Node: Multiple weekday intervals529470
-Node: Queries530481
-Node: Query types533425
-Node: acct query534064
-Node: amt query534375
-Node: balance and change queries535457
-Node: code query540967
-Node: cur query541179
-Node: desc query541919
-Node: date query542102
-Node: date2 query542716
-Node: depth query543057
-Node: find query543393
-Node: note query544685
-Node: payee query544952
-Node: real query545233
-Node: status query545438
-Node: type query545678
-Node: tag query546280
-Node: Negative queries547116
-Node: not query547298
-Node: Space-separated queries547585
-Node: Boolean queries548273
-Node: expr query549214
-Node: any query549943
-Node: all query550958
-Node: Queries and command options551685
-Node: Queries and account aliases552133
-Node: Queries and valuation552557
-Node: Depth553164
-Node: Combining depth options554132
-Node: Pivoting555082
-Node: Report titles557501
-Node: Languages558866
-Node: Amount arithmetic561550
-Node: Where hledger divides562785
-Node: Transaction balancing567718
-Node: How balancing is checked568461
-Node: Where imbalances come from569886
-Node: Accumulated imbalances570638
-Node: Showing imbalances571762
-Node: Avoiding imbalances574625
-Node: Transaction balancing before 150575320
-Node: Amount formatting576439
-Node: Commodity display style576732
-Node: Commodity style override578605
-Node: Display rounding579702
-Node: Trailing decimal marks580356
-Node: Amount parseability581227
-Node: Cost reporting582836
-Node: Recording costs583628
-Node: Reporting at cost585385
-Node: Equity conversion postings586755
-Node: Inferring equity conversion postings589534
-Node: Combining costs and equity conversion postings592765
-Node: Requirements for detecting equity conversion postings594106
-Node: Value reporting596161
-Node: -X Value in specified commodity597126
-Node: -V Value in default commoditys598030
-Node: Valuation date598767
-Node: Finding market price599599
-Node: --infer-market-prices market prices from transactions601673
-Node: Valuation commodity604697
-Node: --value Flexible valuation606130
-Node: Valuation examples608747
-Node: Interaction of valuation and queries610891
-Node: Effect of valuation on reports611608
-Node: Lots and capital gains619379
-Node: First lots example621376
-Node: Writing lot entries625400
-Node: Cost basis annotations626200
-Node: Lotful commodities627415
-Node: Lot subaccounts628183
-Node: Several ways to write lot entries629829
-Node: Disabling lot tracking631426
-Node: Lot movements633168
-Node: Acquire634216
-Node: Basis and transacted cost must agree636535
-Node: Capitalising fees639194
-Node: Transfer639915
-Node: Transfer fees641137
-Node: Transfers recorded in two entries642460
-Node: Dispose643764
-Node: Short positions646101
-Node: Other lot events648625
-Node: Cost basis methods649105
-Node: Changing the cost basis method653054
-Node: Gains654600
-Node: Gain accounts656478
-Node: Recording gains657851
-Node: Lot reports660095
-Node: Realised gains660874
-Node: Unrealised gains662104
-Node: Lot details664280
-Node: Lot labels664560
-Node: Cost basis precision665621
-Node: Lot postings and balance assertions666664
-Node: Troubleshooting lots667699
-Node: Generating data669874
-Node: Forecasting671709
-Node: --forecast672365
-Node: Inspecting forecast transactions673466
-Node: Forecast reports674799
-Node: Forecast tags675908
-Node: Forecast period in detail676528
-Node: Forecast troubleshooting678132
-Node: Budgeting679203
-Node: Posting types679758
-Node: PART 5 MORE ABOUT THE COMMAND LINE682824
-Node: Output683015
-Node: Output destination683228
-Node: Output format684788
-Node: Text output686740
-Node: Box-drawing characters687936
-Node: Colour688438
-Node: Paging689169
-Node: HTML output690712
-Node: CSV / TSV output691498
-Node: FODS output691754
-Node: Ledger output692688
-Node: Beancount output693240
-Node: SQL output697965
-Node: JSON output698706
-Node: SVG output699432
-Node: Debug output700096
-Node: Built-in tests701237
-Node: Charts701928
-Node: Command line tips703456
-Node: Special characters703825
-Node: Escaping shell special characters704841
-Node: Escaping regular expression special characters706202
-Node: Escaping in other situations707719
-Node: Wildcards709037
-Node: Unicode characters709784
-Node: Regular expressions711217
-Node: hledger's regular expressions714409
-Node: Argument files716082
-Node: Shell completions716996
-Node: PART 6 COMMON TASKS717505
-Node: Setting LEDGER_FILE717953
-Node: Set LEDGER_FILE on unix718469
-Node: Set LEDGER_FILE on mac718984
-Node: Set LEDGER_FILE on Windows719538
-Node: Reconciling721189
-Node: Closing a journal file723973
-Node: hledger 1 and hledger 2724440
-Node: BUGS725472
-Node: Troubleshooting727861
+Node: Phase 2 prices51207
+Node: Merging new prices52397
+Node: get's helper scripts53261
+Node: getdata53573
+Node: getprices54248
+Node: Updating getprices55222
+Node: import56102
+Node: Default import sources58603
+Node: Fetching new data first59601
+Node: Import dry run60076
+Node: Overlap detection61325
+Node: First import64540
+Node: Imported amounts65720
+Node: Importing balance assignments66411
+Node: Import and commodity styles67454
+Node: Import and declarations68174
+Node: Importing to an included file69619
+Node: Import archiving71006
+Node: Import special cases72048
+Node: Multiple journals in the same directory72345
+Node: Import configurations to avoid73043
+Node: Deduplication74019
+Node: Varying file name74549
+Node: Multiple versions74933
+Node: Report commands76040
+Node: accounts76490
+Node: activity79750
+Node: aregister83028
+Node: aregister and posting dates90086
+Node: balance91127
+Node: balance features98363
+Node: Simple balance report100439
+Node: Balance report line format102247
+Node: Filtered balance report104741
+Node: List or tree mode105258
+Node: Depth limiting108742
+Node: Dropping top-level accounts109507
+Node: Showing declared accounts110015
+Node: Sorting by amount110743
+Node: Percentages111595
+Node: Multi-period balance report112300
+Node: Balance change end balance115148
+Node: Balance report modes116783
+Node: Calculation mode117460
+Node: Accumulation mode118839
+Node: Valuation mode119938
+Node: Combining balance report modes121280
+Node: Budget report123237
+Node: Using the budget report125543
+Node: Budget date surprises128199
+Node: Selecting budget goals129561
+Node: Budgeting vs forecasting130507
+Node: Balance report layout132182
+Node: Wide layout133815
+Node: Tall layout136218
+Node: Bare layout137522
+Node: Barewide layout139588
+Node: Tidy layout141716
+Node: Balance report output143262
+Node: Balance charts144541
+Node: Some useful balance reports154446
+Node: balancesheet155831
+Node: balancesheetequity162508
+Node: cashflow169554
+Node: codes176022
+Node: commodities177036
+Node: descriptions179166
+Node: files179631
+Node: holdings183053
+Node: Gains during a period195641
+Node: Holdings over time197936
+Node: Holdings charts200002
+Node: incomestatement202475
+Node: notes209025
+Node: payees209541
+Node: prices210994
+Node: prices summary213258
+Node: print214273
+Node: print explicitness218129
+Node: print layout219283
+Node: print amount style220331
+Node: print parseability221661
+Node: print export mode223994
+Node: print other features227281
+Node: print output format228242
+Node: register232317
+Node: Custom register output240931
+Node: Register charts242145
+Node: roi243103
+Node: Spaces and special characters in --inv and --pnl247500
+Node: Semantics of --inv and --pnl248234
+Node: Using roi with lots251205
+Node: IRR and TWR explained251898
+Node: Checking the results257903
+Node: stats260723
+Node: tags263263
+Node: transactions265409
+Node: Maintenance commands266179
+Node: setup266394
+Node: init268371
+Node: check271320
+Node: Default checks272562
+Node: Strict checks274455
+Node: Other checks275673
+Node: Assert rules277517
+Node: Custom checks278405
+Node: diff278755
+Node: Data generation commands279948
+Node: close280159
+Node: close --clopen283460
+Node: close --close285356
+Node: close --open285880
+Node: close --assert286130
+Node: close --assign286457
+Node: close --retain287136
+Node: close customisation287993
+Node: close and balance assertions290332
+Node: close examples292052
+Node: Retain earnings292289
+Node: Migrate balances to a new file292792
+Node: More detailed close examples294154
+Node: rewrite294376
+Node: Re-write rules in a file297370
+Node: Diff output format298671
+Node: rewrite vs print --auto301328
+Node: PART 3 DATA FORMATS302042
+Node: Journal302200
+Node: Journal cheatsheet304642
+Node: Comments310895
+Node: Transactions312016
+Node: Dates313155
+Node: Simple dates313309
+Node: Posting dates313902
+Node: Status315189
+Node: Code316957
+Node: Description317571
+Node: Payee and note318260
+Node: Transaction comments319274
+Node: Postings319792
+Node: Debits and credits321110
+Node: Account names321671
+Node: Two space delimiter322743
+Node: Account hierarchy324072
+Node: Other account name features324957
+Node: Amounts325377
+Node: Decimal marks326514
+Node: Digit group marks327578
+Node: Commodity328281
+Node: Costs329739
+Node: Cost basis332065
+Node: Balance assertions333441
+Node: Assertions and ordering334853
+Node: Assertions and multiple files335574
+Node: Assertions and costs336497
+Node: Assertions and commodities337146
+Node: Assertions and subaccounts338807
+Node: Assertions and lot subaccounts339478
+Node: Assertions and status340551
+Node: Assertions and virtual postings340977
+Node: Assertions and auto postings341344
+Node: Assertions and precision342221
+Node: Assertions and hledger add342709
+Node: Posting comments343067
+Node: Tags343592
+Node: Tag propagation345124
+Node: Displaying tags346625
+Node: When to use tags ?347020
+Node: Tag names347686
+Node: Tag values350504
+Node: Directives350822
+Node: Directive scopes351299
+Node: Combining file trees353176
+Node: Directives summary355268
+Node: account directive359242
+Node: Account comments360690
+Node: Account tags361279
+Node: Account aliases361750
+Node: Account error checking363731
+Node: Account display order365509
+Node: Account types366709
+Node: alias directive371520
+Node: Basic aliases372817
+Node: Regex aliases373729
+Node: --alias option374775
+Node: Combining aliases375695
+Node: Aliases and multiple files377580
+Node: end aliases directive378641
+Node: Aliases can generate bad account names379045
+Node: Aliases and account types379880
+Node: assert directive380774
+Node: How assert rules work386383
+Node: Tips for writing assert rules390278
+Node: comment directive392288
+Node: end comment directive392612
+Node: commodity directive392841
+Node: Commodity directive syntax393867
+Node: Commodity tags395907
+Node: Commodity aliases396441
+Node: Commodity units397777
+Node: Commodity aliases or market prices?399366
+Node: Commodity alias scope400003
+Node: Commodity error checking400940
+Node: decimal-mark directive401380
+Node: include directive402888
+Node: P directive406076
+Node: payee directive407112
+Node: tag directive407729
+Node: Periodic transactions408335
+Node: Periodic rule syntax409805
+Node: Periodic rules and relative dates410631
+Node: Two spaces between period expression and description!411345
+Node: Auto postings412308
+Node: Auto postings and multiple files415596
+Node: Auto postings and dates416003
+Node: Auto postings and transaction balancing / inferred amounts / balance assertions416446
+Node: Auto posting tags417237
+Node: Auto postings on forecast transactions only418134
+Node: Other syntax418606
+Node: Amount expressions419446
+Node: Amount expression syntax420502
+Node: Amount expression rounding422071
+Node: Amount expressions are not kept424382
+Node: Balance assignments424849
+Node: Balance assignments and costs426446
+Node: Balance assignments and subaccounts426867
+Node: Balance assignments and multiple files428042
+Node: Bracketed posting dates428473
+Node: D directive429173
+Node: apply account directive431018
+Node: Y directive432305
+Node: apply year directive433284
+Node: Secondary dates434111
+Node: Star comments435607
+Node: Valuation expressions436011
+Node: Virtual postings436314
+Node: Other Ledger directives437942
+Node: Ledger virtual costs438840
+Node: Ledger cost basis439184
+Node: CSV439891
+Node: CSV rules cheatsheet442231
+Node: Finding the data444633
+Node: source446130
+Node: Data cleaning / data generating commands447654
+Node: archive450208
+Node: File Extension451188
+Node: Reading CSV from standard input451921
+Node: Reading multiple CSV files452307
+Node: Reading the data452919
+Node: Valid CSV453448
+Node: separator454296
+Node: encoding454973
+Node: skip455740
+Node: date-format456411
+Node: timezone457375
+Node: decimal-mark458520
+Node: newest-first459255
+Node: intra-day-reversed459991
+Node: CSV fields and hledger fields460589
+Node: fields462421
+Node: Field assignment464241
+Node: Functions465841
+Node: Referencing other fields469509
+Node: hledger fields471571
+Node: date field472172
+Node: date2 field472438
+Node: status field472636
+Node: code field472829
+Node: description field473205
+Node: comment field473664
+Node: account field474224
+Node: amount field474946
+Node: Setting amounts478326
+Node: Amount signs480750
+Node: Amount decimal places482113
+Node: currency field483503
+Node: Setting currency/commodity484734
+Node: balance field486005
+Node: balance-type486523
+Node: if487351
+Node: Matchers489159
+Node: Multiple matchers491249
+Node: Match groups491999
+Node: Regular expressions in CSV rules492905
+Node: ifs494356
+Node: end497999
+Node: merge498370
+Node: include501200
+Node: Working with CSV501951
+Node: CSV rules examples502298
+Node: Rapid feedback502687
+Node: Well factored rules503309
+Node: Deduplicating importing503820
+Node: Valid transactions505114
+Node: How CSV rules are evaluated505901
+Node: Timeclock509090
+Node: Timedot513161
+Node: Timedot examples517170
+Node: PART 4 CONCEPTS519250
+Node: Time periods519384
+Node: Report start & end date519629
+Node: Smart dates521105
+Node: Report intervals523476
+Node: Date adjustments524050
+Node: Start date adjustment524273
+Node: End date adjustment525137
+Node: Period expressions525886
+Node: Period expressions with a report interval528021
+Node: More complex report intervals528469
+Node: Multiple weekday intervals530585
+Node: Queries531596
+Node: Query types534540
+Node: acct query535179
+Node: amt query535490
+Node: balance and change queries536572
+Node: code query542082
+Node: cur query542294
+Node: desc query543034
+Node: date query543217
+Node: date2 query543831
+Node: depth query544172
+Node: find query544508
+Node: note query545800
+Node: payee query546067
+Node: real query546348
+Node: status query546553
+Node: type query546793
+Node: tag query547395
+Node: Negative queries548231
+Node: not query548413
+Node: Space-separated queries548700
+Node: Boolean queries549388
+Node: expr query550329
+Node: any query551058
+Node: all query552073
+Node: Queries and command options552800
+Node: Queries and account aliases553248
+Node: Queries and valuation553672
+Node: Depth554279
+Node: Combining depth options555247
+Node: Pivoting556197
+Node: Report titles558616
+Node: Languages559981
+Node: Amount arithmetic562665
+Node: Where hledger divides563900
+Node: Transaction balancing568833
+Node: How balancing is checked569576
+Node: Where imbalances come from571001
+Node: Accumulated imbalances571753
+Node: Showing imbalances572877
+Node: Avoiding imbalances575740
+Node: Transaction balancing before 150576435
+Node: Amount formatting577554
+Node: Commodity display style577847
+Node: Commodity style override579720
+Node: Display rounding580817
+Node: Trailing decimal marks581471
+Node: Amount parseability582342
+Node: Cost reporting583951
+Node: Recording costs584743
+Node: Reporting at cost586500
+Node: Equity conversion postings587870
+Node: Inferring equity conversion postings590649
+Node: Combining costs and equity conversion postings593880
+Node: Requirements for detecting equity conversion postings595221
+Node: Value reporting597276
+Node: -X Value in specified commodity598241
+Node: -V Value in default commoditys599145
+Node: Valuation date599882
+Node: Finding market price600714
+Node: --infer-market-prices market prices from transactions602788
+Node: Valuation commodity605812
+Node: --value Flexible valuation607245
+Node: Valuation examples609862
+Node: Interaction of valuation and queries612006
+Node: Effect of valuation on reports612723
+Node: Lots and capital gains620494
+Node: First lots example622491
+Node: Writing lot entries626515
+Node: Cost basis annotations627315
+Node: Lotful commodities628530
+Node: Lot subaccounts629298
+Node: Several ways to write lot entries630944
+Node: Disabling lot tracking632541
+Node: Lot movements634283
+Node: Acquire635331
+Node: Basis and transacted cost must agree637650
+Node: Capitalising fees640309
+Node: Transfer641030
+Node: Transfer fees642252
+Node: Transfers recorded in two entries643575
+Node: Dispose644879
+Node: Short positions647216
+Node: Other lot events649740
+Node: Cost basis methods650220
+Node: Changing the cost basis method654169
+Node: Gains655715
+Node: Gain accounts657593
+Node: Recording gains658966
+Node: Lot reports661210
+Node: Realised gains661989
+Node: Unrealised gains663219
+Node: Lot details665395
+Node: Lot labels665675
+Node: Cost basis precision666736
+Node: Lot postings and balance assertions667779
+Node: Troubleshooting lots668814
+Node: Generating data670989
+Node: Forecasting672824
+Node: --forecast673480
+Node: Inspecting forecast transactions674581
+Node: Forecast reports675914
+Node: Forecast tags677023
+Node: Forecast period in detail677643
+Node: Forecast troubleshooting679247
+Node: Budgeting680318
+Node: Posting types680873
+Node: PART 5 MORE ABOUT THE COMMAND LINE683939
+Node: Output684130
+Node: Output destination684343
+Node: Output format685903
+Node: Text output687855
+Node: Box-drawing characters689051
+Node: Colour689553
+Node: Paging690284
+Node: HTML output691827
+Node: CSV / TSV output692613
+Node: FODS output692869
+Node: Ledger output693803
+Node: Beancount output694355
+Node: SQL output699080
+Node: JSON output699821
+Node: SVG output700547
+Node: Debug output701211
+Node: Built-in tests702352
+Node: Charts703043
+Node: Command line tips704571
+Node: Special characters704940
+Node: Escaping shell special characters705956
+Node: Escaping regular expression special characters707317
+Node: Escaping in other situations708834
+Node: Wildcards710152
+Node: Unicode characters710899
+Node: Regular expressions712332
+Node: hledger's regular expressions715524
+Node: Argument files717197
+Node: Shell completions718111
+Node: PART 6 COMMON TASKS718620
+Node: Setting LEDGER_FILE719068
+Node: Set LEDGER_FILE on unix719584
+Node: Set LEDGER_FILE on mac720099
+Node: Set LEDGER_FILE on Windows720653
+Node: Reconciling722304
+Node: Closing a journal file725088
+Node: hledger 1 and hledger 2725555
+Node: BUGS726587
+Node: Troubleshooting728976
 
 End Tag Table
 

@@ -1,6 +1,6 @@
 .\"t
 
-.TH "HLEDGER" "1" "December 2026" "hledger-2.0.1 " "hledger User Manuals"
+.TH "HLEDGER" "1" "December 2026" "hledger-2.0.2 " "hledger User Manuals"
 
 
 
@@ -24,7 +24,7 @@ accounting and a simple, editable file format.
 hledger is inspired by and largely compatible with ledger(1), and
 largely interconvertible with beancount(1).
 .PP
-This manual is for hledger\(aqs command line interface, version 2.0.1.
+This manual is for hledger\(aqs command line interface, version 2.0.2.
 It also describes the common options, file formats and concepts used by
 all hledger programs.
 It might accidentally teach you some bookkeeping/accounting as well!
@@ -1296,29 +1296,28 @@ Flags:
 .PP
 By default, this command fetches both transactions and prices.
 .SS Phase 1: transactions data
-.IP "1." 3
-Creates a \f[CR]data/\f[R] directory next to the main journal file, if
-it does not exist.
-.IP "2." 3
-If the \f[CR]data/getdata\f[R] helper script exists, runs it in the data
-directory, so it can save downloaded files (CSV/TSV/JSON/OFX/etc.)
+If there is a \f[CR]data/getdata\f[R] helper script next to the main
+journal file, hledger runs it in the \f[CR]data/\f[R] directory, so it
+can save downloaded files (CSV/TSV/JSON/OFX/etc.)
 there.
 .SS Phase 2: prices
-.IP "1." 3
-Creates a \f[CR]prices/\f[R] directory next to the main journal file, if
-it does not exist.
-.IP "2." 3
-If the \f[CR]prices/getprices\f[R] helper script exists, hledger first
-guesses the journal\(aqs base currency (the commodity most used as the
-target in P price directives; or if there are no P directives, the
-commodity most used in postings; or if there are no postings,
-\(dqUSD\(dq).
+If there is a \f[CR]prices/getprices\f[R] helper script next to the main
+journal file, hledger first guesses the journal\(aqs base currency (the
+commodity most used as the target in P price directives; or if there are
+no P directives, the commodity most used in postings; or if there are no
+postings, \(dqUSD\(dq).
 Then for each other commodity in the journal, it fetches daily market
 prices in the base currency, from that commodity\(aqs earliest
 transaction until today, by running
 \f[CR]getprices BASECUR COMM START END\f[R].
 Each commodity\(aqs prices are merged into
 \f[CR]prices/<COMM>.prices\f[R], preserving existing prices.
+.PP
+For reports to use these prices, your journal must include the files, eg
+with \f[CR]include prices/*.prices\f[R].
+Prices are fetched and saved using standard currency codes, like USD.
+If your journal uses a symbol instead, like $, declare the code as its
+alias, eg: \f[CR]commodity $1000.00  ; alias:USD\f[R].
 .PP
 Commands being run, and files being updated, are logged to stderr.
 With \f[CR]\-\-dry\-run\f[R], you can preview the commands without
@@ -1382,6 +1381,25 @@ ISO code for the commodity to be priced
 ISO start date
 .IP \(bu 2
 optional ISO end date (default: today)
+.SS Updating getprices
+The \f[CR]getprices\f[R] script provided with hledger 2.0 and 2.0.1 had
+a security problem: it could run shell commands contained in a commodity
+symbol.
+Upgrading hledger does not update your copy of the script.
+So if you have one of these, \f[CR]get\f[R] will show a warning, and
+will not fetch prices for commodities whose symbol contains special
+characters.
+To fix this:
+.IP "1." 3
+Rename your old \f[CR]prices/getprices\f[R] script.
+.IP "2." 3
+Get the new version, from the link above or by running
+\f[CR]hledger init\f[R] in an empty directory, and install it in your
+\f[CR]prices\f[R] directory.
+Make it executable, eg with \f[CR]chmod +x prices/getprices\f[R].
+.IP "3." 3
+Copy any customisations from your old script to the new one (but not the
+line containing \f[CR]eval\f[R]).
 .SS import
 Import new transactions from one or more data files to the main journal.
 Or with no arguments, import from the rules files in \f[CR]rules/\f[R].
@@ -6396,7 +6414,8 @@ transactions
 \f[CR]data/getdata\f[R], a starter script for get
 .IP \(bu 2
 \f[CR]prices/\f[R] \- market prices go here, with
-\f[CR]prices/getprices\f[R], a starter script for get
+\f[CR]prices/getprices\f[R], a starter script for get, and
+\f[CR]prices/manual.prices\f[R], for prices entered by hand
 .IP \(bu 2
 \f[CR]rules/\f[R] \- CSV rules files go here
 .IP \(bu 2
