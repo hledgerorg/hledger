@@ -30,6 +30,7 @@ module Hledger.Cli.Utils
      journalReloadIfChanged,
      journalFileIsNewer,
      maybeFileModificationTime,
+     isStdinTerminal,
      openBrowserOn,
      writeFileWithBackup,
      writeFileWithBackupIfChanged,
@@ -61,7 +62,7 @@ import System.Directory (canonicalizePath, getModificationTime, getDirectoryCont
 import System.Exit
 import System.FilePath ((</>), splitFileName, takeDirectory)
 import System.Info (os)
-import System.IO (hClose, openTempFile, hPutStrLn, stderr)
+import System.IO (hClose, hIsOpen, hIsTerminalDevice, openTempFile, hPutStrLn, stderr, stdin)
 import System.IO.Temp (withSystemTempDirectory)
 import System.Process (readProcessWithExitCode)
 import Text.Printf
@@ -488,6 +489,12 @@ maybeFileModificationTime f = do
     return . Just $ utcTimeToPOSIXSeconds utc
   else
     return Nothing
+
+-- | Is standard input open, and a terminal ?
+isStdinTerminal :: IO Bool
+isStdinTerminal = do
+  op <- hIsOpen stdin
+  if op then hIsTerminalDevice stdin else return False
 
 -- | Attempt to open a web browser on the given url, all platforms.
 -- On Windows this goes through the open-browser package, which asks the

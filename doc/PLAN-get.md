@@ -1,6 +1,6 @@
 # Plan: get command and data-fetching setup UX
 
-Status: steps 1-3 done (2026-12-24); step 4 is next, to be discussed.
+Status: steps 1-4 done (2026-12-24); step 5 is next, to be discussed.
 
 Goal: a new user can go from `hledger init` to `hledger import --get` and reports using
 downloaded transactions and prices, with each step working or saying what to do next.
@@ -28,7 +28,7 @@ The `get` command:
 8. [x] When a script is missing, it doesn't say how to get one. Get.md doesn't mention `init` either.
 9. [x] When a script fails or is not executable, it warns but exits with success, and `import -g` continues.
    Permission errors are shown as raw Haskell exceptions.
-10. [ ] Scripts receive an empty stdin, and their output is shown only when they finish.
+10. [x] Scripts receive an empty stdin, and their output is shown only when they finish.
     So they can't ask for a password or 2FA code, and slow downloads look like a hang.
 11. [ ] It is slow: each run refetches every commodity's whole price history, one commodity at a time.
     (Four commodities with less than a month of prices took 49s.)
@@ -85,11 +85,17 @@ Issues 5, 7, 8, 9, 12, 19.
 - `import --get` stops if `getdata` fails, but not if `getprices` fails.
 - `init` suggests `import --dry-run`, when there is example data.
 
-### 4. Let scripts use the terminal
+### 4. Let scripts use the terminal - done
 
-Issue 10. `getdata` inherits stdin; its stdout and stderr go straight to our stderr.
-For `getprices`, only stderr goes straight through, since its stdout is the data.
-Check that Ctrl-C works, and that `hledger run` and `import -g` are not affected.
+Issue 10.
+
+- `getdata`'s output goes straight to our stderr. For `getprices`, only its stderr does, since its stdout is the data.
+- Scripts inherit stdin, but only if it's a terminal. Otherwise it's empty, as before,
+  so that they can't consume commands which `hledger run` is reading from stdin.
+- Ctrl-C stops both hledger and the script. (Ctrl-C handling is not delegated to the script,
+  because then interrupting one `getprices` could just move on to the next commodity.)
+- Tested in a pseudo-terminal: a hidden 2FA-style prompt, in `get` and in the REPL; live output;
+  Ctrl-C in both scripts, leaving no processes behind. The functional tests can't cover these.
 
 ### 5. Fetch only new prices
 

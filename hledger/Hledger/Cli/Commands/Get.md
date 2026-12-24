@@ -71,7 +71,9 @@ and install it in the `data` directory next to your main journal file.
 Create that directory if needed, and make the script executable (eg with `chmod +x data/getdata`).
 
 It should download zero or more transaction data files into its current directory.
-Anything it prints (on stdout or stderr) is shown on stderr, as progress output.
+Anything it prints (on stdout or stderr) is shown immediately, on stderr.
+When you run `get` in a terminal, the script can also ask for input, such as a password or authentication code.
+(Otherwise, its standard input is empty.)
 These are typically bank/brokerage CSV/TSV/SSV files, but could be anything that your hledger rules files can read.
 The hledger repo's [getdata](https://github.com/hledgerorg/hledger/blob/main/hledger/embeddedfiles/file-layouts/default/data/getdata)
 is a stub you can start from, with commented examples.
@@ -98,6 +100,7 @@ Or, you can make your own `getprices` script. It should accept 3-4 arguments:
 - optional ISO end date (default: today)
 
 and print P directives on stdout (or nothing, if it has no prices for that commodity).
+Anything it prints on stderr is shown immediately.
 If something goes wrong, it should exit with a non-zero exit code;
 or with 127 if it can't work for any commodity (eg because a command it needs is not installed),
 and then `get` will not run it for the remaining commodities.

@@ -40,14 +40,14 @@ import Data.Time.Clock.POSIX (POSIXTime, utcTimeToPOSIXSeconds)
 
 import System.Exit (ExitCode(..), exitWith)
 import System.Console.CmdArgs.Explicit (expandArgsAt, flagHelp, flagNames, flagNone, modeFlags, modeNames)
-import System.IO (stdin, stderr, stdout, hClose, hIsTerminalDevice, hIsOpen, hPutStrLn, hFlush, openTempFile)
+import System.IO (stderr, stdout, hClose, hPutStrLn, hFlush, openTempFile)
 import System.IO.Unsafe (unsafePerformIO)
 import System.Console.Haskeline
 
 import Data.Maybe (isJust, fromMaybe, catMaybes)
 import Safe (headMay)
 import Hledger.Cli.DocFiles (runTldrForPage, runInfoForTopic, runManForTopic)
-import Hledger.Cli.Utils (journalTransform, journalFileIsNewer, maybeFileModificationTime, writeOutputLazyText)
+import Hledger.Cli.Utils (isStdinTerminal, journalTransform, journalFileIsNewer, maybeFileModificationTime, writeOutputLazyText)
 import Text.Printf (printf)
 import System.FilePath (takeBaseName, getSearchPath)
 import System.Directory (XdgDirectory(..), createDirectoryIfMissing, doesDirectoryExist, getModificationTime, getXdgDirectory, removeFile)
@@ -421,10 +421,6 @@ runREPL defaultJournalOverride@(DefaultRunJournal jpaths) rungeneralopts addonfi
                   ]
           else action
         loop aliasesRef addonsRef interactive prompt
-
-isStdinTerminal = do
-  op <- hIsOpen stdin
-  if op then hIsTerminalDevice stdin else return False
 
 -- | Mark any ANSI escape sequences (eg SGR colour/style codes) in a string as zero-width
 -- for haskeline, by appending a \STX character to each. Haskeline treats text between

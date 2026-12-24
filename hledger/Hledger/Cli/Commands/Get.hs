@@ -38,17 +38,18 @@ import Data.Set qualified as S
 import Data.Text qualified as T
 import Data.Text.IO qualified as T
 import Data.Time.Calendar (Day)
+import GHC.IO.Handle (hDuplicate)
 import System.Console.CmdArgs.Explicit
 import System.Directory (canonicalizePath, createDirectoryIfMissing, doesFileExist, makeAbsolute)
 import System.Exit (ExitCode(..))
 import System.FilePath (takeDirectory, takeFileName, (</>))
-import System.IO (hPutStr, hPutStrLn, stderr)
+import System.IO (hClose, hPutStr, hPutStrLn, stderr)
 import System.IO.Error (isPermissionError)
-import System.Process (cwd, proc, readCreateProcessWithExitCode)
+import System.Process (CreateProcess(..), StdStream(..), proc, waitForProcess, withCreateProcess)
 
 import Hledger
 import Hledger.Cli.CliOptions
-import Hledger.Cli.Utils (journalReload)
+import Hledger.Cli.Utils (isStdinTerminal, journalReload)
 
 
 -- ====================================================================
@@ -97,19 +98,40 @@ logNoScript script what = hPutStrLn stderr $
 
 -- | The result of running a helper script.
 data HelperResult
-  = HelperSucceeded String  -- ^ it exited successfully, with this stdout
+  = HelperSucceeded T.Text  -- ^ it exited successfully, with this stdout if captured
   | HelperFailed            -- ^ it ran and reported failure
   | HelperUnusable          -- ^ it, or a command it needs, can't be run, so there's no point in trying it again
   deriving (Eq)
 
--- | Run a helper script with these arguments, optionally in another directory. Its stderr is forwarded to ours.
--- If it fails, its stdout is too, and a warning is shown, mentioning this context (eg a commodity) if non-empty.
-runHelper :: FilePath -> [String] -> Maybe FilePath -> String -> IO HelperResult
-runHelper script args mdir context = do
+-- | What to do with a helper script's stdout.
+data HelperStdout
+  = ShowStdout     -- ^ show it on our stderr, immediately
+  | CaptureStdout  -- ^ return it
+  deriving (Eq)
+
+-- | Run a helper script with these arguments, optionally in another directory.
+-- Its stderr goes directly to ours. Its stdin is the terminal, if ours is, so it can ask for passwords etc.
+-- (otherwise it's empty, so that the script won't consume input meant for hledger, such as run's commands).
+-- If it fails, a warning is shown, mentioning this context (eg a commodity) if non-empty.
+runHelper :: FilePath -> [String] -> Maybe FilePath -> HelperStdout -> String -> IO HelperResult
+runHelper script args mdir stdoutmode context = do
   absscript <- makeAbsolute script  -- so that it's still found from another directory
-  eres <- try (readCreateProcessWithExitCode (proc absscript args){cwd = mdir} "")
-            :: IO (Either IOException (ExitCode, String, String))
-  case eres of
+  interactive <- isStdinTerminal
+  eres <- try $ do
+    outstream <- case stdoutmode of
+      CaptureStdout -> return CreatePipe
+      ShowStdout    -> UseHandle <$> hDuplicate stderr  -- a duplicate, because it will be closed
+    let helper = (proc absscript args)
+          { cwd     = mdir
+          , std_in  = if interactive then Inherit else CreatePipe
+          , std_out = outstream
+          }
+    withCreateProcess helper $ \mstdin mstdout _ ph -> do
+      mapM_ hClose mstdin
+      out <- maybe (return "") T.hGetContents mstdout
+      ec  <- waitForProcess ph
+      return (ec, out)
+  case eres :: Either IOException (ExitCode, T.Text) of
     Left e
       | isPermissionError e -> do
           warnIO $ script <> " is not executable. You can fix it with: chmod +x " <> shellQuoteIfNeeded script
@@ -117,14 +139,11 @@ runHelper script args mdir context = do
       | otherwise -> do
           warnIO $ name <> " could not be run: " <> show e
           return HelperUnusable
-    Right (ec, out, err) -> do
-      hPutStr stderr err
-      case ec of
-        ExitSuccess -> return $ HelperSucceeded out
-        ExitFailure n -> do
-          hPutStr stderr out
-          warnIO $ name <> " failed" <> (if null context then "" else " for " <> context) <> ", with exit code " <> show n
-          return $ if n == commandNotFound then HelperUnusable else HelperFailed
+    Right (ExitSuccess, out) -> return $ HelperSucceeded out
+    Right (ExitFailure n, out) -> do
+      T.hPutStr stderr out
+      warnIO $ name <> " failed" <> (if null context then "" else " for " <> context) <> ", with exit code " <> show n
+      return $ if n == commandNotFound then HelperUnusable else HelperFailed
   where
     name = takeFileName script
     commandNotFound = 127  -- the usual shell convention
@@ -137,8 +156,8 @@ runHelper script args mdir context = do
 dataScriptName :: FilePath
 dataScriptName = "getdata"
 
--- | Run the data-fetching phase. If data/getdata is present, runs it with cwd = data/, forwarding both
--- its stdout and its stderr to our stderr (it saves its data in files, so its
+-- | Run the data-fetching phase. If data/getdata is present, runs it with cwd = data/, showing both
+-- its stdout and its stderr on our stderr (it saves its data in files, so its
 -- output is progress information, and stdout is kept for data). If the helper
 -- is missing, logs a skip notice. Returns false if the helper failed.
 fetchData :: CliOpts -> Journal -> IO Bool
@@ -155,9 +174,9 @@ fetchData CliOpts{rawopts_=rawopts} j = do
       logCommand dryRun $ "cd " <> dataDir <> " && " <> dataScriptName
       if dryRun
         then return True
-        else runHelper script [] (Just dataDir) "" >>= \case
-          HelperSucceeded out -> hPutStr stderr out >> return True
-          _                   -> return False
+        else runHelper script [] (Just dataDir) ShowStdout "" >>= \case
+          HelperSucceeded _ -> return True
+          _                 -> return False
 
 
 -- ====================================================================
@@ -205,10 +224,10 @@ fetchPrices opts@CliOpts{rawopts_=rawopts} j = do
     fetchAll [] = return []
     fetchAll (fetch@(code, _) : rest) = do
       logFetch fetch
-      result <- runHelper script (args fetch) Nothing (T.unpack code)
+      result <- runHelper script (args fetch) Nothing CaptureStdout (T.unpack code)
       outcome <- case result of
         HelperSucceeded ""  -> return NoPrices
-        HelperSucceeded out -> savePrices (outfile code) (T.pack out)
+        HelperSucceeded out -> savePrices (outfile code) out
         _                   -> return FetchFailed
       ((outfile code, outcome) :) <$>
         if result == HelperUnusable then return [(outfile c, NotTried) | (c, _) <- rest] else fetchAll rest

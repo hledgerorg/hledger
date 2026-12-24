@@ -56,3 +56,9 @@ To import without fetching, omit -g/--get.
 $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices rules; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  a  1 Z\n  b\n" >main.journal; printf "#!/bin/sh\nexit 3\n" >prices/getprices; chmod +x prices/getprices; printf "source a.csv\nfields date,amount\n" >rules/a.rules; echo 2024-02-01,1 >data/a.csv; hledger --no-conf -f main.journal import --get 2>/dev/null; echo "exit $?"; grep -c 2024-02-01 main.journal; rm -rf "$D"'
 exit 0
 1
+
+# ** 11. When stdin is not a terminal, helper scripts can't read it, so eg they don't consume run's commands.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir data prices rules; printf "P 2024-01-01 X 1 EUR\n\n2024-01-01\n  a  1 X\n  a  1 Y\n  a  1 Z\n  b\n" >main.journal; printf "#!/bin/sh\nread x; echo \"got [\$x]\"\n" >data/getdata; chmod +x data/getdata; printf "get --transactions\naccounts --used\n" | hledger --no-conf -f main.journal run 2>&1 | tail -n +2; rm -rf "$D"'
+got []
+a
+b
