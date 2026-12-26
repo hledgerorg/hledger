@@ -97,15 +97,19 @@ $ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir pri
 X.prices
 Y|z.prices
 
-# ** 15. The starter getdata's fetch function: when a download fails, the old file is kept, the other downloads
+# ** 15. The starter getdata's fetch function: when a download fails or is empty, the old file is kept, the other downloads
 # are done, and there's a warning.
-$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; hledger -n init --template get . >/dev/null; sed "s/^exit .*/fetch a.csv false; fetch b.csv echo new/" data/getdata >x; echo "exit \$STATUS" >>x; cat x >data/getdata; touch main.journal; echo old >data/a.csv; hledger --no-conf -f main.journal get --transactions 2>&1 | grep -E "^(getdata: (fetching|could)|Warning: getdata)"; cd data; grep . *.csv; ls *.tmp 2>/dev/null; rm -rf "$D"'
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; hledger -n init --template get . >/dev/null; sed "s/^exit .*/fetch a.csv false; fetch b.csv echo new; fetch c.csv true/" data/getdata >x; echo "exit \$STATUS" >>x; cat x >data/getdata; touch main.journal; echo old | tee data/a.csv >data/c.csv; hledger --no-conf -f main.journal get --transactions 2>&1 | grep -E "^(getdata: (fetching|no data|could)|Warning: getdata)"; cd data; grep . *.csv; ls *.tmp 2>/dev/null; rm -rf "$D"'
 getdata: fetching a.csv
 getdata: could not fetch a.csv
 getdata: fetching b.csv
+getdata: fetching c.csv
+getdata: no data received
+getdata: could not fetch c.csv
 Warning: getdata failed, with exit code 1
 a.csv:old
 b.csv:new
+c.csv:old
 
 # ** 16. Symbols which would make a prices file land outside prices/, or be hidden, get a safer file name,
 # which include prices/*.prices will match. Symbols sharing a file name share the file.
@@ -193,12 +197,13 @@ Prices in EUR: running prices/getprices
 
 # ** 21. After running getdata, get shows which files it saved in data/: those created or rewritten,
 # but not unchanged, hidden, temporary or subdirectories' files. If there are many, only the number is shown.
-$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir -p data/sub; touch main.journal data/old.csv data/rewritten.csv; printf "#!/bin/sh\necho 1 | tee new.csv rewritten.csv .hidden part.tmp sub/x.csv >/dev/null\n" >data/getdata; chmod +x data/getdata; hledger --no-conf -f main.journal get --transactions 2>&1; echo "touch 1 2 3 4" >>data/getdata; hledger --no-conf -f main.journal get --transactions 2>&1; rm -rf "$D"'
+# Empty files are pointed out.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-get.XXXXXX"); cd "$D"; mkdir -p data/sub; touch main.journal data/old.csv data/rewritten.csv; printf "#!/bin/sh\necho 1 | tee new.csv rewritten.csv .hidden part.tmp sub/x.csv >/dev/null\n: >empty.csv\n" >data/getdata; chmod +x data/getdata; hledger --no-conf -f main.journal get --transactions 2>&1; echo "touch 1 2 3 4" >>data/getdata; hledger --no-conf -f main.journal get --transactions 2>&1; rm -rf "$D"'
 >
 Transactions: running data/getdata
-  2 files saved: new.csv, rewritten.csv
+  3 files saved: empty.csv (empty), new.csv, rewritten.csv
 Transactions: running data/getdata
-  6 files saved
+  7 files saved (5 empty)
 
 # ** 22. With colour, headings are bold, and new prices and failures are highlighted, here with {B}, {G}, {R}.
 # With just one commodity, there's no summary line.

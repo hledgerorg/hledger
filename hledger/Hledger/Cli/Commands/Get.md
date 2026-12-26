@@ -49,7 +49,7 @@ After writing prices files, `get` tells you if the journal does not include them
 Progress is shown on stderr:
 
 - `getdata`'s output is shown as it happens. Then `get` shows which files were saved (created or rewritten) in the `data/` directory.
-  This doesn't mean they contain new transactions; `import` will find that out.
+  This doesn't mean they contain new transactions; `import` will find that out. But empty files are pointed out.
   If no files were saved, that could be normal for your script, or a sign that something went wrong.
 - For prices, there is one line for each commodity, showing the number of new prices and the date of the latest one,
   then a summary.
@@ -109,7 +109,8 @@ If something goes wrong, it should exit with a non-zero exit code, and `get` wil
 `import --get` will still import whatever was downloaded.
 So if you download from several places, it's best to continue after one fails, and exit with the error at the end.
 Also, a failed download should not replace the previously downloaded file with an empty or partial one.
-(The stub's `fetch` function takes care of these.)
+(The stub's `fetch` function takes care of these, if the download command exits with an error, or prints nothing, when it fails.
+Eg with `curl`, use the `-f` flag; otherwise an error page could be saved as data.)
 If it exits with 127 (the shell's code for a command not found), `get` will report an error, and `import --get` will not import.
 
 #### getprices

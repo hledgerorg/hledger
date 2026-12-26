@@ -283,7 +283,7 @@ fetchData CliOpts{rawopts_=rawopts} j = do
           oldfiles <- dataFiles dataDir
           result <- runHelper script [] (Just dataDir) ShowLive ShowLive
           newfiles <- dataFiles dataDir
-          let showsaved = logLn $ "  " <> savedFilesSummary [f | (f, info) <- M.toList newfiles, M.lookup f oldfiles /= Just info]
+          let showsaved = logLn $ "  " <> savedFilesSummary [(f, size) | (f, info@(_, size)) <- M.toList newfiles, M.lookup f oldfiles /= Just info]
           case result of
             HelperSucceeded _    -> showsaved >> return Fetched
             HelperFailed n _     -> do
@@ -305,13 +305,19 @@ dataFiles dir = do
   where
     tryIO = try :: IO a -> IO (Either IOException a)
 
--- | Describe the data files saved by the script, naming them if there are just a few.
+-- | Describe the data files saved by the script, given their names and sizes; naming them if there are just a few.
 -- They were not necessarily new, or changed: we can't tell if they contain any new transactions.
-savedFilesSummary :: [FilePath] -> String
+-- But we do point out any which are empty, since that's often caused by a failed download.
+savedFilesSummary :: [(FilePath, Integer)] -> String
 savedFilesSummary files
-  | null files = "no files saved in " <> dataDirName <> "/"
-  | otherwise  = show n <> (if n == 1 then " file" else " files") <> " saved" <> (if n <= 5 then ": " <> intercalate ", " files else "")
-  where n = length files
+  | n == 0     = "no files saved in " <> dataDirName <> "/"
+  | n <= 5     = saved <> ": " <> intercalate ", " [f <> (if size == 0 then " (empty)" else "") | (f, size) <- files]
+  | nempty > 0 = saved <> " (" <> show nempty <> " empty)"
+  | otherwise  = saved
+  where
+    n      = length files
+    nempty = length $ filter ((== 0) . snd) files
+    saved  = show n <> (if n == 1 then " file" else " files") <> " saved"
 
 
 -- ====================================================================

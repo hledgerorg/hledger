@@ -21,16 +21,20 @@ STATUS=0
 
 # fetch FILE COMMAND [ARGS..]
 # Run a command which prints data, and save its output as FILE.
-# If it fails, keep the old FILE if any, continue with the other downloads,
+# If it fails or prints nothing, keep the old FILE if any, continue with the other downloads,
 # and exit with an error at the end, so that hledger will show a warning.
 fetch() {
-    local file=$1 err
+    local file=$1 err=0
     shift
     echo "getdata: fetching $file" >&2
-    if "$@" >"$file.tmp"; then
+    "$@" >"$file.tmp" || err=$?
+    if [ $err -eq 0 ] && [ ! -s "$file.tmp" ]; then
+        echo "getdata: no data received" >&2
+        err=1
+    fi
+    if [ $err -eq 0 ]; then
         mv "$file.tmp" "$file"
     else
-        err=$?
         rm -f "$file.tmp"
         echo "getdata: could not fetch $file" >&2
         # 127 means a command was not found; hledger reports that as an error, so don't lose it

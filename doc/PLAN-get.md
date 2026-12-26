@@ -191,6 +191,14 @@ There are no functional tests for `setup`, since it makes a network request.
   Starting with "6 commodities", so it doesn't look like another commodity's line. It's omitted when there's just one.
 - Not fetching transactions and prices at the same time: prices now take just a second or two, and there could be two password prompts at once.
 
+### 12. Notice bad downloads - done
+
+- 2.0.2's `simplefinjson` and `paypaljson` ignored curl's errors, so in a network outage they saved bad data and reported success. Fixed earlier (step 6),
+  but users must update their copies.
+- The starter `getdata`'s `fetch` treats empty output as a failure, and `get` points out empty files, for any `getdata`.
+  Data which is wrong but not empty (eg an error message in JSON) can be detected only by the download script.
+- `import` reports a `source | COMMAND` which fails, and leaves that file's `.latest` or `.seen` file alone.
+
 ### Later
 
 - Ask for prices only since the last saved one, instead of the full history each time.
