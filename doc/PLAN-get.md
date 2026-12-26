@@ -197,6 +197,7 @@ There are no functional tests for `setup`, since it makes a network request.
   but users must update their copies.
 - The starter `getdata`'s `fetch` treats empty output as a failure, and `get` points out empty files, for any `getdata`.
   Data which is wrong but not empty (eg an error message in JSON) can be detected only by the download script.
+  `paypaljson` now checks for this, and warns if there are more transactions than it can get (500). It could fetch the other pages, but that needs testing with a real account.
 - `import` reports a `source | COMMAND` which fails, and leaves that file's `.latest` or `.seen` file alone.
 
 ### Later

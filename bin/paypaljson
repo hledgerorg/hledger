@@ -9,11 +9,18 @@
 #
 # Limitations: 
 # - sees only the last 30 days of history (within the current timezone)
-# - gets only the first page of results (no more than 500 transactions)
+# - gets only the first page of results (no more than 500 transactions), with a warning if there are more
 #
 # Paypal API doc: https://developer.paypal.com/docs/api/transaction-search/v1
 
 set -euo pipefail
+
+for c in curl jq; do
+    if ! hash $c 2>/dev/null; then
+        echo "paypaljson: $c is needed, please install it" >&2
+        exit 127  # command not found; tells hledger get that this needs fixing
+    fi
+done
 
 # credentials for an API app which you have created in https://developer.paypal.com
 CLIENT_ID=${PAYPAL_CLIENT_ID:-}
@@ -37,10 +44,32 @@ END=`date +%Y-%m-%dT00:00:00Z -d '+1 day'`
 # START=2021-05-21T00:00:00-0000
 # END=2021-05-22T00:00:00-0000
 
-# get a token allowing temporary access to the API
-TOKEN=`curl -sSf https://api-m.paypal.com/v1/oauth2/token -d "grant_type=client_credentials" -u "$CLIENT_ID:$SECRET" | jq .access_token -r`
+# expect KEY
+# Prettify and print the JSON reply on stdin, if it has this key.
+# Otherwise show any error message it contains, and fail.
+expect() {
+    jq -e --arg key "$1" '
+        if type == "object" and has($key) then . else
+        "paypaljson: unexpected reply: \([.. | strings] | .[0:2] | join(": "))\n" | halt_error
+        end'
+}
 
-# 1. fetch json from paypal
-# 2. prettify it with jq
-curl -sSf -H "Authorization: Bearer $TOKEN" "https://api.paypal.com/v1/reporting/transactions?start_date=$START&end_date=$END&fields=all&page_size=500&page=1" \
-| jq .
+fail() {
+    echo "paypaljson: could not $1" >&2
+    exit "$2"
+}
+
+# get a token allowing temporary access to the API
+TOKEN=$(curl -sS https://api-m.paypal.com/v1/oauth2/token -d "grant_type=client_credentials" -u "$CLIENT_ID:$SECRET" \
+    | expect access_token | jq -r .access_token) || fail "log in to PayPal" $?
+
+# fetch the transactions
+REPLY=$(curl -sS -H "Authorization: Bearer $TOKEN" "https://api.paypal.com/v1/reporting/transactions?start_date=$START&end_date=$END&fields=all&page_size=500&page=1" \
+    | expect transaction_details) || fail "download transactions" $?
+
+printf '%s\n' "$REPLY"
+
+PAGES=$(printf '%s\n' "$REPLY" | jq '.total_pages // 1')
+if [ "$PAGES" -gt 1 ]; then
+    echo "paypaljson: warning: some transactions are missing; there are $PAGES pages of them, and this gets only the first" >&2
+fi

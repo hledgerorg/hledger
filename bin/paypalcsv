@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-__version__ = "1.1"
+__version__ = "1.2"
 __author__ = "Simon Michael"
 
 VERSION = f"%prog {__version__}, by {__author__} 2021; part of the hledger project."
@@ -116,13 +116,28 @@ def parse_options():
 
 def main():
     opts, args = parse_options()
-    out = open(args[1],'w') if len(args) > 1 and not args[1]=='-' else sys.stdout
-    csvwriter = csv.writer(out, quoting=csv.QUOTE_ALL)
-    with open(args[0],'r') if len(args) > 0 and not args[0]=='-' else sys.stdin as inp:
+    infile = args[0] if len(args) > 0 else '-'
+    with open(infile,'r') if infile != '-' else sys.stdin as inp:
 
-        j = json.load(inp)
+        source = 'stdin' if infile == '-' else infile
+        try:
+            j = json.load(inp)
+        except ValueError as e:
+            sys.exit(f"paypalcsv: could not read JSON from {source}: {e}")
+        if not isinstance(j, dict) or 'transaction_details' not in j:
+            # probably an error message from Paypal
+            msgs = [j[k] for k in ('name','message') if k in j] if isinstance(j, dict) else []
+            sys.exit(': '.join([f"paypalcsv: no transaction details found in {source}"] + msgs))
         txns = j['transaction_details']
 
+        # the date and id are essential; any other missing data will be left blank
+        for i, t in enumerate(txns, 1):
+            for k in ('transaction_initiation_date', 'transaction_id'):
+                if not t.get('transaction_info',{}).get(k):
+                    sys.exit(f"paypalcsv: transaction {i} in {source} has no {k}")
+
+        out = open(args[1],'w') if len(args) > 1 and not args[1]=='-' else sys.stdout
+        csvwriter = csv.writer(out, quoting=csv.QUOTE_ALL)
         csvwriter.writerow([
             "Date",
             "Time",
@@ -147,12 +162,8 @@ def main():
 
         for t in txns:
             txninfo       = t['transaction_info']
-            payerinfo     = t['payer_info']
-            shippinginfo  = t['shipping_info']
-            cartinfo      = t['cart_info']
-            storeinfo     = t['store_info']
-            auctioninfo   = t['auction_info']
-            incentiveinfo = t['incentive_info']
+            payerinfo     = t.get('payer_info',{})
+            cartinfo      = t.get('cart_info',{})
 
             localdt  = datetime.datetime.strptime(txninfo['transaction_initiation_date'], "%Y-%m-%dT%H:%M:%S%z").astimezone()
 
