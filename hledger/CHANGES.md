@@ -9,7 +9,7 @@
 
 User-visible changes in the hledger command line tool and library.
 
-# edbed7a8
+# 26e24c7b
 
 ## Breaking changes
 
@@ -23,6 +23,10 @@ In brief; each is described more fully in its section below.
 - run, repl, and shell command aliases: Arguments containing `|` or `;` are now passed on correctly.
   Previously, when running an add-on command or shell command alias, a query like `desc:'a|b'` was not quoted,
   so the shell treated the rest of it as another command.
+
+- import: When a rules file's data generating command (`source | COMMAND`) fails, `import` now says it could not get data for that file.
+  Previously it said that no new transactions were found there, or that some were imported from it.
+  As before, the other files are still imported.
 
 ## Data import
 
@@ -55,7 +59,7 @@ In brief; each is described more fully in its section below.
   If you have a custom `getprices` script, note that several copies of it might now be run at once.
 
 - get, import: The output when downloading is now clearer and more concise.
-  It shows which data files your `getdata` script saved,
+  It shows which data files your `getdata` script saved, and if any are empty,
   and one line for each commodity's prices, with the number of new prices and the date of the latest one.
   Messages from `getprices` are shown only if it fails or provides no prices.
   With `--debug`, all commands and all of the scripts' output are shown as they happen, and prices are downloaded one at a time.
@@ -79,8 +83,8 @@ In brief; each is described more fully in its section below.
   Now those characters are replaced by `_` in the file name.
 
 - get: The starter `getdata` script now has a `fetch` function, which handles failed downloads better.
-  If a download fails, the previously downloaded file is kept, the other downloads continue, and `get` shows a warning at the end.
-  The script's SimpleFIN and PayPal examples use this, and show how to provide your credentials.
+  If a download fails or is empty, the previously downloaded file is kept, the other downloads continue, and `get` shows a warning at the end.
+  The script's SimpleFIN and PayPal examples use this, and show how to provide your credentials, eg from the macOS Keychain.
   And until you add some downloads, its reminder to do so is just one line.
   (You may want to add this to your existing `getdata` script.)
 
@@ -161,7 +165,14 @@ In brief; each is described more fully in its section below.
   Also, simplefinjson no longer needs GNU date.
 
 - simplefinjson, paypaljson: If credentials are missing or the download fails, these now show an error and exit with a non-zero exit code.
-  Previously they failed silently.
+  Previously they failed silently, and an error message could be saved as data.
+  If you have copies of these scripts, please update them.
+
+- paypaljson: A reply from Paypal which contains no transaction data is now treated as a failure, and Paypal's error message is shown.
+  And there is now a warning if there are more transactions than it can get (500).
+
+- paypalcsv: There is a clearer error message when the input is not Paypal's transactions JSON.
+  Optional data missing from a transaction is now left blank, instead of causing a failure.
 
 - simplefincsv: If SimpleFIN reports a problem with one of your banks, this is now shown without failing,
   so you can still import from the others.

@@ -16,7 +16,7 @@ API/developer-ish changes in hledger-lib.
 For user-visible changes, see the hledger package changelog.
 
 
-# edbed7a8
+# 26e24c7b
 
 ## Breaking changes
 
@@ -26,6 +26,9 @@ For user-visible changes, see the hledger package changelog.
 - `accountNameApplyModifiers` is replaced by `applyAccountNameModifiers`, which runs in the journal parser,
   and `accountNameApplyAliasesMemo` is removed.
   Parsers changing the account aliases in effect should use the new `setAccountAliases`, which also resets the parse state's cache of aliased names.
+
+- `Journal` has a new field, `jsourcefailed`, and `ImportState` has a new constructor, `FailedSourceState`,
+  for when a CSV rules file's data generating command fails.
 
 ## Improvements
 
