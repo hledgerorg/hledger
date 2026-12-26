@@ -17,7 +17,7 @@ set -euo pipefail
 SIMPLEFIN_ACCESS_URL=${SIMPLEFIN_ACCESS_URL:-}
 
 if [ -z "$SIMPLEFIN_ACCESS_URL" ]; then
-    echo "simplefinjson: please set SIMPLEFIN_ACCESS_URL to your access url (see simplefinsetup)" >&2
+    echo "simplefinjson: please set and export SIMPLEFIN_ACCESS_URL, your access url (see simplefinsetup)" >&2
     exit 1
 fi
 

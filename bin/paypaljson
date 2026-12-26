@@ -20,7 +20,7 @@ CLIENT_ID=${PAYPAL_CLIENT_ID:-}
 SECRET=${PAYPAL_SECRET:-}
 
 if [ -z "$CLIENT_ID" ] || [ -z "$SECRET" ]; then
-    echo "paypaljson: please set PAYPAL_CLIENT_ID and PAYPAL_SECRET to your API app's credentials" >&2
+    echo "paypaljson: please set and export PAYPAL_CLIENT_ID and PAYPAL_SECRET, your API app's credentials" >&2
     exit 1
 fi
 

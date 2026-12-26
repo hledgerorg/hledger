@@ -49,17 +49,33 @@ echo "getdata: nothing to download yet; to add some downloads, edit this script"
 # Here are two easy ways, using scripts from https://github.com/hledgerorg/hledger/tree/main/bin
 # (install them in your PATH). Uncomment and customise these if you want to use them.
 # Keep the secrets private; or get them from a password manager, eg: "$(pass simplefin)".
+#
+# On a mac, you can keep them in the Keychain. To save one, run this in a terminal, then paste the secret and press enter
+# (nothing will be shown):
+#   read -rs S; security add-generic-password -U -a "$USER" -s simplefin-access-url -w "$S"; unset S
+# (Don't let security prompt for it: that would silently cut it off at 128 characters, and access urls can be longer.)
+# To check what was saved:
+#   security find-generic-password -s simplefin-access-url -w
 
 # Recent transactions from US banks, via SimpleFIN. See also simplefinsetup.
-# export SIMPLEFIN_ACCESS_URL='...'
-# fetch simplefin.json simplefinjson
+#
+#export SIMPLEFIN_ACCESS_URL='...'
+# or (mac):
+#export SIMPLEFIN_ACCESS_URL="$(security find-generic-password -s simplefin-access-url -w)"
+#
+#fetch simplefin.json simplefinjson
 
 # Recent transactions from PayPal.
-# export PAYPAL_CLIENT_ID='...' PAYPAL_SECRET='...'
-# fetch paypal.json paypaljson
+#
+#export PAYPAL_CLIENT_ID='...' PAYPAL_SECRET='...'
+# or (mac):
+#export PAYPAL_CLIENT_ID="$(security find-generic-password -s paypal-client-id -w)"
+#export PAYPAL_SECRET="$(security find-generic-password -s paypal-secret -w)"
+#
+#fetch paypal.json paypaljson
 
 # Any other command which prints data, eg:
-# fetch mybank.csv curl -sSf https://mybank.example.com/transactions.csv
+#fetch mybank.csv curl -sSf https://mybank.example.com/transactions.csv
 
 # For examples of rules files converting SimpleFIN and PayPal data, see
 # https://github.com/hledgerorg/hledger/blob/main/examples/csv/banking/unify-checking.rules
