@@ -144,6 +144,9 @@ In that case `get` will still try the other commodities, but will report an erro
 
 #### Updating getprices
 
+(This is about a security problem in old versions. For updating the scripts generally,
+see [Updating the scripts](https://hledger.org/automating-downloads.html#updating-the-scripts).)
+
 The `getprices` script provided with hledger 2.0 and 2.0.1 had a security problem:
 it could run shell commands contained in a commodity symbol.
 Upgrading hledger does not update your copy of the script.

@@ -202,6 +202,9 @@ There are no functional tests for `setup`, since it makes a network request.
 
 ### Later
 
+- Perhaps opt-in templates for particular services, eg `init --template simplefin`, adding the scripts and an example rules file, if users ask.
+  Not in the default or `get` templates: most users wouldn't need them, and there would be more old copies to keep updated.
+  To decide: where the scripts go, and how rules files find them.
 - Ask for prices only since the last saved one, instead of the full history each time.
 - Report the pricehist date bug.
 - Remove `get` and `setup`'s check for unsafe `getprices` scripts, after a few releases.
