@@ -75,6 +75,7 @@ data ImportState
   = LatestDatesState FilePath LatestDates  -- ^ overlap detection: the latest dates, for @.latest.F@
   | SeenKeysState FilePath [SeenKey]       -- ^ deduplication: all keys seen, for @.seen.F@
   | NoImportState FilePath                 -- ^ no detection: nothing to save
+  | FailedSourceState FilePath             -- ^ the file's data command failed: nothing to save
   deriving Show
 
 -- | Get all instances of the latest date in an unsorted list of dates.
@@ -116,6 +117,7 @@ saveImportState (SeenKeysState f ks) = do
   T.writeFile (seenKeysFileFor f) $ T.unlines [showDate d <> " " <> k | (d, k) <- ks]
   removeFileIfExists $ latestDatesFileFor f
 saveImportState (NoImportState _) = return ()
+saveImportState (FailedSourceState _) = return ()
 
 -- | Save each input file's state.
 saveImportStates :: [ImportState] -> IO ()
@@ -193,7 +195,10 @@ journalFilterSeenKeys seen j = (j{jtxns=newts}, seen <> [(tdate t, transactionKe
 -- - deduplication, with only a @.latest@ file: the latest dates are used to filter,
 --   and all transactions in the data are recorded as seen.
 journalFilterNew :: FilePath -> Journal -> ExceptT String IO (Journal, ImportState)
-journalFilterNew f j = case jparsededup j of
+journalFilterNew f j
+  -- There is no data, so keep any previous state, unchanged.
+  | jsourcefailed j = return (j, FailedSourceState f)
+  | otherwise = case jparsededup j of
   DedupNone -> return (j, NoImportState f)
   DedupByDate -> do
     latest <- liftIO $ previousLatestDates f

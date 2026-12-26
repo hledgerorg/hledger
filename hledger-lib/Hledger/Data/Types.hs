@@ -727,6 +727,7 @@ data Journal = Journal {
   ,jparsedefaultcommodity   :: Maybe (CommoditySymbol,AmountStyle)    -- ^ the current default commodity and its format, specified by the most recent D directive
   ,jparsedecimalmark        :: Maybe DecimalMark                      -- ^ the character to always parse as decimal point, if set by CsvReader's decimal-mark (or a future journal directive)
   ,jparsededup              :: DedupMethod                            -- ^ how import (or print --new) should detect new transactions in this file, set by CsvReader's dedup rule
+  ,jsourcefailed            :: Bool                                   -- ^ did a source rule's command fail, so this file's data is missing ? Set by the CSV rules reader.
   ,jparseparentaccounts     :: [AccountName]                          -- ^ the current stack of parent account names, specified by apply account directives
   ,jparsealiases            :: [AccountAlias]                         -- ^ the current account name aliases in effect from alias directives or alias: tags, most recent first.
                                                                       --   These are applied to account names as written, before any parent account is added (apply account); and end aliases clears them.
