@@ -1,0 +1,30 @@
+# * import with a failing source command
+
+# ** 1. A source whose command fails is reported as such, not as having no new transactions;
+# the others are imported.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-import.XXXXXX"); cd "$D"; mkdir rules; touch main.journal; printf "source |exit 1\nfields date,amount\n" >rules/bad.rules; printf "source |echo 2026-01-01,1\nfields date,amount\n" >rules/good.rules; hledger --no-conf -f main.journal import --dry-run 2>&1 | sed -E "s|in /.*/rules/|in rules/|"; rm -rf "$D"'
+>
+bad.rules: running source command: exit 1
+Warning: in rules/bad.rules: command "exit 1" failed with exit code 1
+good.rules: running source command: echo 2026-01-01,1
+could not get data for bad.rules, see above
+would import 1 new transactions from good.rules:
+
+2026-01-01
+    expenses:unknown                               1
+    income:unknown                                -1
+
+>=
+
+# ** 2. If they all fail, there's no "no new transactions" message.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-import.XXXXXX"); cd "$D"; mkdir rules; touch main.journal; printf "source |exit 1\nfields date,amount\n" >rules/bad.rules; hledger --no-conf -f main.journal import 2>&1 | tail -n 1; rm -rf "$D"'
+>
+could not get data for bad.rules, see above
+
+# ** 3. A failed source's record of what has been seen is not changed, even when its dedup method has.
+$ sh -c 'D=$(mktemp -d "${TMPDIR:-/tmp}/hledger-import.XXXXXX"); cd "$D"; mkdir rules; touch main.journal; printf "source |exit 1\nfields date,amount\ndedup uid %%date\n" >rules/bad.rules; echo 2026-01-01 >rules/.latest.bad.rules; printf "source |echo 2026-01-01,1\nfields date,amount\n" >rules/good.rules; hledger --no-conf -f main.journal import 2>/dev/null; ls -A rules; rm -rf "$D"'
+>
+.latest.bad.rules
+.latest.good.rules
+bad.rules
+good.rules

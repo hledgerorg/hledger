@@ -89,7 +89,7 @@ importcmd opts@CliOpts{rawopts_=rawopts,inputopts_=iopts} j = do
   inputfiles <- case argfiles of
     [] -> discoverRulesFiles rulesdir
     fs -> getCurrentDirectory >>= flip expandFileArgs fs
-  let inputstr = intercalate ", " $ map (quoteIfNeeded.takeFileName) inputfiles
+  let listfiles = intercalate ", " . map (quoteIfNeeded.takeFileName)
 
   case inputfiles of
     [] -> error' $  -- PARTIAL:
@@ -99,11 +99,18 @@ importcmd opts@CliOpts{rawopts_=rawopts,inputopts_=iopts} j = do
       enewjandstates <- runExceptT $ readJournalFilesAndImportStates iopts' fs
       case enewjandstates of
         Left err -> error' err
-        Right (newj, states) ->
+        Right (newj, states) -> do
+          let
+            -- the input files whose data command failed (a warning has been shown), and the others
+            failed   = [f | FailedSourceState f <- states]
+            readok   = filter ((`notElem` failed) . snd . splitReaderPrefix) inputfiles
+            inputstr = listfiles readok
+          unless (null failed) $
+            hPrintf stderr "could not get data for %s, see above\n" (listfiles failed)
           -- Amounts are written with the decimal mark the target file will read them with,
           -- whatever their display style (#2892).
           case sortOn tdate $ map (transactionWithDecimalMarks (appendedAmountDecimalMark j target) . transactionWithRuleAmounts) $ jtxns newj of
-            [] -> hPrintf stderr "no new transactions found in %s\n" inputstr
+            [] -> unless (null readok) $ hPrintf stderr "no new transactions found in %s\n" inputstr
 
             newts | catchup -> do
               -- a source with dedup none keeps no state, so it can't be marked

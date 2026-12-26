@@ -64,7 +64,7 @@ import Data.Encoding (encodingFromStringExplicit, DynEncoding)
 import Data.Either (fromRight, isLeft, partitionEithers)
 import Data.Functor ((<&>))
 import Data.Graph (SCC(..), stronglyConnComp)
-import Data.List (elemIndex, find, nub, sort, sortOn, isInfixOf, isPrefixOf)
+import Data.List (elemIndex, find, nub, sort, sortOn, isInfixOf, isPrefixOf, stripPrefix)
 #if !MIN_VERSION_base(4,20,0)
 import Data.List (foldl')
 #endif
@@ -282,19 +282,20 @@ readRulesFileWith iopts rulesfile postprocess = do
   let
     -- Show a source command on stderr, saying which rules file it's from.
     logCommand c = hPutStrLn stderr $ takeFileName rulesfile <> ": running source command: " <> c
-  cleandata <- dbg1With (\t -> "read "++(show $ length $ T.lines t)++" lines") <$>
+  -- This is Nothing if a data generating command failed.
+  mcleandata <- fmap (dbg1With (\t -> "read "++(show $ maybe 0 (length . T.lines) t)++" lines")) $
     -- when just finding the files read, don't read the data or run any command
-    if _scanfiles iopts then return "" else
+    if _scanfiles iopts then return (Just "") else
     case (mpat, mexistingdatafile, mcmd) of
 
     -- file pattern, but no file found
     (Just _, Nothing, _) -> -- trace "file pattern, but no file found" $
-      return ""
+      return $ Just ""
 
     -- file found, and maybe a data cleaning command
     (_, Just f,  mc) -> do  -- trace "file found" $
       mencoding <- rulesEncoding rulesfile rules
-      liftIO $ do
+      liftIO $ Just <$> do
         raw <- openFileOrStdin f >>= hGetContentsPortably mencoding
         maybe (return raw) (\c -> logCommand c >> runCommandAsFilter rulesfile c raw) mc
 
@@ -303,13 +304,15 @@ readRulesFileWith iopts rulesfile postprocess = do
     -- hledger can't tell whether the command is safe to repeat)
     (Nothing, _, Just cmd) ->
       liftIO $
-        (logCommand cmd >> runCommand rulesfile cmd)
+        (logCommand cmd >> Just <$> runCommand rulesfile cmd)
         -- if it fails, warn and carry on
-        `catchAny` (\e -> warn (show e) $ return "")
+        `catchAny` (\e -> warnIO (dropErrorLabel $ show e) >> return Nothing)
 
     -- neither a file pattern nor a data generating command
     (Nothing, _, Nothing) -> -- trace "no file pattern or data generating command" $
       error' $ rulesfile ++ " source rule must specify a file pattern or a command"
+
+  let cleandata = fromMaybe "" mcleandata
 
   -- 6. convert the clean data to a (possibly empty) journal, and post-process it
   --  needs: clean data, rules, data file if any, rules files
@@ -339,7 +342,11 @@ readRulesFileWith iopts rulesfile postprocess = do
     -- and lets a later run advance to the next (newer) glob-matched file.
     maybe (return ()) removeFile mdatafile
 
-  return j
+  return j{jsourcefailed=isNothing mcleandata}
+
+-- | Remove the "Error: " label from an error message, eg to show it as a warning instead.
+dropErrorLabel :: String -> String
+dropErrorLabel s = fromMaybe s $ stripPrefix "Error: " s
 
 -- | For the given rules file, run the given shell command, in the rules file's directory.
 -- The command gets an empty stdin, so it can't wait for input or consume hledger's stdin,

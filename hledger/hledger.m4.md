@@ -3570,6 +3570,7 @@ Whenever hledger runs one of these commands, it will echo the command on stderr,
 If the command produces error output, but exits successfully, hledger will show the error output as a warning.
 If a data cleaning command fails, hledger will fail and show the error output in the error message.
 If a data generating command fails, hledger will show the error as a warning and continue, treating this as if no data was found.
+Then `import` says that it could not get data for this rules file, and leaves its record of already seen transactions unchanged.
 
 These commands run in an `import --dry-run` too, since their output is needed to preview the data.
 So they should be safe to run repeatedly: a data cleaning command should be a pure filter,
