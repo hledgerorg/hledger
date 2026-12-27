@@ -183,12 +183,12 @@ In brief; each is described more fully in its section below.
 [#2883]: https://github.com/hledgerorg/hledger/issues/2883
 
 
-# 2.0.3 2026-12-28
+# 2.0.3 2026-12-27
 
 - Uses hledger-lib 2.0.3.
 
 
-# 1.52.5 2026-12-28
+# 1.52.5 2026-12-27
 
 Security
 

@@ -36,12 +36,12 @@ See also the hledger changelog.
 [#632]: https://github.com/hledgerorg/hledger/issues/632
 
 
-# 2.0.3 2026-12-28
+# 2.0.3 2026-12-27
 
 - Uses hledger 2.0.3.
 
 
-# 1.52.5 2026-12-28
+# 1.52.5 2026-12-27
 
 - Uses hledger 1.52.5.
 

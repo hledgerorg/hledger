@@ -27,7 +27,7 @@ See also the hledger changelog.
 [#1019]: https://github.com/hledgerorg/hledger/issues/1019
 
 
-# 2.0.3 2026-12-28
+# 2.0.3 2026-12-27
 
 ## Security
 
@@ -58,7 +58,7 @@ See also the hledger changelog.
 [#2704]: https://github.com/hledgerorg/hledger/issues/2704
 
 
-# 1.52.5 2026-12-28
+# 1.52.5 2026-12-27
 
 Security
 
