@@ -18,7 +18,7 @@ plain text accounting app.
 or
 'hledger web [OPTS] [QUERY]'
 
-   This manual is for hledger's web interface, version 1.52.4.  See also
+   This manual is for hledger's web interface, version 1.52.5.  See also
 the hledger manual for common concepts and file formats.
 
    hledger is a robust, user-friendly, cross-platform set of programs
@@ -121,6 +121,21 @@ integrating hledger-web within a larger website.  The default is
 'http://HOST:PORT/' using the server's configured host address and TCP
 port (or 'http://HOST' if PORT is 80).  Note this affects url generation
 but not route parsing.
+
+   For security, hledger-web answers only requests made to a host name
+it recognises:
+
+   * an IP address
+   * a local name: 'localhost', a name with no dots, or one ending in
+     '.localhost', '.local', '.internal' or '.home.arpa'
+   * the host name in '--base-url', or one given to '--host'.
+
+   Other requests are refused, with status 403.  This stops malicious
+web sites using "DNS rebinding" to reach your hledger-web through your
+browser.  So if you access hledger-web by a public domain name, directly
+or through a reverse proxy, use '--base-url' to specify it (eg
+'--base-url=https://hledger.example.com').  This check is not done with
+'--socket' or '--allow=sandstorm', where it isn't needed.
 
    hledger-web also supports many of hledger's general options:
 
@@ -529,14 +544,14 @@ We welcome bug reports in the hledger issue tracker
 Tag Table:
 Node: Top223
 Node: OPTIONS2577
-Node: PERMISSIONS11475
-Node: EDITING UPLOADING DOWNLOADING12625
-Node: RELOADING13640
-Node: JSON API14207
-Node: DEBUG OUTPUT19856
-Node: Debug output20008
-Node: ENVIRONMENT20526
-Node: BUGS20762
+Node: PERMISSIONS12179
+Node: EDITING UPLOADING DOWNLOADING13329
+Node: RELOADING14344
+Node: JSON API14911
+Node: DEBUG OUTPUT20560
+Node: Debug output20712
+Node: ENVIRONMENT21230
+Node: BUGS21466
 
 End Tag Table
 

@@ -16,7 +16,7 @@ DESCRIPTION
      and  a  simple,  editable  file format.  hledger is inspired by and largely
      compatible with ledger(1), and largely interconvertible with beancount(1).
 
-     This manual is for hledger's command line interface,  version  1.52.4.   It
+     This manual is for hledger's command line interface,  version  1.52.5.   It
      also  describes  the  common options, file formats and concepts used by all
      hledger programs.  It might accidentally  teach  you  some  bookkeeping/ac-
      counting as well!  You don't need to know everything in here to use hledger
@@ -1415,8 +1415,8 @@ Journal
 
    Two space delimiter
      Note  the  two or more spaces delimiter that's sometimes required after ac-
-     count names.   hledger's account names, inherited  from  Ledger,  are  very
-     permissive; they may contain pretty much any kind of text, including single
+     count names.  hledger's account names, inherited from Ledger, are very per-
+     missive; they may contain pretty much any kind of  text,  including  single
      spaces  and semicolons.  Because of this, they must be terminated by two or
      more spaces if there is anything following them on the same line.  For  ex-
      ample,  if  an  amount, balance assignment, or same-line comment follows an
@@ -1504,6 +1504,9 @@ Journal
             1E-6
             EUR 1E3
 
+     (Exponents larger than 1000000 are rejected, since typos could produce very
+     large numbers using up a lot of time or memory.)
+
    Decimal marks
      A decimal mark can be written as a period or a comma:
 
@@ -1535,7 +1538,7 @@ Journal
      In the integer part of the amount quantity  (left  of  the  decimal  mark),
      groups  of  digits  can  optionally  be separated by a digit group mark - a
      comma or period (whichever is not used as decimal mark), or a  space  (sev-
-     eral  Unicode space variants, like no-break space, are also accepted).   So
+     eral  Unicode  space variants, like no-break space, are also accepted).  So
      these are all valid amounts in a journal file:
 
                  $1,000,000.00
@@ -4287,32 +4290,27 @@ CSV
                 if %amount1-out [1-9]
                  amount1-out -%amount1-out
 
-         c. If both fields can contain a non-zero value (or both can be empty):
+         c.  If both fields can contain a non-zero value (or both can be empty):
          The   -in/-out   rules   normally   choose   the   value    which    is
          non-zero/non-empty.   Some  value pairs can be ambiguous, such as 1 and
          none.  For such cases, use conditional rules to help select the amount.
          Eg, to handle the above you could select the value containing  non-zero
-         digits:
-
-                fields date, description, in, out
-                if %in [1-9]
-                 amount1 %in
-                if %out [1-9]
-                 amount1 %out
+         digits:  rules    fields  date,  description,  in,  out    if %in [1-9]
+         amount1 %in   if %out [1-9]    amount1 %out
 
      3. If you want posting 2's amount converted to cost:
      Use the unnumbered amount (or amount-in and amount-out) syntax.
 
      4. If the CSV has only balance amounts, not transaction amounts:
      Assign to balanceN, to set a balance assignment on the Nth posting, causing
-     the  posting's amount to be calculated automatically.  balance with no num-
+     the posting's amount to be calculated automatically.  balance with no  num-
      ber is equivalent to balance1.  In this situation hledger is more likely to
-     guess the wrong default account name, so you may need to set  that  explic-
+     guess  the  wrong default account name, so you may need to set that explic-
      itly.
 
    Amount signs
-     There  is  some  special  handling making it easier to parse and to reverse
-     amount signs.  (This only works for whole amounts,  not  for  cost  amounts
+     There is some special handling making it easier to  parse  and  to  reverse
+     amount  signs.   (This  only  works for whole amounts, not for cost amounts
      such as COST in amount1  AMT @ COST):
 
      * If an amount value begins with a plus sign:
@@ -4321,14 +4319,14 @@ CSV
      * If an amount value is parenthesised:
      it will be de-parenthesised and sign-flipped: (AMT) becomes -AMT
 
-     * If  an amount value has two minus signs (or two sets of parentheses, or a
+     * If an amount value has two minus signs (or two sets of parentheses, or  a
        minus sign and parentheses):
      they cancel out and will be removed: --AMT or -(AMT) becomes AMT
 
      * If an amount value contains just a sign (or just a set of parentheses):
      that is removed, making it an empty value.  "+" or "-" or "()" becomes "".
 
-     It's not possible (without preprocessing the CSV) to set an amount  to  its
+     It's  not  possible (without preprocessing the CSV) to set an amount to its
      absolute value, ie discard its sign.
 
    Setting currency/commodity
@@ -4336,7 +4334,7 @@ CSV
 
             2023-01-01,foo,$123.00
 
-     you  don't have to do anything special for the commodity symbol, it will be
+     you don't have to do anything special for the commodity symbol, it will  be
      assigned as part of the amount.  Eg:
 
             fields date,description,amount
@@ -4350,7 +4348,7 @@ CSV
             2023-01-01,foo,USD,123.00
 
      You can assign that to the currency pseudo-field, which has the special ef-
-     fect of prepending itself to every amount in the transaction (on the  left,
+     fect  of prepending itself to every amount in the transaction (on the left,
      with no separating space):
 
             fields date,description,currency,amount
@@ -4359,7 +4357,7 @@ CSV
                 expenses:unknown       USD123.00
                 income:unknown        USD-123.00
 
-     Or,  you  can use a field assignment to construct the amount yourself, with
+     Or, you can use a field assignment to construct the amount  yourself,  with
      more control.  Eg to put the symbol on the right, and separated by a space:
 
             fields date,description,cur,amt
@@ -4373,34 +4371,34 @@ CSV
      trigger the prepending effect, which we don't want here.
 
    Amount decimal places
-     When you are reading CSV data, eg with a command like  hledger  -f  foo.csv
-     print,  hledger  will  infer  each commodity's decimal precision (and other
+     When  you  are  reading CSV data, eg with a command like hledger -f foo.csv
+     print, hledger will infer each commodity's  decimal  precision  (and  other
      commodity display styles) from the amounts - much as when reading a journal
      file without commodity directives (see the link).
 
-     Note, the commodity styles are not inferred from the numbers in the  origi-
-     nal  CSV  data; rather, they are inferred from the amounts generated by the
+     Note,  the commodity styles are not inferred from the numbers in the origi-
+     nal CSV data; rather, they are inferred from the amounts generated  by  the
      CSV rules.
 
-     When you are importing CSV data with the import command, eg hledger  import
+     When  you are importing CSV data with the import command, eg hledger import
      foo.csv, there's another step: import tries to make the new entries conform
-     to  the  journal's existing styles.  So for each commodity - let's say it's
+     to the journal's existing styles.  So for each commodity - let's  say  it's
      EUR - import will choose:
 
      1. the style declared for EUR by a commodity directive in the journal
 
      2. otherwise, the style inferred from EUR amounts in the journal
 
-     3. otherwise, the style inferred from EUR  amounts  generated  by  the  CSV
+     3. otherwise,  the  style  inferred  from  EUR amounts generated by the CSV
         rules.
 
-     TLDR:  if import is not generating the precisions or styles you want, add a
+     TLDR: if import is not generating the precisions or styles you want, add  a
      commodity directive to specify them.
 
    Referencing other fields
-     In field assignments, you can interpolate  only  CSV  fields,  not  hledger
+     In  field  assignments,  you  can  interpolate only CSV fields, not hledger
      fields.  In the example below, there's both a CSV field and a hledger field
-     named  amount1,  but  %amount1  always means the CSV field, not the hledger
+     named amount1, but %amount1 always means the CSV  field,  not  the  hledger
      field:
 
             # Name the third CSV field "amount1"
@@ -4412,7 +4410,7 @@ CSV
             # Set comment to the CSV amount1 (not the amount1 assigned above)
             comment %amount1
 
-     Here, since there's no CSV amount1 field, %amount1 will produce  a  literal
+     Here,  since  there's no CSV amount1 field, %amount1 will produce a literal
      "amount1":
 
             fields date,description,csvamount
@@ -4420,8 +4418,8 @@ CSV
             # Can't interpolate amount1 here
             comment %amount1
 
-     When  there  are multiple field assignments to the same hledger field, only
-     the last one takes effect.  Here, comment's value will be be  B,  or  C  if
+     When there are multiple field assignments to the same hledger  field,  only
+     the  last  one  takes  effect.  Here, comment's value will be be B, or C if
      "something" is matched, but never A:
 
             comment A
@@ -4430,34 +4428,34 @@ CSV
              comment C
 
    How CSV rules are evaluated
-     Here's  how  to think of CSV rules being evaluated.  If you get a confusing
-     error while reading a CSV file, it may help to try to understand  which  of
+     Here's how to think of CSV rules being evaluated.  If you get  a  confusing
+     error  while  reading a CSV file, it may help to try to understand which of
      these steps is failing:
 
-     1. Any  included  rules  files are inlined, from top to bottom, depth first
-        (scanning each included file for further includes,  recursively,  before
+     1. Any included rules files are inlined, from top to  bottom,  depth  first
+        (scanning  each  included file for further includes, recursively, before
         proceeding).
 
-     2. Top  level rules (date-format, fields, newest-first, skip etc) are read,
-        top to bottom.  "Top level rules" means  non-conditional  rules.   If  a
-        rule  occurs  more than once: for the fields rule and field assignments,
-        the last one wins; for other  rules  (directives,  like  date-format  or
+     2. Top level rules (date-format, fields, newest-first, skip etc) are  read,
+        top  to  bottom.   "Top  level rules" means non-conditional rules.  If a
+        rule occurs more than once: for the fields rule and  field  assignments,
+        the  last  one  wins;  for  other rules (directives, like date-format or
         skip), the first one wins.
 
-     3. The  CSV file is read as text.  Any non-ascii characters will be decoded
-        using the text encoding specified by the encoding  rule,  otherwise  the
+     3. The CSV file is read as text.  Any non-ascii characters will be  decoded
+        using  the  text  encoding specified by the encoding rule, otherwise the
         system locale's text encoding.
 
-     4. Any  top-level  skip or end rule is applied.  skip [N] immediately skips
-        the current or next N CSV records; end immediately skips  all  remaining
+     4. Any top-level skip or end rule is applied.  skip [N]  immediately  skips
+        the  current  or next N CSV records; end immediately skips all remaining
         CSV records (not normally used at top level).
 
-     5. Now  any  remaining  CSV records are processed.  For each CSV record, in
+     5. Now any remaining CSV records are processed.  For each  CSV  record,  in
         file order:
 
-         * Is there a conditional skip/end rule that applies for this  record  ?
-           Search  the  if blocks, from top to bottom, for a succeeding one con-
-           taining a skip or end rule.  If found, skip the specified  number  of
+         * Is  there  a conditional skip/end rule that applies for this record ?
+           Search the if blocks, from top to bottom, for a succeeding  one  con-
+           taining  a  skip or end rule.  If found, skip the specified number of
            CSV records, then continue at 5.
          Otherwise...
 
@@ -4466,36 +4464,36 @@ CSV
 
          * For each hledger field (date, description, account1, etc.):
 
-           1. Get  the field's assigned value, first searching top level assign-
-              ments, made directly or by the fields rule, then assignments  made
+           1. Get the field's assigned value, first searching top level  assign-
+              ments,  made directly or by the fields rule, then assignments made
               inside succeeding if blocks.  If there are more than one, the last
               one wins.
 
-           2. Compute  the  field's actual value (as text), by interpolating any
-              %CSVFIELD references within the assigned value; or by  choosing  a
+           2. Compute the field's actual value (as text), by  interpolating  any
+              %CSVFIELD  references  within the assigned value; or by choosing a
               default value if there was no assignment.
 
          * Generate a hledger transaction from the hledger field values, parsing
            them if needed (eg from text to an amount).
 
-     This  is all done by the CSV reader, one of several readers hledger can use
-     to read transactions from an input file.  When all input  files  have  been
-     read  successfully, their transactions are passed to whichever hledger com-
+     This is all done by the CSV reader, one of several readers hledger can  use
+     to  read  transactions  from an input file.  When all input files have been
+     read successfully, their transactions are passed to whichever hledger  com-
      mand the user specified.
 
    Well factored rules
      Some things than can help reduce duplication and complexity in rules files:
 
-     * Extracting common rules usable  with  multiple  CSV  files  into  a  com-
+     * Extracting  common  rules  usable  with  multiple  CSV  files into a com-
        mon.rules, and adding include common.rules to each CSV's rules file.
 
-     * Splitting  if  blocks  into  smaller if blocks, extracting the frequently
+     * Splitting if blocks into smaller if  blocks,  extracting  the  frequently
        used parts.
 
    CSV rules examples
    Bank of Ireland
-     Here's a CSV with two amount fields  (Debit  and  Credit),  and  a  balance
-     field,  which  we can use to add balance assertions, which is not necessary
+     Here's  a  CSV  with  two  amount  fields (Debit and Credit), and a balance
+     field, which we can use to add balance assertions, which is  not  necessary
      but provides extra error checking:
 
             Date,Details,Debit,Credit,Balance
@@ -4537,12 +4535,12 @@ CSV
                 assets:bank:boi:checking         EUR-5.0 = EUR126.0
                 expenses:unknown                  EUR5.0
 
-     The balance assertions don't raise an error above,  because  we're  reading
-     directly  from  CSV, but they will be checked if these entries are imported
+     The  balance  assertions  don't raise an error above, because we're reading
+     directly from CSV, but they will be checked if these entries  are  imported
      into a journal file.
 
    Coinbase
-     A simple example with some CSV from Coinbase.  The spot price  is  recorded
+     A  simple  example with some CSV from Coinbase.  The spot price is recorded
      using cost notation.  The legacy amount field name conveniently sets amount
      2 (posting 2's amount) to the total cost.
 
@@ -4565,7 +4563,7 @@ CSV
 
    Amazon
      Here we convert amazon.com order history, and use an if block to generate a
-     third  posting if there's a fee.  (In practice you'd probably get this data
+     third posting if there's a fee.  (In practice you'd probably get this  data
      from your bank instead, but it's an example.)
 
             "Date","Type","To/From","Name","Status","Amount","Fees","Transaction ID"
@@ -4617,7 +4615,7 @@ CSV
                 expenses:fees           $1.00
 
    Paypal
-     Here's a real-world rules file for (customised) Paypal CSV, with some  Pay-
+     Here's  a real-world rules file for (customised) Paypal CSV, with some Pay-
      pal-specific rules, and a second rules file included:
 
             "Date","Time","TimeZone","Name","Type","Status","Currency","Gross","Fee","Net","From Email Address","To Email Address","Transaction ID","Item Title","Item ID","Reference Txn ID","Receipt ID","Balance","Note"
@@ -4766,12 +4764,12 @@ CSV
                 expenses:banking:paypal                    $0.59  ; business:
 
 Timeclock
-     hledger  can  read  time logs in the timeclock time logging format of time-
-     clock.el.  As with Ledger, hledger's timeclock format is  a  subset/variant
+     hledger can read time logs in the timeclock time logging  format  of  time-
+     clock.el.   As  with Ledger, hledger's timeclock format is a subset/variant
      of timeclock.el's.
 
-     hledger's  timeclock  format was updated in hledger 1.43 and 1.50.  If your
-     old time logs are rejected, you should adapt them to  modern  hledger;  for
+     hledger's timeclock format was updated in hledger 1.43 and 1.50.   If  your
+     old  time  logs  are rejected, you should adapt them to modern hledger; for
      now, you can restore the pre-1.43 behaviour with the --old-timeclock flag.
 
      Here the timeclock format in hledger 1.50+:
@@ -4790,13 +4788,13 @@ Timeclock
             i SIMPLEDATE HH:MM[:SS][+-ZZZZ] ACCOUNT[  DESCRIPTION][;COMMENT]]
             o SIMPLEDATE HH:MM[:SS][+-ZZZZ][ ACCOUNT][;COMMENT]
 
-     The  date is a hledger simple date (YYYY-MM-DD or similar).  The time parts
-     must use two digits.  The seconds are optional.  A + or -  four-digit  time
+     The date is a hledger simple date (YYYY-MM-DD or similar).  The time  parts
+     must  use  two digits.  The seconds are optional.  A + or - four-digit time
      zone is accepted for compatibility, but currently ignored; times are always
      interpreted as a local time.
 
-     In  clock-in  entries (i), the account name is required.  A transaction de-
-     scription, separated from the account name by 2+ spaces,  is  optional.   A
+     In clock-in entries (i), the account name is required.  A  transaction  de-
+     scription,  separated  from  the account name by 2+ spaces, is optional.  A
      transaction comment, beginning with ;, is also optional.  (Indented follow-
      ing comment lines are also allowed, as in journal format.)
 
@@ -4811,10 +4809,10 @@ Timeclock
             2015-03-30 * 09:00-10:00
                 (session1)           1.00h
 
-     Clock-ins  and  clock-outs are matched by their account/session name.  If a
-     clock-out does not specify a name, the most  recent  unclosed  clock-in  is
+     Clock-ins and clock-outs are matched by their account/session name.   If  a
+     clock-out  does  not  specify  a name, the most recent unclosed clock-in is
      closed.  You can have multiple sessions active simultaneously.  Entries are
-     processed  in  the  order they are parsed.  Sessions spanning more than one
+     processed in the order they are parsed.  Sessions spanning  more  than  one
      day are automatically split at day boundaries.
 
      Eg, the following time log:
@@ -4859,17 +4857,17 @@ Timeclock
               alias ti='echo i `date "+%Y-%m-%d %H:%M:%S"` $* >>$TIMELOG'
               alias to='echo o `date "+%Y-%m-%d %H:%M:%S"` >>$TIMELOG'
 
-     * or Emacs's built-in timeclock.el, or  the  extended  timeclock-x.el,  and
+     * or  Emacs's  built-in  timeclock.el,  or the extended timeclock-x.el, and
        perhaps the extras in ledgerutils.el
 
-     * or  use  the  old  ti and to scripts in the ledger 2.x repository.  These
-       rely on a "timeclock" executable which I think is just the ledger 2  exe-
+     * or use the old ti and to scripts in the  ledger  2.x  repository.   These
+       rely  on a "timeclock" executable which I think is just the ledger 2 exe-
        cutable renamed.
 
 Timedot
-     timedot  format  is hledger's human-friendly time logging format.  Compared
-     to timeclock format, it is more  convenient  for  quick,  approximate,  and
-     retroactive  time logging, and more human-readable (you can see at a glance
+     timedot format is hledger's human-friendly time logging  format.   Compared
+     to  timeclock  format,  it  is  more convenient for quick, approximate, and
+     retroactive time logging, and more human-readable (you can see at a  glance
      where time was spent).  A quick example:
 
             2023-05-01
@@ -4877,8 +4875,8 @@ Timedot
             fos:hledger:timedot  ..         ; half an hour
             per:admin:finance               ; no time spent yet
 
-     hledger reads this as a transaction on this  day  with  three  (unbalanced)
-     postings,  where  each  dot  represents "0.25".  No commodity symbol is as-
+     hledger  reads  this  as  a transaction on this day with three (unbalanced)
+     postings, where each dot represents "0.25".  No  commodity  symbol  is  as-
      sumed, but we typically interpret it as hours.
 
             $ hledger -f a.timedot print   # .timedot file extension (or timedot: prefix) is required
@@ -4887,16 +4885,16 @@ Timedot
                 (fos:hledger:timedot)            0.50  ; half an hour
                 (per:admin:finance)                 0
 
-     A timedot file contains a series of transactions  (usually  one  per  day).
+     A  timedot  file  contains  a series of transactions (usually one per day).
      Each begins with a simple date (Y-M-D, Y/M/D, or Y.M.D), optionally be fol-
-     lowed  on  the same line by a transaction description, and/or a transaction
+     lowed on the same line by a transaction description, and/or  a  transaction
      comment following a semicolon.
 
      After the date line are zero or more time postings, consisting of:
 
      * An account name - any hledger-style account name, optionally indented.
 
-     * Two or more spaces - required if there is an amount (as in  journal  for-
+     * Two  or  more spaces - required if there is an amount (as in journal for-
        mat).
 
      * A timedot amount, which can be
@@ -4905,39 +4903,39 @@ Timedot
 
        * a number, optionally followed by a unit s, m, h, d, w, mo, or y, repre-
          senting a precise number of seconds, minutes, hours, days weeks, months
-         or  years  (hours  is  assumed  by default), which will be converted to
-         hours according to 60s = 1m, 60m = 1h, 24h = 1d, 7d = 1w,  30d  =  1mo,
+         or years (hours is assumed by default),  which  will  be  converted  to
+         hours  according  to  60s = 1m, 60m = 1h, 24h = 1d, 7d = 1w, 30d = 1mo,
          365d = 1y.
 
-       * one  or  more  dots (period characters), each representing 0.25.  These
-         are the dots in "timedot".  Spaces are ignored  and  can  be  used  for
+       * one or more dots (period characters), each  representing  0.25.   These
+         are  the  dots  in  "timedot".   Spaces are ignored and can be used for
          grouping/alignment.
 
-       * Added  in  1.32 one or more letters.  These are like dots but they also
-         generate a tag t: (short for "type") with the letter as its value,  and
-         a  separate posting for each of the values.  This provides a second di-
+       * Added in 1.32 one or more letters.  These are like dots but  they  also
+         generate  a tag t: (short for "type") with the letter as its value, and
+         a separate posting for each of the values.  This provides a second  di-
          mension of categorisation, viewable in reports with --pivot t.
 
-     * An optional comment following a semicolon (a hledger-style  posting  com-
+     * An  optional  comment following a semicolon (a hledger-style posting com-
        ment).
 
-     There  is  some flexibility to help with keeping time log data and notes in
+     There is some flexibility to help with keeping time log data and  notes  in
      the same file:
 
      * Blank lines and lines beginning with # or ; are ignored.
 
-     * After the first date line, lines which do not contain a double space  are
-       parsed  as  postings  with zero amount.  (hledger's register reports will
+     * After  the first date line, lines which do not contain a double space are
+       parsed as postings with zero amount.  (hledger's  register  reports  will
        show these if you add -E).
 
-     * Before the first date line, lines beginning with * (eg org headings)  are
-       ignored.   And  from  the  first date line onward, Emacs org mode heading
+     * Before  the first date line, lines beginning with * (eg org headings) are
+       ignored.  And from the first date line onward,  Emacs  org  mode  heading
        prefixes at the start of lines (one or more *'s followed by a space) will
        be ignored.  This means the time log can also be a org outline.
 
-     Timedot files don't support directives like journal  files.   So  a  common
-     pattern  is to have a main journal file (eg time.journal) that contains any
-     needed directives, and then includes the timedot file  (include  time.time-
+     Timedot  files  don't  support  directives like journal files.  So a common
+     pattern is to have a main journal file (eg time.journal) that contains  any
+     needed  directives,  and then includes the timedot file (include time.time-
      dot).
 
    Timedot examples
@@ -5045,20 +5043,20 @@ Timedot
 PART 3: REPORTING CONCEPTS
 Time periods
    Report start & end date
-     Most  hledger reports will by default show the full time period represented
-     by the journal.  The report start date will be the earliest transaction  or
+     Most hledger reports will by default show the full time period  represented
+     by  the journal.  The report start date will be the earliest transaction or
      posting date, and the report end date will be the latest transaction, post-
      ing, or market price date.
 
-     Often  you  will  want  to see a shorter period, such as the current month.
-     You can specify a start and/or end date with the -b/--begin,  -e/--end,  or
-     -p/--period  options,  or  a date: query argument, described below.  All of
+     Often you will want to see a shorter period, such  as  the  current  month.
+     You  can  specify a start and/or end date with the -b/--begin, -e/--end, or
+     -p/--period options, or a date: query argument, described  below.   All  of
      these accept the smart date syntax, also described below.
 
      End dates are exclusive; specify the day after the last day you want to see
      in the report.
 
-     When dates are specified by multiple options, the last (right-most)  option
+     When  dates are specified by multiple options, the last (right-most) option
      wins.  And when date: queries and date options are combined, the report pe-
      riod will be their intersection.
 
@@ -5083,21 +5081,21 @@ Time periods
             same as above
 
      -b 2024 -e 2025 -p '2000 to 2030' date:2020-01 date:2020 :
-     during  January 2020 (the smallest common period, with the -p overriding -b
+     during January 2020 (the smallest common period, with the -p overriding  -b
      and -e)
 
    Smart dates
-     In hledger's user interfaces (though not in the journal file), you can  op-
-     tionally  use "smart date" syntax.  Smart dates can be written with english
-     words, can be relative, and can have parts omitted.  Missing parts are  in-
+     In  hledger's user interfaces (though not in the journal file), you can op-
+     tionally use "smart date" syntax.  Smart dates can be written with  english
+     words,  can be relative, and can have parts omitted.  Missing parts are in-
      ferred as 1, when needed.  Smart dates can be interpreted as dates or peri-
      ods depending on the context.
 
      Examples:
 
      2004-01-01, 2004/10/1, 2004.9.1, 20240504, 2024Q1 :
-     Exact  dates.   The  year must have at least four digits, the month must be
-     1-12, the day must be 1-31, the separator can be - or / or  .  or  nothing.
+     Exact dates.  The year must have at least four digits, the  month  must  be
+     1-12,  the  day  must be 1-31, the separator can be - or / or . or nothing.
      The q can be upper or lower case and the quarter number must be 1-4.
 
      2004-10
@@ -5126,7 +5124,7 @@ Time periods
             ter today
 
      last/this/next february
-            the  previous  occurrence of 1st of the named month, or the next oc-
+            the previous occurrence of 1st of the named month, or the  next  oc-
             currence after the current month
 
      in n days/weeks/months/quarters/years
@@ -5144,24 +5142,24 @@ Time periods
      201812
             6 digit YYYYMM with valid year and month
 
-     Dates with no separators are allowed but might give surprising  results  if
+     Dates  with  no separators are allowed but might give surprising results if
      mistyped:
 
-     * 20181301  (YYYYMMDD  with  an  invalid month) is parsed as an eight-digit
+     * 20181301 (YYYYMMDD with an invalid month) is  parsed  as  an  eight-digit
        year
 
      * 20181232 (YYYYMMDD with an invalid day) gives a parse error
 
-     * 201801012 (a valid YYYYMMDD followed by additional digits) gives a  parse
+     * 201801012  (a valid YYYYMMDD followed by additional digits) gives a parse
        error
 
      The meaning of relative dates depends on today's date.  If you need to test
-     or  reproduce old reports, you can use the --today option to override that.
+     or reproduce old reports, you can use the --today option to override  that.
      (Except for periodic transaction rules, which are not affected by --today.)
 
    Report intervals
-     A report interval can be specified so that reports like  register,  balance
-     or  activity  become multi-period, showing each subperiod as a separate row
+     A  report  interval can be specified so that reports like register, balance
+     or activity become multi-period, showing each subperiod as a  separate  row
      or column.
 
      The following standard intervals can be enabled with command-line flags:
@@ -5180,27 +5178,27 @@ Time periods
 
    Date adjustments
    Start date adjustment
-     If you let hledger infer a report's start date, it will adjust the date  to
-     the  previous natural boundary of the report interval, for convenient peri-
+     If  you let hledger infer a report's start date, it will adjust the date to
+     the previous natural boundary of the report interval, for convenient  peri-
      odic reports.  (If you don't want that, specify a start date.)
 
      For example, if the journal's first transaction is on january 10th,
 
-     * hledger register (no report interval) will start the  report  on  january
+     * hledger  register  (no  report interval) will start the report on january
        10th.
 
-     * hledger  register  --monthly  will start the report on the previous month
+     * hledger register --monthly will start the report on  the  previous  month
        boundary, january 1st.
 
-     * hledger register --monthly --begin 1/5 will start the report  on  january
+     * hledger  register  --monthly --begin 1/5 will start the report on january
        5th [1].
 
-     Also  if  you  are  generating  transactions  or budget goals with periodic
-     transaction rules, their start date may be adjusted in a  similar  way  (in
+     Also if you are generating  transactions  or  budget  goals  with  periodic
+     transaction  rules,  their  start date may be adjusted in a similar way (in
      certain situations).
 
    End date adjustment
-     A  report's end date is always adjusted to include a whole number of inter-
+     A report's end date is always adjusted to include a whole number of  inter-
      vals, so that the last subperiod has the same length as the others.
 
      For example, if the journal's last transaction is on february 20th,
@@ -5212,37 +5210,37 @@ Time periods
      * hledger register --monthly --end 2/14 also will end the report at the end
        of february (overriding the requested end date).
 
-     * hledger register --monthly --begin 1/5 --end 2/14 will end the report  on
+     * hledger  register --monthly --begin 1/5 --end 2/14 will end the report on
        march 4th [1].
 
      [1] Since hledger 1.29.
 
    Period headings
-     With  non-standard subperiods, hledger will show "STARTDATE..ENDDATE" head-
-     ings.  With standard subperiods (ie, starting on a natural interval  bound-
-     ary),  you'll  see  more  compact  headings,  which are usually preferable.
+     With non-standard subperiods, hledger will show "STARTDATE..ENDDATE"  head-
+     ings.   With standard subperiods (ie, starting on a natural interval bound-
+     ary), you'll see more  compact  headings,  which  are  usually  preferable.
      (Though month names will be in english, currently.)
 
      So if you are specifying a start date and you want compact headings: choose
-     a start of year for yearly reports, a start of quarter  for  quarterly  re-
+     a  start  of  year for yearly reports, a start of quarter for quarterly re-
      ports, a start of month for monthly reports, etc.  (Remember, you can write
-     eg  -b  2024 or 1/1 as a shortcut for a start of year, or 2024-04 or 202404
+     eg -b 2024 or 1/1 as a shortcut for a start of year, or 2024-04  or  202404
      or Apr for a start of month or quarter.)
 
-     For weekly reports, choose a date that's a Monday.  (You can try  different
+     For  weekly reports, choose a date that's a Monday.  (You can try different
      dates until you see the short headings, or write eg -b '3 weeks ago'.)
 
    Period expressions
-     The  -p/--period  option  specifies a period expression, which is a compact
+     The -p/--period option specifies a period expression, which  is  a  compact
      way of expressing a start date, end date, and/or report interval.
 
-     Here's a period expression with a start and end date (specifying the  first
+     Here's  a period expression with a start and end date (specifying the first
      quarter of 2009):
 
      -p "from 2009/1/1 to 2009/4/1"
 
-     Several  keywords like "from" and "to" are supported for readability; these
-     are optional.  "to" can also be written as ".." or  "-".   The  spaces  are
+     Several keywords like "from" and "to" are supported for readability;  these
+     are  optional.   "to"  can  also be written as ".." or "-".  The spaces are
      also optional, as long as you don't run two dates together.  So the follow-
      ing are equivalent to the above:
 
@@ -5250,19 +5248,19 @@ Time periods
      -p2009/1/1to2009/4/1
      -p2009/1/1..2009/4/1
 
-     Dates  are  smart  dates,  so  if  the current year is 2009, these are also
+     Dates are smart dates, so if the current  year  is  2009,  these  are  also
      equivalent to the above:
 
      -p "1/1 4/1"
      -p "jan-apr"
      -p "this year to 4/1"
 
-     If you specify only one date, the missing start or end  date  will  be  the
+     If  you  specify  only  one date, the missing start or end date will be the
      earliest or latest transaction date in the journal:
 
      -p "from 2009/1/1"   everything after january 1,
                           2009
-     -p "since 2009/1"    the  same,  since is a syn-
+     -p "since 2009/1"    the same, since is  a  syn-
                           onym
      -p "from 2009"       the same
      -p "to 2009"         everything  before  january
@@ -5271,19 +5269,19 @@ Time periods
      You can also specify a period by writing a single partial or full date:
 
      -p "2009"        the year 2009; equivalent to "2009/1/1 to 2010/1/1"
-     -p "2009/1"      the  month  of january 2009; equivalent to "2009/1/1 to
+     -p "2009/1"      the month of january 2009; equivalent to  "2009/1/1  to
                       2009/2/1"
-     -p "2009/1/1"    the first day  of  2009;  equivalent  to  "2009/1/1  to
+     -p "2009/1/1"    the  first  day  of  2009;  equivalent  to "2009/1/1 to
                       2009/1/2"
 
      or by using the "Q" quarter-year syntax (case insensitive):
 
-     -p "2009Q1"       first  quarter  of  2009,  equivalent  to  "2009/1/1 to
+     -p "2009Q1"       first quarter  of  2009,  equivalent  to  "2009/1/1  to
                        2009/4/1"
      -p "q4"           fourth quarter of the current year
 
    Period expressions with a report interval
-     A period expression can also begin with a report interval,  separated  from
+     A  period  expression can also begin with a report interval, separated from
      the start/end dates (if any) by a space or the word in:
 
      -p "weekly from 2009/1/1 to 2009/4/1"
@@ -5291,7 +5289,7 @@ Time periods
      -p "quarterly"
 
    More complex report intervals
-     Some  more  complex  intervals  can be specified within period expressions,
+     Some more complex intervals can be  specified  within  period  expressions,
      such as:
 
      * biweekly (every two weeks)
@@ -5306,7 +5304,7 @@ Time periods
 
      Weekly on a custom day:
 
-     * every Nth day of week (th, nd, rd, or st are all accepted after the  num-
+     * every  Nth day of week (th, nd, rd, or st are all accepted after the num-
        ber)
 
      * every WEEKDAYNAME (full or three-letter english weekday name, case insen-
@@ -5314,7 +5312,7 @@ Time periods
 
      Monthly on a custom day:
 
-     * every  Nth day [of month] (31st day will be adjusted to each month's last
+     * every Nth day [of month] (31st day will be adjusted to each month's  last
        day)
 
      * every Nth WEEKDAYNAME [of month]
@@ -5323,7 +5321,7 @@ Time periods
 
      * every MM/DD [of year] (month number and day of month number)
 
-     * every MONTHNAME DDth [of year] (full or three-letter english month  name,
+     * every  MONTHNAME DDth [of year] (full or three-letter english month name,
        case insensitive, and day of month number)
 
      * every DDth MONTHNAME [of year] (equivalent to the above)
@@ -5336,21 +5334,21 @@ Time periods
      2009/03"
      -p "every 2nd day of week"    periods will go from Tue to Tue
      -p "every Tue"                same
-     -p "every 15th day"           period boundaries will be on 15th  of  each
+     -p "every 15th day"           period  boundaries  will be on 15th of each
                                    month
-     -p "every 2nd Monday"         period  boundaries will be on second Monday
+     -p "every 2nd Monday"         period boundaries will be on second  Monday
                                    of each month
-     -p "every 11/05"              yearly periods with boundaries  on  5th  of
+     -p "every 11/05"              yearly  periods  with  boundaries on 5th of
                                    November
      -p "every 5th November"       same
      -p "every Nov 5th"            same
 
-     Show  historical balances at end of the 15th day of each month (N is an end
+     Show historical balances at end of the 15th day of each month (N is an  end
      date, exclusive as always):
 
             $ hledger balance -H -p "every 16th day"
 
-     Group postings from the start of wednesday to end of the following  tuesday
+     Group  postings from the start of wednesday to end of the following tuesday
      (N is both (inclusive) start date and (exclusive) end date):
 
             $ hledger register checking -p "every 3rd day of week"
@@ -5358,79 +5356,79 @@ Time periods
    Multiple weekday intervals
      This special form is also supported:
 
-     * every  WEEKDAYNAME,WEEKDAYNAME,...  (full or three-letter english weekday
+     * every WEEKDAYNAME,WEEKDAYNAME,... (full or three-letter  english  weekday
        names, case insensitive)
 
-     Also, weekday and weekendday  are  shorthand  for  mon,tue,wed,thu,fri  and
+     Also,  weekday  and  weekendday  are  shorthand for mon,tue,wed,thu,fri and
      sat,sun.
 
-     This  is  mainly  intended  for  use  with --forecast, to generate periodic
+     This is mainly intended for  use  with  --forecast,  to  generate  periodic
      transactions on arbitrary days of the week.  It may be less useful with -p,
-     since it divides each week into subperiods of unequal length, which is  un-
+     since  it divides each week into subperiods of unequal length, which is un-
      usual.  (Related: #1632)
 
      Examples:
 
      -p          "every   dates  will  be  Mon,  Wed,  Fri;  periods  will  be
      mon,wed,fri"         Mon-Tue, Wed-Thu, Fri-Sun
-     -p "every weekday"   dates  will be Mon, Tue, Wed, Thu, Fri; periods will
+     -p "every weekday"   dates will be Mon, Tue, Wed, Thu, Fri; periods  will
                           be Mon, Tue, Wed, Thu, Fri-Sun
      -p "every weekend-   dates will be Sat, Sun; periods will be Sat, Sun-Fri
      day"
 
 Depth
-     With the --depth NUM option (short form, usually preferred: -NUM),  reports
-     will  show accounts only to the specified depth, hiding deeper subaccounts.
-     Use this when you want a summary with less detail.  This flag has the  same
-     effect  as  a  depth:  query  argument.   So  all  of these are equivalent:
+     With  the --depth NUM option (short form, usually preferred: -NUM), reports
+     will show accounts only to the specified depth, hiding deeper  subaccounts.
+     Use  this when you want a summary with less detail.  This flag has the same
+     effect as a depth:  query  argument.   So  all  of  these  are  equivalent:
      depth:2, --depth=2, -2.
 
-     You can also provide custom depths for specific accounts,  by  providing  a
-     REGEX=NUM  argument instead of just NUM (since 1.41).  For example, --depth
-     assets=2 (or depth:assets=2) will collapse accounts  matching  the  regular
-     expression  "assets" to depth 2.  So assets:bank:savings would be collapsed
+     You  can  also  provide custom depths for specific accounts, by providing a
+     REGEX=NUM argument instead of just NUM (since 1.41).  For example,  --depth
+     assets=2  (or  depth:assets=2)  will collapse accounts matching the regular
+     expression "assets" to depth 2.  So assets:bank:savings would be  collapsed
      to assets:bank, but liabilities:bank:credit card would not be affected.
 
-     If REGEX contains spaces or other special characters, enclose it in  quotes
+     If  REGEX contains spaces or other special characters, enclose it in quotes
      in the usual way.  Eg: --depth 'credit card=2'
 
    Combining depth options
-     If  a  command  line  contains multiple general depth options, the last one
+     If a command line contains multiple general depth  options,  the  last  one
      wins.  (Useful for overriding a depth specified by scripts.)
 
      Or a command may contain a combination of general and custom depth options.
-     In this case, the most specifically (deepest) matching option  wins.   Some
+     In  this  case, the most specifically (deepest) matching option wins.  Some
      examples:
 
-     * --depth  assets=3  --depth  expenses=2  --depth 1 would collapse accounts
-       containing "assets" to depth 3, accounts containing "expenses"  to  depth
+     * --depth assets=3 --depth expenses=2 --depth  1  would  collapse  accounts
+       containing  "assets"  to depth 3, accounts containing "expenses" to depth
        2, and all other accounts to depth 1.
 
-     * --depth  assets=1 --depth savings=2 would collapse assets:bank:savings to
-       depth 2 (not depth 1; because "savings" matches a deeper part of the  ac-
+     * --depth assets=1 --depth savings=2 would collapse assets:bank:savings  to
+       depth  2 (not depth 1; because "savings" matches a deeper part of the ac-
        count name than "assets").
 
-     Note  currently, to override a custom depth option --depth REGEX=NUM with a
+     Note currently, to override a custom depth option --depth REGEX=NUM with  a
      later option, the later option must use the same REGEX.
 
 Queries
-     Many hledger commands accept query arguments, which  restrict  their  scope
-     and  let  you  report  on  a  precise  subset of your data.  Here's a quick
+     Many  hledger  commands  accept query arguments, which restrict their scope
+     and let you report on a precise  subset  of  your  data.   Here's  a  quick
      overview of hledger's queries:
 
-     * By default, a query argument is treated as a  case-insensitive  substring
+     * By  default,  a query argument is treated as a case-insensitive substring
        pattern for matching account names.  Eg:
 
        dining groceries
        car:fuel
 
-     * Patterns  containing  spaces or other special characters must be enclosed
+     * Patterns containing spaces or other special characters must  be  enclosed
        in single or double quotes:
 
        'personal care'
 
      * Patterns  are  actually  regular  expressions,  so  you  can  add  regexp
-       metacharacters  for  more  precision (or you may need to backslash-escape
+       metacharacters for more precision (or you may  need  to  backslash-escape
        certain characters; see "Regular expressions" above):
 
        '^expenses\b'
@@ -5438,7 +5436,7 @@ Queries
        'fuel|repair'
        'accounts (payable|receivable)'
 
-     * To match something other than the account name, you can add a query  type
+     * To  match something other than the account name, you can add a query type
        prefix, such as:
 
        date:202312-
@@ -5447,7 +5445,7 @@ Queries
        cur:USD
        cur:\\$
        amt:'>0'
-       acct:groceries  (but  acct:  is  the  default, so we usually don't bother
+       acct:groceries (but acct: is the default,  so  we  usually  don't  bother
        writing it)
 
      * To negate a query, add a not: prefix:
@@ -5456,28 +5454,28 @@ Queries
        not:desc:'opening|closing'
        not:cur:USD
 
-     * Multiple query terms can be  combined,  as  space-separated  queries  Eg:
+     * Multiple  query  terms  can  be  combined, as space-separated queries Eg:
        hledger print date:2022 desc:amazon desc:amzn (show transactions dated in
        2022 whose description contains "amazon" or "amzn").
 
-     * Or  more  flexibly as boolean queries.  Eg: hledger print expr:'date:2022
+     * Or more flexibly as boolean queries.  Eg: hledger  print  expr:'date:2022
        and (desc:amazon or desc:amzn) and not date:202210'
 
-     All hledger commands use the same query language,  but  different  commands
-     may  interpret  the query in different ways.  We haven't described the com-
-     mands yet (that's coming in PART 4: COMMANDS below) but here's the gist  of
+     All  hledger  commands  use the same query language, but different commands
+     may interpret the query in different ways.  We haven't described  the  com-
+     mands  yet (that's coming in PART 4: COMMANDS below) but here's the gist of
      it:
 
-     * Transaction-oriented  commands (print, aregister, close, import, descrip-
-       tions..)  try to match transactions (including  the  transaction's  post-
+     * Transaction-oriented commands (print, aregister, close, import,  descrip-
+       tions..)   try  to  match transactions (including the transaction's post-
        ings).
 
-     * Posting-oriented  commands (register, balance, balancesheet, incomestate-
-       ment, accounts..)  try to match postings.  Postings inherit their  trans-
-       action's  attributes  for  querying  purposes, so transaction fields like
+     * Posting-oriented commands (register, balance, balancesheet,  incomestate-
+       ment,  accounts..)  try to match postings.  Postings inherit their trans-
+       action's attributes for querying purposes,  so  transaction  fields  like
        date or description can still be referenced in a posting query.
 
-     * A few commands match in more specific ways.  (Eg aregister, which  has  a
+     * A  few  commands match in more specific ways.  (Eg aregister, which has a
        special first argument.)
 
    Query types
@@ -5486,18 +5484,18 @@ Queries
    acct: query
      acct:REGEX, or just REGEX
      Match account names containing this case insensitive regular expression.
-     This  is  the  default  query  type, so we usually don't bother writing the
+     This is the default query type, so we  usually  don't  bother  writing  the
      "acct:" prefix.
 
    amt: query
      amt:N, amt:'<N', amt:'<=N', amt:'>N', amt:'>=N'
-     Match postings with a single-commodity  amount  equal  to,  less  than,  or
-     greater  than  N. (Postings with multi-commodity amounts are not tested and
-     will always match.)  amt: needs quotes to hide the less  than/greater  than
+     Match  postings  with  a  single-commodity  amount  equal to, less than, or
+     greater than N. (Postings with multi-commodity amounts are not  tested  and
+     will  always  match.)  amt: needs quotes to hide the less than/greater than
      sign from the command line shell.
 
-     The  comparison has two modes: if N is preceded by a + or - sign (or is 0),
-     the two signed numbers are compared.  Otherwise,  the  absolute  magnitudes
+     The comparison has two modes: if N is preceded by a + or - sign (or is  0),
+     the  two  signed  numbers are compared.  Otherwise, the absolute magnitudes
      are compared, ignoring sign.
 
      Keep in mind that amt: matches posting amounts, not account balances.
@@ -5509,11 +5507,11 @@ Queries
    cur: query
      cur:REGEX
      Match postings or transactions including any amounts whose currency/commod-
-     ity  symbol  is fully matched by REGEX.  (Contrary to hledger's usual infix
-     matching.  To do infix matching, write .*REGEX.*.)  Note, to match  special
-     characters  which  are  regex-significant,  you need to escape them with \.
-     And for characters which are significant to your  shell  you  will  usually
-     need  one  more level of escaping.  Eg to match the dollar sign: cur:\\$ or
+     ity symbol is fully matched by REGEX.  (Contrary to hledger's  usual  infix
+     matching.   To do infix matching, write .*REGEX.*.)  Note, to match special
+     characters which are regex-significant, you need to  escape  them  with  \.
+     And  for  characters  which  are significant to your shell you will usually
+     need one more level of escaping.  Eg to match the dollar sign:  cur:\\$  or
      cur:'\$'
 
    desc: query
@@ -5522,30 +5520,30 @@ Queries
 
    date: query
      date:PERIODEXPR
-     Match dates (or with the --date2 flag, secondary dates) within  the  speci-
+     Match  dates  (or with the --date2 flag, secondary dates) within the speci-
      fied period.  PERIODEXPR is a period expression.  Examples:
      date:2016, date:thismonth, date:2/1-2/15, date:2021-07-27..nextquarter.
 
-     PERIODEXPR  may  include  a  report  interval (since 1.52).  On the command
-     line, this is equivalent to specifying a report  interval  with  a  command
-     line  option.   In other contexts (hledger-ui, hledger-web), the report in-
+     PERIODEXPR may include a report interval  (since  1.52).   On  the  command
+     line,  this  is  equivalent  to specifying a report interval with a command
+     line option.  In other contexts (hledger-ui, hledger-web), the  report  in-
      terval may be ignored.
 
    date2: query
      date2:PERIODEXPR
-     If you use secondary dates: this matches secondary dates within the  speci-
+     If  you use secondary dates: this matches secondary dates within the speci-
      fied period.  It is not affected by the --date2 flag.  A report interval in
      PERIODEXPR will be ignored.
 
    depth: query
      depth:[REGEXP=]N
-     Match  (or  display, depending on command) accounts at or above this depth,
-     optionally only for accounts matching a provided regular  expression.   See
+     Match (or display, depending on command) accounts at or above  this  depth,
+     optionally  only  for accounts matching a provided regular expression.  See
      Depth for detailed rules.
 
    note: query
      note:REGEX
-     Match  transaction  notes  (the  part of the description right of |, or the
+     Match transaction notes (the part of the description right  of  |,  or  the
      whole description if there's no |).
 
    payee: query
@@ -5563,9 +5561,9 @@ Queries
 
    type: query
      type:TYPECODES
-     Match by account type (see Declaring accounts > Account types).   TYPECODES
-     is  one  or more of the single-letter account type codes ALERXCVG, case in-
-     sensitive.  Note type:A, type:E, and type:R will also match  their  respec-
+     Match  by account type (see Declaring accounts > Account types).  TYPECODES
+     is one or more of the single-letter account type codes ALERXCVG,  case  in-
+     sensitive.   Note  type:A, type:E, and type:R will also match their respec-
      tive subtypes C (Cash), V (Conversion), and G (Gain).  Certain kinds of ac-
      count alias can disrupt account types, see Rewriting accounts > Aliases and
      account types.
@@ -5574,7 +5572,7 @@ Queries
      tag:NAMEREGEX[=VALREGEX]
      Match by tag name, and optionally also by tag value.  Note:
 
-     * Both  regular  expressions  do  infix  matching.   If you need a complete
+     * Both regular expressions do infix  matching.   If  you  need  a  complete
        match, use ^ and $.
      Eg: tag:'^fullname$', tag:'^fullname$=^fullvalue$
 
@@ -5591,11 +5589,11 @@ Queries
      not:QUERY
      You can prepend not: to a query to negate the match.
      Eg: not:equity, not:desc:apple
-     (Also, a trick: not:not:...  can  sometimes  solve  query  problems  conve-
+     (Also,  a  trick:  not:not:...  can  sometimes  solve query problems conve-
      niently.)
 
    Space-separated queries
-     When  given  multiple  space-separated  query  terms,  most commands select
+     When given multiple  space-separated  query  terms,  most  commands  select
      things which match:
 
      * any of the description terms AND
@@ -5617,85 +5615,85 @@ Queries
      * match all the other terms.
 
    Boolean queries
-     You can write more complicated "boolean"  query  expressions,  enclosed  in
-     quotes  and  prefixed  with  expr:.  These can combine subqueries with NOT,
+     You  can  write  more  complicated "boolean" query expressions, enclosed in
+     quotes and prefixed with expr:.  These can  combine  subqueries  with  NOT,
      AND, OR operators (case insensitive), and parentheses for grouping.  Eg, to
      show transactions involving both cash and expense accounts:
 
             hledger print expr:'cash AND expenses'
 
-     The prefix and enclosing quotes are required, so don't write hledger  print
-     cash  AND expenses.  That would be a space-separated query showing transac-
-     tions involving accounts with any of "cash",  "and",  "expenses"  in  their
+     The  prefix and enclosing quotes are required, so don't write hledger print
+     cash AND expenses.  That would be a space-separated query showing  transac-
+     tions  involving  accounts  with  any of "cash", "and", "expenses" in their
      names.
 
      You can write space-separated queries inside a boolean query, and they will
      combine as described above, but it might be confusing and best avoided.  Eg
-     these  are  equivalent, showing transactions involving cash or expenses ac-
+     these are equivalent, showing transactions involving cash or  expenses  ac-
      counts:
 
             hledger print expr:'cash expenses'
             hledger print cash expenses
 
-     There is a restriction with date: queries: they may not be used  inside  OR
+     There  is  a restriction with date: queries: they may not be used inside OR
      expressions.
 
-     Actually,  there  are  three types of boolean query: expr: for general use,
+     Actually, there are three types of boolean query: expr:  for  general  use,
      and any: and all: variants which can be useful with print.
 
    expr: query
      expr:'QUERYEXPR'
-     For example, expr:'date:lastmonth AND NOT  (food  OR  rent)'  means  "match
-     things  which  are  dated in the last month and do not have food or rent in
+     For  example,  expr:'date:lastmonth  AND  NOT  (food OR rent)' means "match
+     things which are dated in the last month and do not have food  or  rent  in
      the account name".
 
-     When using expr:  with  transaction-oriented  commands  like  print,  post-
-     ing-oriented  query  terms  like acct: and amt: are considered to match the
+     When  using  expr:  with  transaction-oriented  commands  like print, post-
+     ing-oriented query terms like acct: and amt: are considered  to  match  the
      transaction if they match any of its postings.
-     So, hledger print expr:'cash and amt:>0' means "show transactions with  (at
-     least  one posting involving a cash account) and (at least one posting with
+     So,  hledger print expr:'cash and amt:>0' means "show transactions with (at
+     least one posting involving a cash account) and (at least one posting  with
      a positive amount)".
 
    any: query
      any:'QUERYEXPR'
      Like expr:, but when used with transaction-oriented commands like print, it
-     matches the transaction only if a posting can be matched by all  of  QUERY-
+     matches  the  transaction only if a posting can be matched by all of QUERY-
      EXPR.
-     So,  hledger  print any:'cash and amt:>0' means "show transactions where at
+     So, hledger print any:'cash and amt:>0' means "show transactions  where  at
      least one posting posts a positive amount to a cash account".
 
    all: query
      all:'QUERYEXPR'
      Like expr:, but when used with transaction-oriented commands like print, it
-     matches the transaction only if all postings are matched by all  of  QUERY-
+     matches  the  transaction only if all postings are matched by all of QUERY-
      EXPR (and there is at least one posting).
-     So,  hledger  print all:'cash and amt:0' means "show transactions where all
+     So, hledger print all:'cash and amt:0' means "show transactions  where  all
      postings involve a cash account and have a zero amount".
-     Or, hledger print all:'cash or checking'  means  "show  transactions  which
+     Or,  hledger  print  all:'cash  or checking' means "show transactions which
      touch only cash and/or checking accounts".
 
    Queries and command options
-     Some  queries  can  also  be  expressed as command-line options: depth:2 is
+     Some queries can also be expressed  as  command-line  options:  depth:2  is
      equivalent to --depth 2, date:2023 is equivalent to -p 2023, etc.  When you
-     mix command options and query arguments, generally the resulting  query  is
+     mix  command  options and query arguments, generally the resulting query is
      their intersection.
 
    Queries and account aliases
-     When  account  names  are rewritten with --alias or alias, acct: will match
+     When account names are rewritten with --alias or alias,  acct:  will  match
      either the old or the new account name.
 
    Queries and valuation
-     When amounts are converted to other commodities in cost or  value  reports,
-     cur:  and  amt: match the old commodity symbol and the old amount quantity,
+     When  amounts  are converted to other commodities in cost or value reports,
+     cur: and amt: match the old commodity symbol and the old  amount  quantity,
      not the new ones.  (Except in hledger 1.22, #1625.)
 
 Pivoting
-     Normally, hledger groups amounts  and  displays  their  totals  by  account
-     (name).   With  --pivot PIVOTEXPR, some other field's (or multiple fields')
-     value is used as a synthetic account name, causing different  grouping  and
+     Normally,  hledger  groups  amounts  and  displays  their totals by account
+     (name).  With --pivot PIVOTEXPR, some other field's (or  multiple  fields')
+     value  is  used as a synthetic account name, causing different grouping and
      display.  PIVOTEXPR can be
 
-     * any  of these standard transaction or posting fields (their value is sub-
+     * any of these standard transaction or posting fields (their value is  sub-
        stituted): status, code, desc, payee, note, acct, comm/cur, amt, cost
 
      * or a tag name
@@ -5707,12 +5705,12 @@ Pivoting
      * Colons appearing in PIVOTEXPR or in a pivoted tag value will generate ac-
        count hierarchy.
 
-     * When pivoting a posting that has multiple values for  a  tag,  the  tag's
+     * When  pivoting  a  posting  that has multiple values for a tag, the tag's
        first value will be used as the pivoted value.
 
-     * When   a   posting   has  multiple  commodities,  the  pivoted  value  of
-       "comm"/"cur" will be "".  Also when an unrecognised tag name or field  is
-       provided,  its  pivoted value will be "".  (If this causes confusing out-
+     * When  a  posting  has  multiple  commodities,  the   pivoted   value   of
+       "comm"/"cur"  will be "".  Also when an unrecognised tag name or field is
+       provided, its pivoted value will be "".  (If this causes  confusing  out-
        put, consider excluding those postings from the report.)
 
      Examples:
@@ -5762,13 +5760,13 @@ Generating data
      hledger can enrich the data provided to it, or generate new data, in a num-
      ber of ways.  Mostly, this is done only if you request it:
 
-     * Missing amounts or missing costs in transactions are  inferred  automati-
+     * Missing  amounts  or missing costs in transactions are inferred automati-
        cally when possible.
 
-     * The  --infer-equity  flag  infers missing conversion equity postings from
+     * The --infer-equity flag infers missing conversion  equity  postings  from
        @/@@ costs.
 
-     * The --infer-costs flag infers missing costs from conversion equity  post-
+     * The  --infer-costs flag infers missing costs from conversion equity post-
        ings.
 
      * The --infer-market-prices flag infers P price directives from costs.
@@ -5776,59 +5774,59 @@ Generating data
      * The --auto flag adds extra postings to transactions matched by auto post-
        ing rules.
 
-     * The  --forecast  option  generates transactions from periodic transaction
+     * The --forecast option generates transactions  from  periodic  transaction
        rules.
 
      * The balance --budget report infers budget goals from periodic transaction
        rules.
 
-     * Commands like close, rewrite, and hledger-interest generate  transactions
+     * Commands  like close, rewrite, and hledger-interest generate transactions
        or postings.
 
-     * CSV  data is converted to transactions by applying CSV conversion rules..
+     * CSV data is converted to transactions by applying CSV conversion  rules..
        etc.
 
-     Such generated data is temporary, existing only at report  time.   You  can
-     convert  it  to  permanent  recorded  data  by, eg, capturing the output of
-     hledger print and saving it in your journal file.  This  can  sometimes  be
+     Such  generated  data  is temporary, existing only at report time.  You can
+     convert it to permanent recorded data  by,  eg,  capturing  the  output  of
+     hledger  print  and  saving it in your journal file.  This can sometimes be
      useful as a data entry aid.
 
-     If  you are curious what data is being generated and why, run hledger print
+     If you are curious what data is being generated and why, run hledger  print
      -x --verbose-tags.  -x/--explicit shows inferred amounts and --verbose-tags
-     adds tags like  generated-transaction  (from  periodic  rules)  and  gener-
-     ated-posting,  modified  (from  auto  posting  rules).  Similar hidden tags
-     (with an underscore prefix) are always present, also,  so  you  can  always
+     adds  tags  like  generated-transaction  (from  periodic  rules) and gener-
+     ated-posting, modified (from auto  posting  rules).   Similar  hidden  tags
+     (with  an  underscore  prefix)  are always present, also, so you can always
      match such data with queries like tag:generated or tag:modified.
 
 Forecasting
-     Forecasting,  or speculative future reporting, can be useful for estimating
+     Forecasting, or speculative future reporting, can be useful for  estimating
      future balances, or for exploring different future scenarios.
 
-     The simplest and most flexible way to do it with  hledger  is  to  manually
-     record  a  bunch  of  future-dated transactions.  You could keep these in a
-     separate future.journal and include that with -f only when you want to  see
+     The  simplest  and  most  flexible way to do it with hledger is to manually
+     record a bunch of future-dated transactions.  You could  keep  these  in  a
+     separate  future.journal and include that with -f only when you want to see
      them.
 
    --forecast
      There is another way: with the --forecast option, hledger can generate tem-
-     porary  "forecast  transactions" for reporting purposes, according to peri-
+     porary "forecast transactions" for reporting purposes, according  to  peri-
      odic transaction rules defined in the journal.  Each rule can generate mul-
-     tiple recurring transactions, so by changing one rule you can  change  many
+     tiple  recurring  transactions, so by changing one rule you can change many
      forecasted transactions.
 
-     Forecast  transactions  usually  start after ordinary transactions end.  By
+     Forecast transactions usually start after ordinary  transactions  end.   By
      default, they begin after your latest-dated ordinary transaction, or today,
-     whichever is later, and they end six months from today.  (The  exact  rules
+     whichever  is  later, and they end six months from today.  (The exact rules
      are a little more complicated, and are given below.)
 
      This is the "forecast period", which need not be the same as the report pe-
-     riod.   You can override it - eg to forecast farther into the future, or to
+     riod.  You can override it - eg to forecast farther into the future, or  to
      force forecast transactions to overlap your ordinary transactions - by giv-
-     ing the --forecast  option  a  period  expression  argument,  like  --fore-
+     ing  the  --forecast  option  a  period  expression  argument, like --fore-
      cast=..2099 or --forecast=2023-02-15...  Note that the = is required.
 
    Inspecting forecast transactions
-     print  is  the  best  command  for  inspecting and troubleshooting forecast
+     print is the best  command  for  inspecting  and  troubleshooting  forecast
      transactions.  Eg:
 
             ~ monthly from 2022-12-20    rent
@@ -5862,7 +5860,7 @@ Forecasting
                 expenses:rent                  $1000
 
      Here there are no ordinary transactions, so the forecasted transactions be-
-     gin on the first occurrence after today's date.  (You  won't  normally  use
+     gin  on  the  first occurrence after today's date.  (You won't normally use
      --today; it's just to make these examples reproducible.)
 
    Forecast reports
@@ -5886,18 +5884,18 @@ Forecasting
                            || $1000  $1000  $1000  $1000  $1000
 
    Forecast tags
-     Forecast  transactions  generated  by --forecast have a hidden tag, _gener-
-     ated-transaction.  So if you ever need to match forecast transactions,  you
+     Forecast transactions generated by --forecast have a  hidden  tag,  _gener-
+     ated-transaction.   So if you ever need to match forecast transactions, you
      could use tag:_generated-transaction (or just tag:generated) in a query.
 
-     For  troubleshooting,  you  can add the --verbose-tags flag.  Then, visible
-     generated-transaction tags will be added also, so you can  view  them  with
+     For troubleshooting, you can add the --verbose-tags  flag.   Then,  visible
+     generated-transaction  tags  will  be added also, so you can view them with
      the print command.  Their value indicates which periodic rule was responsi-
      ble.
 
    Forecast period, in detail
      Forecast start/end dates are chosen so as to do something useful by default
-     in  almost all situations, while also being flexible.  Here are (with luck)
+     in almost all situations, while also being flexible.  Here are (with  luck)
      the exact rules, to help with troubleshooting:
 
      The forecast period starts on:
@@ -5929,7 +5927,7 @@ Forecasting
      * otherwise: 180 days (~6 months) from today.
 
    Forecast troubleshooting
-     When --forecast is not doing what you expect,  one  of  these  tips  should
+     When  --forecast  is  not  doing  what you expect, one of these tips should
      help:
 
      * Remember to use the --forecast option.
@@ -5938,7 +5936,7 @@ Forecasting
 
      * Test with print --forecast.
 
-     * Check  for  typos  or  too-restrictive  start/end  dates in your periodic
+     * Check for typos or  too-restrictive  start/end  dates  in  your  periodic
        transaction rule.
 
      * Leave at least 2 spaces between the rule's period expression and descrip-
@@ -5947,13 +5945,13 @@ Forecasting
      * Check  for  future-dated  ordinary  transactions  suppressing  forecasted
        transactions.
 
-     * Try  setting  explicit  report  start and/or end dates with -b, -e, -p or
+     * Try setting explicit report start and/or end dates with  -b,  -e,  -p  or
        date:
 
-     * Try adding the -E flag to encourage display of empty periods/zero  trans-
+     * Try  adding the -E flag to encourage display of empty periods/zero trans-
        actions.
 
-     * Try  setting  explicit  forecast  start  and/or  end  dates  with --fore-
+     * Try setting  explicit  forecast  start  and/or  end  dates  with  --fore-
        cast=START..END
 
      * Consult Forecast period, in detail, above.
@@ -5961,29 +5959,29 @@ Forecasting
      * Check inside the engine: add --debug=2 (eg).
 
 Budgeting
-     With the balance command's --budget report, each periodic transaction  rule
-     generates  recurring  budget goals in specified accounts, and goals and ac-
+     With  the balance command's --budget report, each periodic transaction rule
+     generates recurring budget goals in specified accounts, and goals  and  ac-
      tual performance can be compared.  See the balance command's doc below.
 
-     You can generate budget goals and forecast transactions at the  same  time,
-     from  the  same  or  different  periodic  transaction rules: hledger bal -M
+     You  can  generate budget goals and forecast transactions at the same time,
+     from the same or different  periodic  transaction  rules:  hledger  bal  -M
      --budget --forecast ...
 
      See also: Budgeting and Forecasting.
 
 Amount formatting
    Commodity display style
-     For the amounts in each commodity, hledger  chooses  a  consistent  display
+     For  the  amounts  in  each commodity, hledger chooses a consistent display
      style (symbol placement, decimal mark and digit group marks, number of dec-
      imal digits) to use in most reports.  This is inferred as follows:
 
      First, if there's a D directive declaring a default commodity, that commod-
-     ity  symbol  and  amount  format is applied to all no-symbol amounts in the
+     ity symbol and amount format is applied to all  no-symbol  amounts  in  the
      journal.
 
      Then each commodity's display style is determined from its commodity direc-
      tive.  We recommend always declaring commodities with commodity directives,
-     since they help ensure consistent display styles and precisions, and  bring
+     since  they help ensure consistent display styles and precisions, and bring
      other benefits such as error checking for commodity symbols.  Here's an ex-
      ample:
 
@@ -5994,9 +5992,9 @@ Amount formatting
             commodity INR 9,99,99,999.00
             commodity 1 000 000.9455
 
-     But  for  convenience, if a commodity directive is not present, hledger in-
-     fers a commodity's display styles from its amounts as they are  written  in
-     the  journal  (excluding  cost  amounts and amounts in periodic transaction
+     But for convenience, if a commodity directive is not present,  hledger  in-
+     fers  a  commodity's display styles from its amounts as they are written in
+     the journal (excluding cost amounts and  amounts  in  periodic  transaction
      rules or auto posting rules).  It uses
 
      * the symbol placement and decimal mark of the first amount seen
@@ -6005,26 +6003,26 @@ Amount formatting
 
      * and the maximum number of decimal digits seen across all amounts.
 
-     And as fallback if no applicable amounts are found, it would use a  default
-     style,  like  $1000.00 (symbol on the left with no space, period as decimal
+     And  as fallback if no applicable amounts are found, it would use a default
+     style, like $1000.00 (symbol on the left with no space, period  as  decimal
      mark, and two decimal digits).
 
-     Finally, commodity styles can be  overridden  by  the  -c/--commodity-style
+     Finally,  commodity  styles  can  be overridden by the -c/--commodity-style
      command line option.
 
    Rounding
-     Amounts  are  stored  internally  as decimal numbers with up to 255 decimal
+     Amounts are stored internally as decimal numbers with  up  to  255  decimal
      places.  They are displayed with their original journal precisions by print
-     and print-like reports, and rounded to their display precision (the  number
-     of  decimal  digits  specified by the commodity display style) by other re-
-     ports.  When rounding, hledger uses banker's rounding  (it  rounds  to  the
-     nearest  even digit).  So eg 0.5 displayed with zero decimal digits appears
+     and  print-like reports, and rounded to their display precision (the number
+     of decimal digits specified by the commodity display style)  by  other  re-
+     ports.   When  rounding,  hledger  uses banker's rounding (it rounds to the
+     nearest even digit).  So eg 0.5 displayed with zero decimal digits  appears
      as "0".
 
    Trailing decimal marks
-     If you're wondering why your print report sometimes shows trailing  decimal
-     marks,  with no decimal digits; it does this when showing amounts that have
-     digit group marks but no decimal digits, to  disambiguate  them  and  allow
+     If  you're wondering why your print report sometimes shows trailing decimal
+     marks, with no decimal digits; it does this when showing amounts that  have
+     digit  group  marks  but  no decimal digits, to disambiguate them and allow
      them to be re-parsed reliably (see Decimal marks).  Eg:
 
             commodity $1,000.00
@@ -6036,7 +6034,7 @@ Amount formatting
             2023-01-02
                 (a)        $1,000.
 
-     If  this  is  a  problem (eg when exporting to Ledger), you can avoid it by
+     If this is a problem (eg when exporting to Ledger), you  can  avoid  it  by
      disabling digit group marks, eg with -c/--commodity (for each affected com-
      modity):
 
@@ -6051,57 +6049,57 @@ Amount formatting
                 (a)      $1,000.00
 
    Amount parseability
-     More generally, hledger output falls into  three  rough  categories,  which
+     More  generally,  hledger  output  falls into three rough categories, which
      format amounts a little bit differently to suit different consumers:
 
-     1.   "hledger-readable  output" - should be readable by hledger (and by hu-
+     1.  "hledger-readable output" - should be readable by hledger (and  by  hu-
      mans)
 
-     * This is produced by reports that show full journal  entries:  print,  im-
+     * This  is  produced  by reports that show full journal entries: print, im-
        port, close, rewrite etc.
 
      * It shows amounts with their original journal precisions, which may not be
        consistent from one amount to the next.
 
-     * It  adds  a  trailing decimal mark when needed to avoid showing ambiguous
+     * It adds a trailing decimal mark when needed to  avoid  showing  ambiguous
        amounts.
 
-     * It can be parsed reliably (by hledger and ledger2beancount at least,  but
+     * It  can be parsed reliably (by hledger and ledger2beancount at least, but
        perhaps not by Ledger..)
 
      2.  "human-readable output" - usually for humans
 
      * This is produced by all other reports.
 
-     * It  shows amounts with standard display precisions, which will be consis-
+     * It shows amounts with standard display precisions, which will be  consis-
        tent within each commodity.
 
      * It shows ambiguous amounts unmodified.
 
      * It can be parsed reliably in the context of a known report (when you know
-       decimals are consistently not being shown, you can assume a  single  mark
+       decimals  are  consistently not being shown, you can assume a single mark
        is a digit group mark).
 
      3.  "machine-readable output" - usually for other software
 
-     * This  is  produced  by  all  reports when an output format like csv, tsv,
+     * This is produced by all reports when an  output  format  like  csv,  tsv,
        json, or sql is selected.
 
      * It shows amounts as 1 or 2 do, but without digit group marks.
 
-     * It can be parsed reliably (if needed, the decimal  mark  can  be  changed
+     * It  can  be  parsed  reliably (if needed, the decimal mark can be changed
        with -c/--commodity-style).
 
 Cost reporting
-     In  some transactions - for example a currency conversion, or a purchase or
-     sale of stock - one commodity is exchanged for another.  In these  transac-
-     tions  there  is  a  conversion rate, also called the cost (when buying) or
-     selling price (when selling).  (In hledger docs we just say "cost"  generi-
-     cally  for convenience.)  With the -B/--cost flag, hledger can show amounts
+     In some transactions - for example a currency conversion, or a purchase  or
+     sale  of stock - one commodity is exchanged for another.  In these transac-
+     tions there is a conversion rate, also called the  cost  (when  buying)  or
+     selling  price (when selling).  (In hledger docs we just say "cost" generi-
+     cally for convenience.)  With the -B/--cost flag, hledger can show  amounts
      "at cost", converted to the cost's commodity.
 
    Recording costs
-     We'll explore several  ways  of  recording  transactions  involving  costs.
+     We'll  explore  several  ways  of  recording  transactions involving costs.
      These are also summarised at hledger Cookbook > Cost notation.
 
      Costs can be recorded explicitly in the journal, using the @ UNITCOST or @@
@@ -6119,11 +6117,11 @@ Cost reporting
               assets:dollars    $-135
               assets:euros       a100 @@ $135   ; $135 total cost
 
-     Typically,  writing the unit cost (variant 1) is preferable; it can be more
-     effort, requiring more attention to decimal  digits;  but  it  reveals  the
+     Typically, writing the unit cost (variant 1) is preferable; it can be  more
+     effort,  requiring  more  attention  to  decimal digits; but it reveals the
      per-unit cost basis, and makes stock sales easier.
 
-     Costs  can  also  be left implicit, and hledger will infer the cost that is
+     Costs can also be left implicit, and hledger will infer the  cost  that  is
      consistent with a balanced transaction:
 
      Variant 3
@@ -6132,49 +6130,49 @@ Cost reporting
               assets:dollars    $-135
               assets:euros       a100
 
-     Here, hledger will attach a @@ a100 cost to the first amount (you  can  see
+     Here,  hledger  will attach a @@ a100 cost to the first amount (you can see
      it with hledger print -x).  This form looks convenient, but there are down-
      sides:
 
-     * It  sacrifices  some  error  checking.   For example, if you accidentally
-       wrote a10 instead of a100, hledger would not be able to detect  the  mis-
+     * It sacrifices some error checking.   For  example,  if  you  accidentally
+       wrote  a10  instead of a100, hledger would not be able to detect the mis-
        take.
 
-     * It  is sensitive to the order of postings - if they were reversed, a dif-
+     * It is sensitive to the order of postings - if they were reversed, a  dif-
        ferent entry would be inferred and reports would be different.
 
      * The per-unit cost basis is not easy to read.
 
-     So generally this kind of entry is not recommended.  You can make sure  you
-     have  none  of these by using -s (strict mode), or by running hledger check
+     So  generally this kind of entry is not recommended.  You can make sure you
+     have none of these by using -s (strict mode), or by running  hledger  check
      balanced.
 
    Reporting at cost
-     Now when you add the -B/--cost  flag  to  reports  ("B"  is  from  Ledger's
-     -B/--basis/--cost  flag),  any amounts which have been annotated with costs
-     will be converted to their cost's commodity (in  the  report  output).   Ie
+     Now  when  you  add  the  -B/--cost  flag  to reports ("B" is from Ledger's
+     -B/--basis/--cost flag), any amounts which have been annotated  with  costs
+     will  be  converted  to  their cost's commodity (in the report output).  Ie
      they will be displayed "at cost" or "at sale price".
 
      Some things to note:
 
-     * Costs  are attached to specific posting amounts in specific transactions,
+     * Costs are attached to specific posting amounts in specific  transactions,
        and once recorded they do not change.  This contrasts with market prices,
        which are ambient and fluctuating.
 
-     * Conversion to cost is performed before conversion to  market  value  (de-
+     * Conversion  to  cost  is performed before conversion to market value (de-
        scribed below).
 
    Equity conversion postings
-     There  is a problem with the entries above - they are not conventional Dou-
-     ble Entry Bookkeeping (DEB) notation, and because of the  "magical"  trans-
+     There is a problem with the entries above - they are not conventional  Dou-
+     ble  Entry  Bookkeeping (DEB) notation, and because of the "magical" trans-
      formation of one commodity into another, they cause an imbalance in the Ac-
-     counting  Equation.  This shows up as a non-zero grand total in balance re-
+     counting Equation.  This shows up as a non-zero grand total in balance  re-
      ports like hledger bse.
 
-     For most hledger users, this doesn't matter in practice and can  safely  be
+     For  most  hledger users, this doesn't matter in practice and can safely be
      ignored !  But if you'd like to learn more, keep reading.
 
-     Conventional  DEB  uses  an  extra  pair  of equity postings to balance the
+     Conventional DEB uses an extra pair  of  equity  postings  to  balance  the
      transaction.  Of course you can do this in hledger as well:
 
      Variant 4
@@ -6185,7 +6183,7 @@ Cost reporting
                 equity:conversion    $135
                 equity:conversion   a-100
 
-     Now the transaction is perfectly balanced according to  standard  DEB,  and
+     Now  the  transaction  is perfectly balanced according to standard DEB, and
      hledger bse's total will not be disrupted.
 
      And, hledger can still infer the cost for cost reporting, but it's not done
@@ -6210,13 +6208,13 @@ Cost reporting
 
      * Instead of -B you must remember to type -B --infer-costs.
 
-     * --infer-costs  works  only where hledger can identify the two equity:con-
-       version postings and match them up with the two non-equity postings.   So
-       writing  the journal entry in a particular format becomes more important.
+     * --infer-costs works only where hledger can identify the  two  equity:con-
+       version  postings and match them up with the two non-equity postings.  So
+       writing the journal entry in a particular format becomes more  important.
        More on this below.
 
    Inferring equity conversion postings
-     Can we go in the other direction ?  Yes, if you have  transactions  written
+     Can  we  go in the other direction ?  Yes, if you have transactions written
      with the @/@@ cost notation, hledger can infer the missing equity postings,
      if you add the --infer-equity flag.  Eg:
 
@@ -6232,18 +6230,18 @@ Cost reporting
                 equity:conversion:$-a:$         $135.00
 
      The equity account names will be "equity:conversion:A-B:A" and "equity:con-
-     version:A-B:B"  where  A is the alphabetically first commodity symbol.  You
+     version:A-B:B" where A is the alphabetically first commodity  symbol.   You
      can customise the "equity:conversion" part by declaring an account with the
      V/Conversion account type.
 
-     Note you will need to add account declarations for these to  your  journal,
-     if  you use check accounts or check --strict.  (And unlike normal postings,
+     Note  you  will need to add account declarations for these to your journal,
+     if you use check accounts or check --strict.  (And unlike normal  postings,
      generated equity postings do not inherit tags from account declarations.)
 
    Combining costs and equity conversion postings
      Finally, you can use both the @/@@ cost notation and equity postings at the
-     same time.  This in theory gives the best of all worlds  -  preserving  the
-     accounting  equation, revealing the per-unit cost basis, and providing more
+     same  time.   This  in theory gives the best of all worlds - preserving the
+     accounting equation, revealing the per-unit cost basis, and providing  more
      flexibility in how you write the entry:
 
      Variant 5
@@ -6254,15 +6252,15 @@ Cost reporting
                 equity:conversion   a-100
                 assets:euros         a100 @ $1.35
 
-     All the other variants above can (usually) be rewritten to this final  form
+     All  the other variants above can (usually) be rewritten to this final form
      with:
 
             $ hledger print -x --infer-costs --infer-equity
 
      Downsides:
 
-     * The  precise  format  of  the  journal  entry becomes more important.  If
-       hledger can't detect and match up the cost and equity postings,  it  will
+     * The precise format of the  journal  entry  becomes  more  important.   If
+       hledger  can't  detect and match up the cost and equity postings, it will
        give a transaction balancing error.
 
      * The add command does not yet accept this kind of entry (#2056).
@@ -6273,30 +6271,30 @@ Cost reporting
      --infer-costs has certain requirements (unlike --infer-equity, which always
      works).  It will infer costs only in transactions with:
 
-     * Two  non-equity  postings, in different commodities.  Their order is sig-
+     * Two non-equity postings, in different commodities.  Their order  is  sig-
        nificant: the cost will be added to the first of them.
 
-     * Two postings to equity conversion accounts, next to  one  another,  which
-       balance  the  two  non-equity postings.  This balancing is checked to the
-       same precision (number of decimal places) used in  the  conversion  post-
+     * Two  postings  to  equity conversion accounts, next to one another, which
+       balance the two non-equity postings.  This balancing is  checked  to  the
+       same  precision  (number  of decimal places) used in the conversion post-
        ing's amount.  Equity conversion accounts are:
 
-       * any  accounts  declared with account type V/Conversion, or their subac-
+       * any accounts declared with account type V/Conversion, or  their  subac-
          counts
 
        * otherwise,  accounts  named  equity:conversion,  equity:trade,  or  eq-
          uity:trading, or their subaccounts.
 
-     And  multiple such four-posting groups can coexist within a single transac-
-     tion.  When --infer-costs fails, it does not infer a cost in that  transac-
+     And multiple such four-posting groups can coexist within a single  transac-
+     tion.   When --infer-costs fails, it does not infer a cost in that transac-
      tion, and does not raise an error (ie, it infers costs where it can).
 
      Reading variant 5 journal entries, combining cost notation and equity post-
-     ings,  has  all  the  same requirements.  When reading such an entry fails,
+     ings, has all the same requirements.  When reading  such  an  entry  fails,
      hledger raises an "unbalanced transaction" error.
 
    Infer cost and equity by default ?
-     Should --infer-costs and --infer-equity be enabled by default ?  Try  using
+     Should  --infer-costs and --infer-equity be enabled by default ?  Try using
      them always, eg with a shell alias:
 
             alias h="hledger --infer-equity --infer-costs"
@@ -6304,25 +6302,25 @@ Cost reporting
      and let us know what problems you find.
 
 Value reporting
-     hledger  can  also  show amounts "at market value", converted to some other
+     hledger can also show amounts "at market value", converted  to  some  other
      commodity using the market price or conversion rate on a certain date.
 
      This is controlled by the --value=TYPE[,COMMODITY] option.  We also provide
-     simpler -V and -X COMMODITY aliases for this, which are  often  sufficient.
-     The  market prices are declared with a special P directive, and/or they can
-     be inferred from the costs recorded in transactions,  by  using  the  --in-
+     simpler  -V  and -X COMMODITY aliases for this, which are often sufficient.
+     The market prices are declared with a special P directive, and/or they  can
+     be  inferred  from  the  costs recorded in transactions, by using the --in-
      fer-market-prices flag.
 
    -X: Value in specified commodity
-     The  -X  COMM  (or --exchange=COMM) option converts amounts to their market
-     value in the specified commodity, using the market prices in effect on  the
+     The -X COMM (or --exchange=COMM) option converts amounts  to  their  market
+     value  in the specified commodity, using the market prices in effect on the
      valuation date(s), if any.  (More on these in a minute.)
 
      Use this when you want to (eg) show everything in your base currency as far
-     as  possible.  (Commodities for which no conversion rate can be found, will
+     as possible.  (Commodities for which no conversion rate can be found,  will
      not be converted.)
 
-     COMM should be the full commodity symbol or name.  Remember to  quote  spe-
+     COMM  should  be the full commodity symbol or name.  Remember to quote spe-
      cial shell characters, if needed.  Some examples:
 
      * -Xa
@@ -6336,19 +6334,19 @@ Value reporting
      * -X 'r&r'
 
    -V: Value in default commodity(s)
-     The  -V/--market  flag  is  a variant of -X where you don't have to specify
-     COMM.  Instead it tries to guess a default  valuation  commodity  for  each
-     original  commodity,  based on the market prices in effect on the valuation
+     The -V/--market flag is a variant of -X where you  don't  have  to  specify
+     COMM.   Instead  it  tries  to guess a default valuation commodity for each
+     original commodity, based on the market prices in effect on  the  valuation
      date(s).
 
-     -V can often be a convenient shortcut for -X MYCURRENCY,  but  not  always;
+     -V  can  often  be a convenient shortcut for -X MYCURRENCY, but not always;
      depending on your data it could guess multiple valuation commodities.  Usu-
-     ally  you  want to convert to a single commodity, so it's better to use -X,
+     ally you want to convert to a single commodity, so it's better to  use  -X,
      unless you're sure -V is doing what you want.
 
    Valuation date
      Market prices can change from day to day.  hledger will use the prices on a
-     particular valuation date (or on more than one date).  By  default  hledger
+     particular  valuation  date (or on more than one date).  By default hledger
      uses "end" dates for valuation.  More specifically:
 
      * For single period reports (including normal print and register reports):
@@ -6360,66 +6358,66 @@ Value reporting
 
      * For multiperiod reports, each period is valued on its last day.
 
-     This  can  be customised with the --value option described below, which can
+     This can be customised with the --value option described below,  which  can
      select either "then", "end", "now", or "custom" dates.
 
    Finding market price
-     To convert a commodity A to  its  market  value  in  another  commodity  B,
-     hledger  looks  for  a suitable market price (exchange rate) as follows, in
+     To  convert  a  commodity  A  to  its  market value in another commodity B,
+     hledger looks for a suitable market price (exchange rate)  as  follows,  in
      this order of preference:
 
-     1. A declared market price or inferred  market  price:  A's  latest  market
+     1. A  declared  market  price  or  inferred market price: A's latest market
         price in B on or before the valuation date as declared by a P directive,
         or (with the --infer-market-prices flag) inferred from costs.
 
-     2. A  reverse  market  price:  the inverse of a declared or inferred market
+     2. A reverse market price: the inverse of a  declared  or  inferred  market
         price from B to A.
 
-     3. A forward chain of market prices: a synthetic price formed by  combining
-        the  shortest  chain  of "forward" (only 1 above) market prices, leading
+     3. A  forward chain of market prices: a synthetic price formed by combining
+        the shortest chain of "forward" (only 1 above)  market  prices,  leading
         from A to B.
 
      4. Any chain of market prices: a chain of any market prices, including both
         forward and reverse prices (1 and 2 above), leading from A to B.
 
-     There is a limit to the length of these price chains;  if  hledger  reaches
-     that  length  without finding a complete chain or exhausting all possibili-
-     ties, it will give up (with a "gave up" message visible in  --debug=2  out-
+     There  is  a  limit to the length of these price chains; if hledger reaches
+     that length without finding a complete chain or exhausting  all  possibili-
+     ties,  it  will give up (with a "gave up" message visible in --debug=2 out-
      put).  That limit is currently 1000.
 
      Amounts for which no suitable market price can be found, are not converted.
 
    --infer-market-prices: market prices from transactions
-     Normally,  market  value in hledger is fully controlled by, and requires, P
-     directives in your journal.  Since adding  and  updating  those  can  be  a
-     chore,  and since transactions usually take place at close to market value,
+     Normally, market value in hledger is fully controlled by, and  requires,  P
+     directives  in  your  journal.   Since  adding  and updating those can be a
+     chore, and since transactions usually take place at close to market  value,
      why not use the recorded costs as additional market prices (as Ledger does)
      ?  Adding the --infer-market-prices flag to -V, -X or --value enables this.
 
-     So for example, hledger bs -V --infer-market-prices will get market  prices
-     both  from  P  directives and from transactions.  If both occur on the same
+     So  for example, hledger bs -V --infer-market-prices will get market prices
+     both from P directives and from transactions.  If both occur  on  the  same
      day, the P directive takes precedence.
 
-     There is a downside: value reports can sometimes  be  affected  in  confus-
-     ing/undesired  ways  by your journal entries.  If this happens to you, read
-     all of this Value reporting section carefully, and try  adding  --debug  or
+     There  is  a  downside:  value reports can sometimes be affected in confus-
+     ing/undesired ways by your journal entries.  If this happens to  you,  read
+     all  of  this  Value reporting section carefully, and try adding --debug or
      --debug=2 to troubleshoot.
 
      --infer-market-prices can infer market prices from:
 
      * multicommodity transactions with explicit prices (@/@@)
 
-     * multicommodity  transactions with implicit prices (no @, two commodities,
-       unbalanced).  (With these, the order of postings matters.  hledger  print
+     * multicommodity transactions with implicit prices (no @, two  commodities,
+       unbalanced).   (With these, the order of postings matters.  hledger print
        -x can be useful for troubleshooting.)
 
-     * multicommodity  transactions  with  equity  postings, if cost is inferred
+     * multicommodity transactions with equity postings,  if  cost  is  inferred
        with --infer-costs.
 
-     There is a limitation (bug) currently: when a valuation  commodity  is  not
-     specified,  prices inferred with --infer-market-prices do not help select a
-     default valuation commodity, as P prices would.  So  conversion  might  not
-     happen  because  no  valuation  commodity was detected (--debug=2 will show
+     There  is  a  limitation (bug) currently: when a valuation commodity is not
+     specified, prices inferred with --infer-market-prices do not help select  a
+     default  valuation  commodity,  as P prices would.  So conversion might not
+     happen because no valuation commodity was  detected  (--debug=2  will  show
      this).  To be safe, specify the valuation commmodity, eg:
 
      * -X EUR --infer-market-prices, not -V --infer-market-prices
@@ -6427,8 +6425,8 @@ Value reporting
      * --value=then,EUR  --infer-market-prices,  not  --value=then  --infer-mar-
        ket-prices
 
-     Signed  costs  and  market prices can be confusing.  For reference, here is
-     the current behaviour, since hledger 1.25.  (If you think  it  should  work
+     Signed costs and market prices can be confusing.  For  reference,  here  is
+     the  current  behaviour,  since hledger 1.25.  (If you think it should work
      differently, see #1870.)
 
             2022-01-01 Positive Unit prices
@@ -6458,7 +6456,7 @@ Value reporting
                 b        B -1 @@ A -1
 
      All of the transactions above are considered balanced (and on each day, the
-     two  transactions  are  considered equivalent).  Here are the market prices
+     two transactions are considered equivalent).  Here are  the  market  prices
      inferred for B:
 
             $ hledger -f- --infer-market-prices prices
@@ -6471,30 +6469,30 @@ Value reporting
 
    Valuation commodity
      When you specify a valuation commodity (-X COMM or --value TYPE,COMM):
-     hledger will convert all amounts to COMM, wherever it can find  a  suitable
+     hledger  will  convert all amounts to COMM, wherever it can find a suitable
      market price (including by reversing or chaining prices).
 
      When you leave the valuation commodity unspecified (-V or --value TYPE):
-     For  each  commodity A, hledger picks a default valuation commodity as fol-
+     For each commodity A, hledger picks a default valuation commodity  as  fol-
      lows, in this order of preference:
 
-     1. The price commodity from the latest P-declared market price for A on  or
+     1. The  price commodity from the latest P-declared market price for A on or
         before valuation date.
 
      2. The price commodity from the latest P-declared market price for A on any
-        date.   (Allows conversion to proceed when there are inferred prices be-
+        date.  (Allows conversion to proceed when there are inferred prices  be-
         fore the valuation date.)
 
-     3. If there are no P directives at all (any  commodity  or  date)  and  the
-        --infer-market-prices  flag is used: the price commodity from the latest
+     3. If  there  are  no  P  directives at all (any commodity or date) and the
+        --infer-market-prices flag is used: the price commodity from the  latest
         transaction-inferred price for A on or before valuation date.
 
      This means:
 
-     * If you have P directives, they determine which commodities -V  will  con-
+     * If  you  have P directives, they determine which commodities -V will con-
        vert, and to what.
 
-     * If  you  have  no  P  directives, and use the --infer-market-prices flag,
+     * If you have no P directives,  and  use  the  --infer-market-prices  flag,
        costs determine it.
 
      Amounts for which no valuation commodity can be found are not converted.
@@ -6513,26 +6511,26 @@ Value reporting
      The TYPE part selects cost or value and valuation date:
 
      --value=then
-            Convert amounts to their value in the default  valuation  commodity,
+            Convert  amounts  to their value in the default valuation commodity,
             using market prices on each posting's date.
 
      --value=end
-            Convert  amounts  to their value in the default valuation commodity,
-            using market prices on the last day of the report period (or if  un-
-            specified,  the journal's end date); or in multiperiod reports, mar-
+            Convert amounts to their value in the default  valuation  commodity,
+            using  market prices on the last day of the report period (or if un-
+            specified, the journal's end date); or in multiperiod reports,  mar-
             ket prices on the last day of each subperiod.
 
      --value=now
-            Convert amounts to their value in the  default  valuation  commodity
+            Convert  amounts  to  their value in the default valuation commodity
             using current market prices (as of when report is generated).
 
      --value=YYYY-MM-DD
-            Convert  amounts  to  their value in the default valuation commodity
+            Convert amounts to their value in the  default  valuation  commodity
             using market prices on this date.
 
-     To select a different valuation commodity, add the optional ,COMM  part:  a
-     comma,  then  the target commodity's symbol.  Eg: --value=now,EUR.  hledger
-     will do its best to convert amounts  to  this  commodity,  deducing  market
+     To  select  a different valuation commodity, add the optional ,COMM part: a
+     comma, then the target commodity's symbol.  Eg:  --value=now,EUR.   hledger
+     will  do  its  best  to  convert amounts to this commodity, deducing market
      prices as described above.
 
    Valuation examples
@@ -6559,7 +6557,7 @@ Value reporting
             $ hledger -f t.j bal -N euros -V -e 2016/11/4
                          $110.00  assets:euros
 
-     What  are they worth after 2016/12/21 ?  (no report end date specified, de-
+     What are they worth after 2016/12/21 ?  (no report end date specified,  de-
      faults to today)
 
             $ hledger -f t.j bal -N euros -V
@@ -6602,7 +6600,7 @@ Value reporting
             2000-02-01
                 (a)             2 B
 
-     With no report period specified, the latest transaction date or price  date
+     With  no report period specified, the latest transaction date or price date
      is used as valuation date (2000-04-01):
 
             $ hledger -f- print --value=end
@@ -6640,7 +6638,7 @@ Value reporting
                 (a)             1 B
 
    Interaction of valuation and queries
-     When  matching  postings based on queries in the presence of valuation, the
+     When matching postings based on queries in the presence of  valuation,  the
      following happens:
 
      1. The query is separated into two parts:
@@ -6649,27 +6647,27 @@ Value reporting
 
          2. all other parts.
 
-     2. The postings are matched to the currency and  amount  queries  based  on
+     2. The  postings  are  matched  to the currency and amount queries based on
         pre-valued amounts.
 
      3. Valuation is applied to the postings.
 
-     4. The  postings  are  matched  to  the  other  parts of the query based on
+     4. The postings are matched to the  other  parts  of  the  query  based  on
         post-valued amounts.
 
      Related: #1625
 
    Effect of valuation on reports
-     Here is a reference for how valuation is supposed to affect  each  part  of
-     hledger's  reports.   It  may  be useful when troubleshooting.  If you find
-     problems, please report them, ideally with  a  reproducible  example.   Re-
+     Here  is  a  reference for how valuation is supposed to affect each part of
+     hledger's reports.  It may be useful when  troubleshooting.   If  you  find
+     problems,  please  report  them,  ideally with a reproducible example.  Re-
      lated: #329, #1083.
 
      First, a quick glossary:
 
      cost   calculated using price(s) recorded in the transaction(s).
 
-     value  market  value  using available market price declarations, or the un-
+     value  market value using available market price declarations, or  the  un-
             changed amount if no conversion rate can be found.
 
      report start
@@ -6678,28 +6676,28 @@ Value reporting
 
      report or journal start
             the first day of the report period specified with -b or -p or date:,
-            otherwise the earliest transaction date in  the  journal,  otherwise
+            otherwise  the  earliest  transaction date in the journal, otherwise
             today.
 
      report end
-            the  last day of the report period specified with -e or -p or date:,
+            the last day of the report period specified with -e or -p or  date:,
             otherwise today.
 
      report or journal end
-            the last day of the report period specified with -e or -p or  date:,
-            otherwise  the latest transaction date in the journal, otherwise to-
+            the  last day of the report period specified with -e or -p or date:,
+            otherwise the latest transaction date in the journal, otherwise  to-
             day.
 
      report interval
-            a flag (-D/-W/-M/-Q/-Y) or period expression that activates the  re-
+            a  flag (-D/-W/-M/-Q/-Y) or period expression that activates the re-
             port's multi-period mode (whether showing one or many subperiods).
 
      Report      -B, --cost     -V, -X         --value=then         --value=end    --value=DATE,
      type                                                                          --value=now
      --------------------------------------------------------------------------------------------
      print
-     posting     cost           value at re-   value at  posting    value at re-   value      at
-     amounts                    port  end or   date                 port      or   DATE/today
+     posting     cost           value at re-   value  at posting    value at re-   value      at
+     amounts                    port end  or   date                 port      or   DATE/today
                                 today                               journal end
      balance     unchanged      unchanged      unchanged            unchanged      unchanged
      asser-
@@ -6715,7 +6713,7 @@ Value reporting
      (-H) with                  port      or   posting was made     port      or
      report                     journal                             journal
      interval                   start                               start
-     posting     cost           value at re-   value at  posting    value at re-   value      at
+     posting     cost           value at re-   value  at posting    value at re-   value      at
      amounts                    port      or   date                 port      or   DATE/today
                                 journal end                         journal end
      summary     summarised     value at pe-   sum  of  postings    value at pe-   value      at
@@ -6731,8 +6729,8 @@ Value reporting
      balance
      (bs, bse,
      cf, is)
-     balance     sums      of   value at re-   value at  posting    value at re-   value      at
-     changes     costs          port  end or   date                 port      or   DATE/today of
+     balance     sums      of   value at re-   value  at posting    value at re-   value      at
+     changes     costs          port end  or   date                 port      or   DATE/today of
                                 today     of                        journal  end   sums of post-
                                 sums      of                        of  sums  of   ings
                                 postings                            postings
@@ -6740,7 +6738,7 @@ Value reporting
      amounts     changes        changes        changes              ances          changes
      (--bud-
      get)
-     grand to-   sum of  dis-   sum of  dis-   sum of  displayed    sum  of dis-   sum  of  dis-
+     grand to-   sum  of dis-   sum  of dis-   sum  of displayed    sum of  dis-   sum  of  dis-
      tal         played  val-   played  val-   valued               played  val-   played values
                  ues            ues                                 ues
 
@@ -6766,7 +6764,7 @@ Value reporting
      end  bal-   sums      of   same      as   sums of values of    period   end   value      at
      ances       costs     of   --value=end    postings from be-    balances,      DATE/today of
      (bal  -H,   postings                      fore period start    valued    at   sums of post-
-     is   --H,   from  before                  to period end  at    period ends    ings
+     is   --H,   from  before                  to  period end at    period ends    ings
      bs, cf)     report start                  respective  post-
                  to    period                  ing dates
                  end
@@ -6775,10 +6773,10 @@ Value reporting
      (--bud-     balances       balances       ances                               balances
      get)
      row   to-   sums,  aver-   sums,  aver-   sums, averages of    sums,  aver-   sums,   aver-
-     tals, row   ages of dis-   ages of dis-   displayed values     ages of dis-   ages  of dis-
+     tals, row   ages of dis-   ages of dis-   displayed values     ages of dis-   ages of  dis-
      averages    played  val-   played  val-                        played  val-   played values
      (-T, -A)    ues            ues                                 ues
-     column      sums of dis-   sums of dis-   sums of displayed    sums of dis-   sums  of dis-
+     column      sums of dis-   sums of dis-   sums of displayed    sums of dis-   sums of  dis-
      totals      played  val-   played  val-   values               played  val-   played values
                  ues            ues                                 ues
      grand to-   sum, average   sum, average   sum,  average  of    sum, average   sum,  average
@@ -6787,18 +6785,18 @@ Value reporting
      erage
 
 
-     --cumulative  is  omitted  to  save space, it works like -H but with a zero
+     --cumulative is omitted to save space, it works like -H  but  with  a  zero
      starting balance.
 
 PART 4: COMMANDS
-     Here are hledger's standard subcommands.  You can  list  these  by  running
-     hledger.   If  you  have  installed more add-on commands, they also will be
+     Here  are  hledger's  standard  subcommands.  You can list these by running
+     hledger.  If you have installed more add-on commands,  they  also  will  be
      listed.
 
-     In the following command docs, each command's specific options  are  shown.
+     In  the  following command docs, each command's specific options are shown.
      Most commands also support the general options described above, though some
-     of  them  might  have  no effect.  (Usually if there's a sensible way for a
-     general option to affect a command, it will.)  You can list all of  a  com-
+     of them might have no effect.  (Usually if there's a  sensible  way  for  a
+     general  option  to affect a command, it will.)  You can list all of a com-
      mand's options by running hledger CMD -h.
 
      Help commands
@@ -6910,11 +6908,11 @@ Help commands
 
      Make your terminal window large enough to see the demo clearly.
 
-     Use  the  -s/--speed  SPEED option to set your preferred playback speed, eg
-     -s4 to play at 4x original speed or -s.5 to play at half  speed.   The  de-
+     Use the -s/--speed SPEED option to set your preferred  playback  speed,  eg
+     -s4  to  play  at 4x original speed or -s.5 to play at half speed.  The de-
      fault speed is 2x.
 
-     During  playback, several keys are available: SPACE to pause/unpause, .  to
+     During playback, several keys are available: SPACE to pause/unpause, .   to
      step forward (while paused), CTRL-c quit.
 
      Examples:
@@ -6926,7 +6924,7 @@ Help commands
      This command is experimental: there aren't many useful demos yet.
 
    help
-     Show the hledger user manual with info, man, or a pager.  With a (case  in-
+     Show  the hledger user manual with info, man, or a pager.  With a (case in-
      sensitive) TOPIC argument, try to open it at that section heading.
 
             Flags:
@@ -6935,22 +6933,22 @@ Help commands
               -p                       show the manual with $PAGER or less
                                        (less is always used if TOPIC is specified)
 
-     This  command shows the hledger manual built in to your hledger executable.
-     It can be useful when offline, or when you prefer the  terminal  to  a  web
-     browser,  or  when  the  appropriate  hledger manual or viewers are not in-
+     This command shows the hledger manual built in to your hledger  executable.
+     It  can  be  useful  when offline, or when you prefer the terminal to a web
+     browser, or when the appropriate hledger manual  or  viewers  are  not  in-
      stalled properly on your system.
 
      By default it chooses the best viewer found in $PATH, trying in this order:
-     info, man, $PAGER, less, more, stdout.  (If a TOPIC  is  specified,  $PAGER
-     and  more  are  not tried.)  You can force the use of info, man, or a pager
-     with the -i, -m, or -p flags.  If no viewer can be  found,  or  if  running
+     info,  man,  $PAGER,  less, more, stdout.  (If a TOPIC is specified, $PAGER
+     and more are not tried.)  You can force the use of info, man,  or  a  pager
+     with  the  -i,  -m,  or -p flags.  If no viewer can be found, or if running
      non-interactively, it just prints the manual to stdout.
 
-     When  using  info, TOPIC can match either the full heading or a prefix.  If
-     your info --version is < 6, you'll need to upgrade it, eg  with  'brew  in-
+     When using info, TOPIC can match either the full heading or a  prefix.   If
+     your  info  --version  is < 6, you'll need to upgrade it, eg with 'brew in-
      stall texinfo' on mac.
 
-     When  using  man  or less, TOPIC must match the full heading.  For a prefix
+     When using man or less, TOPIC must match the full heading.   For  a  prefix
      match, you can write 'TOPIC.*'.
 
      Examples
@@ -6962,7 +6960,7 @@ Help commands
 
 User interface commands
    repl
-     Start an interactive prompt, where you can run any of  hledger's  commands.
+     Start  an  interactive prompt, where you can run any of hledger's commands.
      Data files are parsed just once, so the commands run faster.
 
             Flags:
@@ -6970,14 +6968,14 @@ User interface commands
 
      This command is experimental and could change in the future.
 
-     hledger  repl starts a read-eval-print loop (REPL) where you can enter com-
+     hledger repl starts a read-eval-print loop (REPL) where you can enter  com-
      mands interactively.  As with the run command, each input file (or each in-
-     put file/input options combination) is parsed just once, so  commands  will
+     put  file/input  options combination) is parsed just once, so commands will
      run more quickly than if you ran them individually at the command line.
 
      Also like run, the input file(s) specified for the repl command will be the
-     default  input  for  all  interactive commands.  You can override this tem-
-     porarily by specifying an -f option in particular commands.  But note  that
+     default input for all interactive commands.  You  can  override  this  tem-
+     porarily  by specifying an -f option in particular commands.  But note that
      commands will not see any changes made to input files (eg by add) until you
      exit and restart the REPL.
 
@@ -6991,7 +6989,7 @@ User interface commands
 
      * type exit or quit or control-D to exit the REPL.
 
-     While  it  is running, the REPL remembers your command history, and you can
+     While it is running, the REPL remembers your command history, and  you  can
      navigate in the usual ways:
 
      * Keypad or Emacs navigation keys to edit the current command line
@@ -7002,18 +7000,18 @@ User interface commands
 
      * TAB to complete file paths.
 
-     Generally repl command lines should feel much like the normal hledger  CLI,
-     but  you  may  find differences.  repl is a little stricter; eg it requires
-     full command names or official  abbreviations  (as  seen  in  the  commands
+     Generally  repl command lines should feel much like the normal hledger CLI,
+     but you may find differences.  repl is a little stricter;  eg  it  requires
+     full  command  names  or  official  abbreviations  (as seen in the commands
      list).
 
      The commands and help commands, and the command help flags (CMD --tldr, CMD
      -h/--help, CMD --info, CMD --man), can be useful.
 
-     You  can  type  control-C  to cancel a long-running command (but only once;
+     You can type control-C to cancel a long-running  command  (but  only  once;
      typing it a second time will exit the REPL).
 
-     And in most shells you can type control-Z to temporarily exit to the  shell
+     And  in most shells you can type control-Z to temporarily exit to the shell
      (and then fg to return to the REPL).
 
    Examples
@@ -7053,26 +7051,26 @@ User interface commands
 
      You can use run in three ways:
 
-     * hledger  run  --  CMD1  --  CMD2 -- CMD3 - read commands from the command
+     * hledger run -- CMD1 -- CMD2 -- CMD3 -  read  commands  from  the  command
        line, separated by --
 
-     * hledger run SCRIPTFILE1 SCRIPTFILE2 - read  commands  from  one  or  more
+     * hledger  run  SCRIPTFILE1  SCRIPTFILE2  -  read commands from one or more
        files
 
      * cat SCRIPTFILE1 | hledger run - read commands from standard input.
 
-     run  first  loads  the  input file(s) specified by LEDGER_FILE or by -f op-
+     run first loads the input file(s) specified by LEDGER_FILE  or  by  -f  op-
      tions, in the usual way.  Then it runs each command in turn, each using the
      same input data.  But if you want a particular command to use different in-
-     put, you can specify an -f option within that command.  This will  override
+     put,  you can specify an -f option within that command.  This will override
      (not add to) the default input, just for that command.
 
-     Each  input  file (more precisely, each combination of input file and input
-     options) is parsed only once.  This means that commands will  not  see  any
+     Each input file (more precisely, each combination of input file  and  input
+     options)  is  parsed  only once.  This means that commands will not see any
      changes made to these files, until the next run.  But the commands will run
      more quickly than if run individually (typically about twice as fast).
 
-     Command  scripts,  whether in a file or written on the command line, have a
+     Command scripts, whether in a file or written on the command line,  have  a
      simple syntax:
 
      * each line may contain a single hledger command and its arguments, without
@@ -7085,18 +7083,18 @@ User interface commands
      * you can use single or double quotes to quote arguments when needed, as on
        the command line
 
-     * these extra commands are available: echo TEXT prints some text, and  exit
+     * these  extra commands are available: echo TEXT prints some text, and exit
        or quit ends the run.
 
      On unix systems you can use #!/usr/bin/env hledger run in the first line of
-     a  command  file to make it a runnable script.  If that gives an error, use
+     a command file to make it a runnable script.  If that gives an  error,  use
      #!/usr/bin/env -S hledger run.
 
      It's ok to use the run command recursively within a command script.
 
-     You may find some differences in behaviour between run  command  lines  and
-     normal  hledger  command  lines.   run is a little stricter; eg it requires
-     full command names or official  abbreviations  (as  seen  in  the  commands
+     You  may  find  some differences in behaviour between run command lines and
+     normal hledger command lines.  run is a little  stricter;  eg  it  requires
+     full  command  names  or  official  abbreviations  (as seen in the commands
      list), and command options must be written after the command name.
 
    Examples
@@ -7104,8 +7102,8 @@ User interface commands
 
             hledger -f some.journal run -- balance assets --depth 2 -- balance liabilities -f /some/other.journal --depth 3 --transpose -- stats
 
-     This  would load some.journal, run balance assets --depth 2 on it, then run
-     balance liabilities --depth 3 --transpose on /some/other.journal,  and  fi-
+     This would load some.journal, run balance assets --depth 2 on it, then  run
+     balance  liabilities  --depth 3 --transpose on /some/other.journal, and fi-
      nally run stats on some.journal
 
      Run commands from standard input:
@@ -7148,13 +7146,13 @@ Data entry commands
                  --no-new-accounts      don't allow creating new accounts
 
      Many hledger users edit their journals directly with a text editor, or gen-
-     erate  them  from  CSV.   For more interactive data entry, there is the add
-     command, which prompts interactively on the console for  new  transactions,
-     and  appends them to the main journal file (which should be in journal for-
-     mat).  Existing transactions are not changed.   This  is  one  of  the  few
+     erate them from CSV.  For more interactive data entry,  there  is  the  add
+     command,  which  prompts interactively on the console for new transactions,
+     and appends them to the main journal file (which should be in journal  for-
+     mat).   Existing  transactions  are  not  changed.   This is one of the few
      hledger commands that writes to the journal file (see also import).
 
-     To  use  it,  just  run hledger add and follow the prompts.  You can add as
+     To use it, just run hledger add and follow the prompts.   You  can  add  as
      many transactions as you like; when you are finished, enter . or press con-
      trol-d or control-c to exit.
 
@@ -7167,8 +7165,8 @@ Data entry commands
 
      * Readline-style edit keys can be used during data entry.
 
-     * The tab key will auto-complete whenever possible -  accounts,  payees/de-
-       scriptions,  dates  (yesterday,  today,  tomorrow).  If the input area is
+     * The  tab  key will auto-complete whenever possible - accounts, payees/de-
+       scriptions, dates (yesterday, today, tomorrow).  If  the  input  area  is
        empty, it will insert the default value.
 
      * A parenthesised transaction code may be entered following a date.
@@ -7177,24 +7175,24 @@ Data entry commands
 
      * If you make a mistake, enter < at any prompt to go one step backward.
 
-     * Input prompts are displayed in a different colour when the terminal  sup-
+     * Input  prompts are displayed in a different colour when the terminal sup-
        ports it.
 
      Notes:
 
-     * If  you  enter a number with no commodity symbol, and you have declared a
-       default commodity with a D directive, you might expect add  to  add  this
+     * If you enter a number with no commodity symbol, and you have  declared  a
+       default  commodity  with  a D directive, you might expect add to add this
        symbol for you.  It does not do this; we assume that if you are using a D
-       directive  you prefer not to see the commodity symbol repeated on amounts
+       directive you prefer not to see the commodity symbol repeated on  amounts
        in the journal.
 
-     * add creates entries in journal format; it won't work  with  timeclock  or
+     * add  creates  entries  in journal format; it won't work with timeclock or
        timedot files.
 
-     * There  is  a known issue on Windows if this hledger version is built from
-       stackage: the prompts will show ANSI junk  instead  of  colours  (#2410).
-       You  can  avoid  this  by  using  official hledger release binaries or by
-       building it with haskeline >=0.8.4; or by running  add  with  --color=no,
+     * There is a known issue on Windows if this hledger version is  built  from
+       stackage:  the  prompts  will  show ANSI junk instead of colours (#2410).
+       You can avoid this by using  official  hledger  release  binaries  or  by
+       building  it  with  haskeline >=0.8.4; or by running add with --color=no,
        perhaps configured in your config file.
 
      Examples:
@@ -7203,7 +7201,7 @@ Data entry commands
 
        hledger add
 
-     * Add  transactions to 2024.journal, but also load 2023.journal for comple-
+     * Add transactions to 2024.journal, but also load 2023.journal for  comple-
        tions:
 
        hledger add --file 2024.journal --file 2023.journal
@@ -7215,21 +7213,21 @@ Data entry commands
      There is a detailed tutorial at https://hledger.org/add.html.
 
    add and balance assertions
-     Since hledger 1.43, you can add a balance assertion  by  writing  AMOUNT  =
+     Since  hledger  1.43,  you  can add a balance assertion by writing AMOUNT =
      BALANCE when asked for an amount.  Eg 100 = 500.
 
-     Also,  each  time you enter a new amount, hledger re-checks all balance as-
-     sertions in the journal and rejects the new amount if it would make any  of
-     them  fail.  You can run add with -I/--ignore-assertions to disable balance
+     Also, each time you enter a new amount, hledger re-checks all  balance  as-
+     sertions  in the journal and rejects the new amount if it would make any of
+     them fail.  You can run add with -I/--ignore-assertions to disable  balance
      assertion checking.
 
    add and balance assignments
-     Since hledger 1.51, you can add a balance assignment by writing  =  BALANCE
-     (or  ==, =* etc) when asked for an amount.  The missing amount will be cal-
+     Since  hledger  1.51, you can add a balance assignment by writing = BALANCE
+     (or ==, =* etc) when asked for an amount.  The missing amount will be  cal-
      culated automatically.
 
      add normally won't let you add a new posting which is dated earlier than an
-     existing balance assignment.  (Because when add runs, existing balance  as-
+     existing  balance assignment.  (Because when add runs, existing balance as-
      signments have already been calculated and converted to amounts and balance
      assertions.)  You can allow it by disabling balance assertion checking with
      -I.
@@ -7241,11 +7239,11 @@ Data entry commands
                  --catchup              just mark all transactions as already imported
                  --dry-run              just show the transactions to be imported
 
-     This  command  detects new transactions in one or more data files specified
+     This command detects new transactions in one or more data  files  specified
      as arguments, and appends them to the main journal.
 
      You can import from any input file format hledger supports, but CSV/SSV/TSV
-     files, downloaded from financial institutions, are the most  common  import
+     files,  downloaded  from financial institutions, are the most common import
      source.
 
      The import destination is the default journal file, or another specified in
@@ -7259,42 +7257,42 @@ Data entry commands
             $ hledger import *.csv
 
    Import dry run
-     It's  useful to preview the import by running first with --dry-run, to san-
-     ity check the range of dates being imported, and to  check  the  effect  of
+     It's useful to preview the import by running first with --dry-run, to  san-
+     ity  check  the  range  of dates being imported, and to check the effect of
      your conversion rules if converting from CSV.  Eg:
 
             $ hledger import bank.csv --dry-run
 
      The dry run output is valid journal format, so hledger can re-parse it.  If
-     the  output  is  large,  you could show just the uncategorised transactions
+     the output is large, you could show  just  the  uncategorised  transactions
      like so:
 
             $ hledger import --dry-run bank.csv | hledger -f- -I print unknown
 
-     You could also run this repeatedly to see the effect of edits to your  con-
+     You  could also run this repeatedly to see the effect of edits to your con-
      version rules:
 
             $ watchexec -- "hledger import --dry-run bank.csv | hledger -f- -I print unknown"
 
-     Once  the  conversion and dates look good enough to import to your journal,
+     Once the conversion and dates look good enough to import to  your  journal,
      perhaps with some manual fixups to follow, you would do the actual import:
 
             $ hledger import bank.csv
 
    Overlap detection
-     Reading CSV files is built in to hledger, and not specific  to  import;  so
+     Reading  CSV  files  is built in to hledger, and not specific to import; so
      you could also import by doing hledger -f bank.csv print >>$LEDGER_FILE.
 
      But import is easier and provides some advantages.  The main one is that it
-     avoids  re-importing transactions it has seen on previous runs.  This means
-     you don't have to worry about overlapping data in successive  downloads  of
-     your  bank CSV; just download and import as often as you like, and only the
+     avoids re-importing transactions it has seen on previous runs.  This  means
+     you  don't  have to worry about overlapping data in successive downloads of
+     your bank CSV; just download and import as often as you like, and only  the
      new transactions will be imported each time.
 
      We don't call this "deduplication", as it's generally not possible to reli-
-     ably detect duplicates in bank CSV.  Instead, import remembers  the  latest
-     date  processed  previously  in each CSV file (saving it in a hidden file),
-     and skips any records prior  to  that  date.   This  works  well  for  most
+     ably  detect  duplicates in bank CSV.  Instead, import remembers the latest
+     date processed previously in each CSV file (saving it in  a  hidden  file),
+     and  skips  any  records  prior  to  that  date.   This works well for most
      real-world CSV, where:
 
      1. the data file name is stable (does not change) across imports
@@ -7308,28 +7306,28 @@ Data entry commands
      (Occasional violations of 2-4 are often harmless; you can reduce the chance
      of disruption by downloading and importing more often.)
 
-     Overlap  detection  is automatic, and shouldn't require much attention from
+     Overlap detection is automatic, and shouldn't require much  attention  from
      you, except perhaps at first import (see below).  But here's how it works:
 
      * For each FILE being imported from:
 
        1. hledger reads a file named .latest.FILE file in the same directory, if
-          any.  This file contains the latest record  date  previously  imported
-          from  FILE,  in YYYY-MM-DD format.  If multiple records with that date
+          any.   This  file  contains the latest record date previously imported
+          from FILE, in YYYY-MM-DD format.  If multiple records with  that  date
           were imported, the date is repeated on N lines.
 
-       2. hledger reads records from FILE.  If a latest date was found  in  step
+       2. hledger  reads  records from FILE.  If a latest date was found in step
           1, any records before that date, and the first N records on that date,
           are skipped.
 
-     * After  a  successful  import  from  all  FILEs, without error and without
+     * After a successful import from  all  FILEs,  without  error  and  without
        --dry-run, hledger updates each FILE's .latest.FILE for next time.
 
      If this goes wrong, it's relatively easy to repair:
 
      * You'll notice it before import when you preview with import --dry-run.
 
-     * Or after import when you try to reconcile your hledger  account  balances
+     * Or  after  import when you try to reconcile your hledger account balances
        with your bank.
 
      * hledger print -f FILE.csv will show all recently downloaded transactions.
@@ -7337,27 +7335,27 @@ Data entry commands
 
      * Update your conversion rules and print again, if needed.
 
-     * You  can  manually  update  or  remove  the  .latest  file, or use import
+     * You can manually update  or  remove  the  .latest  file,  or  use  import
        --catchup FILE.
 
-     * Download and import more often, eg twice a week, at least while  you  are
-       learning.   It's  easier  to review and troubleshoot when there are fewer
+     * Download  and  import more often, eg twice a week, at least while you are
+       learning.  It's easier to review and troubleshoot when  there  are  fewer
        transactions.
 
    First import
-     The first time you import from a file, when no corresponding  .latest  file
+     The  first  time you import from a file, when no corresponding .latest file
      has been created yet, all of the records will be imported.
 
-     But  perhaps you have been entering the data manually, so you know that all
-     of these transactions are already recorded in the journal.   In  this  case
+     But perhaps you have been entering the data manually, so you know that  all
+     of  these  transactions  are already recorded in the journal.  In this case
      you can run hledger import --catchup once.  This will create a .latest file
-     containing  the  latest CSV record date, so that none of those records will
+     containing the latest CSV record date, so that none of those  records  will
      be re-imported.
 
-     Or, if you know that some but not all of the transactions are in the  jour-
-     nal,  you  can  create the .latest file yourself.  Eg, let's say you previ-
-     ously recorded foobank transactions up to 2024-10-31 in the journal.   Then
-     in  the  directory  where  you'll be saving foobank.csv, you would create a
+     Or,  if you know that some but not all of the transactions are in the jour-
+     nal, you can create the .latest file yourself.  Eg, let's  say  you  previ-
+     ously  recorded foobank transactions up to 2024-10-31 in the journal.  Then
+     in the directory where you'll be saving foobank.csv,  you  would  create  a
      .latest.foobank.csv file containing
 
             2024-10-31
@@ -7369,79 +7367,79 @@ Data entry commands
             2024-10-31
             2024-10-31
 
-     Then hledger import foobank.csv [--dry-run]  will  import  only  the  newer
+     Then  hledger  import  foobank.csv  [--dry-run]  will import only the newer
      records.
 
    Importing balance assignments
      Journal entries added by import will have all posting amounts made explicit
      (like print -x).
 
-     This  means that any balance assignments in the imported entries would need
+     This means that any balance assignments in the imported entries would  need
      to be evaluated.  But this generally isn't possible, as the main file's ac-
-     count balances are not visible during import.  So try to  avoid  generating
-     balance  assignments  with your CSV rules, or importing from a journal that
-     contains balance assignments.  (Balance assignments are best  avoided  any-
+     count  balances  are not visible during import.  So try to avoid generating
+     balance assignments with your CSV rules, or importing from a  journal  that
+     contains  balance  assignments.  (Balance assignments are best avoided any-
      way.)
 
-     But  if  you must use them, eg because your CSV includes only balances: you
-     can import with print, which leaves implicit amounts implicit.  (print  can
+     But if you must use them, eg because your CSV includes only  balances:  you
+     can  import with print, which leaves implicit amounts implicit.  (print can
      also do overlap detection like import, with the --new flag):
 
             $ hledger print --new -f bank.csv >> $LEDGER_FILE
 
-     (If  you  think  import should preserve implicit balances, please test that
+     (If you think import should preserve implicit balances,  please  test  that
      and send a pull request.)
 
    Import and commodity styles
      Amounts in entries added by import will be formatted according to the jour-
-     nal's canonical commodity styles, as declared by  commodity  directives  or
+     nal's  canonical  commodity  styles, as declared by commodity directives or
      inferred from the journal's amounts.
 
      Related: CSV > Amount decimal places.
 
    Import archiving
-     When  importing  from a CSV rules file (hledger import bank.rules), you can
+     When importing from a CSV rules file (hledger import bank.rules),  you  can
      use the archive rule to enable automatic archiving of the data file.  After
-     a successful import, the data file (specified by source) will be  moved  to
-     an  archive  folder  (data/, next to the rules file, auto-created), and re-
+     a  successful  import, the data file (specified by source) will be moved to
+     an archive folder (data/, next to the rules file,  auto-created),  and  re-
      named similar to the rules file, with a date.  This can be useful for trou-
      bleshooting, detecting variations in your banks' CSV data, regenerating en-
      tries with improved rules, etc.
 
-     The archive rule also causes import to handle source glob patterns  differ-
-     ently:  when there are multiple matched files, it will pick the oldest, not
+     The  archive rule also causes import to handle source glob patterns differ-
+     ently: when there are multiple matched files, it will pick the oldest,  not
      the newest.
 
    Import special cases
    Deduplication
-     Here are two kinds of "deduplication" which import  does  not  handle  (and
+     Here  are  two  kinds  of "deduplication" which import does not handle (and
      should not, because these can happen legitimately in financial data):
 
-     * Two  or more of the new CSV records are identical, and generate identical
+     * Two or more of the new CSV records are identical, and generate  identical
        new journal entries.
 
      * A new CSV record generates a journal entry identical to one(s) already in
        the journal.
 
    Varying file name
-     If you have a download whose file name varies, you could  rename  it  to  a
-     fixed  name after each download.  Or you could use a CSV source rule with a
+     If  you  have  a  download whose file name varies, you could rename it to a
+     fixed name after each download.  Or you could use a CSV source rule with  a
      suitable glob pattern, and import from the .rules file.
 
    Multiple versions
-     Say you download bank.csv, import it, but forget to  delete  it  from  your
-     downloads  folder.   The  next  time you download it, your web browser will
+     Say  you  download  bank.csv,  import it, but forget to delete it from your
+     downloads folder.  The next time you download it,  your  web  browser  will
      save it as (eg) bank (2).csv.  The source rule's glob patterns are for just
-     this situation: instead  of  specifying  source  bank.csv,  specify  source
-     bank*.csv.   Then  hledger  -f  bank.rules CMD or hledger import bank.rules
+     this  situation:  instead  of  specifying  source  bank.csv, specify source
+     bank*.csv.  Then hledger -f bank.rules CMD  or  hledger  import  bank.rules
      will automatically pick the newest matched file (bank (2).csv).
 
-     Alternately, what if you download, but forget to  import  or  delete,  then
-     download  again ?  Now each of bank.csv and bank (2).csv might contain data
-     that's not in the other, and not in your journal.  In this case, it's  best
-     to  import each of them in turn, oldest first (otherwise, overlap detection
-     could cause new records to be skipped).  Enabling import archiving  ensures
-     this.   Then  hledger import bank.rules; hledger import bank.rules will im-
+     Alternately,  what  if  you  download, but forget to import or delete, then
+     download again ?  Now each of bank.csv and bank (2).csv might contain  data
+     that's  not in the other, and not in your journal.  In this case, it's best
+     to import each of them in turn, oldest first (otherwise, overlap  detection
+     could  cause new records to be skipped).  Enabling import archiving ensures
+     this.  Then hledger import bank.rules; hledger import bank.rules  will  im-
      port and archive first bank.csv, then bank (2).csv.
 
 Basic report commands
@@ -7464,27 +7462,27 @@ Basic report commands
                  --drop=N               flat mode: omit N leading account name parts
 
      This command lists account names - all of them by default, or just the ones
-     which have been used in transactions (-u/--used), or declared with  account
+     which  have been used in transactions (-u/--used), or declared with account
      directives (-d/--declared), or used but not declared (--undeclared), or de-
-     clared  but not used (--unused), or just the first one matched by a pattern
+     clared but not used (--unused), or just the first one matched by a  pattern
      (--find, returning a non-zero exit code if it fails).
 
      You can add query arguments to select a subset of transactions or accounts.
 
-     With --directives, it shows valid account directives which could be  pasted
+     With  --directives, it shows valid account directives which could be pasted
      into a journal file.  This is useful together with --undeclared when updat-
      ing your account declarations to satisfy hledger check accounts.
 
-     With  --locations, it also shows the file and line number of each account's
+     With --locations, it also shows the file and line number of each  account's
      declaration, if any, and the account's overall declaration order; these may
      be useful when troubleshooting account display order.
 
-     With --types, it also shows each account's type, if it's known.   (See  De-
+     With  --types,  it also shows each account's type, if it's known.  (See De-
      claring accounts > Account types.)
 
-     It  shows a flat list by default.  With --tree, it uses indentation to show
+     It shows a flat list by default.  With --tree, it uses indentation to  show
      the account hierarchy.  In flat mode you can add --drop N to omit the first
-     few account name components.   Account  names  can  be  depth-clipped  with
+     few  account  name  components.   Account  names  can be depth-clipped with
      depth:N or --depth N or -N.
 
      Examples:
@@ -7508,13 +7506,13 @@ Basic report commands
             Flags:
             no command-specific flags
 
-     This  command prints the value of each transaction's code field, in the or-
-     der transactions were parsed.  The transaction code is  an  optional  value
-     written  in  parentheses  between  the  date and description, often used to
+     This command prints the value of each transaction's code field, in the  or-
+     der  transactions  were  parsed.  The transaction code is an optional value
+     written in parentheses between the date  and  description,  often  used  to
      store a cheque number, order number or similar.
 
-     Transactions aren't required to have a code, and  missing  or  empty  codes
-     will  not  be  shown  by  default.   With the -E/--empty flag, they will be
+     Transactions  aren't  required  to  have a code, and missing or empty codes
+     will not be shown by default.  With  the  -E/--empty  flag,  they  will  be
      printed as blank lines.
 
      You can add a query to select a subset of transactions.
@@ -7559,10 +7557,10 @@ Basic report commands
                  --find                 list the first commodity matched by the first
                                         argument (a case-insensitive infix regexp)
 
-     This command lists commodity symbols/names - all of  them  by  default,  or
-     just  the ones which have been used in transactions or P directives, or de-
+     This  command  lists  commodity  symbols/names - all of them by default, or
+     just the ones which have been used in transactions or P directives, or  de-
      clared with commodity directives, or used but not declared, or declared but
-     not used, or just the first one matched by a pattern (with --find,  return-
+     not  used, or just the first one matched by a pattern (with --find, return-
      ing a non-zero exit code if it fails).
 
      You can add cur: query arguments to further limit the commodities.
@@ -7573,7 +7571,7 @@ Basic report commands
             Flags:
             no command-specific flags
 
-     This  command lists the unique descriptions that appear in transactions, in
+     This command lists the unique descriptions that appear in transactions,  in
      alphabetic order.  You can add a query to select a subset of transactions.
 
      Example:
@@ -7584,7 +7582,7 @@ Basic report commands
             Person A
 
    files
-     List all files included in the journal.  With a REGEX argument,  only  file
+     List  all  files included in the journal.  With a REGEX argument, only file
      names matching the regular expression (case sensitive) are shown.
 
             Flags:
@@ -7596,9 +7594,9 @@ Basic report commands
             Flags:
             no command-specific flags
 
-     This  command lists the unique notes that appear in transactions, in alpha-
-     betic order.  You can add a query to select a subset of transactions.   The
-     note  is the part of the transaction description after a | character (or if
+     This command lists the unique notes that appear in transactions, in  alpha-
+     betic  order.  You can add a query to select a subset of transactions.  The
+     note is the part of the transaction description after a | character (or  if
      there is no |, the whole description).
 
      Example:
@@ -7618,13 +7616,13 @@ Basic report commands
                  --find                 list the first payee matched by the first
                                         argument (a case-insensitive infix regexp)
 
-     This command lists unique payee/payer names - all of them  by  default,  or
+     This  command  lists  unique payee/payer names - all of them by default, or
      just the ones which have been used in transaction descriptions, or declared
-     with  payee directives, or used but not declared, or declared but not used,
-     or just the first one matched  by  a  pattern  (with  --find,  returning  a
+     with payee directives, or used but not declared, or declared but not  used,
+     or  just  the  first  one  matched  by  a pattern (with --find, returning a
      non-zero exit code if it fails).
 
-     The  payee/payer name is the part of the transaction description before a |
+     The payee/payer name is the part of the transaction description before a  |
      character (or if there is no |, the whole description).
 
      You can add query arguments to select a subset of transactions or payees.
@@ -7637,23 +7635,23 @@ Basic report commands
             Person A
 
    prices
-     Print the market prices declared  with  P  directives.   With  --infer-mar-
-     ket-prices,  also  show  any  additional  prices inferred from costs.  With
-     --show-reverse, also show additional prices  inferred  by  reversing  known
+     Print  the  market  prices  declared  with P directives.  With --infer-mar-
+     ket-prices, also show any additional  prices  inferred  from  costs.   With
+     --show-reverse,  also  show  additional  prices inferred by reversing known
      prices.
 
             Flags:
                  --show-reverse         also show the prices inferred by reversing known
                                         prices
 
-     Price  amounts  are  always displayed with their full precision, except for
+     Price amounts are always displayed with their full  precision,  except  for
      reverse prices which are limited to 8 decimal digits.
 
      Prices can be filtered by a date:, cur: or amt: query.
 
-     Generally if you run this  command  with  --infer-market-prices  --show-re-
-     verse,  it will show the same prices used internally to calculate value re-
-     ports.  But if in doubt, you can inspect  those  directly  by  running  the
+     Generally  if  you  run  this command with --infer-market-prices --show-re-
+     verse, it will show the same prices used internally to calculate value  re-
+     ports.   But  if  in  doubt,  you can inspect those directly by running the
      value report with --debug=2.
 
    stats
@@ -7664,8 +7662,8 @@ Basic report commands
               -v --verbose              show more detailed output
               -o --output-file=FILE     write output to FILE.
 
-     The  stats  command  shows  summary information for the whole journal, or a
-     matched part of it.  With a reporting interval, it shows a report for  each
+     The stats command shows summary information for the  whole  journal,  or  a
+     matched  part of it.  With a reporting interval, it shows a report for each
      report period.
 
      It also shows some performance statistics:
@@ -7678,13 +7676,13 @@ Basic report commands
 
      * the peak allocated memory as seen by the program
 
-     By  default,  the  output  is reasonably discreet; it reveals the main file
+     By default, the output is reasonably discreet; it  reveals  the  main  file
      name, your activity level, and the speed of your machine.
 
      With -v/--verbose, more details are shown: the full paths of all files, and
      the names of the commodities you work with.
 
-     With -1, only one line of output is shown, in a machine-friendly  tab-sepa-
+     With  -1, only one line of output is shown, in a machine-friendly tab-sepa-
      rated format: the program version, the main journal file name, and the per-
      formance stats,
 
@@ -7726,15 +7724,15 @@ Basic report commands
                  --parsed               show them in the order they were parsed (mostly),
                                         including duplicates
 
-     This  command  lists  tag  names - all of them by default, or just the ones
-     which have been used on transactions/postings/accounts,  or  declared  with
+     This command lists tag names - all of them by default,  or  just  the  ones
+     which  have  been  used on transactions/postings/accounts, or declared with
      tag directives, or used but not declared, or declared but not used, or just
-     the  first one matched by a pattern (with --find, returning a non-zero exit
+     the first one matched by a pattern (with --find, returning a non-zero  exit
      code if it fails).
 
-     Note this command's non-standard first argument: it is  a  case-insensitive
-     infix  regular  expression  for  matching  tag names, which limits the tags
-     shown.  Any additional arguments are standard query arguments, which  limit
+     Note  this  command's non-standard first argument: it is a case-insensitive
+     infix regular expression for matching tag  names,  which  limits  the  tags
+     shown.   Any additional arguments are standard query arguments, which limit
      the transactions, postings, or accounts providing tags.
 
      With --values, the tags' unique non-empty values are listed instead.
@@ -7742,11 +7740,11 @@ Basic report commands
      With -E/--empty, blank/empty values are also shown.
 
      With --parsed, tags or values are shown in the order they were parsed, with
-     duplicates  included.   (Except,  tags from account declarations are always
+     duplicates included.  (Except, tags from account  declarations  are  always
      shown first.)
 
-     Remember that accounts also acquire tags from their parents; postings  also
-     acquire  tags from their account and transaction; and transactions also ac-
+     Remember  that accounts also acquire tags from their parents; postings also
+     acquire tags from their account and transaction; and transactions also  ac-
      quire tags from their postings.
 
 Standard report commands
@@ -7779,12 +7777,12 @@ Standard report commands
               -o --output-file=FILE     write output to FILE. A file extension matching
                                         one of the above formats selects that format.
 
-     The print command displays full journal  entries  (transactions)  from  the
+     The  print  command  displays  full journal entries (transactions) from the
      journal file, sorted by date (or with --date2, by secondary date).
 
-     Directives  and  inter-transaction comments are not shown, currently.  This
-     means the print command is somewhat lossy, and if you are using it  to  re-
-     format/regenerate  your  journal you should take care to also copy over the
+     Directives and inter-transaction comments are not shown,  currently.   This
+     means  the  print command is somewhat lossy, and if you are using it to re-
+     format/regenerate your journal you should take care to also copy  over  the
      directives and inter-transaction comments.
 
      Eg:
@@ -7804,8 +7802,8 @@ Standard report commands
                 assets:cash                 $-2
 
    print amount explicitness
-     Normally, whether posting amounts are implicit or  explicit  is  preserved.
-     For  example,  when an amount is omitted in the journal, it will not appear
+     Normally,  whether  posting  amounts are implicit or explicit is preserved.
+     For example, when an amount is omitted in the journal, it will  not  appear
      in the output.  Similarly, if a conversion cost is implied but not written,
      it will not appear in the output.
 
@@ -7814,60 +7812,60 @@ Standard report commands
      nal more readable and robust against data entry errors.  -x is also implied
      by using any of -B,-V,-X,--value.
 
-     The -x/--explicit flag will  cause  any  postings  with  a  multi-commodity
-     amount  (which can arise when a multi-commodity transaction has an implicit
-     amount) to be split into multiple single-commodity  postings,  keeping  the
+     The  -x/--explicit  flag  will  cause  any  postings with a multi-commodity
+     amount (which can arise when a multi-commodity transaction has an  implicit
+     amount)  to  be  split into multiple single-commodity postings, keeping the
      output parseable.
 
    print alignment
-     Amounts  are  shown  right-aligned within each transaction (but not aligned
+     Amounts are shown right-aligned within each transaction  (but  not  aligned
      across all transactions; you can achieve that with ledger-mode in Emacs).
 
    print amount style
-     Amounts will be displayed mostly in their commodity's display  style,  with
-     standardised  symbol  placement, decimal mark, and digit group marks.  This
+     Amounts  will  be displayed mostly in their commodity's display style, with
+     standardised symbol placement, decimal mark, and digit group  marks.   This
      does not apply to their decimal digits; print normally shows the same deci-
      mal digits that are recorded in each journal entry.
 
      You can override the decimal precisions with print's special --round option
-     (since 1.32).  --round tries to show amounts with their commodities'  stan-
+     (since  1.32).  --round tries to show amounts with their commodities' stan-
      dard decimal precisions, increasingly strongly:
 
      * --round=none show amounts with original precisions (default)
 
      * --round=soft add/remove decimal zeros in amounts (except costs)
 
-     * --round=hard  round  amounts  (except costs), possibly hiding significant
+     * --round=hard round amounts (except costs),  possibly  hiding  significant
        digits
 
      * --round=all round all amounts and costs
 
-     soft is good for non-lossy cleanup,  displaying  more  consistent  decimals
+     soft  is  good  for  non-lossy cleanup, displaying more consistent decimals
      where possible, without making entries unbalanced.
 
-     hard  or  all  can  be  good for stronger cleanup, when decimal rounding is
-     wanted.  Note rounding can produce unbalanced journal entries, perhaps  re-
+     hard or all can be good for stronger  cleanup,  when  decimal  rounding  is
+     wanted.   Note rounding can produce unbalanced journal entries, perhaps re-
      quiring manual fixup.
 
    print parseability
-     Normally,  print's  output is a valid hledger journal, which you can "pipe"
+     Normally, print's output is a valid hledger journal, which you  can  "pipe"
      to a second hledger command for further processing.  This is sometimes con-
-     venient for achieving certain kinds of query (though less needed  now  that
+     venient  for  achieving certain kinds of query (though less needed now that
      queries have become more powerful):
 
             # Show running total of food expenses paid from cash.
             # -f- reads from stdin. -I/--ignore-assertions is sometimes needed.
             $ hledger print assets:cash | hledger -f- -I reg expenses:food
 
-     But  here  are  some  things  which  can cause print's output to become un-
+     But here are some things which can  cause  print's  output  to  become  un-
      parseable:
 
      * --round (see above) can disrupt transaction balancing.
 
-     * Account aliases or pivoting can disrupt  account  names,  balance  asser-
+     * Account  aliases  or  pivoting  can disrupt account names, balance asser-
        tions, or balance assignments.
 
-     * Value  reporting  also  can disrupt balance assertions or balance assign-
+     * Value reporting also can disrupt balance assertions  or  balance  assign-
        ments.
 
      * Auto postings can generate too many amountless postings.
@@ -7875,40 +7873,40 @@ Standard report commands
      * --infer-costs or --infer-equity can generate too-complex redundant costs.
 
      * Because print always shows transactions in date order, balance assertions
-       involving non-date-ordered transactions (and same-day postings) could  be
+       involving  non-date-ordered transactions (and same-day postings) could be
        disrupted.
 
    print, other features
      With -B/--cost, amounts with costs are shown converted to cost.
 
      With --invert, posting amounts are shown with their sign flipped.  It could
-     be  useful  if  you  have  accidentally recorded some transactions with the
+     be useful if you have accidentally  recorded  some  transactions  with  the
      wrong signs.
 
-     With --new, print shows only transactions it has not  seen  on  a  previous
-     run.   This uses the same deduplication system as the import command.  (See
+     With  --new,  print  shows  only transactions it has not seen on a previous
+     run.  This uses the same deduplication system as the import command.   (See
      import's docs for details.)
 
-     With -m DESC/--match=DESC, print shows one  recent  transaction  whose  de-
-     scription  is most similar to DESC.  DESC should contain at least two char-
-     acters.  If there is no similar-enough match, no transaction will be  shown
+     With  -m  DESC/--match=DESC,  print  shows one recent transaction whose de-
+     scription is most similar to DESC.  DESC should contain at least two  char-
+     acters.   If there is no similar-enough match, no transaction will be shown
      and the program exit code will be non-zero.
 
-     With  --locations,  print  adds  the  source  file and line number to every
+     With --locations, print adds the source  file  and  line  number  to  every
      transaction, as a tag.
 
    print output format
      This command also supports the output destination and output format options
-     The output formats supported are txt, beancount (Added in 1.32),  csv,  tsv
+     The  output  formats supported are txt, beancount (Added in 1.32), csv, tsv
      (Added in 1.32), json and sql.
 
-     The  beancount format tries to produce Beancount-compatible output, as fol-
+     The beancount format tries to produce Beancount-compatible output, as  fol-
      lows:
 
-     * Transaction and postings with unmarked status are  converted  to  cleared
+     * Transaction  and  postings  with unmarked status are converted to cleared
        (*) status.
 
-     * Transactions'  payee  and note are backslash-escaped and double-quote-es-
+     * Transactions' payee and note are backslash-escaped  and  double-quote-es-
        caped and wrapped in double quotes.
 
      * Transaction tags are copied to Beancount #tag format.
@@ -7916,13 +7914,13 @@ Standard report commands
      * Commodity symbols are converted to upper case, and a small number of cur-
        rency symbols like $ are converted to the corresponding currency names.
 
-     * Account name parts are capitalised and  unsupported  characters  are  re-
-       placed  with -.  If an account name part does not begin with a letter, or
-       if the first part is not Assets,  Liabilities,  Equity,  Income,  or  Ex-
-       penses,  an error is raised.  (Use --alias options to bring your accounts
+     * Account  name  parts  are  capitalised and unsupported characters are re-
+       placed with -.  If an account name part does not begin with a letter,  or
+       if  the  first  part  is  not Assets, Liabilities, Equity, Income, or Ex-
+       penses, an error is raised.  (Use --alias options to bring your  accounts
        into compliance.)
 
-     * An open directive is generated for each account  used,  on  the  earliest
+     * An  open  directive  is  generated for each account used, on the earliest
        transaction date.
 
      Some limitations:
@@ -7955,16 +7953,16 @@ Standard report commands
        repeated.
 
      * The "txnidx" (transaction index) field shows which postings belong to the
-       same  transaction.   (This  number  might  change if transactions are re-
-       ordered within the file, files are parsed/included in a different  order,
+       same transaction.  (This number might  change  if  transactions  are  re-
+       ordered  within the file, files are parsed/included in a different order,
        etc.)
 
-     * The  amount  is separated into "commodity" (the symbol) and "amount" (nu-
+     * The amount is separated into "commodity" (the symbol) and  "amount"  (nu-
        meric quantity) fields.
 
-     * The numeric amount is repeated in either the "credit" or "debit"  column,
-       for  convenience.  (Those names are not accurate in the accounting sense;
-       it just puts negative amounts under credit and zero  or  greater  amounts
+     * The  numeric amount is repeated in either the "credit" or "debit" column,
+       for convenience.  (Those names are not accurate in the accounting  sense;
+       it  just  puts  negative amounts under credit and zero or greater amounts
        under debit.)
 
    aregister
@@ -7994,13 +7992,13 @@ Standard report commands
               -o --output-file=FILE     write output to FILE. A file extension matching
                                         one of the above formats selects that format.
 
-     aregister  shows  the  overall  transactions affecting a particular account
+     aregister shows the overall transactions  affecting  a  particular  account
      (and any subaccounts).  Each report line represents one transaction in this
-     account.  Transactions before the report start date  are  included  in  the
-     running  balance (--historical mode is the default).  You can suppress this
+     account.   Transactions  before  the  report start date are included in the
+     running balance (--historical mode is the default).  You can suppress  this
      behaviour using the --cumulative option.
 
-     This is a more "real world",  bank-like  view  than  the  register  command
+     This  is  a  more  "real  world",  bank-like view than the register command
      (which shows individual postings, possibly from multiple accounts, not nec-
      essarily in historical mode).  As a quick rule of thumb:
 
@@ -8008,19 +8006,19 @@ Standard report commands
 
      * register is best when reviewing individual revenues/expenses.
 
-     Note  this  command's non-standard, and required, first argument; it speci-
+     Note this command's non-standard, and required, first argument;  it  speci-
      fies the account whose register will be shown.  You can write the account's
-     name, or (to save  typing)  a  case-insensitive  infix  regular  expression
-     matching  the name, which selects the alphabetically first matched account.
-     (For example, if you  have  assets:personal  checking  and  assets:business
+     name,  or  (to  save  typing)  a  case-insensitive infix regular expression
+     matching the name, which selects the alphabetically first matched  account.
+     (For  example,  if  you  have  assets:personal checking and assets:business
      checking, hledger areg checking would select assets:business checking.)
 
-     Transactions  involving  subaccounts  of  this  account will also be shown.
+     Transactions involving subaccounts of this  account  will  also  be  shown.
      aregister ignores depth limits, so its final total will always match a his-
      torical balance report with similar arguments.
 
      Any additional arguments are standard query arguments, which will limit the
-     transactions shown.  Note some queries will disturb  the  running  balance,
+     transactions  shown.   Note  some queries will disturb the running balance,
      causing it to be different from the account's real-world running balance.
 
      An example: this shows the transactions and historical running balance dur-
@@ -8030,7 +8028,7 @@ Standard report commands
 
      Each aregister line item shows:
 
-     * the  transaction's date (or the relevant posting's date if different, see
+     * the transaction's date (or the relevant posting's date if different,  see
        below)
 
      * the names of all the other account(s) involved in this transaction (prob-
@@ -8040,37 +8038,37 @@ Standard report commands
 
      * the account's historical running balance after this transaction.
 
-     Transactions making a net change of zero are not shown by default; add  the
+     Transactions  making a net change of zero are not shown by default; add the
      -E/--empty flag to show them.
 
-     For  performance  reasons, column widths are chosen based on the first 1000
-     lines; this means unusually wide values in later  lines  can  cause  visual
-     discontinuities  as column widths are adjusted.  If you want to ensure per-
-     fect alignment, at the cost of more time and memory,  use  the  --align-all
+     For performance reasons, column widths are chosen based on the  first  1000
+     lines;  this  means  unusually  wide values in later lines can cause visual
+     discontinuities as column widths are adjusted.  If you want to ensure  per-
+     fect  alignment,  at  the cost of more time and memory, use the --align-all
      flag.
 
-     By  default,  aregister  shows a heading above the data.  However, when re-
-     porting in a language different from English, it is  easier  to  omit  this
-     heading  and  prepend your own one.  For this purpose, use the --heading=no
+     By default, aregister shows a heading above the data.   However,  when  re-
+     porting  in  a  language  different from English, it is easier to omit this
+     heading and prepend your own one.  For this purpose, use  the  --heading=no
      option.
 
-     This command also supports the output destination  and  output  format  op-
-     tions.   The  output  formats  supported are txt, csv, tsv (Added in 1.32),
+     This  command  also  supports  the output destination and output format op-
+     tions.  The output formats supported are txt, csv,  tsv  (Added  in  1.32),
      html, fods (Added in 1.41) and json.
 
    aregister and posting dates
      aregister always shows one line (and date and amount) per transaction.  But
-     sometimes transactions have postings with different dates.  Also,  not  all
-     of  a  transaction's  postings may be within the report period.  To resolve
-     this, aregister shows the earliest of the transaction's  date  and  posting
-     dates  that  is in-period, and the sum of the in-period postings.  In other
-     words it will show a combined line item with just the  earliest  date,  and
-     the  running  balance will (temporarily, until the transaction's last post-
-     ing) be inaccurate.  Use register -H if you  need  to  see  the  individual
+     sometimes  transactions  have postings with different dates.  Also, not all
+     of a transaction's postings may be within the report  period.   To  resolve
+     this,  aregister  shows  the earliest of the transaction's date and posting
+     dates that is in-period, and the sum of the in-period postings.   In  other
+     words  it  will  show a combined line item with just the earliest date, and
+     the running balance will (temporarily, until the transaction's  last  post-
+     ing)  be  inaccurate.   Use  register  -H if you need to see the individual
      postings.
 
-     There  is  also  a  --txn-dates flag, which filters strictly by transaction
-     date, ignoring posting dates.  This too can  cause  an  inaccurate  running
+     There is also a --txn-dates flag, which  filters  strictly  by  transaction
+     date,  ignoring  posting  dates.   This too can cause an inaccurate running
      balance.
 
    register
@@ -8105,15 +8103,15 @@ Standard report commands
               -o --output-file=FILE     write output to FILE. A file extension matching
                                         one of the above formats selects that format.
 
-     The  register  command  displays  matched postings, across all accounts, in
-     date order, with their running total or running historical  balance.   (See
-     also  the aregister command, which shows matched transactions in a specific
+     The register command displays matched postings,  across  all  accounts,  in
+     date  order,  with their running total or running historical balance.  (See
+     also the aregister command, which shows matched transactions in a  specific
      account.)
 
-     register normally shows line per posting,  but  note  that  multi-commodity
+     register  normally  shows  line  per posting, but note that multi-commodity
      amounts will occupy multiple lines (one line per commodity).
 
-     It  is  typically  used with a query selecting a particular account, to see
+     It is typically used with a query selecting a particular  account,  to  see
      that account's activity:
 
             $ hledger register checking
@@ -8124,13 +8122,13 @@ Standard report commands
 
      With --date2, it shows and sorts by secondary date instead.
 
-     For performance reasons, column widths are chosen based on the  first  1000
-     lines;  this  means  unusually  wide values in later lines can cause visual
-     discontinuities as column widths are adjusted.  If you want to ensure  per-
-     fect  alignment,  at  the cost of more time and memory, use the --align-all
+     For  performance  reasons, column widths are chosen based on the first 1000
+     lines; this means unusually wide values in later  lines  can  cause  visual
+     discontinuities  as column widths are adjusted.  If you want to ensure per-
+     fect alignment, at the cost of more time and memory,  use  the  --align-all
      flag.
 
-     The --historical/-H flag adds the balance from any undisplayed prior  post-
+     The  --historical/-H flag adds the balance from any undisplayed prior post-
      ings to the running total.  This is useful when you want to see only recent
      activity, with a historically accurate running balance:
 
@@ -8143,37 +8141,37 @@ Standard report commands
 
      The --drop option will trim leading segments from account names.
 
-     The  --average/-A  flag shows the running average posting amount instead of
-     the running total (so, the final number displayed is the  average  for  the
-     whole  report  period).   This flag implies --empty (see below).  It is af-
-     fected by --historical.  It works best when showing just  one  account  and
+     The --average/-A flag shows the running average posting amount  instead  of
+     the  running  total  (so, the final number displayed is the average for the
+     whole report period).  This flag implies --empty (see below).   It  is  af-
+     fected  by  --historical.   It works best when showing just one account and
      one commodity.
 
-     The  --related/-r  flag shows the other postings in the transactions of the
+     The --related/-r flag shows the other postings in the transactions  of  the
      postings which would normally be shown.
 
-     The --invert flag negates all amounts.  For example, it can be used  on  an
-     income  account  where  amounts are normally displayed as negative numbers.
+     The  --invert  flag negates all amounts.  For example, it can be used on an
+     income account where amounts are normally displayed  as  negative  numbers.
      It's also useful to show postings on the checking account together with the
      related account:
 
-     The --sort=FIELDS flag sorts by the fields given, which can be any  of  ac-
-     count,  amount,  absamount, date, or desc/description, optionally separated
-     by commas.  For example, --sort account,amount will group all  transactions
-     in  each  account, sorted by transaction amount.  Each field can be negated
-     by a preceding -, so --sort -amount will  show  transactions  ordered  from
+     The  --sort=FIELDS  flag sorts by the fields given, which can be any of ac-
+     count, amount, absamount, date, or desc/description,  optionally  separated
+     by  commas.  For example, --sort account,amount will group all transactions
+     in each account, sorted by transaction amount.  Each field can  be  negated
+     by  a  preceding  -,  so --sort -amount will show transactions ordered from
      smallest amount to largest amount.
 
             $ hledger register --related --invert assets:checking
 
-     With  a reporting interval, register shows summary postings, one per inter-
+     With a reporting interval, register shows summary postings, one per  inter-
      val, aggregating the postings to each account:
 
             $ hledger register --monthly income
             2008/01                 income:salary                          $-1          $-1
             2008/06                 income:gifts                           $-1          $-2
 
-     Periods with no activity, and summary postings with a zero amount, are  not
+     Periods  with no activity, and summary postings with a zero amount, are not
      shown by default; use the --empty/-E flag to see them:
 
             $ hledger register --monthly income -E
@@ -8190,7 +8188,7 @@ Standard report commands
             2008/11                                                          0          $-2
             2008/12                                                          0          $-2
 
-     Often,  you'll  want to see just one line per interval.  The --depth option
+     Often, you'll want to see just one line per interval.  The  --depth  option
      helps with this, causing subaccounts to be aggregated:
 
             $ hledger register --monthly assets --depth 1
@@ -8199,28 +8197,28 @@ Standard report commands
             2008/12                 assets                                 $-1          $-1
 
      Note when using report intervals, if you specify start/end dates these will
-     be adjusted outward if necessary to contain a whole  number  of  intervals.
+     be  adjusted  outward  if necessary to contain a whole number of intervals.
      This ensures that the first and last intervals are full length and compara-
      ble to the others in the report.
 
-     If  you  have  a deeply nested account tree some reports might benefit from
+     If you have a deeply nested account tree some reports  might  benefit  from
      trimming leading segments from the account names using --drop.
 
             $ hledger register --monthly income --drop 1
             2008/01                 salary                                 $-1          $-1
             2008/06                 gifts                                  $-1          $-2
 
-     With -m DESC/--match=DESC, register does a  fuzzy  search  for  one  recent
-     posting  whose description is most similar to DESC.  DESC should contain at
+     With  -m  DESC/--match=DESC,  register  does  a fuzzy search for one recent
+     posting whose description is most similar to DESC.  DESC should contain  at
      least two characters.  If there is no similar-enough match, no posting will
      be shown and the program exit code will be non-zero.
 
    Custom register output
-     register normally uses the full terminal width (or 80 columns if  it  can't
+     register  normally  uses the full terminal width (or 80 columns if it can't
      detect that).  You can override this with the --width/-w option.
 
      The description and account columns normally share the space equally (about
-     half  of  (width  - 40) each).  You can adjust this by adding a description
+     half of (width - 40) each).  You can adjust this by  adding  a  description
      width as part of --width's argument, comma-separated: --width W,D .  Here's
      a diagram (won't display correctly in --help):
 
@@ -8240,7 +8238,7 @@ Standard report commands
    balancesheet
      (bs)
 
-     Show the end balances in asset and liability accounts.  Amounts  are  shown
+     Show  the  end balances in asset and liability accounts.  Amounts are shown
      with normal positive sign, as in conventional financial statements.
 
             Flags:
@@ -8291,13 +8289,13 @@ Standard report commands
               -o --output-file=FILE     write output to FILE. A file extension matching
                                         one of the above formats selects that format.
 
-     This  command  displays a balance sheet, showing historical ending balances
-     of asset and liability accounts.  (To see equity  as  well,  use  the  bal-
+     This command displays a balance sheet, showing historical  ending  balances
+     of  asset  and  liability  accounts.   (To see equity as well, use the bal-
      ancesheetequity command.)
 
      Accounts declared with the Asset, Cash or Liability type are shown (see ac-
-     count  types).  Or if no such accounts are declared, it shows top-level ac-
-     counts named asset or liability (case  insensitive,  plurals  allowed)  and
+     count types).  Or if no such accounts are declared, it shows top-level  ac-
+     counts  named  asset  or  liability (case insensitive, plurals allowed) and
      their subaccounts.
 
      Example:
@@ -8324,18 +8322,18 @@ Standard report commands
 
      This command is a higher-level variant of the balance command, and supports
      many of that command's features, such as multi-period reports.  It is simi-
-     lar  to hledger balance -H assets liabilities, but with smarter account de-
+     lar to hledger balance -H assets liabilities, but with smarter account  de-
      tection, and liabilities displayed with their sign flipped.
 
      This command also supports the output destination and output format options
-     The output formats supported are txt, csv, tsv (Added in 1.32),  html,  and
+     The  output  formats supported are txt, csv, tsv (Added in 1.32), html, and
      json.
 
    balancesheetequity
      (bse)
 
-     This  command  displays a balance sheet, showing historical ending balances
-     of asset, liability and equity accounts.  Amounts  are  shown  with  normal
+     This command displays a balance sheet, showing historical  ending  balances
+     of  asset,  liability  and  equity accounts.  Amounts are shown with normal
      positive sign, as in conventional financial statements.
 
             Flags:
@@ -8386,9 +8384,9 @@ Standard report commands
               -o --output-file=FILE     write output to FILE. A file extension matching
                                         one of the above formats selects that format.
 
-     This  report shows accounts declared with the Asset, Cash, Liability or Eq-
-     uity type (see account types).  Or if no such  accounts  are  declared,  it
-     shows  top-level  accounts  named asset, liability or equity (case insensi-
+     This report shows accounts declared with the Asset, Cash, Liability or  Eq-
+     uity  type  (see  account  types).  Or if no such accounts are declared, it
+     shows top-level accounts named asset, liability or  equity  (case  insensi-
      tive, plurals allowed) and their subaccounts.
 
      Example:
@@ -8420,10 +8418,10 @@ Standard report commands
 
      This command is a higher-level variant of the balance command, and supports
      many of that command's features, such as multi-period reports.  It is simi-
-     lar to hledger balance -H assets liabilities equity, but with  smarter  ac-
+     lar  to  hledger balance -H assets liabilities equity, but with smarter ac-
      count detection, and liabilities/equity displayed with their sign flipped.
 
-     This  report  is the easiest way to see if the accounting equation (A+L+E =
+     This report is the easiest way to see if the accounting equation  (A+L+E  =
      0) is satisfied (after you have done a close --retain to merge revenues and
      expenses with equity, and perhaps added --infer-equity to balance your com-
      modity conversions).
@@ -8434,9 +8432,9 @@ Standard report commands
    cashflow
      (cf)
 
-     This command displays a (simple) cashflow statement,  showing  the  inflows
-     and  outflows  affecting  "cash"  (ie,  liquid, easily convertible) assets.
-     Amounts are shown with normal positive sign, as in  conventional  financial
+     This  command  displays  a (simple) cashflow statement, showing the inflows
+     and outflows affecting "cash"  (ie,  liquid,  easily  convertible)  assets.
+     Amounts  are  shown with normal positive sign, as in conventional financial
      statements.
 
             Flags:
@@ -8518,18 +8516,18 @@ Standard report commands
 
      This command is a higher-level variant of the balance command, and supports
      many of that command's features, such as multi-period reports.  It is simi-
-     lar  to hledger balance assets not:fixed not:investment not:receivable, but
+     lar to hledger balance assets not:fixed not:investment not:receivable,  but
      with smarter account detection.
 
      This command also supports the output destination and output format options
-     The output formats supported are txt, csv, tsv (Added in 1.32),  html,  and
+     The  output  formats supported are txt, csv, tsv (Added in 1.32), html, and
      json.
 
    incomestatement
      (is)
 
-     Show  revenue  inflows  and  expense  outflows  during  the  report period.
-     Amounts are shown with normal positive sign, as in  conventional  financial
+     Show revenue  inflows  and  expense  outflows  during  the  report  period.
+     Amounts  are  shown with normal positive sign, as in conventional financial
      statements.
 
             Flags:
@@ -8581,12 +8579,12 @@ Standard report commands
               -o --output-file=FILE     write output to FILE. A file extension matching
                                         one of the above formats selects that format.
 
-     This  command  displays  an income statement, showing revenues and expenses
+     This command displays an income statement, showing  revenues  and  expenses
      during one or more periods.
 
-     It shows accounts declared with the Revenue or Expense  type  (see  account
-     types).   Or  if no such accounts are declared, it shows top-level accounts
-     named revenue or income or expense (case insensitive, plurals allowed)  and
+     It  shows  accounts  declared with the Revenue or Expense type (see account
+     types).  Or if no such accounts are declared, it shows  top-level  accounts
+     named  revenue or income or expense (case insensitive, plurals allowed) and
      their subaccounts.
 
      Example:
@@ -8614,19 +8612,19 @@ Standard report commands
 
      This command is a higher-level variant of the balance command, and supports
      many of that command's features, such as multi-period reports.  It is simi-
-     lar  to  hledger balance '(revenues|income)' expenses, but with smarter ac-
+     lar to hledger balance '(revenues|income)' expenses, but with  smarter  ac-
      count detection, and revenues/income displayed with their sign flipped.
 
      This command also supports the output destination and output format options
-     The output formats supported are txt, csv, tsv (Added in 1.32),  html,  and
+     The  output  formats supported are txt, csv, tsv (Added in 1.32), html, and
      json.
 
 Advanced report commands
    balance
      (bal)
 
-     A  flexible, general purpose "summing" report that shows accounts with some
-     kind of numeric data.  This can be balance changes  per  period,  end  bal-
+     A flexible, general purpose "summing" report that shows accounts with  some
+     kind  of  numeric  data.   This can be balance changes per period, end bal-
      ances, budget performance, unrealised capital gains, etc.
 
             Flags:
@@ -8693,12 +8691,12 @@ Advanced report commands
                                         one of the above formats selects that format.
 
      balance is one of hledger's oldest and most versatile commands, for listing
-     account  balances,  balance changes, values, value changes and more, during
-     one time period or many.  Generally it shows a table, with rows  represent-
+     account balances, balance changes, values, value changes and  more,  during
+     one  time period or many.  Generally it shows a table, with rows represent-
      ing accounts, and columns representing periods.
 
-     Note  there  are  some  variants of the balance command with convenient de-
-     faults, which are simpler to use: balancesheet,  balancesheetequity,  cash-
+     Note there are some variants of the balance  command  with  convenient  de-
+     faults,  which  are simpler to use: balancesheet, balancesheetequity, cash-
      flow and incomestatement.  When you need more control, then use balance.
 
    balance features
@@ -8768,19 +8766,19 @@ Advanced report commands
 
      * commodities displayed on the same line or multiple lines (--layout)
 
-     This  command  supports  the  output destination and output format options,
-     with output formats txt, csv, tsv (Added in 1.32), json, and  (multi-period
-     reports  only:) html, fods (Added in 1.40).  In txt output in a colour-sup-
+     This command supports the output destination  and  output  format  options,
+     with  output formats txt, csv, tsv (Added in 1.32), json, and (multi-period
+     reports only:) html, fods (Added in 1.40).  In txt output in a  colour-sup-
      porting terminal, negative amounts are shown in red.
 
    Simple balance report
      With no arguments, balance shows a list of all accounts and their change of
-     balance - ie, the sum of posting amounts, both inflows and outflows -  dur-
+     balance  - ie, the sum of posting amounts, both inflows and outflows - dur-
      ing the entire period of the journal.  ("Simple" here means just one column
-     of  numbers,  covering a single period.  You can also have multi-period re-
+     of numbers, covering a single period.  You can also have  multi-period  re-
      ports, described later.)
 
-     For real-world accounts, these numbers will normally be their  end  balance
+     For  real-world  accounts, these numbers will normally be their end balance
      at the end of the journal period; more on this below.
 
      Accounts are sorted by declaration order if any, and then alphabetically by
@@ -8797,8 +8795,8 @@ Advanced report commands
             --------------------
                                0
 
-     Accounts  with  a zero balance (and no non-zero subaccounts, in tree mode -
-     see below) are hidden by default.  Use -E/--empty to show  them  (revealing
+     Accounts with a zero balance (and no non-zero subaccounts, in tree  mode  -
+     see  below)  are hidden by default.  Use -E/--empty to show them (revealing
      assets:bank:checking here):
 
             $ hledger -f examples/sample.journal bal  -E
@@ -8813,7 +8811,7 @@ Advanced report commands
             --------------------
                                0
 
-     The  total  of  the  amounts  displayed  is  shown as the last line, unless
+     The total of the amounts displayed  is  shown  as  the  last  line,  unless
      -N/--no-total is used.
 
    Balance report line format
@@ -8846,14 +8844,14 @@ Advanced report commands
 
      * FIELDNAME must be enclosed in parentheses, and can be one of:
 
-       * depth_spacer - a number of spaces equal to the account's depth,  or  if
+       * depth_spacer  -  a number of spaces equal to the account's depth, or if
          MIN is specified, MIN * depth spaces.
 
        * account - the account's name
 
        * total - the account's balance/posted total, right justified
 
-     Also,  FMT can begin with an optional prefix to control how multi-commodity
+     Also, FMT can begin with an optional prefix to control how  multi-commodity
      amounts are rendered:
 
      * %_ - render on multiple lines, bottom-aligned (the default)
@@ -8863,8 +8861,8 @@ Advanced report commands
      * %, - render on one line, comma-separated
 
      There are some quirks.  Eg in one-line mode, %(depth_spacer) has no effect,
-     instead %(account) has  indentation  built  in.    Experimentation  may  be
-     needed to get pleasing results.
+     instead %(account) has indentation built in.  Experimentation may be needed
+     to get pleasing results.
 
      Some example formats:
 
@@ -10869,4 +10867,4 @@ LICENSE
 SEE ALSO
      hledger(1), hledger-ui(1), hledger-web(1), ledger(1)
 
-hledger-1.52.4                     August 2026                        HLEDGER(1)
+hledger-1.52.5                    December 2026                       HLEDGER(1)

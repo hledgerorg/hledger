@@ -1,6 +1,6 @@
 .\"t
 
-.TH "HLEDGER" "1" "August 2026" "hledger-1.52.4 " "hledger User Manuals"
+.TH "HLEDGER" "1" "December 2026" "hledger-1.52.5 " "hledger User Manuals"
 
 
 
@@ -24,7 +24,7 @@ accounting and a simple, editable file format.
 hledger is inspired by and largely compatible with ledger(1), and
 largely interconvertible with beancount(1).
 .PP
-This manual is for hledger\(aqs command line interface, version 1.52.4.
+This manual is for hledger\(aqs command line interface, version 1.52.5.
 It also describes the common options, file formats and concepts used by
 all hledger programs.
 It might accidentally teach you some bookkeeping/accounting as well!
@@ -1884,9 +1884,9 @@ In hledger docs you may see them referred to as A, L, E, R, X for short.
 .SS Two space delimiter
 Note the \f[B]two or more spaces\f[R] delimiter that\(aqs sometimes
 required after account names.
-\ hledger\(aqs account names, inherited from Ledger, are very
-permissive; they may contain pretty much any kind of text, including
-single spaces and semicolons.
+hledger\(aqs account names, inherited from Ledger, are very permissive;
+they may contain pretty much any kind of text, including single spaces
+and semicolons.
 Because of this, they must be terminated by \f[B]two or more spaces\f[R]
 if there is anything following them on the same line.
 For example, if an amount, balance assignment, or same\-line comment
@@ -2000,6 +2000,9 @@ Scientific E notation is allowed:
 EUR 1E3
 .EE
 .PP
+(Exponents larger than 1000000 are rejected, since typos could produce
+very large numbers using up a lot of time or memory.)
+.PP
 .SS Decimal marks
 A \f[I]decimal mark\f[R] can be written as a period or a comma:
 .IP
@@ -2037,7 +2040,7 @@ groups of digits can optionally be separated by a \f[I]digit group
 mark\f[R] \- a comma or period (whichever is not used as decimal mark),
 or a space (several Unicode space variants, like no\-break space, are
 also accepted).
-\ So these are all valid amounts in a journal file:
+So these are all valid amounts in a journal file:
 .IP
 .EX
      $1,000,000.00
@@ -2066,7 +2069,6 @@ A multi\-commodity amount could be, eg:
 \f[CR]1 USD, 2 EUR, 3.456 TSLA\f[R].
 In practice, you will only see multi\-commodity amounts in hledger\(aqs
 output; you can\(aqt write them directly in the journal file.
-\
 .PP
 By default, the format of amounts in the journal influences how hledger
 displays them in output.
@@ -2563,7 +2565,6 @@ Postings inherit tags from their transaction.
 .IP "3." 3
 Postings \-> transactions.
 Transactions also acquire the tags of their postings.
-\ 
 .PP
 So when you use a \f[CR]tag:\f[R] query to match whole transactions,
 individual postings, or accounts, it\(aqs good to understand how tags
@@ -5644,7 +5645,8 @@ fields date, description, amount1\-in, amount1\-out
 if %amount1\-out [1\-9]
  amount1\-out \-%amount1\-out
 .EE
-.IP "c." 3
+.PP
+c.
 \f[B]If both fields can contain a non\-zero value (or both can be
 empty):\f[R]
 .PD 0
@@ -5657,14 +5659,7 @@ Some value pairs can be ambiguous, such as \f[CR]1\f[R] and
 For such cases, use conditional rules to help select the amount.
 Eg, to handle the above you could select the value containing non\-zero
 digits:
-.IP
-.EX
-fields date, description, in, out
-if %in [1\-9]
- amount1 %in
-if %out [1\-9]
- amount1 %out
-.EE
+\f[CR]rules   fields date, description, in, out   if %in [1\-9]    amount1 %in   if %out [1\-9]    amount1 %out\f[R]
 .RE
 .IP "3." 3
 \f[B]If you want posting 2\(aqs amount converted to cost:\f[R]
@@ -8324,7 +8319,6 @@ A \f[I]declared market price\f[R] or \f[I]inferred market price\f[R]:
 A\(aqs latest market price in B on or before the valuation date as
 declared by a P directive, or (with the
 \f[CR]\-\-infer\-market\-prices\f[R] flag) inferred from costs.
-\
 .IP "2." 3
 A \f[I]reverse market price\f[R]: the inverse of a declared or inferred
 market price from B to A.
@@ -11371,7 +11365,7 @@ multi\-commodity amounts are rendered:
 There are some quirks.
 Eg in one\-line mode, \f[CR]%(depth_spacer)\f[R] has no effect, instead
 \f[CR]%(account)\f[R] has indentation built in.
-\ Experimentation may be needed to get pleasing results.
+Experimentation may be needed to get pleasing results.
 .PP
 Some example formats:
 .IP \(bu 2

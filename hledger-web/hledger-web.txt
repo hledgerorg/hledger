@@ -11,7 +11,7 @@ SYNOPSIS
      hledger web [OPTS] [QUERY]
 
 DESCRIPTION
-     This manual is for hledger's web interface, version 1.52.4.  See  also  the
+     This manual is for hledger's web interface, version 1.52.5.  See  also  the
      hledger manual for common concepts and file formats.
 
      hledger  is  a  robust,  user-friendly,  cross-platform set of programs for
@@ -96,6 +96,23 @@ OPTIONS
      hledger-web within a larger website.  The default is http://HOST:PORT/  us-
      ing  the  server's  configured host address and TCP port (or http://HOST if
      PORT is 80).  Note this affects url generation but not route parsing.
+
+     For security, hledger-web answers only requests made  to  a  host  name  it
+     recognises:
+
+     * an IP address
+
+     * a  local  name:  localhost, a name with no dots, or one ending in .local-
+       host, .local, .internal or .home.arpa
+
+     * the host name in --base-url, or one given to --host.
+
+     Other requests are refused, with status  403.   This  stops  malicious  web
+     sites using "DNS rebinding" to reach your hledger-web through your browser.
+     So if you access hledger-web by a public domain name, directly or through a
+     reverse     proxy,     use     --base-url     to     specify     it     (eg
+     --base-url=https://hledger.example.com).   This  check  is  not  done  with
+     --socket or --allow=sandstorm, where it isn't needed.
 
      hledger-web also supports many of hledger's general options:
 
@@ -183,33 +200,33 @@ OPTIONS
                  --pager=YN             use a pager when needed ? y/yes (default) or n/no
                  --color=YNA --colour   use ANSI color ? y/yes, n/no, or auto (default)
 
-     hledger-web shows accounts with zero balances by default (like  hledger-ui,
-     and  unlike  hledger).   Using the -E/--empty flag will reverse this behav-
-     iour.  If you see accounts which appear to have a zero balance, but  cannot
+     hledger-web  shows accounts with zero balances by default (like hledger-ui,
+     and unlike hledger).  Using the -E/--empty flag will  reverse  this  behav-
+     iour.   If you see accounts which appear to have a zero balance, but cannot
      be hidden with -E, it's because they have a mixed-cost balance, which looks
      like zero when costs are hidden.  (hledger-web does not show costs.)
 
-     Reporting  options  and/or  query  arguments  can be used to set an initial
+     Reporting options and/or query arguments can be  used  to  set  an  initial
      query, which although not shown in the UI, will restrict the data shown (in
      addition to any search query entered in the UI).
 
-     If you use the bash shell, you can auto-complete flags by pressing  TAB  in
+     If  you  use the bash shell, you can auto-complete flags by pressing TAB in
      the command line.  If this is not working see Install > Shell completions.
 
 PERMISSIONS
-     By  default, hledger-web allows anyone who can reach it to view the journal
+     By default, hledger-web allows anyone who can reach it to view the  journal
      and to add new transactions, but not to change existing data.
 
      You can restrict who can reach it, by
 
-     * setting the IP address it listens on (see --host above).  By  default  it
+     * setting  the  IP address it listens on (see --host above).  By default it
        listens on 127.0.0.1, accessible to users on the local machine only.
 
      * putting it behind an authenticating proxy, such as caddy or apache
 
      * putting it behind a firewall
 
-     And  you  can restrict what the users reaching it can do, by specifying the
+     And you can restrict what the users reaching it can do, by  specifying  the
      --allow=ACCESSLEVEL option at startup.  ACCESSLEVEL is one of:
 
      * view - allows viewing the journal file(s)
@@ -218,43 +235,43 @@ PERMISSIONS
 
      * edit - also allows editing, uploading or downloading the journal file(s)
 
-     * sandstorm - (for the hledger-web  Sandstorm  app:)  allows  whichever  of
-       view,  add,  or  edit  are  specified in the X-Sandstorm-Permissions HTTP
+     * sandstorm  -  (for  the  hledger-web  Sandstorm app:) allows whichever of
+       view, add, or edit are  specified  in  the  X-Sandstorm-Permissions  HTTP
        header
 
      The default access level is add.
 
 EDITING, UPLOADING, DOWNLOADING
-     If you enable the manage capability  mentioned  above,  you'll  see  a  new
-     "spanner"  button  to the right of the search form.  Clicking this will let
+     If  you  enable  the  manage  capability  mentioned above, you'll see a new
+     "spanner" button to the right of the search form.  Clicking this  will  let
      you edit, upload, or download the journal file or any files it includes.
 
-     Note, unlike any other hledger command, in this mode you (or  any  visitor)
+     Note,  unlike  any other hledger command, in this mode you (or any visitor)
      can alter or wipe the data files.
 
-     Normally  whenever  a file is changed in this way, hledger-web saves a num-
-     bered backup (assuming file permissions allow it, the  disk  is  not  full,
-     etc.)   hledger-web  is not aware of version control systems, currently; if
+     Normally whenever a file is changed in this way, hledger-web saves  a  num-
+     bered  backup  (assuming  file  permissions allow it, the disk is not full,
+     etc.)  hledger-web is not aware of version control systems,  currently;  if
      you use one, you'll have to arrange to commit the changes yourself (eg with
      a cron job or a file watcher like entr).
 
-     Changes which would leave the journal file(s) unparseable or non-valid  (eg
-     with  failing  balance  assertions)  are prevented.  (Probably.  This needs
+     Changes  which would leave the journal file(s) unparseable or non-valid (eg
+     with failing balance assertions) are  prevented.   (Probably.   This  needs
      re-testing.)
 
 RELOADING
-     hledger-web detects changes made to the files by other  means  (eg  if  you
-     edit  it  directly,  outside of hledger-web), and it will show the new data
-     when you reload the page or navigate to a new page.  If a  change  makes  a
-     file  unparseable, hledger-web will display an error message until the file
+     hledger-web  detects  changes  made  to the files by other means (eg if you
+     edit it directly, outside of hledger-web), and it will show  the  new  data
+     when  you  reload  the page or navigate to a new page.  If a change makes a
+     file unparseable, hledger-web will display an error message until the  file
      has been fixed.
 
-     (Note: if you are viewing files mounted from  another  machine,  make  sure
+     (Note:  if  you  are  viewing files mounted from another machine, make sure
      that both machine clocks are roughly in step.)
 
 JSON API
-     In  addition  to the web UI, hledger-web also serves a JSON API that can be
-     used to get data or add new transactions.  If you want the JSON  API  only,
+     In addition to the web UI, hledger-web also serves a JSON API that  can  be
+     used  to  get data or add new transactions.  If you want the JSON API only,
      you can use the --serve-api flag.  Eg:
 
             $ hledger-web -f examples/sample.journal --serve-api
@@ -270,8 +287,8 @@ JSON API
             /accounts
             /accounttransactions/ACCOUNTNAME
 
-     Eg,  all  account  names  in the journal (similar to the accounts command).
-     (hledger-web's JSON does not include newlines, here we use python to  pret-
+     Eg, all account names in the journal (similar  to  the  accounts  command).
+     (hledger-web's  JSON does not include newlines, here we use python to pret-
      tify it):
 
             $ curl -s http://127.0.0.1:5000/accountnames | python -m json.tool
@@ -312,31 +329,31 @@ JSON API
                                     "aprice": null,
             ...
 
-     Most  of  the JSON corresponds to hledger's data types; for details of what
-     the fields mean, see the Hledger.Data.Json haddock docs and  click  on  the
-     various  data types, eg Transaction.  And for a higher level understanding,
+     Most of the JSON corresponds to hledger's data types; for details  of  what
+     the  fields  mean,  see the Hledger.Data.Json haddock docs and click on the
+     various data types, eg Transaction.  And for a higher level  understanding,
      see the journal docs.  There is also a basic OpenAPI specification.
 
      In some cases there is outer JSON corresponding to a "Report" type.  To un-
-     derstand that, go to the Hledger.Web.Handler.MiscR haddock and look at  the
-     source  for  the  appropriate  handler to see what it returns.  Eg for /ac-
-     counttransactions it's getAccounttransactionsR, returning a  "accountTrans-
-     actionsReport  ...".   Looking up the haddock for that we can see that /ac-
+     derstand  that, go to the Hledger.Web.Handler.MiscR haddock and look at the
+     source for the appropriate handler to see what it  returns.   Eg  for  /ac-
+     counttransactions  it's getAccounttransactionsR, returning a "accountTrans-
+     actionsReport ...".  Looking up the haddock for that we can see  that  /ac-
      counttransactions returns an AccountTransactionsReport, which consists of a
      report title and a list of AccountTransactionsReportItem (etc).
 
      You can add a new transaction to the journal with a PUT request to /add, if
-     hledger-web was started with the add capability (enabled by default).   The
-     payload  must  be the full, exact JSON representation of a hledger transac-
-     tion (partial data won't do).  You can get sample JSON  from  hledger-web's
-     /transactions   or   /accounttransactions,   or  you  can  export  it  with
+     hledger-web  was started with the add capability (enabled by default).  The
+     payload must be the full, exact JSON representation of a  hledger  transac-
+     tion  (partial  data won't do).  You can get sample JSON from hledger-web's
+     /transactions  or  /accounttransactions,  or  you  can   export   it   with
      hledger-lib, eg like so:
 
             .../hledger$ stack ghci hledger-lib
             >>> writeJsonFile "txn.json" (head $ jtxns samplejournal)
             >>> :q
 
-     Here's how it looks as of hledger-1.17 (remember, this JSON corresponds  to
+     Here's  how it looks as of hledger-1.17 (remember, this JSON corresponds to
      hledger's Transaction and related data types):
 
             {
@@ -432,9 +449,9 @@ JSON API
 
 DEBUG OUTPUT
    Debug output
-     You  can add --debug[=N] to the command line to log debug output.  N ranges
-     from 1 (least output, the default) to 9 (maximum  output).   Typically  you
-     would  start with 1 and increase until you are seeing enough.  Debug output
+     You can add --debug[=N] to the command line to log debug output.  N  ranges
+     from  1  (least  output, the default) to 9 (maximum output).  Typically you
+     would start with 1 and increase until you are seeing enough.  Debug  output
      goes to stderr, interleaved with the requests logged on stdout.  To capture
      debug output in a log file instead, you can usually redirect stderr, eg:
      hledger-web --debug=3 2>hledger-web.log.
@@ -445,7 +462,7 @@ ENVIRONMENT
 
 BUGS
      We    welcome    bug    reports    in    the    hledger    issue    tracker
-     (https://bugs.hledger.org),   or   on   the   hledger  chat  or  mail  list
+     (https://bugs.hledger.org),  or  on  the  hledger   chat   or   mail   list
      (https://hledger.org/support).
 
      Some known issues:
@@ -470,4 +487,4 @@ LICENSE
 SEE ALSO
      hledger(1), hledger-ui(1), hledger-web(1), ledger(1)
 
-hledger-web-1.52.4                 August 2026                    HLEDGER-WEB(1)
+hledger-web-1.52.5                December 2026                   HLEDGER-WEB(1)
