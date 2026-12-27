@@ -9,9 +9,9 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
       # arch:  arm64
-      # image: https://github.com/actions/runner-images/blob/main/images/macos/macos-14-Readme.md
+      # image: https://github.com/actions/runner-images/blob/main/images/macos/macos-15-arm64-Readme.md
 
     env:
       stack: stack
