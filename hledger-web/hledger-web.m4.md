@@ -108,6 +108,18 @@ The default is `http://HOST:PORT/` using the server's configured host address an
 (or `http://HOST` if PORT is 80).
 Note this affects url generation but not route parsing.
 
+For security, hledger-web answers only requests made to a host name it recognises:
+
+- an IP address
+- a local name: `localhost`, a name with no dots, or one ending in `.localhost`, `.local`, `.internal` or `.home.arpa`
+- the host name in `--base-url`, or one given to `--host`.
+
+Other requests are refused, with status 403.
+This stops malicious web sites using "DNS rebinding" to reach your hledger-web through your browser.
+So if you access hledger-web by a public domain name, directly or through a reverse proxy,
+use `--base-url` to specify it (eg `--base-url=https://hledger.example.com`).
+This check is not done with `--socket` or `--allow=sandstorm`, where it isn't needed.
+
 <!--  #2139
 `--file-url=URL`
 : set a different base url for static files (default: `BASEURL/static/`)
