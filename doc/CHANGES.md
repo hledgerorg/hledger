@@ -20,7 +20,7 @@ General changes in the hledger project.
 For package-specific changes, see the hledger package changelogs.
 
 
-# 2.0.3 2026-12-28
+# 2.0.3 2026-12-27
 
 
 # 2.0.2 2026-12-24

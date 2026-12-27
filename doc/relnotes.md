@@ -117,7 +117,7 @@ First, here is an overview of the major releases since 1.0.
 
 Here are all the breaking changes that might require you to change your data, configuration, scripts or workflow.
 
-- **[2.0.3](#2026-12-28-hledger-203)** (2026-12)
+- **[2.0.3](#2026-12-27-hledger-203)** (2026-12)
   - hledger-web accessed by a public domain name needs `--base-url` set to it.
 - **[2.0.1](#2026-12-23-hledger-201)** (2026-12)
   - Relative dates in periodic rules, like `~ monthly from 15`, are relative to today, not January 1st.
@@ -242,7 +242,7 @@ Here are all the breaking changes that might require you to change your data, co
   - With several `-f` files, directives like `Y` and `alias` no longer carry over from one file to the next.
 
 
-## 2026-12-28 hledger-2.0.3
+## 2026-12-27 hledger-2.0.3
 
 **Security fixes for hledger-web, including protection against malicious web pages using DNS rebinding.
 All hledger-web users should upgrade. If you access it by a public domain name, you may need to add `--base-url`.**
