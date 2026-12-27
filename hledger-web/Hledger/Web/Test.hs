@@ -2798,8 +2798,56 @@ hledgerWebTest = do
       assertEq "the description should be written on one line"
         (T.isInfixOf "JsonNewline include /etc/passwd" txt) True
 
+    -- A preceding comment is written as is, so its lines must all be comments.
+    -- And a newline anywhere else, eg in an amount's text, must be refused,
+    -- before the injected directive is read: the error for including a file
+    -- which isn't a journal would show some of that file's content.
+    let
+      secretfile = tmpdir </> "hledger-web-test-secret.txt"
+      include = "include " <> T.pack secretfile
+      jsonTransaction desc amt1 amt2 = nulltransaction
+        { tdate = fromGregorian 2025 4 4
+        , tdescription = desc
+        , tpostings =
+          [ nullposting{paccount = "income:gifts",         pamount = mixedAmount amt1}
+          , nullposting{paccount = "assets:bank:checking", pamount = mixedAmount amt2}
+          ]
+        }
+      putTransaction t = request $ do
+        setMethod "PUT"
+        setUrl AddR
+        addRequestHeader ("Content-Type", "application/json")
+        setRequestBody $ encode (t :: Transaction)
+
+    yit "writes a preceding comment sent to the JSON API as comment lines only" $ do
+      liftIO $ TIO.writeFile secretfile "topsecret\n"
+      putTransaction (jsonTransaction "JsonPrecedingComment" (num (-1)) (num 1))
+        {tprecedingcomment = "; a comment\n# another\n" <> include}
+      statusIs 201
+      txt <- liftIO $ TIO.readFile jfile
+      assertEq "only the non-comment line should be changed"
+        (T.isInfixOf ("\n; a comment\n# another\n; " <> include <> "\n2025-04-04 JsonPrecedingComment\n") txt) True
+
+    let
+      inject = "\"\n" <> include <> "\n;"
+      lotlabel = CostBasis{cbDate = Nothing, cbLabel = Just inject, cbCost = Nothing}
+      digitgroups = amountstyle{asdigitgroups = Just $ DigitGroups '\n' [3]}
+    forM_
+      [ ("commodity symbol",  "JsonCommodity",  num (-1), (num 1){acommodity = "X" <> inject})
+      , ("cost's commodity",  "JsonCost",       num (-1), (num 1){acost = Just $ UnitCost (num 1){acommodity = "X" <> inject}})
+      , ("lot label",         "JsonLotLabel",   num (-1), (num 1){acostbasis = Just lotlabel})
+      , ("digit group mark",  "JsonDigitGroup", num (-1000), (num 1000){astyle = digitgroups})
+      ] $ \(fld, desc, amt1, amt2) ->
+      yit ("refuses a newline in a " ++ fld ++ " sent to the JSON API") $ do
+        liftIO $ TIO.writeFile secretfile "topsecret\n"
+        putTransaction $ jsonTransaction desc amt1 amt2
+        statusIs 400
+        bodyContains "single journal entry"
+        bodyNotContains "topsecret"
+        journalFileLacks jfile desc
+
     -- An entry the journal could not be read back with must be refused,
-    -- not written (#2864). (The test above is its accepted control.)
+    -- not written (#2864). (The JSON API newline test above is its accepted control.)
     yit "rejects an unbalanced transaction sent to the JSON API, leaving the journal unchanged" $ do
       let t = nulltransaction
             { tdate = fromGregorian 2025 4 5

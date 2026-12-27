@@ -12,7 +12,8 @@ module Hledger.Web.Handler.AddR
   ) where
 
 import Data.Aeson.Types (Result(..))
-import Data.List (intersperse)
+import Data.Char (isDigit, isSpace)
+import Data.List (dropWhileEnd, intersperse)
 import Data.Text qualified as T
 import Network.HTTP.Types.Status (status400)
 import Text.Blaze.Html (preEscapedToHtml)
@@ -34,18 +35,42 @@ import Hledger.Web.Widget.AddForm (addForm)
 -- these fields anyway - their parsers stop at end of line - and the CSV
 -- reader collapses them likewise, so nothing that could round trip is lost.
 -- Comments are left alone: they are rendered as one ";" line per line, so
--- newlines in them are safe.
+-- newlines in them are safe. Except for the preceding comment, which is
+-- written as is: there, any line which isn't a comment is made one.
+-- (Amounts' text, like commodity symbols and lot labels, is not handled here;
+-- 'isOneEntry' catches any newline that remains.)
 transactionCollapseNewlines :: Transaction -> Transaction
 transactionCollapseNewlines t = t
-  { tdescription = collapse $ tdescription t
+  { tprecedingcomment = T.unlines . map commentline . T.lines $ tprecedingcomment t
+  , tdescription = collapse $ tdescription t
   , tcode        = collapse $ tcode t
   , tpostings    = map collapseacct $ tpostings t
   }
   where
     collapse = T.map (\c -> if c == '\n' || c == '\r' then ' ' else c)
+    commentline l
+      | isBlankOrCommentLine l = l
+      | otherwise              = "; " <> l
     -- Account names are also normalised to single spaces, since two spaces
     -- would end the account name when the entry is read back.
     collapseacct p = p{paccount = T.unwords . T.words $ paccount p}
+
+-- | Is this line of journal text blank, or a comment line ?
+isBlankOrCommentLine :: Text -> Bool
+isBlankOrCommentLine = maybe True (isLineCommentStart . fst) . T.uncons . T.stripStart
+
+-- | Is this journal text just one transaction entry, optionally preceded by comment lines ?
+-- Ie, is there one line beginning with a date, with only indented lines after it ?
+-- Directives and other entries can't be indented, so this ensures that the text
+-- of a submitted transaction contains none of those, whichever field they were in.
+isOneEntry :: Text -> Bool
+isOneEntry txt =
+  case dropWhile isBlankOrCommentLine $ dropWhileEnd isblank $ T.lines txt of
+    l:ls -> startswith isDigit l && all (\x -> startswith isSpace x && not (isblank x)) ls
+    []   -> False
+  where
+    isblank = T.all isSpace
+    startswith f = maybe False (f . fst) . T.uncons
 
 getAddR :: Handler ()
 getAddR = do
@@ -105,7 +130,12 @@ putAddR = do
 -- if the journal would still be readable with it added: checked as the next read
 -- would check it, with the server's options (see 'checkedJournalWrite').
 -- Otherwise write nothing and return the error message.
+-- Text which is more than one transaction entry (see 'isOneEntry') is refused before
+-- that check, since just reading an injected include directive could reveal part of
+-- the included file, in the error message.
 appendTransactionChecked :: FilePath -> Text -> Handler (Either String ())
-appendTransactionChecked f txt = do
-  newtxt <- liftIO $ journalFileTextAfterAppends f [txt]
-  checkedJournalWrite f newtxt (appendToJournalFileOrStdout f txt)
+appendTransactionChecked f txt
+  | not $ isOneEntry txt = pure $ Left "this transaction can't be written as a single journal entry; is there a newline in one of its fields ?"
+  | otherwise = do
+      newtxt <- liftIO $ journalFileTextAfterAppends f [txt]
+      checkedJournalWrite f newtxt (appendToJournalFileOrStdout f txt)
