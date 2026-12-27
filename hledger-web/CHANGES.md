@@ -55,7 +55,8 @@ Security
   See also: GHSA-r6wg-6qwc-2h5x.
   (Arthur Cinader)
 
-These fixes were made with AI assistance, under the security exception in <https://hledger.org/AI.html>.
+These fixes were copied from hledger 2; our [AI policy](https://hledger.org/AI.html) allows this exception for security fixes.
+They were found, fixed and tested there with AI assistance, and I have fully reviewed them.
 
 Breaking changes
 
