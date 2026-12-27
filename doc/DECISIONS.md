@@ -290,3 +290,22 @@ To record a realised gain, write the price (`@`).
 At cost is often the correct record (inventory, gifts, losses); taking a price from market price data was rejected as fragile
 (stale prices, and price changes would alter far-away entries); an error, or an optional check, would reject valid entries.
 See SPEC-lots.md, "Disposals without a price (in kind)", and doc/PLAN-lots-inkind-disposals.md for the plan and the alternatives considered.
+
+### hledger 1 won't be extended to read hledger 2 journals
+
+2026-12. We considered making hledger 1.52.x tolerate more of hledger 2's journal syntax,
+eg by ignoring the `skip` lines under assert rules, or accepting the Imbalance (`M`) account type.
+(1.52.1 did a little of this, accepting the `G` and `U` account types.)
+We decided against it:
+
+- Once you start using hledger 2's features, it's increasingly unlikely that hledger 1 can read the journal anyway:
+  it rejects amount expressions, dated or labelled lots, and included CSV files, for example.
+  Tolerating a few more things would only postpone the problem.
+- Reading without an error isn't the same as reading correctly. hledger 1 already ignores
+  account and commodity aliases declared with `alias:` tags, so its reports can silently differ.
+- hledger 1 is meant to stay stable. It gets mostly urgent and security fixes,
+  and AI-assisted changes only for the latter (see [AI](AI.md)).
+
+Instead: hledger 2 reads hledger 1 journals, mostly unchanged. If you need both versions,
+keep the main journal readable by hledger 1, and put hledger 2-only things in a separate top-level file which includes it.
+See [Staying compatible with hledger 1](upgrading.md#staying-compatible-with-hledger-1).
