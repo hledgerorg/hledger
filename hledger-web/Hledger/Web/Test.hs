@@ -50,8 +50,10 @@ import Data.Text.Encoding qualified as TE
 import Data.Text.IO qualified as TIO
 import Data.Text.Lazy qualified as TL
 import Data.Text.Lazy.Encoding qualified as TLE
-import Network.HTTP.Types (HeaderName)
+import Network.HTTP.Types (HeaderName, status200, status403)
+import Network.Wai (defaultRequest, requestHeaderHost, responseLBS)
 import Network.Wai.Test (SResponse(..))
+import Network.Wai.Test qualified as WT
 import System.Directory (createDirectoryIfMissing, getTemporaryDirectory, removeDirectoryRecursive)
 import System.Entropy (getEntropy)
 import System.Environment (lookupEnv, setEnv, unsetEnv)
@@ -239,6 +241,39 @@ hledgerWebTest = do
       pageNumbers 12 17 `shouldBe` [8 .. 17]
       pageNumbers 17 17 `shouldBe` [8 .. 17]
       pageNumbers 15 30 `shouldBe` [11 .. 20]
+
+  -- Which Host headers are answered, with various options. This is a middleware
+  -- added in makeApplication, which runTests' apps don't have, so it's tested on its own.
+  hspec $ describe "hostCheck" $ do
+    let
+      statusFor rawopts mhost = do
+        wopts <- rawOptsToWebOpts $ mkRawOpts rawopts
+        let app = hostCheck wopts $ \_ send -> send $ responseLBS status200 [] ""
+        simpleStatus <$> WT.runSession (WT.request defaultRequest{requestHeaderHost = mhost}) app
+      allows  rawopts = mapM_ $ \h -> (,) h <$> statusFor rawopts (Just h) >>= (`shouldBe` (h, status200))
+      refuses rawopts = mapM_ $ \h -> (,) h <$> statusFor rawopts (Just h) >>= (`shouldBe` (h, status403))
+      publicnames = ["example.com", "example.com:5000"]
+    it "allows IP addresses, names not in the public DNS, and a missing Host" $ do
+      allows [] ["127.0.0.1", "127.0.0.1:5000", "192.168.1.2:5000", "[::1]", "[::1]:5000", "[::ffff:127.0.0.1]:5000"
+                ,"localhost", "LocalHost:5000", "localhost.:5000", "mybox:5000"
+                ,"a.localhost", "mybox.local:5000", "mybox.internal", "mybox.home.arpa"]
+      statusFor [] Nothing >>= (`shouldBe` status200)
+    it "refuses other names, including ones resembling those" $
+      refuses [] $ publicnames ++ ["example.com.", "127.0.0.1.example.com", "localhost.example.com:5000", "local.example.com", "notlocal.com"]
+    it "refuses them on any listen address, and when serving only the API" $ do
+      refuses [("host", "0.0.0.0")] publicnames
+      refuses [("host", "192.168.1.2")] publicnames
+      refuses [("serve-api", "")] publicnames
+    it "allows the host in --base-url, with any port or case, and only that" $ do
+      let opts = [("base-url", "https://Example.com:8443/hledger/")]
+      allows opts $ publicnames ++ ["EXAMPLE.COM", "127.0.0.1:5000"]
+      refuses opts ["www.example.com", "example.com.example.org", "example.org"]
+    it "allows a name given to --host, even with another --base-url" $ do
+      allows [("host", "example.com")] publicnames
+      allows [("host", "example.com"), ("base-url", "https://example.org")] $ "example.org" : publicnames
+    it "allows any name with --socket or --allow=sandstorm" $ do
+      allows [("socket", "/tmp/hledger-web.sock")] publicnames
+      allows [("allow", "sandstorm"), ("base-url", "")] publicnames
 
   -- Startup report options and query arguments become the url parameters
   -- browse mode opens, and the server's own report spec is rebuilt to

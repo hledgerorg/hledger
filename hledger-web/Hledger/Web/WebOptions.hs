@@ -7,12 +7,14 @@ module Hledger.Web.WebOptions where
 
 import Data.ByteString (ByteString)
 import Data.ByteString.Char8 qualified as BC
+import Data.ByteString.Lazy qualified as BL
 import Data.ByteString.UTF8 (fromString)
 import Data.Default (Default(def))
 import Data.Map qualified as M
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import System.Environment (getArgs)
+import Network.HTTP.Types (hContentType, status403)
 import Network.Wai as WAI
 import Network.Wai.Middleware.Cors
 import Safe (lastMay)
@@ -23,7 +25,8 @@ import Hledger.Cli.GitInfo (gitInfo)
 import Hledger.Web.ReportPage (startupUrlState)
 import Hledger.Web.Settings (defhost, defport, defbaseurl)
 import Data.Text qualified as T
-import Data.Char (toLower)
+import Data.Text.Encoding (decodeUtf8Lenient)
+import Data.Char (isDigit, toLower)
 import Data.List (intercalate, isPrefixOf)
 import Data.Either (fromRight)
 
@@ -305,3 +308,40 @@ corsPolicyFromString origin =
 corsPolicy :: WebOpts -> (Application -> Application)
 corsPolicy opts =
   maybe id corsPolicyFromString $ cors_ opts
+
+-- | Refuse requests whose Host header names a host which isn't ours (see 'hostAllowed').
+-- This stops DNS rebinding, in which a malicious web page points its own domain name
+-- at this server's address, so that the browser lets it read our responses and
+-- send us changes, as if we were the page's own site.
+-- There's no need for this when listening on a unix socket, which browsers can't
+-- connect to, or in Sandstorm, which gives each instance its own changing host name.
+hostCheck :: WebOpts -> WAI.Middleware
+hostCheck wopts app req respond =
+  case requestHeaderHost req of
+    Just h | not $ exempt || hostAllowed wopts (decodeUtf8Lenient h) ->
+      respond $ responseLBS status403 [(hContentType, "text/plain; charset=utf-8")] $ refusal $ BL.fromStrict h
+    _ -> app req respond
+  where
+    exempt = socket_ wopts /= Nothing || allow_ wopts == SandstormAccess
+    refusal h = BL.concat
+      [ "hledger-web does not recognise the host name in this request: ", h, "\n"
+      , "For security, it answers only to IP addresses, local names, and the host in its base url.\n"
+      , "If this is your server, please restart it with --base-url set to the url you are using, eg:\n"
+      , "--base-url=http://", h, "\n"
+      ]
+
+-- | Is this Host header value one that we should answer to ? Ie, ignoring any port, is it
+-- an IP address, or a name that can't be in the public DNS (so can't be a malicious
+-- web site's), or the host in --base-url or --host ?
+hostAllowed :: WebOpts -> Text -> Bool
+hostAllowed WebOpts{base_url_, host_} hostheader =
+  isipaddress || islocalname || h `elem` map hostname [urlauthority $ T.pack base_url_, T.pack host_]
+  where
+    h = hostname hostheader
+    isipaddress = "[" `T.isPrefixOf` h || T.all (\c -> isDigit c || c == '.') h
+    islocalname = not (T.any (== '.') h) || any (`T.isSuffixOf` h) [".localhost", ".local", ".internal", ".home.arpa"]
+    urlauthority = T.takeWhile (/= '/') . snd . T.breakOnEnd "://"
+    -- lower case, without the port or a final dot; an IPv6 address keeps its opening bracket
+    hostname t
+      | "[" `T.isPrefixOf` t = T.toLower $ T.takeWhile (/= ']') t
+      | otherwise            = T.dropWhileEnd (== '.') $ T.toLower $ T.takeWhile (/= ':') t
