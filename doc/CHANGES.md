@@ -39,6 +39,12 @@ For package-specific changes, see the hledger package changelogs.
   This fixes building on Intel macs, and x86-64 binaries which could crash on machines without AVX2.
 
 
+# 2.0.3 2026-12-28
+
+
+# 1.52.5 2026-12-28
+
+
 # 2.0.2 2026-12-24
 
 

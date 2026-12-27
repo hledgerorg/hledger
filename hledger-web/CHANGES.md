@@ -27,6 +27,75 @@ See also the hledger changelog.
 [#1019]: https://github.com/hledgerorg/hledger/issues/1019
 
 
+# 2.0.3 2026-12-28
+
+## Security
+
+- hledger-web now answers only requests made to a host name it recognises.
+  This protects against "DNS rebinding", which a malicious web page, visited while hledger-web is running,
+  could potentially use to read your journal and add transactions to it (or with `--allow=edit`, to change your journal files).
+  Some current browsers prevent this, but not all, so all hledger-web users should upgrade.
+
+  The recognised names are: any IP address; local names (`localhost`, a name with no dots,
+  or one ending in `.localhost`, `.local`, `.internal` or `.home.arpa`); and the host name in `--base-url` or `--host`.
+  This isn't checked with `--socket` or `--allow=sandstorm`, where it isn't needed.
+
+- Transactions submitted to the JSON API (`PUT /add`) can no longer write directives into the journal file,
+  using newlines in their preceding comment, commodity symbols, lot labels or digit group marks.
+  By adding an `include` directive, someone with `add` permission could have seen
+  the contents of other journal files readable by hledger-web, or a line of other files.
+  (This completes the fix in 1.52.3 and 1.99.4. The add form was not affected.)
+  ([#2704])
+
+## Breaking changes
+
+- If you access hledger-web by a public domain name, directly or through a reverse proxy which passes on the Host header
+  (as Caddy does by default), you must now specify it with `--base-url`, eg `--base-url=https://hledger.example.com`.
+  Otherwise requests are refused, with a message explaining this.
+
+[#2704]: https://github.com/hledgerorg/hledger/issues/2704
+
+
+# 1.52.5 2026-12-28
+
+Security
+
+- hledger-web now answers only requests made to a host name it recognises.
+  This protects against "DNS rebinding", which a malicious web page, visited while hledger-web is running,
+  could potentially use to read your journal and add transactions to it (or with `--allow=edit`, to change your journal files).
+  Some current browsers prevent this, but not all, so all hledger-web users should upgrade.
+
+  The recognised names are: any IP address; local names (`localhost`, a name with no dots,
+  or one ending in `.localhost`, `.local`, `.internal` or `.home.arpa`); and the host name in `--base-url` or `--host`.
+  This isn't checked with `--socket` or `--allow=sandstorm`, where it isn't needed.
+
+- Numbers with a very large exponent, submitted to the add form or in an `amt:` query, are now rejected.
+  Any web page visited while hledger-web was running could use these to make it hang or use up all memory.
+  ([#2490])
+
+- Transactions submitted to the JSON API (`PUT /add`) can no longer write directives into the journal file,
+  using newlines in their commodity symbols, lot labels or digit group marks.
+  By adding an `include` directive, someone with `add` permission could have seen
+  the contents of other journal files readable by hledger-web, or a line of other files.
+  (This completes the fix in 1.52.3. The add form was not affected.)
+  ([#2704])
+
+- hledger-web now sends the `X-Frame-Options: SAMEORIGIN` and `X-Content-Type-Options: nosniff` headers with every response,
+  so other sites can't show its pages in a frame to trick you into clicking them, and browsers won't second-guess content types.
+  (Arthur Cinader)
+
+These fixes were made with AI assistance, under the security exception in <https://hledger.org/AI.html>.
+
+Breaking changes
+
+- If you access hledger-web by a public domain name, directly or through a reverse proxy which passes on the Host header
+  (as Caddy does by default), you must now specify it with `--base-url`, eg `--base-url=https://hledger.example.com`.
+  Otherwise requests are refused, with a message explaining this.
+
+[#2490]: https://github.com/hledgerorg/hledger/issues/2490
+[#2704]: https://github.com/hledgerorg/hledger/issues/2704
+
+
 # 2.0.2 2026-12-24
 
 - Uses hledger 2.0.2.

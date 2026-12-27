@@ -183,6 +183,25 @@ In brief; each is described more fully in its section below.
 [#2883]: https://github.com/hledgerorg/hledger/issues/2883
 
 
+# 2.0.3 2026-12-28
+
+- Uses hledger-lib 2.0.3.
+
+
+# 1.52.5 2026-12-28
+
+Security
+
+- Numbers with an exponent larger than 1000000, like `1e111111111`, are now an error.
+  Previously they could make hledger hang or use up all memory.
+  And exponents are no longer accepted in `amt:` queries.
+  ([#2490])
+
+This fix was made with AI assistance, under the security exception in <https://hledger.org/AI.html>.
+
+[#2490]: https://github.com/hledgerorg/hledger/issues/2490
+
+
 # 2.0.2 2026-12-24
 
 ## Security
