@@ -476,8 +476,12 @@ parseAmountQueryTerm amtarg =
     -- Strip outer whitespace from the text, require and remove the
     -- specified prefix, remove all whitespace from the remainder, and
     -- read it as a simple integer or decimal if possible.
+    -- Exponents are not allowed; a huge one would take excessive time and memory (#2490).
     parse :: T.Text -> T.Text -> Maybe Quantity
-    parse p s = (T.stripPrefix p . T.strip) s >>= readMay . T.unpack . T.filter (/=' ')
+    parse p s = (T.stripPrefix p . T.strip) s >>= readnum . T.filter (/=' ')
+    readnum t
+      | T.any (`elem` ("eE" :: String)) t = Nothing
+      | otherwise = readMay $ T.unpack t
 
 parseTag :: T.Text -> Either RegexError Query
 parseTag s = do
@@ -1127,6 +1131,7 @@ tests_Query = testGroup "Query" [
      parseAmountQueryTerm "-0.23"     @?= Right (Eq,(-0.23))
      assertLeft $ parseAmountQueryTerm "-0,23"
      assertLeft $ parseAmountQueryTerm "=.23"
+     assertLeft $ parseAmountQueryTerm ">1e111111111"
 
   ,testCase "queryStartDate" $ do
      let small = Just $ fromGregorian 2000 01 01
