@@ -197,7 +197,8 @@ Security
   And exponents are no longer accepted in `amt:` queries.
   ([#2490])
 
-This fix was made with AI assistance, under the security exception in <https://hledger.org/AI.html>.
+This fix was copied from hledger 2; our [AI policy](https://hledger.org/AI.html) allows this exception for security fixes.
+It was found, fixed and tested there with AI assistance, and I have fully reviewed it.
 
 [#2490]: https://github.com/hledgerorg/hledger/issues/2490
 
