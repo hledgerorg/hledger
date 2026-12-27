@@ -67,7 +67,7 @@ Major releases and user-visible changes.
 
 
 
-## 2026-12-28 hledger-1.52.5
+## 2026-12-27 hledger-1.52.5
 
 **Security fixes, mainly for hledger-web, including protection against malicious web pages using DNS rebinding.
 All hledger-web users should upgrade. If you access it by a public domain name, you may need to add `--base-url`.**

@@ -17,7 +17,7 @@ API/developer-ish changes in hledger-lib.
 For user-visible changes, see the hledger package changelog.
 
 
-# 1.52.5 2026-12-28
+# 1.52.5 2026-12-27
 
 - Changes in number parsing; see the hledger changelog.
 

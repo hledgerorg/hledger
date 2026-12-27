@@ -23,7 +23,7 @@ User-visible changes in hledger-web.
 See also the hledger changelog.
 
 
-# 1.52.5 2026-12-28
+# 1.52.5 2026-12-27
 
 Security
 

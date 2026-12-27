@@ -26,7 +26,7 @@ API
 User-visible changes in the hledger command line tool and library.
 
 
-# 1.52.5 2026-12-28
+# 1.52.5 2026-12-27
 
 Security
 
