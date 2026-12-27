@@ -269,6 +269,7 @@ All hledger-web users should upgrade. If you access it by a public domain name, 
   This protects against "DNS rebinding", which a malicious web page, visited while hledger-web is running,
   could potentially use to read your journal and add transactions to it (or with `--allow=edit`, to change your journal files).
   Some current browsers prevent this, but not all, so all hledger-web users should upgrade.
+  See also: GHSA-r6wg-6qwc-2h5x.
 
   The recognised names are: any IP address; local names (`localhost`, a name with no dots,
   or one ending in `.localhost`, `.local`, `.internal` or `.home.arpa`); and the host name in `--base-url` or `--host`.
@@ -279,6 +280,7 @@ All hledger-web users should upgrade. If you access it by a public domain name, 
   By adding an `include` directive, someone with `add` permission could have seen
   the contents of other journal files readable by hledger-web, or a line of other files.
   (This completes the fix in 1.52.3 and 1.99.4. The add form was not affected.)
+  Thanks to Shin Can for the report. See also: GHSA-r6wg-6qwc-2h5x.
   ([#2704])
 
 #### Breaking changes
@@ -293,7 +295,8 @@ All hledger-web users should upgrade. If you access it by a public domain name, 
 ### credits 2.0.3
 
 
-Simon Michael.
+Simon Michael,
+Shin Can (security report).
 
 
 ## 2026-12-24 hledger-2.0.2
