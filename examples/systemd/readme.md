@@ -18,5 +18,8 @@ If you want your app to start on bootup, then run `systemctl --user enable hledg
 
 The `hledger.nginx` file in this directory has the basics of what you'll need to setup a reverse proxy server.
 
+If your proxy passes on the original Host header (Caddy does by default; nginx does with `proxy_set_header Host $host`),
+hledger-web's `--base-url` must be set to your public url, or hledger-web will refuse the requests.
+
 I would strongly suggest you integrate some kind of security in place to protect your data. How to do that is beyond the scope of
 this document.

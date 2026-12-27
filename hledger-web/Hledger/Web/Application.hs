@@ -34,7 +34,7 @@ import Hledger.Web.Handler.BalanceR
 import Hledger.Web.Handler.HoldingsR
 import Hledger.Web.Handler.StatementsR
 import Hledger.Web.Import
-import Hledger.Web.WebOptions (ServerMode(..), WebOpts(server_mode_), corsPolicy)
+import Hledger.Web.WebOptions (ServerMode(..), WebOpts(server_mode_), corsPolicy, hostCheck)
 
 -- mkYesodDispatch creates our YesodDispatch instance. 
 -- It complements the mkYesodData call in App.hs,
@@ -49,7 +49,7 @@ makeApplication :: WebOpts -> Journal -> AppConfig DefaultEnv Extra -> IO Applic
 makeApplication opts' j' conf' = do
     app <- makeApp conf' opts'
     writeIORef (appJournal app) (mkJournalState j')
-    (logWare . corsPolicy opts' . securityHeaders) <$> toWaiApp app
+    (logWare . corsPolicy opts' . securityHeaders . hostCheck opts') <$> toWaiApp app
   where
     logWare | development  = logStdoutDev
             | server_mode_ opts' `elem` [Serve, ServeJson] = logStdout
