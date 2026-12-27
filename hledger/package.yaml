@@ -216,7 +216,7 @@ library:
   - Diff >=0.2
   - hashable >=1.2.4
   - lucid
-  - modern-uri >=0.3
+  - modern-uri >=0.3 && <1  # 1.0 changed its API
 
 executables:
   hledger:

@@ -175,7 +175,7 @@ library
     , math-functions >=0.3.3.0
     , megaparsec >=7.0.0 && <9.8 || >=9.8.1 && <9.9
     , microlens >=0.4
-    , modern-uri >=0.3
+    , modern-uri >=0.3 && <1
     , mtl >=2.2.1
     , process
     , regex-tdfa
