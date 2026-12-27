@@ -23,6 +23,11 @@ User-visible changes in hledger-ui.
 See also the hledger changelog.
 
 
+# 1.52.5 2026-12-28
+
+- Uses hledger 1.52.5.
+
+
 # 1.52.4 2026-09-10
 
 Improvements
