@@ -9,6 +9,11 @@
 
 User-visible changes in the hledger command line tool and library.
 
+# 2.0.3 2026-12-28
+
+- Uses hledger-lib 2.0.3.
+
+
 # 2.0.2 2026-12-24
 
 ## Security
