@@ -566,6 +566,7 @@ The payload must be the full, exact JSON representation of a hledger transaction
 The journal must still be readable with the transaction added, with hledger-web's startup options
 (see [Editing, uploading, downloading](#editing-uploading-downloading));
 if not, the response has status 400 and the error message, and the journal is not changed.
+Newlines are allowed only in comments; elsewhere they are replaced with spaces, or the transaction is refused.
 You can get sample JSON from hledger-web's `/transactions` or `/accounttransactions`,
 or from hledger's print command. Eg, this saves the first transaction of the sample journal to `txn.json`:
 
