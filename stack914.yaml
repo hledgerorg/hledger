@@ -10,4 +10,5 @@ packages:
 - hledger-ui
 - hledger-web
 
-extra-deps: []
+extra-deps:
+- encoding-0.10.4  # 0.10.3 fails with containers 0.8.1 (GHC 9.14.2)
