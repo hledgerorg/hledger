@@ -34,9 +34,9 @@ such as `brew` on macos, `choco`/`scoop`/`winget` on Windows, or `eget` on all p
 Or, follow these instructions to install the specific release binaries below:
 
 
-Updates to binaries:
-- 2026-01-12: Fixed the hledger-linux-x64.tar.gz asset below, it previously contained a dev build. [#2526](https://github.com/hledgerorg/hledger/issues/2526)
 <!--
+Updates to binaries:
+- YYYY-MM-DD: ...
 -->
 
 <!--
