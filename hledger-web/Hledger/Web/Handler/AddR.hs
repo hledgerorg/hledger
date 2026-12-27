@@ -11,7 +11,8 @@ module Hledger.Web.Handler.AddR
   ) where
 
 import Data.Aeson.Types (Result(..))
-import Data.List (intersperse)
+import Data.Char (isDigit, isSpace)
+import Data.List (dropWhileEnd, intersperse)
 import Data.Text qualified as T
 import Network.HTTP.Types.Status (status400)
 import Text.Blaze.Html (preEscapedToHtml)
@@ -32,6 +33,8 @@ import Hledger.Web.Widget.AddForm (addForm)
 -- reader collapses them likewise, so nothing that could round trip is lost.
 -- Comments are left alone: they are rendered as one ";" line per line, so
 -- newlines in them are safe.
+-- (Amounts' text, like commodity symbols and lot labels, is not handled here;
+-- 'isOneEntry' catches any newline that remains.)
 transactionCollapseNewlines :: Transaction -> Transaction
 transactionCollapseNewlines t = t
   { tdescription = collapse $ tdescription t
@@ -43,6 +46,19 @@ transactionCollapseNewlines t = t
     -- Account names are also normalised to single spaces, since two spaces
     -- would end the account name when the entry is read back.
     collapseacct p = p{paccount = T.unwords . T.words $ paccount p}
+
+-- | Is this journal text just one transaction entry ?
+-- Ie, is there one line beginning with a date, with only indented lines after it ?
+-- Directives and other entries can't be indented, so this ensures that the text
+-- of a submitted transaction contains none of those, whichever field they were in.
+isOneEntry :: Text -> Bool
+isOneEntry txt =
+  case dropWhileEnd isblank $ T.lines txt of
+    l:ls -> startswith isDigit l && all (\x -> startswith isSpace x && not (isblank x)) ls
+    []   -> False
+  where
+    isblank = T.all isSpace
+    startswith f = maybe False (f . fst) . T.uncons
 
 getAddR :: Handler ()
 getAddR = do
@@ -83,6 +99,8 @@ postAddR = do
 
 -- Add a single new transaction, send as JSON via PUT, to the journal.
 -- The web form handler above should probably use PUT as well.
+-- If its text would be more than one transaction entry (see 'isOneEntry'),
+-- an error is returned with status 400 and the journal is not changed.
 putAddR :: Handler RepJson
 putAddR = do
   VD{j, opts} <- getViewData
@@ -91,6 +109,10 @@ putAddR = do
   (r :: Result Transaction) <- parseCheckJsonBody
   case r of
     Error err -> sendStatusJSON status400 ("could not parse json: " ++ err ::String)
-    Success t -> do
-      void $ liftIO $ journalAddTransaction j (cliopts_ opts) $ transactionCollapseNewlines t
-      sendResponseCreated TransactionsR
+    Success t
+      | not $ isOneEntry $ showTransaction t' ->
+          sendStatusJSON status400 ("this transaction can't be written as a single journal entry; is there a newline in one of its fields ?" :: String)
+      | otherwise -> do
+          void $ liftIO $ journalAddTransaction j (cliopts_ opts) t'
+          sendResponseCreated TransactionsR
+      where t' = transactionCollapseNewlines t

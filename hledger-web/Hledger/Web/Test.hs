@@ -42,8 +42,12 @@ module Hledger.Web.Test (
 ) where
 
 import Data.String (fromString)
+import Data.Aeson (encode)
 import Data.Function ((&))
 import Data.Text qualified as T
+import Data.Text.IO qualified as TIO
+import System.Directory (getTemporaryDirectory)
+import System.FilePath ((</>))
 import Test.Hspec (hspec)
 import Yesod.Default.Config
 import Yesod.Test
@@ -178,6 +182,60 @@ hledgerWebTest = do
       bodyContains "d&lt;img src=x onerror=alert(1)&gt;"   -- description, escaped
       bodyContains "a&lt;img src=x onerror=alert(2)&gt;"   -- account, escaped
       bodyNotContains "<img src=x onerror"                 -- neither as raw html
+
+  -- A newline in a transaction sent to the JSON API must not add another line,
+  -- eg an include directive, to the journal file.
+  -- These use a journal in its own temp file, which the first test changes.
+  tmpdir <- getTemporaryDirectory
+  let
+    jfile = tmpdir </> "hledger-web-test-1.52.journal"
+    jtext = T.pack $ unlines
+      ["2025-01-01 gift"
+      ,"    assets:bank:checking      10"
+      ,"    income:gifts"
+      ]
+  TIO.writeFile jfile jtext
+  wj <- fmap (either error' id) . runExceptT . journalFinalise iopts jfile jtext =<<
+          readJournal'' jtext  -- PARTIAL: readJournal'' should not fail
+  runTests "hledger-web JSON API" [("file",jfile), ("allow","add")] wj $ do
+    let
+      include = "include /etc/passwd"
+      putTransaction desc amt1 amt2 = request $ do
+        setMethod "PUT"
+        setUrl AddR
+        addRequestHeader ("Content-Type", "application/json")
+        setRequestBody $ encode nulltransaction
+          { tdate = fromGregorian 2025 4 4
+          , tdescription = desc
+          , tpostings =
+            [ nullposting{paccount = "income:gifts",         pamount = mixedAmount amt1}
+            , nullposting{paccount = "assets:bank:checking", pamount = mixedAmount amt2}
+            ]
+          }
+      journalFileHas t expected = do
+        txt <- liftIO $ TIO.readFile jfile
+        assertEq ("journal file contains " ++ T.unpack t) (T.isInfixOf t txt) expected
+
+    yit "writes a description containing a newline on one line" $ do
+      putTransaction ("JsonNewline\n" <> include) (num (-1)) (num 1)
+      statusIs 201
+      journalFileHas ("\n2025-04-04 JsonNewline " <> include <> "\n") True
+
+    let
+      inject = "\"\n" <> include <> "\n;"
+      lotlabel = CostBasis{cbDate = Nothing, cbLabel = Just inject, cbCost = Nothing}
+      digitgroups = amountstyle{asdigitgroups = Just $ DigitGroups '\n' [3]}
+    forM_
+      [ ("commodity symbol",  "JsonCommodity",  num (-1), (num 1){acommodity = "X" <> inject})
+      , ("cost's commodity",  "JsonCost",       num (-1), (num 1){acost = Just $ UnitCost (num 1){acommodity = "X" <> inject}})
+      , ("lot label",         "JsonLotLabel",   num (-1), (num 1){acostbasis = Just lotlabel})
+      , ("digit group mark",  "JsonDigitGroup", num (-1000), (num 1000){astyle = digitgroups})
+      ] $ \(fld, desc, amt1, amt2) ->
+      yit ("refuses a newline in a " ++ fld) $ do
+        putTransaction desc amt1 amt2
+        statusIs 400
+        bodyContains "single journal entry"
+        journalFileHas desc False
 
   -- #2127
   -- XXX I'm pretty sure this test lies, ie does not match production behaviour.
