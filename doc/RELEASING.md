@@ -158,6 +158,10 @@ to avoid interfering with branch switching; RELEASING.md should be updated from 
    binaries are built from the commit that will be tagged. Takes 30-40 minutes; watch with `just ghbin-open`.
    If more commits land on the branch afterwards, re-run it. (An agent in auto mode can't run it: its
    force-push to the binaries branch is blocked; the maintainer runs it.)
+   - on an older release branch, things may have changed since its last release, so allow time for extra fixes and rebuilds.
+     Check first that github still supports the runners named in `.github/workflows/binaries-*.yml`
+     (an unsupported one gets its build cancelled), and that a cabal build with the latest dependencies works;
+     add upper bounds where it doesn't (that would break `cabal install` of the release too). 1.52.5 needed both.
 1. **main: cherry-pick changelogs, relnotes, announcement, other relevant updates from relbranch** `jjui -r ::`
    (or `jj duplicate REVS -d main`, then `jj bookmark set main -r <the last copy>`; `git cherry-pick` leaves stray jj snapshots)
    - this happens on main and doesn't affect the release branch, so it can be done while the binaries build.
@@ -187,6 +191,10 @@ Everything before this phase is revisable (nothing shared beyond scratch CI bran
      workflow, and dispatching it needed the tag ref for a good tag_name: `gh workflow run release.yml --ref TAG`.
      Its notes come out empty (it passes refs/tags/TAG to ghrelnotes); fix with `just ghrel-notes`. Then review
      the draft and publish by hand: `gh release edit TAG --draft=false --latest`.
+     Or (as in the 1.52.5 release) use a newer branch's workflow, which picks the binaries by the tag's commit:
+     `gh workflow run release.yml --ref 2.0-branch -f version=TAG`; then on the old branch, `just ghrel-notes`,
+     since the notes come from the newer branch.
+   - when releasing an older series, publish with `--latest=false`, so the newer series stays marked as latest.
    - a good final check before publishing: download and unpack the archive for your own platform and run
      `./hledger --version` etc - it should show `VER-gHASH` matching the release tag's commit.
      (Use `--no-conf` if your personal config uses newer syntax than the release understands.)
