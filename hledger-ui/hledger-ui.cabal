@@ -82,7 +82,7 @@ library
     , fsnotify >=0.4.2.0 && <0.5
     , hledger >=2.0.99 && <2.1
     , hledger-lib >=2.0.99 && <2.1
-    , megaparsec >=7.0.0 && <9.8 || >=9.8.1 && <9.9
+    , megaparsec >=9.6.1 && <9.8 || >=9.8.1 && <9.9
     , microlens >=0.4
     , microlens-platform >=0.2.3.1
     , mtl >=2.2.1

@@ -180,6 +180,7 @@ import System.Directory (canonicalizePath)
 import System.FilePath (takeFileName)
 import System.IO (Handle)
 import Text.Megaparsec
+import Text.Megaparsec.State (initialPosState)
 import Text.Megaparsec.Char (char, char', digitChar, newline, string)
 import Text.Megaparsec.Char.Lexer (decimal)
 import Text.Printf (printf)
@@ -737,9 +738,8 @@ getSourcePos' = do
         (startpos, lineprefix)
           | newlines == 0 = (anchor, consumed)
           | otherwise     = (SourcePos f (mkPos $ unPos l + newlines) pos1, T.takeWhileEnd (/= '\n') consumed)
-      return $ pstateSourcePos $ reachOffsetNoLine (T.length lineprefix) PosState
-        { pstateInput = lineprefix, pstateOffset = 0, pstateSourcePos = startpos
-        , pstateTabWidth = defaultTabWidth, pstateLinePrefix = "" }
+      return $ pstateSourcePos $ reachOffsetNoLine (T.length lineprefix)
+        (initialPosState "" lineprefix){pstateSourcePos = startpos}
     _ -> getSourcePos
   s <- getInput
   modify' $ \j -> j{jparsepos = Just $ ParsePos pos o s}

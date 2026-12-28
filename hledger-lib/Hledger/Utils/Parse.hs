@@ -1,5 +1,4 @@
 {-# LANGUAGE BangPatterns #-}
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE LambdaCase #-}
@@ -98,6 +97,7 @@ where
 import Control.Monad (MonadPlus, when)
 import Data.Text qualified as T
 import Text.Megaparsec
+import Text.Megaparsec.State (initialPosState, initialState)
 import Text.Printf
 import Control.Monad.State.Strict (StateT, evalStateT)
 import Data.Char
@@ -410,26 +410,9 @@ reparseExcerpt (SourceExcerpt offset txt) p = do
     Left errBundle -> customFailure $ ErrorReparsing $ bundleErrors errBundle
 
   where
-    offsetInitialState :: Int -> s ->
-#if MIN_VERSION_megaparsec(8,0,0)
-      State s e
-#else
-      State s
-#endif
-    offsetInitialState initialOffset s = State
-      { stateInput  = s
-      , stateOffset = initialOffset
-      , statePosState = PosState
-        { pstateInput = s
-        , pstateOffset = initialOffset
-        , pstateSourcePos = initialPos ""
-        , pstateTabWidth = defaultTabWidth
-        , pstateLinePrefix = ""
-        }
-#if MIN_VERSION_megaparsec(8,0,0)
-      , stateParseErrors = []
-#endif
-      }
+    offsetInitialState :: Int -> s -> State s e
+    offsetInitialState o s = st{stateOffset = o, statePosState = (statePosState st){pstateOffset = o}}
+      where st = initialState "" s
 
 --- * Pretty-printing custom parse errors
 
@@ -645,10 +628,10 @@ parseIncludeFile
   -> FilePath
   -> Text
   -> StateT st (ParsecT HledgerParseErrorData Text (ExceptT FinalParseError m)) a
-parseIncludeFile parser initialState filepath text = catchError parser' handler
+parseIncludeFile parser st filepath text = catchError parser' handler
   where
     parser' = do
-      eResult <- lift $ lift $ runParserT (evalStateT parser initialState) filepath text
+      eResult <- lift $ lift $ runParserT (evalStateT parser st) filepath text
       case eResult of
         Left parseErrorBundle -> throwError $ FinalBundle parseErrorBundle
         Right result -> pure result
@@ -658,13 +641,3 @@ parseIncludeFile parser initialState filepath text = catchError parser' handler
 
 --- * Helpers
 
--- | Like megaparsec's 'initialState', but instead for 'PosState'.
--- Used when constructing 'ParseErrorBundle's.
--- The values for "tab width" and "line prefix" are taken from 'initialState'.
-initialPosState :: FilePath -> Text -> PosState Text
-initialPosState filePath sourceText = PosState
-  { pstateInput      = sourceText
-  , pstateOffset     = 0
-  , pstateSourcePos  = initialPos filePath
-  , pstateTabWidth   = defaultTabWidth
-  , pstateLinePrefix = "" }
