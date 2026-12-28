@@ -16,7 +16,7 @@ API/developer-ish changes in hledger-lib.
 For user-visible changes, see the hledger package changelog.
 
 
-# 26e24c7b
+# 62cc7506
 
 ## Breaking changes
 

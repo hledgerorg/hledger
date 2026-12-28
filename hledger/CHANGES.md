@@ -9,7 +9,7 @@
 
 User-visible changes in the hledger command line tool and library.
 
-# 26e24c7b
+# 62cc7506
 
 ## Breaking changes
 

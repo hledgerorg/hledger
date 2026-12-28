@@ -16,7 +16,7 @@ User-visible changes in hledger-web.
 See also the hledger changelog.
 
 
-# 26e24c7b
+# 62cc7506
 
 - The balance sheet with equity now balances: it shows revenues and expenses not yet retained as retained earnings,
   and, when showing market value, unrealised gain.

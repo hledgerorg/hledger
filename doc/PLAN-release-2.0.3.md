@@ -1,6 +1,6 @@
 # hledger 2.0.3 and 1.52.5 security releases
 
-Status: both released 2026-12-27, from 2.0-branch and 1.52-branch. Bugfix releases, fixing security problems mostly in hledger-web.
+Status: done. Both released and announced 2026-12-27, from 2.0-branch and 1.52-branch. Bugfix releases, fixing security problems mostly in hledger-web.
 Advisory: [GHSA-r6wg-6qwc-2h5x](https://github.com/hledgerorg/hledger/security/advisories/GHSA-r6wg-6qwc-2h5x), published the same day.
 Everything was kept private until the first `just ghbin`, which disclosed the fixes.
 
@@ -29,7 +29,8 @@ Everything was kept private until the first `just ghbin`, which disclosed the fi
 - 1.52.5's mac binaries need macOS 15 or newer.
 - 1.52's old release workflow did not start when the tags were pushed.
 
-## To do
+## Follow-up
 
-- [ ] Announce (mail list, mastodon, bluesky, x)
-- [ ] main: drop the two hledger-web fixes (host names, JSON API newlines) from the next `just changelogs` draft; 2.0.3 announced them
+- [x] Announce (mail list, mastodon, bluesky, x)
+- [x] main: keep the two hledger-web fixes (host names, JSON API newlines) out of the next changelogs draft, since 2.0.3 announced them.
+  Done by moving the changelogs' resume point past this release's commits, to 62cc7506.
