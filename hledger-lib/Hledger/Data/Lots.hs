@@ -137,13 +137,13 @@ import Data.Set qualified as S
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Char (isDigit)
-import Data.Decimal (decimalPlaces, roundTo)
+import Data.Decimal (DecimalRaw(..), decimalPlaces, roundTo)
 import Data.Time.Calendar (Day, fromGregorianValid)
 import Text.Printf (printf)
 
 import Hledger.Data.AccountName (accountNameType, parentAccountNames)
 import Hledger.Data.AccountType (LotDirection(..), accountTypeLotDirection, isAssetType, isEquityType, isLiabilityType, lotDirectionSign)
-import Hledger.Data.Amount (AmountFormat(..), mixed, mixedAmountStripCosts, amountRoundedQuantity, amountSetFullPrecisionUpTo, amountSetPrecisionMin, amountSetQuantity, amountsRaw, divideAmountAndUpdatePrecision, isNegativeAmount, maNegate, maSum, mapMixedAmount, mixedAmount, mixedAmountCost, mixedAmountCostBasis, mixedAmountIsZero, mixedAmountLooksZero, multiplyQuantities, nullmixedamt, noCostFmt, oneLineNoCostFmt, showAmountWith, showAmountsDistinctly, showMixedAmountOneLine, showMixedAmountsDistinctly)
+import Hledger.Data.Amount (AmountFormat(..), mixed, mixedAmountStripCosts, amountRoundedQuantity, amountSetFullPrecisionUpTo, amountSetPrecisionMin, amountSetQuantity, amountsRaw, divideAmountAndUpdatePrecision, isNegativeAmount, maNegate, maSum, mapMixedAmount, mixedAmount, mixedAmountCost, mixedAmountCostBasis, mixedAmountIsZero, multiplyQuantities, nullmixedamt, noCostFmt, oneLineNoCostFmt, showAmountWith, showAmountsDistinctly, showMixedAmountOneLine, showMixedAmountsDistinctly)
 import Hledger.Data.Errors (makeAccountTagErrorExcerpt, makeCommodityTagErrorExcerpt, makePostingErrorExcerptByIndex, makeTransactionErrorExcerpt, transactionFindPostingIndex)
 import Hledger.Data.Journal (journalAccountLotsTags, journalAccountType, journalAccountUsesNoLots, journalBaseGainAccount, journalCommodityLotsMethod, journalCommodityStylesWith, journalCommodityUsesLots, journalInheritedAccountTags, journalLotfulCommodities, journalMapPostings, journalMapTransactions, journalPostings, journalTieTransactions, parseReductionMethod)
 import Hledger.Data.Posting (atcostDisposalTagName, isAcquirePosting, isDisposePosting, isGainPosting, conversionPostingTagName, generatedPostingTagName, hasAmount, isReal, isVirtual, lotParentAssertionTagName, lotsplitPostingTagName, nullposting, originalPosting, postingAddHiddenAndMaybeVisibleTag, postingCostIsRedundant, postingRemoveHiddenAndVisibleTag, postingDate, postingHasTag, postingStripCosts, feesplitPostingTagName)
@@ -1531,21 +1531,20 @@ journalAddOrCheckGainPostings verbosetags j = do
     -- zero with the gain included, so the conversion postings must record the
     -- disposed units at cost basis. The balancer could not check that where
     -- the basis or the gain amount was not yet known, so check it now: the
-    -- other postings should sum to the calculated gain (within the precision
-    -- chosen by setLocalGainPrecision, as in checkGain).
+    -- other postings should sum to the calculated gain (as judged by
+    -- isRoundingDifference, as in checkGain).
     -- And when the conversion postings all belong to disposals, check them
     -- against the basis directly: this also catches a wrong amount on a
     -- disposal with no price, which has no gain.
     checkConversionPostings t
       | not (transactionHasCostPostings t) = Right ()
       | not (null disposes), all isDisposePosting costps
-      , not (looksZero (recorded <> maNegate basis)) = Left (conversionBasisErr t (Just recorded))
-      | mixedAmountIsZero gain || looksZero (residual <> maNegate gain) = Right ()
+      , not (isRoundingDifference t (recorded <> maNegate basis)) = Left (conversionBasisErr t (Just recorded))
+      | mixedAmountIsZero gain || isRoundingDifference t (residual <> maNegate gain) = Right ()
       | not (any isGain ps) = Left (noGainPostingErr t gain)
       | otherwise = Left (conversionBasisErr t Nothing)
       where
         ps        = filter isReal (tpostings t)
-        looksZero = mixedAmountLooksZero . setLocalGainPrecision t
         gain      = foldMap postingDisposalGain (tpostings t)
         residual  = foldMap postingBalancingAmount (filter (not . isGain) ps)
         -- the postings whose cost is represented by conversion postings, and the disposals among them
@@ -1599,11 +1598,11 @@ journalAddOrCheckGainPostings verbosetags j = do
     -- Check that the user-written gain amount(s) sum to the calculated
     -- disposal gain (negated). The gain is zero when there is no priced
     -- disposal, eg a gain posting mistakenly written in a lot transfer.
-    -- Like the balancer, this tolerates a difference below the precision
-    -- chosen by setLocalGainPrecision; the written amounts are then made
-    -- exact, so the difference isn't left unaccounted for.
+    -- This tolerates a rounding difference (see isRoundingDifference);
+    -- the written amounts are then made exact, so the difference isn't left
+    -- unaccounted for.
     checkGain t
-      | mixedAmountLooksZero (setLocalGainPrecision t diff) = Right exactGain
+      | isRoundingDifference t diff = Right exactGain
       | otherwise = Left (mismatchErr t gain writtenGain)
       where
         ps          = tpostings t
@@ -1622,6 +1621,23 @@ journalAddOrCheckGainPostings verbosetags j = do
           where
             target = if any inCommodity qs then inCommodity else isGain
             inCommodity q = isGain q && acommodity a `elem` map acommodity (amountsRaw (pamount q))
+
+    -- Is this difference between a written and a calculated amount small enough
+    -- to be due to rounding, up or down, at the entry's local precision for the
+    -- commodity (or at 2 decimals, if that is 0 or unknown) ?
+    -- Ie, is it less than one unit in the last decimal place ?
+    -- The difference is first rounded to one more place. Otherwise the tiny
+    -- error in a repeating decimal unit cost could tip it over the limit,
+    -- in either direction (#2899).
+    isRoundingDifference t = all isSmall . amountsRaw
+      where
+        styles = transactionCommodityStyles t
+        isSmall Amount{acommodity = c, aquantity = q} =
+          abs (roundTo (min 254 places + 1) q) < Decimal places 1
+          where
+            places = case asprecision <$> M.lookup c styles of
+              Just (Precision n) | n >= 1 -> n
+              _                           -> 2
 
     -- Set each component amount's display precision to the entry's local
     -- precision for that commodity.

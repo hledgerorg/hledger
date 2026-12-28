@@ -1031,7 +1031,13 @@ posting amounts in that commodity).
 As a special case, if the local precision is 0 decimal places (or the commodity is absent),
 and if the gain amount is not an integer, it is shown with 2 decimal places.
 
-This tolerance of small imprecisions is similar to how transaction balancing works.
+In the comparison, a difference of less than one unit in the last decimal place is tolerated
+(at 2 decimal places, in the special case above). So a gain can be written rounded up or down.
+This is a little looser than transaction balancing, which tolerates half a unit.
+With a half-unit limit, a gain of exactly half a unit (eg 51.025, written as 51.03) would be accepted or rejected
+depending on the tiny error in a repeating decimal unit cost (#2899).
+For the same reason, the difference is rounded to one more decimal place before it is compared,
+so that being wrong by exactly one unit is always an error.
 If you want a stricter check, write more decimal places in the entry's amounts.
 
 But unlike transaction balancing, the tolerated difference is not left unaccounted for:
