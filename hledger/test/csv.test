@@ -2537,6 +2537,31 @@ $  ./csvtest.sh
 
 >=
 
+# ** 133. CSV parse errors show non-ASCII text correctly, and the right column.
+<
+2026-01-01,ééé"x,1
+RULES
+fields date, description, amount
+$  ./csvtest.sh
+>2 /:1:15:
+  \|
+1 \| 2026-01-01,ééé"x,1
+  \|               \^/
+>=1
+
+# ** 134. The separator can be a non-ASCII character.
+<
+2026-01-01§café, x§1
+RULES
+separator §
+fields date, description, amount
+$  ./csvtest.sh
+2026-01-01 café, x
+    expenses:unknown                               1
+    income:unknown                                -1
+
+>=
+
 # ** .
 #<
 #$  ./csvtest.sh

@@ -159,8 +159,6 @@ library
     , blaze-svg >=0.3.7
     , bytestring
     , call-stack
-    , cassava
-    , cassava-megaparsec
     , cmdargs >=0.10
     , colour >=2.3.6
     , containers >=0.5.9
@@ -222,8 +220,6 @@ test-suite doctest
     , blaze-svg >=0.3.7
     , bytestring
     , call-stack
-    , cassava
-    , cassava-megaparsec
     , cmdargs >=0.10
     , colour >=2.3.6
     , containers >=0.5.9
@@ -286,8 +282,6 @@ test-suite unittest
     , blaze-svg >=0.3.7
     , bytestring
     , call-stack
-    , cassava
-    , cassava-megaparsec
     , cmdargs >=0.10
     , colour >=2.3.6
     , containers >=0.5.9

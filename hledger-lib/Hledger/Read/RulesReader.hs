@@ -53,13 +53,10 @@ import Control.Monad.Fail qualified as Fail
 import Control.Monad.IO.Class     (MonadIO, liftIO)
 import Control.Monad.State.Strict (StateT, get, gets, modify', evalStateT)
 import Control.Monad.Trans.Class  (lift)
-import Data.Char                  (toLower, toUpper, isAsciiLower, isDigit, isSpace, isAlphaNum, ord)
+import Data.Char                  (toLower, toUpper, isAsciiLower, isDigit, isSpace, isAlphaNum)
 import Data.Bifunctor             (first)
 import Data.Bits (xor)
 import Data.ByteString qualified as B
-import Data.ByteString.Lazy qualified as BL
-import Data.Csv qualified as Cassava
-import Data.Csv.Parser.Megaparsec qualified as CassavaMegaparsec
 import Data.Encoding (encodingFromStringExplicit, DynEncoding)
 import Data.Either (fromRight, isLeft, partitionEithers)
 import Data.Functor ((<&>))
@@ -87,10 +84,10 @@ import System.Exit      (ExitCode(..))
 import System.FilePath (isAbsolute, normalise, splitDirectories, stripExtension, takeBaseName, takeDirectory, takeExtension, takeFileName, (<.>), (</>))
 import System.IO       (Handle, hClose, hPutStrLn, stderr, hGetContents')
 import System.Process  (CreateProcess(..), StdStream(CreatePipe), shell, waitForProcess, withCreateProcess)
-import Data.Foldable (asum, toList)
+import Data.Foldable (asum)
 import Text.Megaparsec hiding (match, parse)
 import Text.Megaparsec qualified as P (match)
-import Text.Megaparsec.Char (char, newline, string, digitChar)
+import Text.Megaparsec.Char (char, digitChar, eol, newline, string)
 import Text.Printf (printf)
 
 import Hledger.Data
@@ -2443,30 +2440,31 @@ parseSeparator = specials . T.toLower
         specials "tab"   = Just '\t'
         specials xs      = fst <$> T.uncons xs
 
--- Call parseCassava on a file or stdin, converting the result to ExceptT.
+-- Call parseCsvText on a file or stdin, converting the result to ExceptT.
 parseCsv :: Char -> FilePath -> Text -> ExceptT String IO [CsvRecord]
 parseCsv separator filePath csvtext = ExceptT $
   case filePath of
-    "-" -> parseCassava separator "(stdin)" <$> T.getContents
-    _   -> return $ if T.null csvtext then Right mempty else parseCassava separator filePath csvtext
+    "-" -> parseCsvText separator "(stdin)" <$> T.getContents
+    _   -> return $ if T.null csvtext then Right mempty else parseCsvText separator filePath csvtext
 
--- Parse text into CSV records, using Cassava and the given field separator.
-parseCassava :: Char -> FilePath -> Text -> Either String [CsvRecord]
-parseCassava separator path content =
-  -- XXX we now remove all blank lines before parsing; will Cassava will still produce [""] records ?
-  -- filter (/=[""])
-  either (Left . errorBundlePretty) (Right . parseResultToCsv) <$>
-  CassavaMegaparsec.decodeWith decodeOptions Cassava.NoHeader path $
-  BL.fromStrict $ T.encodeUtf8 content
+-- | Parse text into CSV records, using the given field separator.
+-- The file path is used only in error messages.
+parseCsvText :: Char -> FilePath -> Text -> Either String [CsvRecord]
+parseCsvText separator path = first customErrorBundlePretty . runParser (csvp separator) path
+
+-- | Parse one or more RFC 4180 CSV records, but with the given field separator.
+-- Fields can be enclosed in double quotes, and then can contain separators, newlines,
+-- and double quotes written twice. Unquoted fields can't contain double quotes.
+-- (This accepts the same input as the cassava-megaparsec library, which we used before.)
+csvp :: Char -> SimpleTextParser [CsvRecord]
+csvp separator = sepEndBy1 recordp eol <* eof
   where
-    decodeOptions = Cassava.defaultDecodeOptions {
-                      Cassava.decDelimiter = fromIntegral (ord separator)
-                    }
-    parseResultToCsv :: (Foldable t, Functor t) => t (t B.ByteString) -> [CsvRecord]
-    parseResultToCsv = toListList . unpackFields
-      where
-        toListList = toList . fmap toList
-        unpackFields  = (fmap . fmap) T.decodeUtf8
+    recordp        = notFollowedBy eof *> (sepBy1 fieldp (char separator) <?> "record")
+    fieldp         = quotedfieldp <|> unquotedfieldp <?> "field"
+    quotedfieldp   = between (char '"') (char '"') $ T.intercalate "\"" <$> sepBy1 quotedtextp escapedquotep
+    quotedtextp    = takeWhileP (Just "unescaped character") (/= '"')
+    escapedquotep  = string "\"\"" <?> "escaped double-quote"
+    unquotedfieldp = takeWhileP (Just "unescaped character") (`notElem` [separator, '"', '\n', '\r'])
 
 -- The lazy tuples in these Located* types are ok to use:
 -- they live only briefly, between parsing and transaction conversion,
