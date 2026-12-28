@@ -129,6 +129,7 @@ to avoid interfering with branch switching; RELEASING.md should be updated from 
 1. **rel: update changelogs:** `just changelogs`; edit by hand; `just changelogs-finalise`
 1. **rel: update relnotes:** `just relnotes`; edit (add summary); commit
    - (major release) show the drafted summary to the maintainer and get it confirmed before committing.
+   - (non-preview release, unless it's an older series) update the current release link at the top of relnotes.md.
    - at the top of relnotes.md, (major release) add its summary to the "Major releases" list, and
      (any release with breaking changes) add it to the "Breaking changes" list, with one terse line per breaking change.
    - the credits list is made from git authors, so add contributors who have no commits (eg translators
