@@ -130,7 +130,7 @@ dependencies:
 - http-client
 - http-types
 - microlens >=0.4
-- megaparsec >=9.6.1 && <9.8 || >=9.8.1 && <9.9   # avoid https://github.com/mrkkrp/megaparsec/issues/572; 9.8.3+ is ~10% faster (#612)
+- megaparsec >=9.6.1 && <9.8 || >=9.8.1 && <10.1
 - mtl >=2.2.1
 - open-browser >=0.4   # used only on Windows (Win32 API); 0.5 fixed other platforms
 - process
