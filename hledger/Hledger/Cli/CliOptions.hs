@@ -668,9 +668,11 @@ defaultWidth = 80
 
 -- | Replace any numeric flags (eg -2) with their long form (--depth 2),
 -- as I'm guessing cmdargs doesn't support this directly.
+-- Arguments after a "--" are not flags, and are left alone.
 replaceNumericFlags :: [String] -> [String]
-replaceNumericFlags = map replace
+replaceNumericFlags as = map replace flagsandargs <> rest
   where
+    (flagsandargs, rest) = break (=="--") as
     replace ('-':ds) | not (null ds) && all isDigit ds = "--depth="++ds
     replace s = s
 
@@ -798,7 +800,7 @@ argsMarkRunCommands args'
 --
 getHledgerCliOpts' :: Mode RawOpts -> [String] -> IO CliOpts
 getHledgerCliOpts' mode' args0 = do
-  let rawopts = either usageError id $ process mode' args0
+  let rawopts = either usageError id $ process mode' $ replaceNumericFlags args0
   opts <- rawOptsToCliOpts rawopts
   debugArgs args0 opts
   when (boolopt "help" $ rawopts_ opts) $ runPager longhelp >> exitSuccess

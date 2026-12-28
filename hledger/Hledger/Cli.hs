@@ -104,7 +104,6 @@ import Data.Bifunctor (second)
 import Data.Char (isDigit)
 import Data.Either (isRight)
 import Data.Function ((&))
-import Data.Functor ((<&>))
 import Data.List
 import Data.Maybe (isJust, fromMaybe, fromJust)
 import Data.Text (pack, unpack, Text)
@@ -210,7 +209,7 @@ main = handleExit $ withGhcDebug' $ do
   -- Do some argument preprocessing to help cmdargs
   cliargs <- getArgs
     >>= expandArgsAt         -- interpolate @ARGFILEs
-    <&> replaceNumericFlags  -- convert -NUM to --depth=NUM
+    -- -NUM flags are converted to --depth=NUM later, in finalargs, so that addons receive them unchanged
     -- run's inline-commands marker (argsMarkRunCommands) is inserted later, into finalargs,
     -- so that a -- introduced by a command alias is also handled
   let
@@ -229,9 +228,12 @@ main = handleExit $ withGhcDebug' $ do
 
   -- Identify any --conf/--no-conf options.
   -- Run cmdargs on just the args that look conf-related.
+  -- Flags like -n5 or -nfoo are left out here: they might belong to an addon command.
+  -- If it turns out not to be an addon, they are rejected below.
   let
-    cliconfargs = dropUnsupportedOpts confflagsmode cliargswithoutcmd
-    cliconfrawopts = cmdargsParse "for conf options" confflagsmode cliconfargs
+    parseConfFlags = cmdargsParse "for conf options" confflagsmode . dropUnsupportedOpts confflagsmode
+    startsWithNoConfFlag a = "-n" `isPrefixOf` a && a /= "-n"
+    cliconfrawopts = parseConfFlags $ filter (not . startsWithNoConfFlag) cliargswithoutcmd
 
   -- Read extra general and command-specific args/opts from the config file, if any.
   -- If it can't be read, that's an error, unless the command line doesn't need it.
@@ -272,7 +274,7 @@ main = handleExit $ withGhcDebug' $ do
     cmdaliases = reverse $ confAliases conf  -- reversed so that lookup finds the last definition
     aliasexpansion = expandCommandAlias (isJust . findBuiltinCommand) cmdaliases cmdarg
     (effectivecmdarg, aliasargs) = case aliasexpansion of
-      HledgerCommand c as -> (c, replaceNumericFlags as)
+      HledgerCommand c as -> (c, as)
       ShellCommand   _    -> (cmdarg, [])  -- handled separately below
     isaliascmd = effectivecmdarg /= cmdarg || not (null aliasargs)
 
@@ -336,6 +338,9 @@ main = handleExit $ withGhcDebug' $ do
           <> "or a config file given with --conf; refusing to run it from an automatically-found config file."
     _ -> return ()
 
+  -- Except for an addon command, reject flags joined to -n (like -nN); otherwise the -n would be ignored.
+  unless isaddoncmd $ parseConfFlags cliargswithoutcmd `seq` return ()
+
   -- If a bad command was provided, show that error now, before the full cmdargsParse attempt.
   when badcmdprovided $ do
     let aliasnote = if effectivecmdarg /= cmdarg then " (expanded from the " <> cmdarg <> " command alias)" else ""
@@ -355,7 +360,7 @@ main = handleExit $ withGhcDebug' $ do
     excludedgenargsfromconf = confothergenargs \\ supportedgenargsfromconf
     confcmdargs0
       | null cmdname = []
-      | otherwise    = confLookup cmdname conf & replaceNumericFlags
+      | otherwise    = confLookup cmdname conf
     -- For an addon, prepend a "--" so that cmdargs parses the addon's own flags as
     -- positional args rather than rejecting them. This separator is for parsing only;
     -- it is not part of the args passed on to the addon.
@@ -379,7 +384,7 @@ main = handleExit $ withGhcDebug' $ do
         <> confcmdargs
         <> aliasargs
         <> cliargswithoutcmd
-      & replaceNumericFlags                -- convert any -NUM opts from the config file
+      & replaceNumericFlags                -- convert -NUM to --depth=NUM
       & (if cmdname=="run" then argsMarkRunCommands else id)  -- mark run's inline commands so its -- survives cmdargs (also for an aliased run)
 
   -- finalargs' <- expandArgsAt finalargs  -- expand @ARGFILEs in the config file ? don't bother
