@@ -7878,6 +7878,10 @@ An explicit gain posting can also be written without an amount,
 in which case hledger fills in the calculated gain (as when the gain posting is omitted, but with your choice of account).
 At most one gain posting per entry can be left amountless.
 
+When an explicit gain posting has an amount, hledger checks it against the calculated gain.
+It can be rounded up or down, to the number of decimal places used in the entry
+(so if the gain is 51.025, you can write 51.02 or 51.03).
+
 ### Gain accounts
 
 The **`Gain`** (**`G`**) [account type](#account-types) is a subtype of Revenue.

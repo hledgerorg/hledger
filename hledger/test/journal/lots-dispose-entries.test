@@ -368,8 +368,8 @@ $ hledger -f- print desc:sell --lots
 
 >=
 
-# *** 19. A user-written gain that differs from the calculated gain by more
-# than half a ULP at the entry's local precision is rejected, and the error
+# *** 19. A user-written gain that differs from the calculated gain by one
+# or more units in the entry's last decimal place is rejected, and the error
 # message shows the actual amounts at full precision (so any real
 # discrepancy is visible).
 <
@@ -400,7 +400,7 @@ Postings were read as: unclassified, dispose, gain.
 >=1
 
 # *** 20. A user-written gain that differs from the calculated gain by less
-# than half a unit in the entry's last decimal place is accepted.
+# than one unit in the entry's last decimal place is accepted.
 # hledger then uses the exact calculated gain, so the difference isn't left
 # unaccounted for; print still shows the gain as written.
 <
@@ -490,3 +490,139 @@ This disposal's realised gain amount is wrong.
 
 Postings were read as: unclassified, dispose, gain.
 >= 1
+
+# *** 24. A gain ending in half a unit can be rounded up or down, even when the unit cost
+# is a repeating decimal (24.01/18). The exact gain is -2.005 each time. (#2899)
+<
+commodity AAPL   ; lots:
+
+2026-01-01 buy
+    assets:shares       36 AAPL @@ 48.02 EUR
+    assets:cash
+
+2026-02-01 sell, gain rounded down
+    assets:shares       -9 AAPL @@ 10.00 EUR
+    revenues:gains                 2.00 EUR
+    assets:cash                   10.00 EUR
+
+2026-02-02 sell, gain rounded up
+    assets:shares       -9 AAPL @@ 10.00 EUR
+    revenues:gains                 2.01 EUR
+    assets:cash                   10.00 EUR
+
+$ hledger -f- bal revenues:gains -N -c '1.0000 EUR'
+          4.0100 EUR  revenues:gains
+
+# *** 25. And with an average cost: the example from #2899.
+<
+account assets:shares  ; lots: AVERAGE
+commodity AAPL   ; lots:
+
+2023-03-01
+    assets:cash
+    assets:shares       5 AAPL @@ 326.15 EUR
+
+2023-04-01
+    assets:cash
+    assets:shares       6 AAPL @@ 411.72 EUR
+
+2023-05-01
+    assets:cash
+    assets:shares       4 AAPL @@ 267.12 EUR
+
+2023-06-01
+    assets:cash
+    assets:shares       3 AAPL @@ 192.36 EUR
+
+2023-07-01
+    assets:shares      -9 AAPL @@ 538.65 EUR
+    revenues:gains                 60.02 EUR
+    assets:cash                   538.65 EUR
+
+2023-08-01
+    assets:shares      -9 AAPL @@ 547.65 EUR = 0 AAPL
+    revenues:gains                 51.03 EUR
+    assets:cash                   547.65 EUR
+
+$ hledger -f- bal revenues:gains -N
+          111.05 EUR  revenues:gains
+
+# *** 26. A gain which is wrong by exactly one unit is rejected, also when the unit cost
+# is a repeating decimal (100/6): here, one unit too low.
+<
+commodity AAPL   ; lots:
+
+2026-01-01 buy
+    assets:shares        6 AAPL @@ 100.00 EUR
+    assets:cash
+
+2026-02-01 sell
+    assets:shares       -3 AAPL @@ 60.00 EUR
+    revenues:gains                -9.99 EUR
+    assets:cash                   60.00 EUR
+
+$ hledger -f- check
+>2 /realised gain amount is wrong/
+>=1
+
+# *** 27. And here, one unit too high.
+<
+commodity AAPL   ; lots:
+
+2026-01-01 buy
+    assets:shares        6 AAPL @@ 100.00 EUR
+    assets:cash
+
+2026-02-01 sell
+    assets:shares       -3 AAPL @@ 60.00 EUR
+    revenues:gains               -10.01 EUR
+    assets:cash                   60.00 EUR
+
+$ hledger -f- check
+>2 /realised gain amount is wrong/
+>=1
+
+# *** 28. In an entry with no decimal places, the gain is checked at two decimal places,
+# so a difference just below a whole unit is also rejected. The exact gain is -9.004.
+<
+commodity AAPL   ; lots:
+
+2026-01-01 buy
+    assets:shares        1 AAPL @@ 50.996 EUR
+    assets:cash
+
+2026-02-01 sell
+    assets:shares       -1 AAPL @@ 60 EUR
+    revenues:gains               -10 EUR
+    assets:cash                   60 EUR
+
+$ hledger -f- check
+>2 /realised gain amount is wrong/
+>=1
+
+# *** 29. With equity conversion postings, the cost basis and the gain can both be rounded
+# up or down. The exact cost is 12.005 and the exact gain is -2.005, each time.
+<
+commodity AAPL   ; lots:
+account equity:conversion  ; type: V
+account revenues:gains     ; type: G
+
+2026-01-01 buy
+    assets:shares       36 AAPL @@ 48.02 EUR
+    assets:cash
+
+2026-02-01 sell, rounded down
+    assets:shares       -9 AAPL @@ 10.00 EUR
+    equity:conversion    9 AAPL
+    equity:conversion            -12.00 EUR
+    revenues:gains                 2.00 EUR
+    assets:cash                   10.00 EUR
+
+2026-02-02 sell, rounded up
+    assets:shares       -9 AAPL @@ 10.00 EUR
+    equity:conversion    9 AAPL
+    equity:conversion            -12.01 EUR
+    revenues:gains                 2.01 EUR
+    assets:cash                   10.00 EUR
+
+$ hledger -f- check
