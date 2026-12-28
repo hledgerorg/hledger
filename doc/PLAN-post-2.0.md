@@ -58,7 +58,9 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 ## Docs
 
 - [x] clean up AI.md
-- [ ] analyse the three release note renderings' readability
+- [x] analyse the three release note renderings' readability. Done 2026-12-27: hledger.org was the hardest to read
+  (uneven line spacing, weak headings, loose lists, black text; Hackage's was best). Fixed in site/css/site.css,
+  with a slightly narrower Open Sans that is also a smaller download. Full-width text is kept, by choice.
 - [ ] release notes rewrite pass
 - [ ] move the PTA benchmarks to pta.o, and update
 - [ ] link PTA app benchmarks/overviews/comparisons in a central "PTA apps" place
