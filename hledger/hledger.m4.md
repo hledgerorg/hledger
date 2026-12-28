@@ -7881,6 +7881,8 @@ At most one gain posting per entry can be left amountless.
 When an explicit gain posting has an amount, hledger checks it against the calculated gain.
 It can be rounded up or down, to the number of decimal places used in the entry
 (so if the gain is 51.025, you can write 51.02 or 51.03).
+If the entry has no decimal places, the gain is checked at two decimal places;
+so if the gain is 33.333, write 33.33 (even in a currency like JPY), or omit the amount.
 
 ### Gain accounts
 
@@ -8134,6 +8136,7 @@ When it reports a lot-related error, or a report looks wrong:
   Add the price.
 - "realised gain amount is wrong" means a written gain posting doesn't match the calculated gain;
   the error shows both amounts. Check which lots were selected (`print -a`) and the amounts.
+  If they differ only by rounding, write more decimal places, or omit the amount.
 - "cost basis ... differs from its transacted cost" means an acquisition wrote both a `{}` basis and an `@` cost which don't agree.
   Write just one of them, or see [Basis and transacted cost must agree](#basis-and-transacted-cost-must-agree) for other fixes.
 - "no ... lots available for disposal" means a sale from an account holding none of the commodity.
