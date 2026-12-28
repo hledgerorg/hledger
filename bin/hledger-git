@@ -1,116 +1,151 @@
 #!/usr/bin/env bash
-set -e
+# hledger-git - easy version control for your hledger journal, using git.
+# Works with bash 3.2+ (eg on mac, or Git Bash on Windows).
+# Keep roughly in sync with hledger-jj.
+set -e -o pipefail
 
-# * About
-usage() { line80; cat <<EOF # keep synced with Commands below
-hledger-git - easyish version control for your hledger journal, using git.
+usage() { cat <<'EOF' # keep synced with the commands below
+-------------------------------------------------------------------------------
+hledger-git [COMMAND [OPTS]] - easy version control for hledger journals
 
-An experimental prototype, currently works for the default journal only.
-A git repo in the main file's directory will be autocreated if needed.
+An easy CLI for keeping your data in version control, using git.
+Works for your default journal and its included files only (-f is not supported).
+You can run this tool from any directory.
+Options are passed to git. When running this as "hledger git", write -- before
+any -n or -NUM option (or with hledger <1.50, before any option).
 
-Subcommands:
-
-hledger git [-h|--help]  - show this help
-hledger git record [MSG] - record changes to journal's files (as listed by 'files')
-hledger git status       - show unrecorded changes in journal's files (after first record)
-hledger git log          - list recorded changes in journal's files (after first record)
-hledger git GITARGS      - run another git command in this repo, on all files
-
-The shorter r, s, l command aliases may be used instead.
-Extra/unrecognised arguments are passed to git. Git-specific flags should be preceded by --.
-
-You can install this as more convenient top-level commands by creating
-hledger-record, hledger-status, hledger-log scripts like:
-
-    #!/bin/sh
-    hledger-git record "\$@"
+Commands:
+s, status [OPTS]        - show status of journal files
+d, diff   [OPTS]        - show unrecorded changes in journal files
+c, commit [MSG] [OPTS]  - record changes to journal files, creating a repo if needed
+l, log    [OPTS]        - list recorded changes to journal files
+help                    - show this help
+GITCMD [ARGS]           - run any other git command in the journal's repo, on all files
 
 Examples:
-
-$ hledger git s               # briefly show status of journal's files
-$ hledger git l -10           # briefly list last 10 commits to journal's files
-$ hledger git l -- --stat     # list commits to journal's files, with summaries
-$ hledger git r 'txns' -- -n  # commit changes, ignoring any pre-commit hooks
-
+$ hledger git status
+$ hledger git diff
+$ hledger git commit
+$ hledger git c "new txns"
+$ hledger git c "new txns" -- -n    # ignore any pre-commit hooks
+$ hledger git log -- -n5
+$ hledger-git l -n5 --stat
+$ hledger git push
 EOF
 }
 
-# * Utils
+# You could install this as more convenient top level hledger commands by
+# making hledger-commit, hledger-diff, hledger-status, hledger-log scripts like
+#
+# #!/bin/sh
+# #hledger-commit
+# hledger-git commit "$@"
 
-line80() { cat <<EOF
---------------------------------------------------------------------------------
-EOF
+die() { printf 'hledger-git: %s\n' "$*" >&2; exit 1; }
+
+# List the journal's files, main file first. On Windows, make the paths bash-friendly.
+journal_files() {
+  # shellcheck disable=SC1003
+  case $OSTYPE in
+    msys*|cygwin*) hledger files | tr -d '\r' | tr '\\' '/' ;;
+    *)             hledger files ;;
+  esac
 }
 
-no_repo_msg() {
-    echo "Try this again after 'record'."
+# Print a file's absolute path, with symbolic links resolved.
+# (readlink -f and realpath are not available everywhere.)
+real_path() {
+  local f=$1 target
+  while [[ -L $f ]]; do
+    target=$(readlink "$f")
+    case $target in
+      /*) f=$target ;;
+      *)  f=${f%/*}/$target ;;
+    esac
+  done
+  printf '%s/%s\n' "$(cd -P "${f%/*}" && pwd -P)" "${f##*/}"
 }
 
-MAINFILE=$LEDGER_FILE
-FILES=$(hledger -f "$MAINFILE" files)
-DIR=$(dirname "$MAINFILE")
-# executable name, just one word
-GIT=git
+# Go to the main journal file's directory, setting PATHS to the journal files' paths.
+find_journal() {
+  local files f
+  hash git 2>/dev/null || die "this needs git, which was not found in PATH. See https://git-scm.com"
+  files=$(journal_files)
+  [[ -n $files ]] || die "could not find any journal files"
+  PATHS=()
+  while IFS= read -r f; do PATHS+=("$(real_path "$f")"); done <<<"$files"
+  cd "${PATHS[0]%/*}"
+}
 
-ensure_git() {
-    if ! hash $GIT 2>/dev/null; then
-        cat >&2 <<EOF
-This command requires '$GIT', but it's not installed in \$PATH.
-Please install it (see https://git.org/downloads) and try again.
-EOF
-        exit 1
+have_repo() { git rev-parse --show-toplevel >/dev/null 2>&1; }
+
+# Create a repo in the current directory.
+create_repo() {
+  git init -q
+  echo "Created a git repo in $PWD"
+}
+
+# Set FILES to git patterns matching exactly the journal files.
+# Any files outside the repo are skipped, with a warning.
+# Any untracked files which git has been told to ignore are skipped silently, as jj does.
+find_files() {
+  local root f
+  root=$(git rev-parse --show-toplevel)
+  root=$(cd "$root" && pwd -P)
+  FILES=()
+  for f in "${PATHS[@]}"; do
+    if [[ $f != "${root%/}"/* ]]; then
+      echo "hledger-git: ignoring $f, which is outside the repo" >&2
+    elif ! git check-ignore -q -- "$f"; then
+      FILES+=(":(top,literal)${f#"${root%/}"/}")
     fi
+  done
+  # Without any patterns, git would act on all files.
+  [[ ${#FILES[@]} -gt 0 ]] || die "all of the journal files are ignored by git"
 }
 
-ensure_git_repo() {
-  if [[ $($GIT -C "$DIR" rev-parse --is-inside-work-tree 2> /dev/null) != true ]];  then
-      $GIT init "$DIR"
-      echo "Created git repo in $DIR"
+setup() {
+  find_journal
+  have_repo || die "there is no repo in $PWD yet. 'hledger git commit' will create one."
+  find_files
+}
+
+status() { setup; git status -sb "$@" -- "${FILES[@]}"; }
+
+diff() { setup; git diff "$@" -- "${FILES[@]}"; }
+
+log() { setup; git log --format='%ad %h %s' --date=short "$@" -- "${FILES[@]}"; }
+
+commit() {
+  local msg
+  msg=$(date +'%Y-%m-%d %H:%M')
+  case $1 in
+    -m*|--message*) msg= ;;  # the message is in the options
+    ''|-*)          ;;
+    *)              msg=$1; shift ;;
+  esac
+  find_journal
+  have_repo || create_repo
+  find_files
+  if [[ -z $(git status --porcelain --untracked-files=all -- "${FILES[@]}") ]]; then
+    echo "No changes to record."
+    return
   fi
+  git add -- "${FILES[@]}"
+  # This commits only the journal files, even if others have been staged.
+  git commit ${msg:+-m "$msg"} "$@" -- "${FILES[@]}" || {
+    git reset -q -- "${FILES[@]}"
+    die "commit failed"
+  }
 }
 
-# * Commands
-# keep synced with usage() above
-
-record() {
-    ensure_git
-    ensure_git_repo
-    cd "$DIR"
-    for F in $FILES; do $GIT add "$F"; done || echo "(ignored)" >&2
-    MSG=${1:-$(date +'%Y-%m-%d %H:%M:%S %Z')}
-    if [ $# -ge 1 ]; then
-        shift
-    fi
-    $GIT commit -m "$MSG" "$@" || (echo "error: commit failed" >&2; $GIT reset -q)
-}
-r() { record "$@"; }
-
-status() {
-    ensure_git
-    # short status
-    $GIT --work-tree "$DIR" status -sb "$@" -- $FILES
-    echo
-    # diff
-    $GIT --work-tree "$DIR" diff "$@" -- $FILES
-}
-s() { status "$@"; }
-
-log() {
-    ensure_git
-    # ensure_git_repo
-    # $GIT --work-tree "$DIR" log --format='%C(yellow)%ad %Cred%h%Creset %s%C(bold blue)%d%Creset' --date=short -1000000 "$@"
-    cd "$DIR"
-    # TODO: limit to hledger files
-    $GIT log --format='%ad %h %s' --date=short "$@"
-}
-l() { log "$@"; }
-
-# * Main
-
-# NOTE intended to run Commands but will run any function above
-if [[ "$1" == "-h" ||  "$1" == "--help" || $# == 0 ]]; then usage
-elif declare -f "$1" > /dev/null; then "$@"
-else
-    ensure_git
-    $GIT -C "$DIR" "$@"
-fi
+cmd=${1:-help}
+if [[ $# -gt 0 ]]; then shift; fi
+case $cmd in
+  s|status) status "$@" ;;
+  d|diff)   diff "$@" ;;
+  c|commit) commit "$@" ;;
+  l|log)    log "$@" ;;
+  help|-h|-help|--help) usage ;;
+  *)        find_journal; git "$cmd" "$@" ;;
+esac

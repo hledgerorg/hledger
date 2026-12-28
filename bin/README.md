@@ -321,10 +321,13 @@ checks for no activity in Expense accounts on Buy Nothing Day (or other period).
 [`hledger-git`](https://github.com/hledgerorg/hledger/blob/main/bin/hledger-git)
 provides easy version control for your journal files, using [git](https://git-scm.com).
 Run it with no arguments for help.
+It requires git and bash.
+On Windows, run it directly in Git Bash (`hledger-git status`).
 ```cli
 $ hledger git log
 $ hledger git status
-$ hledger git record [MSG]
+$ hledger git diff
+$ hledger git commit [MSG]
 ```
 
 ### hledger-jj
@@ -332,23 +335,14 @@ $ hledger git record [MSG]
 [`hledger-jj`](https://github.com/hledgerorg/hledger/blob/main/bin/hledger-jj)
 provides easy version control for your journal files, using [jj](https://jj-vcs.github.io)
 (and a git repo).
-This is newer and better than hledger-git and hledger-pijul.
-Unlike most shell scripts here, it requires [ysh](https://oils.pub).
+This is newer than hledger-git, and works similarly.
+It requires jj and bash.
+On Windows, try it in WSL or Git Bash; in Git Bash, run it directly (`hledger-jj status`).
 ```cli
 $ hledger jj log
 $ hledger jj status
 $ hledger jj diff
 $ hledger jj commit [MSG]
-```
-
-### hledger-pijul
-
-[`hledger-pijul`](https://github.com/hledgerorg/hledger/blob/main/bin/hledger-pijul)
-provides easy version control for your journal files, using the [pijul](https://pijul.org) version control system.
-```cli
-$ hledger pijul log
-$ hledger pijul status
-$ hledger pijul record [MSG]
 ```
 
 ### git-pre-commit-hook
