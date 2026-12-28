@@ -75,6 +75,27 @@ argv: [-n]
 $  PATH=$PATH:addons hledger argvdump "Sam's Diner"
 argv: [Sam's Diner]
 
+# ** 18. A numeric flag is passed to the addon unchanged, not as --depth=NUM.
+$  PATH=$PATH:addons hledger argvdump -5 -- -6
+argv: [-5] [-6]
+
+# ** 19. Likewise when written in a config file section or command alias.
+$  printf '[argvdump]\n  -5\n[alias]\n  ad = argvdump -6\n' >$$.conf; PATH=$PATH:addons hledger --conf $$.conf ad -7; rm -f $$.conf
+argv: [-5] [-6] [-7]
+
+# ** 20. A flag beginning with -n, but not exactly -n, is the addon's.
+$  PATH=$PATH:addons hledger -n argvdump -n5 -nfoo
+argv: [-n5] [-nfoo]
+
+# ** 21. With a builtin command, that is an error, rather than ignoring the -n.
+$  hledger -f a.j accounts -nN
+>2 /Unknown flag: -N/
+>=1
+
+# ** 22. After a --, a number with a leading hyphen is an argument, not a depth flag.
+$  printf '2026-01-01\n  (a-1:b)  1\n  (c)  1\n' | hledger -n -f- accounts -- -1
+a-1:b
+
 
 
 #  ** 0. having no addons shouldn't break the commands list (how to test ?)
