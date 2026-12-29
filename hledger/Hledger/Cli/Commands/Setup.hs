@@ -516,9 +516,8 @@ setupJournal meconf = do
       pdesc "accounts of all basic types exist ?"
       if null typesnotfound
       then p Y (concatMap show basictypes <> " accounts detected")
-      else i N (intercalate "/" reportsaffected
-                <> (if length reportsaffected == 1 then " needs " else " need ")
-                <> concatMap show typesnotfound <> " accounts")
+      else i N (concatMap show typesnotfound <> " accounts not detected"
+                <> " (used by " <> intercalate "/" reportsaffected <> ")")
 
       let strict = isJust $ conflookup (\a -> any (==a) ["-s", "--strict"])
 
