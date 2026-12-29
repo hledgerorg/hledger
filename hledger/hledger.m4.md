@@ -4192,29 +4192,29 @@ An amount value can be an [amount expression](#amount-expressions), eg `amount1 
 
 Which amount fields to use depends on how the CSV shows amounts:
 
-1. **If the amount is in a single CSV field:**\
+1. **If the amount is in a single CSV field:**
 
-   a. **If its sign indicates direction of flow:**\
-   Assign it to `amountN`, to set the Nth posting's amount.
-   N is usually 1 or 2 but can go up to 99.
+   - **If its sign indicates direction of flow:**\
+     Assign it to `amountN`, to set the Nth posting's amount.
+     N is usually 1 or 2 but can go up to 99.
 
-   b. **If another field indicates direction of flow:**\
-   Use one or more `if` rules to set the appropriate amount sign. Eg:
-   ```rules
-   # assume a withdrawal unless Type contains "deposit":
-   amount1  -%Amount
-   if %Type deposit
-     amount1  %Amount
-   ```
+   - **If another field indicates direction of flow:**\
+     Use one or more `if` rules to set the appropriate amount sign. Eg:
+     ```rules
+     # assume a withdrawal unless Type contains "deposit":
+     amount1  -%Amount
+     if %Type deposit
+       amount1  %Amount
+     ```
 
-2. **If the amount is in two CSV fields (such as Debit and Credit, or In and Out):**\
+2. **If the amount is in two CSV fields (such as Debit and Credit, or In and Out):**
 
-   a. **If both fields are unsigned:**\
+   - **If both fields are unsigned:**\
      Assign one field to `amountN-in` and the other to `amountN-out`.
      hledger will automatically negate the "out" field,
      and will use whichever field value is non-zero as posting N's amount.
 
-   b. **If either field is signed:**\
+   - **If either field is signed:**\
      You will probably need to override hledger's sign for one or the other field,
      as in the following example:
      ```rules
@@ -4223,8 +4223,8 @@ Which amount fields to use depends on how the CSV shows amounts:
      if %amount1-out [1-9]
       amount1-out -%amount1-out
      ```
- 
-   c. **If both fields can contain a non-zero value (or both can be empty):**\
+
+   - **If both fields can contain a non-zero value (or both can be empty):**\
      The -in/-out rules normally choose the value which is non-zero/non-empty.
      Some value pairs can be ambiguous, such as `1` and `none`.
      For such cases, use [`if` rules](#if) to help select the amount.
