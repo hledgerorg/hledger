@@ -69,13 +69,13 @@ and command options must be written after the command name.
 
 Run commands from the command line:
 ```cli
-hledger -f some.journal run -- balance assets --depth 2 -- balance liabilities -f /some/other.journal --depth 3 --transpose -- stats
+$ hledger -f some.journal run -- balance assets --depth 2 -- balance liabilities -f /some/other.journal --depth 3 --transpose -- stats
 ```
 This would load `some.journal`, run `balance assets --depth 2` on it, then run `balance liabilities --depth 3 --transpose` on `/some/other.journal`, and finally run `stats` on `some.journal`
 
 Run commands from standard input:
 ```cli
-(echo "files"; echo "stats") | hledger -f some.journal run
+$ (echo "files"; echo "stats") | hledger -f some.journal run
 ```
 
 Run commands as a script:
