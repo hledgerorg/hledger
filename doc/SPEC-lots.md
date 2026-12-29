@@ -231,7 +231,9 @@ Partial lot names are also used; these have some or all of the parts missing.
 
 Full lot names can be used, internally or explicitly in the journal, as subaccount names, to identify specific lots within a parent account.
 Eg `assets:stocks:aaaa:{2026-02-10, "label", $50}`.
-This means the label and the cost's commodity symbol may not contain double-quotes, colons, or semicolons.
+The lot name begins at the account name's last `:{` and extends to its end, so the label can contain colons (eg a time of day, `"12:05"`);
+these don't separate account name parts.
+But the label and the cost's commodity symbol may not contain double-quotes or semicolons.
 
 When a lot subaccount is written explicitly in this way, it is equivalent to writing cost basis annotations after the posting amount.
 (See also "Inferring cost basis from lot subaccount names" below.)

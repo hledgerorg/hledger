@@ -365,3 +365,45 @@ $ hledger -f lots-decimal-mark.j bal --lots assets
 --------------------
                2 AAA
        ASIANPAINT 13  
+
+# ** 26. A lot label can contain colons, eg a time of day. The lot subaccount is still
+# recognised as one, so it's hidden by default and doesn't need to be declared. (#2902)
+<
+account assets:cash
+account assets:shares  ; type:A
+commodity $1.00
+commodity AAPL  ; lots:
+
+2026-01-15
+    assets:shares    5 AAPL {2026-01-15, "12:05"} @@ $100
+    assets:cash
+
+$ hledger -f- bal --strict
+            $-100.00  assets:cash
+              5 AAPL  assets:shares
+--------------------
+            $-100.00
+              5 AAPL  
+
+# ** 27. And it is shown by holdings. (#2902)
+<
+commodity $1.00
+commodity AAPL  ; lots:
+
+2026-01-15
+    assets:shares    5 AAPL {2026-01-15, "12:05"} @@ $100
+    assets:cash
+
+$ hledger -f- holdings --lots -O csv
+> /assets:shares:\{2026-01-15, ""12:05"", \$20\.00\}/
+
+# ** 28. And in a written lot subaccount name, as shown by print --lots, it can be read back. (#2902)
+<
+2026-01-15
+    assets:shares:{2026-01-15, "12:05", $20.00}    5 AAPL {2026-01-15, "12:05", $20.00} @@ $100.00
+    assets:cash                                   $-100.00
+
+$ hledger -f- bal --lots assets:shares
+              5 AAPL  assets:shares:{2026-01-15, "12:05", $20.00}
+--------------------
+              5 AAPL  

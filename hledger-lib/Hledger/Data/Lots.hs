@@ -289,19 +289,19 @@ journalAveragePoolCosts :: Journal -> Maybe Day -> M.Map (AccountName, Commodity
 journalAveragePoolCosts j mend =
   M.map (\(units, cost) -> divideAmountAndUpdatePrecision units cost) (journalAveragePoolTotals j mend)
 
--- | If the account name's final colon-separated component is enclosed in @{@
--- and @}@, treat it as a lot subaccount and return @Just (base, "{...}")@.
--- Otherwise return @Nothing@.
+-- | If the account name ends with a lot subaccount - a final part enclosed in @{@ and @}@ -
+-- return @Just (base, "{...}")@. Otherwise return @Nothing@.
+-- The lot subaccount begins at the last @:{@, not the last colon,
+-- since lot labels can contain colons (eg @{2026-01-15, "12:05", $50}@) (#2902).
 -- Full validation of the lot name (parts, dates, costs) is left to 'parseLotName';
 -- this function only identifies candidates so they can be validated uniformly.
 splitLotSubaccount :: AccountName -> Maybe (AccountName, Text)
 splitLotSubaccount a = do
   -- check this first: it's cheap, and rules out almost all account names. (breakOnEnd reverses the text.)
   guard $ "}" `T.isSuffixOf` a
-  let (prefix, leaf) = T.breakOnEnd ":" a
+  let (prefix, content) = T.breakOnEnd ":{" a
   guard $ not (T.null prefix)
-  guard $ "{" `T.isPrefixOf` leaf
-  Just (T.dropEnd 1 prefix, leaf)
+  Just (T.dropEnd 2 prefix, "{" <> content)
 
 -- | Strip any trailing lot subaccount (a final @:{...}@ component) from an
 -- account name. E.g., @\"assets:broker:{2026-01-15, $50}\"@ becomes
