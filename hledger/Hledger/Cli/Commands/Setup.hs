@@ -179,7 +179,7 @@ setupHledger elatestversionnumstr = do
       -- (exitFailure , "Please install this hledger in PATH then run setup again.")
       (return ()   , " Some of this info may not apply to that hledger version. Continuing anyway..")
   case pathexes of
-    [] -> p N failmsg >> failaction
+    [] -> p N (progname <> " was not found in PATH") >> failaction
     exe:_ -> do
       eerrout <- tryHledgerArgs [["--version", "--no-conf"], ["--version"]]
       case eerrout of
