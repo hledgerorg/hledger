@@ -141,7 +141,7 @@ import Data.Decimal (DecimalRaw(..), decimalPlaces, roundTo)
 import Data.Time.Calendar (Day, fromGregorianValid)
 import Text.Printf (printf)
 
-import Hledger.Data.AccountName (accountNameType, parentAccountNames)
+import Hledger.Data.AccountName (accountNameType, parentAccountNames, splitLotSubaccount)
 import Hledger.Data.AccountType (LotDirection(..), accountTypeLotDirection, isAssetType, isEquityType, isLiabilityType, lotDirectionSign)
 import Hledger.Data.Amount (AmountFormat(..), mixed, mixedAmountStripCosts, amountRoundedQuantity, amountSetFullPrecisionUpTo, amountSetPrecisionMin, amountSetQuantity, amountsRaw, divideAmountAndUpdatePrecision, isNegativeAmount, maNegate, maSum, mapMixedAmount, mixedAmount, mixedAmountCost, mixedAmountCostBasis, mixedAmountIsZero, multiplyQuantities, nullmixedamt, noCostFmt, oneLineNoCostFmt, showAmountWith, showAmountsDistinctly, showMixedAmountOneLine, showMixedAmountsDistinctly)
 import Hledger.Data.Errors (makeAccountTagErrorExcerpt, makeCommodityTagErrorExcerpt, makePostingErrorExcerptByIndex, makeTransactionErrorExcerpt, transactionFindPostingIndex)
@@ -288,20 +288,6 @@ journalAveragePoolTotals j mend = M.fromList
 journalAveragePoolCosts :: Journal -> Maybe Day -> M.Map (AccountName, CommoditySymbol) Amount
 journalAveragePoolCosts j mend =
   M.map (\(units, cost) -> divideAmountAndUpdatePrecision units cost) (journalAveragePoolTotals j mend)
-
--- | If the account name ends with a lot subaccount - a final part enclosed in @{@ and @}@ -
--- return @Just (base, "{...}")@. Otherwise return @Nothing@.
--- The lot subaccount begins at the last @:{@, not the last colon,
--- since lot labels can contain colons (eg @{2026-01-15, "12:05", $50}@) (#2902).
--- Full validation of the lot name (parts, dates, costs) is left to 'parseLotName';
--- this function only identifies candidates so they can be validated uniformly.
-splitLotSubaccount :: AccountName -> Maybe (AccountName, Text)
-splitLotSubaccount a = do
-  -- check this first: it's cheap, and rules out almost all account names. (breakOnEnd reverses the text.)
-  guard $ "}" `T.isSuffixOf` a
-  let (prefix, content) = T.breakOnEnd ":{" a
-  guard $ not (T.null prefix)
-  Just (T.dropEnd 2 prefix, "{" <> content)
 
 -- | Strip any trailing lot subaccount (a final @:{...}@ component) from an
 -- account name. E.g., @\"assets:broker:{2026-01-15, $50}\"@ becomes

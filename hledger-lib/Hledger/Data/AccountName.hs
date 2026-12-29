@@ -53,6 +53,7 @@ module Hledger.Data.AccountName (
   ,isSubAccountNameOf
   ,parentAccountName
   ,parentAccountNames
+  ,splitLotSubaccount
   ,subAccountNamesFrom
   ,topAccountNames
   ,topAccountName
@@ -68,7 +69,7 @@ module Hledger.Data.AccountName (
 where
 
 import Control.Applicative ((<|>))
-import Control.Monad (foldM)
+import Control.Monad (foldM, guard)
 import Data.Foldable (asum, find, toList)
 import Data.List.NonEmpty qualified as NE
 import Data.Map qualified as M
@@ -164,11 +165,31 @@ accountNameType :: M.Map AccountName AccountType -> AccountName -> Maybe Account
 accountNameType atypes a = asum (map (`M.lookup` atypes) $ a : parentAccountNames a)
                          <|> accountNameInferType a
 
--- accountNameComponents :: AccountName -> [String]
--- accountNameComponents = splitAtElement acctsepchar
+-- | If the account name ends with a lot subaccount - a final part enclosed in @{@ and @}@ -
+-- return @Just (base, "{...}")@. Otherwise return @Nothing@.
+-- The lot subaccount begins at the last @:{@, not the last colon,
+-- since lot labels can contain colons (eg @{2026-01-15, "12:05", $50}@) (#2902).
+-- Full validation of the lot name (parts, dates, costs) is left to 'parseLotName';
+-- this function only identifies candidates so they can be validated uniformly.
+-- Returns slices of the name, without copying.
+splitLotSubaccount :: AccountName -> Maybe (AccountName, Text)
+splitLotSubaccount a = do
+  -- check this first: it's cheap, and rules out almost all account names. (breakOnEnd reverses the text.)
+  guard $ "}" `T.isSuffixOf` a
+  let (prefix, _) = T.breakOnEnd ":{" a
+  guard $ not (T.null prefix)
+  let base = T.dropEnd 2 prefix
+  Just (base, T.drop (T.length base + 1) a)
 
+-- | Split an account name into its parts. A lot subaccount is one part,
+-- even if its label contains colons; likewise in the functions below.
+--
+-- >>> accountNameComponents "assets:broker:{2026-01-15, \"12:05\", $50}"
+-- ["assets","broker","{2026-01-15, \"12:05\", $50}"]
 accountNameComponents :: AccountName -> [Text]
-accountNameComponents = T.splitOn acctsep
+accountNameComponents a = case splitLotSubaccount a of
+  Just (base, lot) -> accountNameComponents base ++ [lot]
+  Nothing          -> T.splitOn acctsep a
 
 -- | Does this account name have an empty part, from a leading, trailing
 -- or repeated account separator, ignoring any virtual posting brackets ?
@@ -176,13 +197,15 @@ accountNameComponents = T.splitOn acctsep
 accountNameHasEmptyPart :: AccountName -> Bool
 accountNameHasEmptyPart a =
   T.null a' || acctsep `T.isPrefixOf` a' || acctsep `T.isSuffixOf` a' || (acctsep <> acctsep) `T.isInfixOf` a'
-  where a' = accountNameWithoutPostingType a
+  where
+    a' = maybe name fst $ splitLotSubaccount name  -- a lot label may contain anything
+    name = accountNameWithoutPostingType a
 
 accountNameFromComponents :: [Text] -> AccountName
 accountNameFromComponents = T.intercalate acctsep
 
 accountLeafName :: AccountName -> Text
-accountLeafName = T.takeWhileEnd (/= acctsepchar)
+accountLeafName a = maybe (T.takeWhileEnd (/= acctsepchar) a) snd $ splitLotSubaccount a
 
 -- | Truncate all account name components but the last to two characters.
 accountSummarisedName :: AccountName -> Text
@@ -204,7 +227,9 @@ accountSummarisedName a
 -- 2
 accountNameLevel :: AccountName -> Int
 accountNameLevel "" = 0
-accountNameLevel a = T.length (T.filter (==acctsepchar) a) + 1
+accountNameLevel a = case splitLotSubaccount a of
+  Just (base, _) -> accountNameLevel base + 1
+  Nothing        -> T.length (T.filter (==acctsepchar) a) + 1
 
 -- | A top-level account prefixed to some accounts in budget reports.
 -- Defined here so it can be ignored by accountNameDrop.
@@ -303,7 +328,7 @@ topAccountName = T.takeWhile (/= acctsepchar)
 -- | The parent of an account name, or "" if it has none. ("a:b:c" -> "a:b").
 -- Returns a slice of the name, without copying.
 parentAccountName :: AccountName -> AccountName
-parentAccountName = T.dropEnd 1 . T.dropWhileEnd (/= acctsepchar)
+parentAccountName a = maybe (T.dropEnd 1 $ T.dropWhileEnd (/= acctsepchar) a) fst $ splitLotSubaccount a
 
 parentAccountNames :: AccountName -> [AccountName]
 parentAccountNames a = parentAccountNames' $ parentAccountName a
@@ -464,6 +489,19 @@ tests_AccountName = testGroup "AccountName" [
    testCase "accountNameHasEmptyPart" $ do
     map accountNameHasEmptyPart ["a", "a:b", "(a:b)", "[a]:b", "a::b", ":a", "a:", "(a:)", "[:a]", ":"]
       @?= [False, False, False, False, True, True, True, True, True, True]
+    map accountNameHasEmptyPart ["a:{2026-01-15, \"b::c\", $50}", "a::{2026-01-15, $50}", ":{2026-01-15, $50}"]
+      @?= [False, True, True]
+  ,testCase "lot subaccount is one part" $ do
+    let lot = "{2026-01-15, \"12:05\", $50}"
+        a   = "a:b:" <> lot
+    accountNameComponents a @?= ["a", "b", lot]
+    accountLeafName a       @?= lot
+    accountNameLevel a      @?= 3
+    parentAccountNames a    @?= ["a:b", "a"]
+    expandAccountName a     @?= ["a", "a:b", a]
+    clipAccountNameTo 2 a   @?= "a:b"
+    -- only a final part enclosed in braces is a lot subaccount
+    accountNameComponents "a:{b:c}:d" @?= ["a", "{b", "c}", "d"]
   ,testCase "accountNameTreeFrom" $ do
     accountNameTreeFrom ["a"]       @?= Node "root" [Node "a" []]
     accountNameTreeFrom ["a","b"]   @?= Node "root" [Node "a" [], Node "b" []]

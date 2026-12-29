@@ -407,3 +407,27 @@ $ hledger -f- bal --lots assets:shares
               5 AAPL  assets:shares:{2026-01-15, "12:05", $20.00}
 --------------------
               5 AAPL  
+
+# ** 29. A lot subaccount is one account name part, even if its label contains colons:
+# --depth doesn't cut it. (#2902)
+<
+2026-01-15
+    assets:shares    5 AAPL {2026-01-15, "12:05", $20.00} @@ $100.00
+    assets:cash
+
+$ hledger -f- bal --lots --depth 3 assets:shares
+              5 AAPL  assets:shares:{2026-01-15, "12:05", $20.00}
+--------------------
+              5 AAPL  
+
+# ** 30. And tree mode doesn't split it. (#2902)
+<
+2026-01-15
+    assets:shares    5 AAPL {2026-01-15, "12:05", $20.00} @@ $100.00
+    assets:cash
+
+$ hledger -f- accounts --lots --tree
+assets
+  cash
+  shares
+    {2026-01-15, "12:05", $20.00}

@@ -547,7 +547,7 @@ otherLabel t nothers sized = label{lbTipLines = take maxlisted members ++ more}
       | otherwise = plainLabel $ I18n.trn t n "other ({n} account)" "other ({n} accounts)"
     accts = map fst sized
     n = length accts
-    parent = case map (T.splitOn ":") accts of
+    parent = case map accountNameComponents accts of
       []     -> ""
       p : ps -> T.intercalate ":" $ foldl' commonPrefix p ps
     commonPrefix a b = map fst $ takeWhile (uncurry (==)) $ zip a b

@@ -1071,13 +1071,13 @@ reportTable isTree mfold headingExtra header sections footer =
     -- (direction: rtl) from reordering the name.
     cellHtml c
       | "acct-split" `elem` T.words (textFromClass (cellClass c))
-      , (path, leaf) <- T.breakOnEnd ":" (cellContent c)
+      , let path = parentAccountName (cellContent c)
       , not (T.null path)
       = (H.toHtml <$> c)
           { cellContent =
-              (H.span ! A.class_ "acct-path") (H.span $ H.toHtml $ T.init path)
+              (H.span ! A.class_ "acct-path") (H.span $ H.toHtml path)
               <> H.toHtml (":" :: Text)
-              <> (H.span ! A.class_ "acct-leaf") (H.toHtml leaf) }
+              <> (H.span ! A.class_ "acct-leaf") (H.toHtml $ accountLeafName (cellContent c)) }
       | otherwise = H.toHtml <$> c
     -- The nbsp indent the renderer gives tree-mode account names, as
     -- padding instead (hledger.css indents by the depth class), so the
