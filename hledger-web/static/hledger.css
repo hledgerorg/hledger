@@ -855,7 +855,11 @@ ul {
     overflow-x: auto;
 }
 
+/* clear: start below the whole header row. Otherwise, when the sidebar
+   button's box is even slightly taller than the title's (as in Firefox on
+   Windows), the floated sidebar catches on it and lands under the title. */
 #sidebar-menu {
+    clear: left;
     overflow:hidden;
     border-right: 1px solid var(--sidebar-rule);
 }

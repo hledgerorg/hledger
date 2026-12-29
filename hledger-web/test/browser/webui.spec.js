@@ -198,6 +198,27 @@ test.describe('search', () => {
 
 });
 
+test.describe('page layout', () => {
+
+  // The header's two boxes can differ slightly in height, depending on the
+  // browser and fonts (#2900).
+  for (const taller of ['#spacer', '#topbar']) {
+    test(`the sidebar is at the left, below the header, when ${taller} is the taller part of it`, async ({ page }) => {
+      await page.goto('/journal');
+      await page.locator(taller).evaluate(e => { e.style.paddingBottom = '2px'; });
+      const header = await page.locator(taller).boundingBox();
+      const sidebar = await page.locator('#sidebar-menu').boundingBox();
+      const main = await page.locator('#main-content').boundingBox();
+      expect(sidebar.x).toBe(0);
+      expect(sidebar.y).toBeCloseTo(header.y + header.height, 1);
+      expect(main.x).toBeCloseTo(sidebar.width, 1);
+      expect(main.y).toBeCloseTo(sidebar.y, 1);
+      expect(pageErrors).toEqual([]);
+    });
+  }
+
+});
+
 test.describe('keyboard shortcuts', () => {
 
   test('"s" toggles the sidebar, and the choice survives navigation', async ({ page }) => {
