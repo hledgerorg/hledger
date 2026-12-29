@@ -138,7 +138,8 @@ fromorg = "-f org-smart"
 -- So +smart here can fix unwanted smart typography that may have crept in,
 -- eg from org docs (see above).
 --
-towebmd = "-t markdown+smart-fenced_divs-fenced_code_attributes-simple_tables-multiline_tables-grid_tables-raw_attribute --markdown-headings=atx"
+-- Don't add -fenced_code_attributes here: with it, pandoc 3.12 drops most code blocks' language labels.
+towebmd = "-t markdown+smart-fenced_divs-simple_tables-multiline_tables-grid_tables-raw_attribute --markdown-headings=atx"
 
 
 main = do
