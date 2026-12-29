@@ -16,7 +16,7 @@ It will use ANSI color by default, unless disabled by NO_COLOR or --color=n.
 It does not use a pager or a config file.
 
 It expects that the hledger version you are running is installed in your PATH.
-If not, it will stop until you have done that (to keep things simple).
+If not, it will say so and continue, but some of the information may not apply to the hledger version in your PATH.
 
 Example:
 ```cli
