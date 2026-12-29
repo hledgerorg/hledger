@@ -259,7 +259,7 @@ setupTerminal meconf = do
   let dumbterminal = (map toLower <$> mterm) == Just "dumb"
   case mterm of
     Nothing -> i N "terminal type is unknown"
-    Just v  -> i Y $ v <> if dumbterminal then " (color and styles will not be used)" else ""
+    Just v  -> i Y $ v <> if dumbterminal then " (disables color and styles by default)" else ""
 
   pdesc "the terminal supports ANSI color ?"
   isterminal <- hIsTerminalDevice stdout
@@ -289,17 +289,16 @@ setupTerminal meconf = do
         return $ Just $ parseYNA arg
 
   -- Use the same logic as the rest of hledger, and explain a negative result.
+  -- This is about hledger's default behaviour, so setup's own --color option is ignored.
   -- (The config file is not applied to setup itself, so its --color is checked here.)
   pdesc "hledger will use color by default ?"
   usecolor <- case meconfigcolor of
     Just (Right Yes) -> return True
     Just (Right No)  -> return False
-    _                -> useColorOnStdout
-  coloropt <- colorOption
+    _                -> useColorOnHandleByDefault stdout
   if usecolor then p Y ""
   else i N $ if
     | meconfigcolor == Just (Right No) -> "disabled by config file"
-    | coloropt == No                   -> "disabled by --color"
     | isJust mnocolor                  -> "disabled by NO_COLOR"
     | dumbterminal                     -> "disabled by TERM=dumb"
     | not isterminal                   -> "stdout is not a terminal"
