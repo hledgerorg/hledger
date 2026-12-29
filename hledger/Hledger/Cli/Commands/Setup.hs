@@ -449,7 +449,7 @@ setupJournal meconf = do
         undeclaredcommodities = journalUndeclaredCommodities j  -- same logic as "hledger check commodities"
       if null undeclaredcommodities
       then p Y (show numcommodities <> " commodities")
-      else p N (show (length undeclaredcommodities) <> " undeclared commodities")
+      else i N (show (length undeclaredcommodities) <> " undeclared commodities")
 
       let
         -- The basic types which the bs/bse/is/cf reports depend on
