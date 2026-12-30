@@ -31,9 +31,17 @@ See also the hledger changelog.
 
 - In watch mode, reloading after a file change no longer hides a recently shown warning.
 
+[#632]: https://github.com/hledgerorg/hledger/issues/632
+
+
+# 2.0.4 2026-12-30
+
 - Opening an editor (or hledger-iadd) now works when the file's path contains characters special to the shell, such as `&` or `(`.
 
-[#632]: https://github.com/hledgerorg/hledger/issues/632
+- Lot labels containing a colon are now handled correctly, as in hledger.
+  ([#2902])
+
+[#2902]: https://github.com/hledgerorg/hledger/issues/2902
 
 
 # 2.0.3 2026-12-27

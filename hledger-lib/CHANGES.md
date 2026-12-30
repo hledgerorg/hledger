@@ -27,9 +27,6 @@ For user-visible changes, see the hledger package changelog.
   and `accountNameApplyAliasesMemo` is removed.
   Parsers changing the account aliases in effect should use the new `setAccountAliases`, which also resets the parse state's cache of aliased names.
 
-- `Journal` has a new field, `jsourcefailed`, and `ImportState` has a new constructor, `FailedSourceState`,
-  for when a CSV rules file's data generating command fails.
-
 ## Improvements
 
 - Hledger.Write.Edit is a new module for editing journal files in place.
@@ -42,11 +39,27 @@ For user-visible changes, see the hledger package changelog.
 
 - The fields of `PriceDirective` are now strict, which saves memory.
 
-- `quoteForCommandLine` now also quotes `|` and `;`, and `shellQuoteIfNeeded` now quotes all special shell characters (except on Windows).
-
 - hledger-lib now depends on hashable.
 
 [#632]: https://github.com/hledgerorg/hledger/issues/632
+
+
+# 2.0.4 2026-12-30
+
+## Breaking changes
+
+- `Journal` has a new field, `jsourcefailed`, and `ImportState` has a new constructor, `FailedSourceState`,
+  for when a CSV rules file's data generating command fails.
+
+- Functions which split account names, such as `accountNameComponents`, `accountNameLevel` and `parentAccountName`,
+  now treat a lot subaccount name as one part, even if it contains colons.
+
+## Improvements
+
+- `quoteForCommandLine` now also quotes `|` and `;`, and `shellQuoteIfNeeded` now quotes all special shell characters (except on Windows).
+
+- New functions: `splitLotSubaccount` (Hledger.Data.AccountName), `transactionPostingIndex` (Hledger.Data.Errors),
+  `useColorOnHandleByDefault` (Hledger.Utils.IO).
 
 
 # 2.0.3 2026-12-27
