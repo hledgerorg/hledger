@@ -203,7 +203,7 @@ journalCheckCommodities j = do
         --                 ^^^^^^^^^^^^^^
         -- XXX refine this region when it's easy
         finderrcols p' t txntxt =
-          case transactionFindPostingIndex (==p') t of
+          case transactionPostingIndex p' t of
             Nothing     -> Nothing
             Just pindex -> Just (amtstart, Just amtend)
               where

@@ -16,9 +16,11 @@ module Hledger.Data.Errors (
   makePostingAccountErrorExcerpt,
   makeBalanceAssertionErrorExcerpt,
   transactionFindPostingIndex,
+  transactionPostingIndex,
 )
 where
 
+import Control.Applicative ((<|>))
 import Data.Function ((&))
 import Data.List (find)
 import Data.Text (Text)
@@ -169,9 +171,7 @@ makePostingErrorExcerpt p findpostingerrorcolumns =
     Just t  -> (f, errabsline, merrcols, ex)
       where
         (SourcePos f tl _) = fst $ tsourcepos t
-        -- p had cost removed in balanceTransactionAndCheckAssertionsB,
-        -- must remove them from t's postings too (#2083)
-        mpindex = transactionFindPostingIndex ((==p).postingStripCosts) t
+        mpindex = transactionPostingIndex p t
         errrelline = case mpindex of
           Nothing -> 0
           Just pindex ->
@@ -247,6 +247,18 @@ transactionFindPostingIndex :: (Posting -> Bool) -> Transaction -> Maybe Int
 transactionFindPostingIndex ppredicate = 
   fmap fst . find (ppredicate.snd) . zip [1..] . tpostings
 
+-- | Find the 1-based index of this posting in this transaction.
+-- If there's no exact match, costs are ignored, since they may have been removed
+-- from the posting (as in balanceTransactionAndCheckAssertionsB, #2083);
+-- but then, if several postings match, none is chosen, to avoid blaming the wrong one.
+transactionPostingIndex :: Posting -> Transaction -> Maybe Int
+transactionPostingIndex p t =
+  transactionFindPostingIndex (==p) t
+  <|> case filter (sameExceptCost . snd) $ zip [1..] $ tpostings t of
+        [(i, _)] -> Just i
+        _        -> Nothing
+  where sameExceptCost = (== postingStripCosts p) . postingStripCosts
+
 -- | From the given posting, make an error excerpt showing the transaction with
 -- this posting's account part highlighted.
 makePostingAccountErrorExcerpt :: Posting -> (FilePath, Int, Maybe (Int, Maybe Int), Text)
@@ -270,7 +282,7 @@ makeBalanceAssertionErrorExcerpt p = makePostingErrorExcerpt p finderrcols
         (col, col2) =
           let def = (5, maximum (map T.length $ T.lines trendered))  -- fallback: underline whole posting. Shouldn't happen.
           in
-            case transactionFindPostingIndex (==p') t of
+            case transactionPostingIndex p' t of
               Nothing  -> def
               Just idx -> fromMaybe def $ do
                 let
