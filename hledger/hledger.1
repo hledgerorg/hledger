@@ -1,6 +1,6 @@
 .\"t
 
-.TH "HLEDGER" "1" "December 2026" "hledger-2.0.3 " "hledger User Manuals"
+.TH "HLEDGER" "1" "December 2026" "hledger-2.0.4 " "hledger User Manuals"
 
 
 
@@ -24,7 +24,7 @@ accounting and a simple, editable file format.
 hledger is inspired by and largely compatible with ledger(1), and
 largely interconvertible with beancount(1).
 .PP
-This manual is for hledger\(aqs command line interface, version 2.0.3.
+This manual is for hledger\(aqs command line interface, version 2.0.4.
 It also describes the common options, file formats and concepts used by
 all hledger programs.
 It might accidentally teach you some bookkeeping/accounting as well!
@@ -6345,7 +6345,8 @@ It does not use a pager or a config file.
 .PP
 It expects that the hledger version you are running is installed in your
 PATH.
-If not, it will stop until you have done that (to keep things simple).
+If not, it will say so and continue, but some of the information may not
+apply to the hledger version in your PATH.
 .PP
 Example:
 .IP
@@ -11018,6 +11019,8 @@ If a data cleaning command fails, hledger will fail and show the error
 output in the error message.
 If a data generating command fails, hledger will show the error as a
 warning and continue, treating this as if no data was found.
+Then \f[CR]import\f[R] says that it could not get data for this rules
+file, and leaves its record of already seen transactions unchanged.
 .PP
 These commands run in an \f[CR]import \-\-dry\-run\f[R] too, since their
 output is needed to preview the data.
@@ -11804,24 +11807,22 @@ interacts with sign handling).
 Which amount fields to use depends on how the CSV shows amounts:
 .IP "1." 3
 \f[B]If the amount is in a single CSV field:\f[R]
-.PD 0
-.P
-.PD
 .RS 4
-.IP "a." 3
+.IP \(bu 2
 \f[B]If its sign indicates direction of flow:\f[R]
 .PD 0
 .P
 .PD
 Assign it to \f[CR]amountN\f[R], to set the Nth posting\(aqs amount.
 N is usually 1 or 2 but can go up to 99.
-.IP "b." 3
+.IP \(bu 2
 \f[B]If another field indicates direction of flow:\f[R]
 .PD 0
 .P
 .PD
 Use one or more \f[CR]if\f[R] rules to set the appropriate amount sign.
 Eg:
+.RS 2
 .IP
 .EX
 # assume a withdrawal unless Type contains \(dqdeposit\(dq:
@@ -11830,14 +11831,12 @@ if %Type deposit
   amount1  %Amount
 .EE
 .RE
+.RE
 .IP "2." 3
 \f[B]If the amount is in two CSV fields (such as Debit and Credit, or In
 and Out):\f[R]
-.PD 0
-.P
-.PD
 .RS 4
-.IP "a." 3
+.IP \(bu 2
 \f[B]If both fields are unsigned:\f[R]
 .PD 0
 .P
@@ -11846,13 +11845,14 @@ Assign one field to \f[CR]amountN\-in\f[R] and the other to
 \f[CR]amountN\-out\f[R].
 hledger will automatically negate the \(dqout\(dq field, and will use
 whichever field value is non\-zero as posting N\(aqs amount.
-.IP "b." 3
+.IP \(bu 2
 \f[B]If either field is signed:\f[R]
 .PD 0
 .P
 .PD
 You will probably need to override hledger\(aqs sign for one or the
 other field, as in the following example:
+.RS 2
 .IP
 .EX
 # Negate the \-out value, but only if it is not empty:
@@ -11860,8 +11860,8 @@ fields date, description, amount1\-in, amount1\-out
 if %amount1\-out [1\-9]
  amount1\-out \-%amount1\-out
 .EE
-.PP
-c.
+.RE
+.IP \(bu 2
 \f[B]If both fields can contain a non\-zero value (or both can be
 empty):\f[R]
 .PD 0
@@ -11874,7 +11874,16 @@ Some value pairs can be ambiguous, such as \f[CR]1\f[R] and
 For such cases, use \f[CR]if\f[R] rules to help select the amount.
 Eg, to handle the above you could select the value containing non\-zero
 digits:
-\f[CR]rules   fields date, description, in, out   if %in [1\-9]    amount1 %in   if %out [1\-9]    amount1 %out\f[R]
+.RS 2
+.IP
+.EX
+fields date, description, in, out
+if %in [1\-9]
+ amount1 %in
+if %out [1\-9]
+ amount1 %out
+.EE
+.RE
 .RE
 .IP "3." 3
 \f[B]If you want posting 2\(aqs amount converted to cost:\f[R]
@@ -16945,6 +16954,14 @@ An explicit gain posting can also be written without an amount, in which
 case hledger fills in the calculated gain (as when the gain posting is
 omitted, but with your choice of account).
 At most one gain posting per entry can be left amountless.
+.PP
+When an explicit gain posting has an amount, hledger checks it against
+the calculated gain.
+It can be rounded up or down, to the number of decimal places used in
+the entry (so if the gain is 51.025, you can write 51.02 or 51.03).
+If the entry has no decimal places, the gain is checked at two decimal
+places; so if the gain is 33.333, write 33.33 (even in a currency like
+JPY), or omit the amount.
 .SS Gain accounts
 The \f[B]\f[CB]Gain\f[B]\f[R] (\f[B]\f[CB]G\f[B]\f[R]) account type is a
 subtype of Revenue.
@@ -17242,6 +17259,8 @@ Add the price.
 \(dqrealised gain amount is wrong\(dq means a written gain posting
 doesn\(aqt match the calculated gain; the error shows both amounts.
 Check which lots were selected (\f[CR]print \-a\f[R]) and the amounts.
+If they differ only by rounding, write more decimal places, or omit the
+amount.
 .IP \(bu 2
 \(dqcost basis ...
 differs from its transacted cost\(dq means an acquisition wrote both a
