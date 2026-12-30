@@ -70,3 +70,23 @@ $ hledger -f- check commodities
   \|                \^\^\^\^\^\^\^
 /
 >=1
+
+# ** 9. An undeclared commodity appearing only in a cost is noticed when it's inferred in another posting,
+# but the posting where it was written is marked.
+<
+commodity A
+commodity X
+
+2024-01-01
+    b    5 A @ 1 X
+    b    5 A @ 1 Y
+    c
+$ hledger -f- check commodities
+>2 /-:6:
+  \| 2024-01-01
+  \|     b +5 A @ 1 X
+6 \|     b +5 A @ 1 Y
+  \| +\^\^\^\^\^\^\^\^\^
+  \|     c
+/
+>=1

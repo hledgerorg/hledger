@@ -144,9 +144,9 @@ import Text.Printf (printf)
 import Hledger.Data.AccountName (accountNameType, parentAccountNames, splitLotSubaccount)
 import Hledger.Data.AccountType (LotDirection(..), accountTypeLotDirection, isAssetType, isEquityType, isLiabilityType, lotDirectionSign)
 import Hledger.Data.Amount (AmountFormat(..), mixed, mixedAmountStripCosts, amountRoundedQuantity, amountSetFullPrecisionUpTo, amountSetPrecisionMin, amountSetQuantity, amountsRaw, divideAmountAndUpdatePrecision, isNegativeAmount, maNegate, maSum, mapMixedAmount, mixedAmount, mixedAmountCost, mixedAmountCostBasis, mixedAmountIsZero, multiplyQuantities, nullmixedamt, noCostFmt, oneLineNoCostFmt, showAmountWith, showAmountsDistinctly, showMixedAmountOneLine, showMixedAmountsDistinctly)
-import Hledger.Data.Errors (makeAccountTagErrorExcerpt, makeCommodityTagErrorExcerpt, makePostingErrorExcerptByIndex, makeTransactionErrorExcerpt, transactionPostingIndex)
+import Hledger.Data.Errors (makeAccountTagErrorExcerpt, makeCommodityTagErrorExcerpt, isGeneratedPosting, makePostingAccountErrorExcerpt, makePostingErrorExcerpt, makeTransactionErrorExcerpt, transactionAsWritten, writtenPostings)
 import Hledger.Data.Journal (journalAccountLotsTags, journalAccountType, journalAccountUsesNoLots, journalBaseGainAccount, journalCommodityLotsMethod, journalCommodityStylesWith, journalCommodityUsesLots, journalInheritedAccountTags, journalLotfulCommodities, journalMapPostings, journalMapTransactions, journalPostings, journalTieTransactions, parseReductionMethod)
-import Hledger.Data.Posting (atcostDisposalTagName, isAcquirePosting, isDisposePosting, isGainPosting, conversionPostingTagName, generatedPostingTagName, hasAmount, isReal, isVirtual, lotParentAssertionTagName, lotsplitPostingTagName, nullposting, originalPosting, postingAddHiddenAndMaybeVisibleTag, postingCostIsRedundant, postingRemoveHiddenAndVisibleTag, postingDate, postingHasTag, feesplitPostingTagName)
+import Hledger.Data.Posting (atcostDisposalTagName, isAcquirePosting, isDisposePosting, isGainPosting, conversionPostingTagName, generatedPostingTagName, hasAmount, isReal, lotParentAssertionTagName, lotsplitPostingTagName, nullposting, originalPosting, postingAddHiddenAndMaybeVisibleTag, postingCostIsRedundant, postingRemoveHiddenAndVisibleTag, postingDate, postingHasTag, feesplitPostingTagName)
 import Hledger.Data.Transaction (transactionCommodityStyles, txnTieKnot)
 import Hledger.Data.Types
 import Hledger.Utils (dbg5, dbg5With)
@@ -1441,10 +1441,10 @@ journalCheckAcquireBasis j = do
       where
         checkPosting (idx, p)
           | isReal p, Just dir <- journalLotDirection j (paccount p) = do
-              as <- mapM (checkAmount dir idx p) (amountsRaw (pamount p))
+              as <- mapM (checkAmount dir idx) (amountsRaw (pamount p))
               Right p{pamount = mixed as}
           | otherwise = Right p
-        checkAmount dir idx p a = case (acostbasis a, acost a) of
+        checkAmount dir idx a = case (acostbasis a, acost a) of
           (Just cb@CostBasis{cbCost = Just basis}, Just tc)
             | isLotInflow dir a  -- acquire-shaped (a disposal's basis and sale price are expected to differ)
             , let transacted = amountCostToUnitCost (aquantity a) tc
@@ -1455,10 +1455,10 @@ journalCheckAcquireBasis j = do
               | aquantity basis == aquantity transacted = Right a
               | roundTo (writtenPlaces basis) (aquantity transacted) == aquantity basis
                   = Right a{acostbasis = Just cb{cbCost = Just transacted}}
-              | otherwise = Left (acquireBasisErr t idx p basis transacted)
+              | otherwise = Left (acquireBasisErr t idx basis transacted)
         writtenPlaces = decimalPlaces . aquantity  -- trailing zeros included: {$46.00} is not $45.56
 
-    acquireBasisErr t idx p basis transacted =
+    acquireBasisErr t idx basis transacted =
       printf "%s:%d:\n%s\n" f l (T.unpack ex)
       ++ "This acquire posting's cost basis (" ++ basisStr
       ++ ") differs from its transacted cost (" ++ transactedStr ++ ").\n"
@@ -1468,9 +1468,7 @@ journalCheckAcquireBasis j = do
       ++ "  - use {{TotalCost}} or write the per-unit basis at higher precision\n"
       ++ "  - if the difference is real (gift, NSO, RSU, etc.), fund it via a separate posting"
       where
-        col1 = 5 + if isVirtual p then 1 else 0
-        col2 = col1 + T.length (paccount $ originalPosting p) - 1
-        (f, l, _mcols, ex) = makePostingErrorExcerptByIndex (transactionAsWritten t) (asWrittenPostingIndex t idx) (Just (col1, Just col2))
+        (f, l, _mcols, ex) = makePostingAccountErrorExcerpt t idx
         (basisStr, transactedStr) =
           showAmountsDistinctly oneLineNoCostFmt{displayZeroCommodity=True} basis transacted
 
@@ -1948,7 +1946,7 @@ unclassifiedLotWarning j t idx p =
         []    -> "this posting involves a lotful commodity"
       inferrednote = if hasAmount (originalPosting p) then "" else
         " (with inferred amount " ++ showMixedAmountOneLine (pamount p) ++ ")"
-      (f, line, _, ex) = makePostingErrorExcerptByIndex (transactionAsWritten t) (asWrittenPostingIndex t idx) Nothing
+      (f, line, _, ex) = makePostingErrorExcerpt t idx (\_ _ -> Nothing)
       shortnote
         | journalLotDirection j (paccount p) == Just Short =
             "\n(Liability accounts hold short positions, and transferring those between\n"
@@ -2013,46 +2011,6 @@ findDatesNeedingLabels txns =
       Just cb -> getLotDate t cb
       Nothing -> tdate t
 
--- | Revert a transaction to (approximately) the form the user wrote, for
--- error display: postings are reverted to their original parse-time form,
--- a posting split across lots appears once, and generated postings are dropped.
--- This keeps error excerpts looking like the journal file rather than the processed in-memory entry (#2686).
-transactionAsWritten :: Transaction -> Transaction
-transactionAsWritten t = t{tpostings = map originalPosting $ writtenPostings t}
-
--- | A transaction's postings which correspond to the ones written: not generated postings,
--- and of the fragments of a posting split across lots, only the first.
-writtenPostings :: Transaction -> [Posting]
-writtenPostings t =
-  [q | (q, later) <- zip ps (laterLotSplitFragments ps), not later, not (isGeneratedPosting q)]
-  where ps = tpostings t
-
--- | For each posting, is it a later fragment of a posting split across lots ?
--- Fragments of the same written posting are adjacent, tagged 'lotsplitPostingTagName',
--- and share their original posting (as in 'journalCollapseLotDetail').
-laterLotSplitFragments :: [Posting] -> [Bool]
-laterLotSplitFragments ps = zipWith sibling (Nothing : map Just ps) ps
-  where
-    sibling (Just prev) p = isFragment prev && isFragment p && poriginal prev == poriginal p
-    sibling Nothing _     = False
-    isFragment = postingHasTag lotsplitPostingTagName
-
--- | Map a 0-based index into a transaction's postings to the corresponding
--- index in the 'transactionAsWritten' form (which omits generated postings,
--- and shows a posting split across lots once).
-asWrittenPostingIndex :: Transaction -> Int -> Int
-asWrittenPostingIndex t idx = case drop idx laters of
-  True : _ -> n - 1  -- a later fragment: the same written posting as the fragment before it
-  _        -> n
-  where
-    ps = tpostings t
-    laters = laterLotSplitFragments ps
-    n = length [() | (q, later) <- take idx (zip ps laters), not later, not (isGeneratedPosting q)]
-
--- | True if this posting was generated by processing (has the _generated-posting tag).
-isGeneratedPosting :: Posting -> Bool
-isGeneratedPosting = postingHasTag generatedPostingTagName
-
 -- | A one-line summary of how lot classification read a transaction's
 -- postings, to include at the end of error messages about it (see 'appendPostingsReadAs'):
 -- each non-generated posting's classification ("_ptype" tag value, or
@@ -2095,20 +2053,11 @@ txnErrPrefix :: Transaction -> String
 txnErrPrefix t = printf "%s:%d:\n%s\n" f line ex
   where (f, line, _, ex) = makeTransactionErrorExcerpt (transactionAsWritten t) (const Nothing)
 
--- | Format a verbose error prefix for a posting: "file:line:\nexcerpt\n\n",
--- like 'txnErrPrefix', but marking the specific posting's line
--- (falling back to the transaction line if the posting can't be identified).
-postingErrPrefix :: Posting -> String
-postingErrPrefix p = case ptransaction p of
-  Nothing -> printf "%s:%d:\n%s\n" ("-"::String) (0::Int) (""::Text)
-  Just t  -> case transactionPostingIndex p t of
-    Nothing -> txnErrPrefix t
-    Just i1 -> postingAtErrPrefix t (i1-1)
-
--- | Like 'postingErrPrefix', for the posting at this (0-based) index in the transaction.
-postingAtErrPrefix :: Transaction -> Int -> String
-postingAtErrPrefix t i = printf "%s:%d:\n%s\n" f line ex
-  where (f, line, _, ex) = makePostingErrorExcerptByIndex (transactionAsWritten t) (asWrittenPostingIndex t i) Nothing
+-- | Like 'txnErrPrefix', but showing and marking the line of
+-- the posting at this 0-based index in the transaction.
+postingErrPrefix :: Transaction -> Int -> String
+postingErrPrefix t i = printf "%s:%d:\n%s\n" f line ex
+  where (f, line, _, ex) = makePostingErrorExcerpt t i (\_ _ -> Nothing)
 
 -- | Emit a dbg5 trace for a lot operation: "lots: FILE:LINE DATE DESC: message".
 lotDbg :: Transaction -> String -> a -> a
@@ -2161,13 +2110,13 @@ processTransaction styles verbosetags j needsLabels (ls, acc) t = do
     -- selected lots' subaccounts; pass other postings through unchanged (equity does not track lots).
     if not (null transferFroms) && null transferTos && hasEquityOther
       then do
-        (ls', allPsR) <- foldM (\(st, qs) p ->
+        (ls', allPsR) <- foldM (\(st, qs) (i, p) ->
             if isTransferFromPosting p
             then do
-              (st', ps') <- reduceLotTransferToEquity styles verbosetags j t st p
+              (st', ps') <- reduceLotTransferToEquity styles verbosetags j t st i p
               return (st', reverse ps' ++ qs)
             else return (st, p : qs)
-          ) (ls, []) (tpostings t)
+          ) (ls, []) (zip [0..] (tpostings t))
         finish ls' t{tpostings = reverse allPsR}
     -- Opening equity transfer: transfer-to postings with no transfer-from counterpart,
     -- where an equity posting is the source (e.g. opening balances from close --clopen --lots).
@@ -2209,7 +2158,7 @@ processTransaction styles verbosetags j needsLabels (ls, acc) t = do
 
     -- Process a fee-split dispose posting; record expanded postings keyed by original index.
     processOneFeeDispose (st, m) (i, p) = do
-      (st', newPs) <- processDisposePosting styles verbosetags j t st p
+      (st', newPs) <- processDisposePosting styles verbosetags j t st i p
       return (st', M.insert i newPs m)
 
     -- Walk postings in original order, looking up already-processed results,
@@ -2228,7 +2177,7 @@ processTransaction styles verbosetags j needsLabels (ls, acc) t = do
           (st', p') <- processAcquirePosting styles j needsLabels txnDate t st i p
           foldMPostings st' (p':acc') ps tmap groups
       | isDisposePosting p = do
-          (st', newPs) <- processDisposePosting styles verbosetags j t st p
+          (st', newPs) <- processDisposePosting styles verbosetags j t st i p
           foldMPostings st' (reverse newPs ++ acc') ps tmap groups
       | isUnclassifiedLotfulPosting j p =
           Left (unclassifiedLotWarning j t i p)
@@ -2331,16 +2280,16 @@ isEquityPosting j p = maybe False isEquityType (journalAccountType j (lotBaseAcc
 -- Like a paired transfer's source, the posting is rewritten onto the full name(s)
 -- of the lot(s) it selects, so that account balances agree with the lot state
 -- even when it was written with a partial lot subaccount name (eg without a label).
-reduceLotTransferToEquity :: M.Map CommoditySymbol AmountStyle -> Bool -> Journal -> Transaction -> LotState -> Posting
+reduceLotTransferToEquity :: M.Map CommoditySymbol AmountStyle -> Bool -> Journal -> Transaction -> LotState -> Int -> Posting
                           -> Either String (LotState, [Posting])
-reduceLotTransferToEquity styles verbosetags j t ls p =
+reduceLotTransferToEquity styles verbosetags j t ls i p =
     case [(a, cb) | a <- amountsRaw (pamount p), Just cb <- [acostbasis a], isLotOutflow dir a] of
       [(a, cb)] -> do
         let commodity = acommodity a
             qty       = abs (aquantity a)
             acct      = lotBaseAccount (paccount p)
             (method, methodSource) = resolveReductionMethodWithSource j p commodity
-        selected <- selectLots (method, methodSource) (postingErrPrefix p) "transfer" (tdate t) dir acct commodity qty cb
+        selected <- selectLots (method, methodSource) (postingErrPrefix t i) "transfer" (tdate t) dir acct commodity qty cb
                       (lotStateForDirection j dir commodity ls)
         ps <- mapM (mkLotPosting acct a method) selected
         let consumed = [(lotId, qty') | (lotId, _, qty') <- selected]
@@ -2410,7 +2359,7 @@ groupIndexedTransferPostings t froms tos = do
         -- Transfer-to postings without {} have no cost basis; use the raw commodity.
         _   -> case [acommodity a | a <- amountsRaw (pamount p)] of
                  [c] -> Right c
-                 _   -> Left $ postingAtErrPrefix t i
+                 _   -> Left $ postingErrPrefix t i
                           ++ "This " ++ label ++ " posting has amounts in several commodities ("
                           ++ showMixedAmountOneLine (pamount p) ++ ").\n"
                           ++ "In a lot transfer, each posting should have just one commodity;\n"
@@ -2488,7 +2437,7 @@ processAcquirePosting styles j needsLabels txnDate t lotState idx p = do
         let bareAmts = [a | a <- amountsRaw (pamount p), not (isLotOutflow dir a)]
         case bareAmts of
           [a] -> Right (a, CostBasis Nothing Nothing Nothing, True)
-          _   -> Left $ postingAtErrPrefix t idx ++ "acquire posting has no cost basis"
+          _   -> Left $ postingErrPrefix t idx ++ "acquire posting has no cost basis"
 
     let commodity = acommodity lotAmt
         date      = fromMaybe txnDate (cbDate cb)
@@ -2510,10 +2459,10 @@ processAcquirePosting styles j needsLabels txnDate t lotState idx p = do
             | otherwise                 -> Nothing
 
     case maybeLotBasis of
-      Nothing | isBare    -> Left $ postingAtErrPrefix t idx ++ T.unpack commodity
+      Nothing | isBare    -> Left $ postingErrPrefix t idx ++ T.unpack commodity
                                       ++ " is lotful but this acquire posting has no cost basis or price.\n"
                                       ++ "No lot will be created."
-              | otherwise -> Left $ postingAtErrPrefix t idx
+              | otherwise -> Left $ postingErrPrefix t idx
                                       ++ "This posting creates a new " ++ T.unpack commodity ++ " lot, but its lot annotation "
                                       ++ T.unpack (showLotName cb) ++ " has no cost,\n"
                                       ++ "and there is no price (@ or @@) to infer one from.\n"
@@ -2543,7 +2492,7 @@ processAcquirePosting styles j needsLabels txnDate t lotState idx p = do
         -- every existing pool lot's cbCost has been rewritten to that new cost).
         (lotBasisStored, lotState0) <-
           if methodIsAverage method
-          then updatePoolOnAcquire (postingAtErrPrefix t idx) inPool
+          then updatePoolOnAcquire (postingErrPrefix t idx) inPool
                  commodity (abs (aquantity lotAmt)) lotBasis lotState
           else Right (lotBasis, lotState)
 
@@ -2588,7 +2537,7 @@ processAcquirePosting styles j needsLabels txnDate t lotState idx p = do
         when hasExplicitLotAcct $
           case mergeCostBasisForMethod method cb fullCb of
             Right _ -> Right ()
-            Left _  -> Left $ postingAtErrPrefix t idx ++ "lot subaccount " ++ T.unpack (paccount p)
+            Left _  -> Left $ postingErrPrefix t idx ++ "lot subaccount " ++ T.unpack (paccount p)
                               ++ " does not match the resolved lot " ++ T.unpack expectedAcct
 
         -- Only a live lot (with account entries) is a duplicate; a tombstone
@@ -2596,7 +2545,7 @@ processAcquirePosting styles j needsLabels txnDate t lotState idx p = do
         -- explicitly-labelled acquisition, eg re-opening balances after
         -- close --clopen --lots.
         when (maybe False (not . M.null) (M.lookup lotId existingLots)) $
-          Left $ postingAtErrPrefix t idx ++ "duplicate lot id: " ++ T.unpack lotName
+          Left $ postingErrPrefix t idx ++ "duplicate lot id: " ++ T.unpack lotName
                   ++ " for commodity " ++ T.unpack commodity
 
         let p' = p{paccount = expectedAcct
@@ -2616,9 +2565,9 @@ processAcquirePosting styles j needsLabels txnDate t lotState idx p = do
 -- | Process a dispose posting: match to existing lots using the resolved reduction method,
 -- split into multiple postings if the disposal spans multiple lots.
 -- Returns the list of resulting postings (one per matched lot).
-processDisposePosting :: M.Map CommoditySymbol AmountStyle -> Bool -> Journal -> Transaction -> LotState -> Posting
+processDisposePosting :: M.Map CommoditySymbol AmountStyle -> Bool -> Journal -> Transaction -> LotState -> Int -> Posting
                       -> Either String (LotState, [Posting])
-processDisposePosting styles verbosetags j t lotState p = do
+processDisposePosting styles verbosetags j t lotState i p = do
     -- Extract lotful amount and lot selector. When cost basis is present, use it directly.
     -- When absent (bare dispose on a lotful commodity), use a wildcard selector.
     let lotAmts = [(a, cb) | a <- amountsRaw (pamount p), Just cb <- [acostbasis a]]
@@ -2670,7 +2619,7 @@ processDisposePosting styles verbosetags j t lotState p = do
           Left $ showPos ++ "SPECID requires a lot selector on dispose postings"
                  ++ "\nUsing SPECID (" ++ methodSource ++ ")."
 
-        selected <- selectLots (method, methodSource) (postingErrPrefix p) "disposal" (tdate t) dir scopeAcct commodity posQty cb
+        selected <- selectLots (method, methodSource) (postingErrPrefix t i) "disposal" (tdate t) dir scopeAcct commodity posQty cb
                       (lotStateForDirection j dir commodity lotState)
 
         let baseAcct = lotBaseAccount (paccount p)
@@ -2797,7 +2746,7 @@ processTransferGroup styles verbosetags j t lotState0 (commodity, ifroms, itos) 
           -- Transfers are always per-account (scoped to source), but ordering follows the method.
           (method, methodSource) = resolveReductionMethodWithSource j fromP commodity
           fromBaseAcct = lotBaseAccount (paccount fromP)
-      selected <- selectLots (method, methodSource) (postingErrPrefix fromP) "transfer" (tdate t) Long fromBaseAcct commodity fromQty fromCb
+      selected <- selectLots (method, methodSource) (postingErrPrefix t i) "transfer" (tdate t) Long fromBaseAcct commodity fromQty fromCb
                     (lotStateForDirection j Long commodity st)
       let st' = reduceLotState fromBaseAcct commodity [(lid, qty) | (lid, _, qty) <- selected] st
       return $ lotDbg t ("transferred out " ++ show fromQty ++ " " ++ T.unpack commodity

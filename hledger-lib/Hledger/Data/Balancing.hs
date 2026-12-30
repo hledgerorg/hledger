@@ -46,7 +46,7 @@ import Data.Function ((&))
 import Data.Functor ((<&>), void)
 import Data.HashTable.Class qualified as H (toList)
 import Data.HashTable.ST.Cuckoo qualified as H
-import Data.List (partition, sortOn, intercalate)
+import Data.List (findIndex, partition, sortOn, intercalate)
 import Data.List.Extra (nubSort)
 import Data.Either (isRight)
 import Data.Maybe (fromJust, fromMaybe, isJust, isNothing, mapMaybe)
@@ -1106,7 +1106,12 @@ checkBalanceAssertionOneCommodityB p@Posting{paccount=assertedacct} assertedcomm
         acct = T.unpack $ paccount p
         ass = fromJust $ pbalanceassertion p  -- PARTIAL: fromJust won't fail, there is a balance assertion
         pos = baposition ass
-        (_,_,_,ex) = makeBalanceAssertionErrorExcerpt p
+        ex = fromMaybe "" $ do
+          t <- ptransaction p
+          -- p may have been modified (costs removed, eg), but its assertion, which includes a source position, identifies it
+          i <- findIndex (\q -> paccount q == paccount p && pbalanceassertion q == Just ass) $ tpostings t
+          let (_, _, _, ex') = makeBalanceAssertionErrorExcerpt t i
+          Just ex'
         assertedcommstr = if T.null assertedcomm then "\"\"" else assertedcomm
         fmt = oneLineFmt{displayZeroCommodity=True}
         (assertedstr, actualstr) =

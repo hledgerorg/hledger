@@ -216,17 +216,17 @@ transactionWithDecimalMarks markfor t = t{tpostings = map withMarks $ tpostings 
 -- (eg, that no decimal mark was misread), or return an error message.
 checkAmountsReadBack :: FilePath -> [FilePath] -> Int -> [Transaction] -> Journal -> Either String ()
 checkAmountsReadBack f fnames oldlines newts j =
-  case [(t, p, rp, rt) | (t, rt) <- zip newts readback, (p, rp) <- zip (tpostings t) (written rt), numbers p /= numbers rp] of
+  case [(t, i, p, rp, rt) | (t, rt) <- zip newts readback, (i, p, rp) <- zip3 [0..] (tpostings t) (written rt), numbers p /= numbers rp] of
     [] -> Right ()
-    (t, p, rp, rt):_ -> Left $ printf (unlines [
+    (t, i, p, rp, rt):_ -> Left $ printf (unlines [
         "%s:%d:"
       ,"%sThis amount would be written as %s, but read back as %s:"
       ,"hledger chose the wrong decimal mark for %s (please report this as a bug)."
       ,"A decimal-mark directive at the top of the file will avoid it."
       ]) ef el ex (showMixedAmount $ pamount p) (showMixedAmount $ styleAmounts (styles p) $ pamount rp) (takeFileName f)
       where
-        -- show the transaction as written, at its position in the re-read journal
-        (ef, el, _, ex) = makePostingErrorExcerpt p{ptransaction = Just t{tsourcepos = tsourcepos rt}} (\_ _ _ -> Nothing)
+        -- show the transaction as it would be written (not its original postings), at its position in the re-read journal
+        (ef, el, _, ex) = makePostingErrorExcerpt t{tsourcepos = tsourcepos rt, tpostings = [q{poriginal = Nothing} | q <- tpostings t]} i (\_ _ -> Nothing)
         styles = M.fromList . map (\a -> (acommodity a, astyle a)) . amountsRaw . pamount
   where
     readback = sortOn (fst . tsourcepos)

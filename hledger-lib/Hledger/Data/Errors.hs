@@ -12,28 +12,26 @@ module Hledger.Data.Errors (
   makePriceDirectiveErrorExcerpt,
   makeTransactionErrorExcerpt,
   makePostingErrorExcerpt,
-  makePostingErrorExcerptByIndex,
   makePostingAccountErrorExcerpt,
   makeBalanceAssertionErrorExcerpt,
-  transactionFindPostingIndex,
-  transactionPostingIndex,
+  postingSourceLine,
+  transactionAsWritten,
+  writtenPostings,
+  isGeneratedPosting,
 )
 where
 
-import Control.Applicative ((<|>))
 import Data.Function ((&))
-import Data.List (find)
+import Data.Maybe
 import Data.Text (Text)
 import Data.Text qualified as T
+import Safe (atMay, headMay)
 
+import Hledger.Data.Amount (showPriceDirective)
+import Hledger.Data.Posting (generatedPostingTagName, isVirtual, lotsplitPostingTagName, originalPosting, postingHasTag)
 import Hledger.Data.Transaction (showTransaction)
-import Hledger.Data.Posting (postingStripCosts)
 import Hledger.Data.Types
 import Hledger.Utils
-import Data.Maybe
-import Safe (headMay)
-import Hledger.Data.Posting (isVirtual)
-import Hledger.Data.Amount (showPriceDirective)
 
 
 -- | Given an account name and its account directive, and a problem tag within the latter:
@@ -91,18 +89,20 @@ showDirectiveWithComment directive sep comment =
 -- | Decorate a data excerpt with megaparsec-style left margin, line number,
 -- and marker/underline for the column(s) if known, for inclusion in an error message.
 decorateExcerpt :: Int -> Maybe (Int, Maybe Int) -> Text -> Text
-decorateExcerpt l mcols txt =
-  T.unlines $ ls' <> colmarkerline <> map (lineprefix<>) ms
+decorateExcerpt l = decorateExcerptAt l 0 0
+
+-- | Like decorateExcerpt, but put the line number and the marker beside and below
+-- the excerpt lines with these 0-based indexes, rather than the first.
+decorateExcerptAt :: Int -> Int -> Int -> Maybe (Int, Maybe Int) -> Text -> Text
+decorateExcerptAt l numbered marked mcols txt = T.unlines $ concat
+  [ ((if i == numbered then numberedmargin else margin) <> line) : [marker | i == marked, Just marker <- [mmarker]]
+  | (i, line) <- zip [0..] $ T.lines txt ]
   where
-    (ls,ms) = splitAt 1 $ T.lines txt
-    ls' = map ((T.pack (show l) <> " | ") <>) ls
-    colmarkerline =
-      [lineprefix <> T.replicate (col-1) " " <> T.replicate regionw "^"
-      | Just (col, mendcol) <- [mcols]
-      , let regionw = maybe 1 (subtract col) mendcol + 1
-      ]
-    lineprefix = T.replicate marginw " " <> "| "
-      where  marginw = length (show l) + 1
+    numberedmargin = T.pack (show l) <> " | "
+    margin = T.replicate (T.length numberedmargin - 2) " " <> "| "
+    mmarker = do
+      (col, mendcol) <- mcols
+      Just $ margin <> T.replicate (col-1) " " <> T.replicate (fromMaybe col mendcol - col + 1) "^"
 
 -- | Given a problem price directive,
 -- and maybe a function to calculate the error region's column(s) in its rendered text:
@@ -126,107 +126,84 @@ makePriceDirectiveErrorExcerpt pd mfinderrorcolumns = (file, line, merrcols, exc
 -- Returns the file path, line number, column(s) if known,
 -- and the rendered excerpt, or as much of these as is possible.
 -- The returned columns will be accurate for the rendered error message but not for the original journal data.
+makeTransactionErrorExcerpt :: Transaction -> (Transaction -> Maybe (Int, Maybe Int)) -> (FilePath, Int, Maybe (Int, Maybe Int), Text)
+makeTransactionErrorExcerpt t finderrcols = (f, l, mcols, decorateExcerpt l mcols $ showTransactionForExcerpt t)
+  where
+    (f, l) = transactionSourceLine t
+    mcols = finderrcols t
+
 -- | Render a transaction for an error excerpt: without its preceding comment lines
 -- (which are not part of the entry, and would shift the line numbering), chomped and newline-terminated.
 showTransactionForExcerpt :: Transaction -> Text
 showTransactionForExcerpt t = showTransaction t{tprecedingcomment=""} & textChomp & (<>"\n")
 
-makeTransactionErrorExcerpt :: Transaction -> (Transaction -> Maybe (Int, Maybe Int)) -> (FilePath, Int, Maybe (Int, Maybe Int), Text)
-makeTransactionErrorExcerpt t findtxnerrorcolumns = (f, tl, merrcols, ex)
-  -- XXX findtxnerrorcolumns is awkward, I don't think this is the final form
-  where
-    SourcePos f tpos _ = fst $ tsourcepos t
-    tl = unPos tpos
-    txntxt = showTransactionForExcerpt t
-    merrcols = findtxnerrorcolumns t
-    ex = decorateTransactionErrorExcerpt tl merrcols txntxt
+-- | Given a transaction, the 0-based index of a problem posting within it,
+-- and a function calculating the best column(s) for marking the error region
+-- (from the posting as written, and its line in the excerpt):
+-- render the transaction, as written, as a megaparsec-style excerpt,
+-- showing the original line number on the problem posting's line, and a column(s) marker.
+-- Returns the file path, line number, column(s) if known, and the rendered excerpt.
+-- The returned columns will be accurate for the rendered error message but not for the original journal data.
+--
+-- "As written" means without inferred amounts or generated postings (see transactionAsWritten).
+-- But if the problem posting is itself a generated one, it is included and marked,
+-- and the line number is the transaction's, shown on its first line.
+makePostingErrorExcerpt :: Transaction -> Int -> (Posting -> Text -> Maybe (Int, Maybe Int)) -> (FilePath, Int, Maybe (Int, Maybe Int), Text)
+makePostingErrorExcerpt t i = postingErrorExcerpt t i (map originalPosting before, map originalPosting rest)
+  where (before, rest) = writtenPostingsSplitAt i t
 
--- | Add megaparsec-style left margin, line number, and optional column marker(s).
-decorateTransactionErrorExcerpt :: Int -> Maybe (Int, Maybe Int) -> Text -> Text
-decorateTransactionErrorExcerpt l mcols txt =
-  T.unlines $ ls' <> colmarkerline <> map (lineprefix<>) ms
+-- | Make an excerpt for the posting at this 0-based index in a transaction, as described above,
+-- showing the given postings: those before the problem posting, and it and those after it.
+postingErrorExcerpt :: Transaction -> Int -> ([Posting], [Posting]) -> (Posting -> Text -> Maybe (Int, Maybe Int)) -> (FilePath, Int, Maybe (Int, Maybe Int), Text)
+postingErrorExcerpt t i (before, rest) finderrcols = (f, l, mcols, decorateExcerptAt l numbered n mcols txt)
   where
-    (ls,ms) = splitAt 1 $ T.lines txt
-    ls' = map ((T.pack (show l) <> " | ") <>) ls
-    colmarkerline =
-      [lineprefix <> T.replicate (col-1) " " <> T.replicate regionw "^"
-      | Just (col, mendcol) <- [mcols]
-      , let regionw = maybe 1 (subtract col) mendcol + 1
-      ]
-    lineprefix = T.replicate marginw " " <> "| "
-      where  marginw = length (show l) + 1
+    (f, l) = postingSourceLine t i
+    render ps = showTransactionForExcerpt t{tpostings = ps}
+    txt = render $ before <> rest
+    n = length $ T.lines $ render before  -- the problem posting's line in the excerpt
+    -- if the posting has no line of its own (eg it was generated), l is the transaction's line, so number that
+    numbered = if l == snd (transactionSourceLine t) then 0 else n
+    mcols = do
+      p <- headMay rest
+      errline <- T.lines txt `atMay` n
+      finderrcols p errline
 
--- | Given a problem posting and a function calculating the best
--- column(s) for marking the error region:
--- look up error info from the parent transaction, and render the transaction
--- as a megaparsec-style excerpt, showing the original line number
--- on the problem posting's line, and a column indicator.
--- Returns the file path, line number, column(s) if known,
--- and the rendered excerpt, or as much of these as is possible.
--- A limitation: columns will be accurate for the rendered error message but not for the original journal data.
-makePostingErrorExcerpt :: Posting -> (Posting -> Transaction -> Text -> Maybe (Int, Maybe Int)) -> (FilePath, Int, Maybe (Int, Maybe Int), Text)
-makePostingErrorExcerpt p findpostingerrorcolumns =
-  case ptransaction p of
-    Nothing -> ("-", 0, Nothing, "")
-    Just t  -> (f, errabsline, merrcols, ex)
-      where
-        (SourcePos f tl _) = fst $ tsourcepos t
-        mpindex = transactionPostingIndex p t
-        errrelline = case mpindex of
-          Nothing -> 0
-          Just pindex ->
-            -- the posting's own comment lines follow it, so count only the earlier postings' lines
-            commentExtraLines (tcomment t) +
-            sum (map postingLines $ take (pindex - 1) $ tpostings t) + 1
-            where
-              -- How many lines are used to render this posting ?
-              postingLines p' = 1 + commentExtraLines (pcomment p')
-              -- How many extra lines does this comment add to a transaction or posting rendering ?
-              commentExtraLines c = max 0 (length (T.lines c) - 1)
-        errabsline = clampToTransactionLines t $ unPos tl + errrelline
-        txntxt = showTransactionForExcerpt t
-        merrcols = findpostingerrorcolumns p t txntxt
-        ex = decoratePostingErrorExcerpt errabsline errrelline merrcols txntxt
+-- | Like makePostingErrorExcerpt, marking the posting's account name.
+makePostingAccountErrorExcerpt :: Transaction -> Int -> (FilePath, Int, Maybe (Int, Maybe Int), Text)
+makePostingAccountErrorExcerpt t i = makePostingErrorExcerpt t i $ \p _ -> Just $ postingAccountColumns p
 
--- | Add megaparsec-style left margin, line number, and optional column marker(s).
-decoratePostingErrorExcerpt :: Int -> Int -> Maybe (Int, Maybe Int) -> Text -> Text
-decoratePostingErrorExcerpt absline relline mcols txt =
-  T.unlines $ js' <> ks' <> colmarkerline <> ms'
+-- | The start and end columns of a posting's account name (without any brackets), when rendered by showTransaction.
+postingAccountColumns :: Posting -> (Int, Maybe Int)
+postingAccountColumns p = (col, Just $ col + T.length (paccount p) - 1)
+  where col = if isVirtual p then 6 else 5
+
+-- | Like makePostingErrorExcerpt, marking the posting's balance assertion.
+-- But this shows the transaction as processed, with inferred amounts and generated postings,
+-- since those affect the calculated balance and can be the reason for the failure.
+makeBalanceAssertionErrorExcerpt :: Transaction -> Int -> (FilePath, Int, Maybe (Int, Maybe Int), Text)
+makeBalanceAssertionErrorExcerpt t i = postingErrorExcerpt t i (splitAt i $ tpostings t) $ \_ errline ->
+  -- the assertion begins at the last = or == or =* or ==*
+  case T.dropWhileEnd (/= '=') errline of
+    "" -> Nothing
+    s  -> Just (T.length (T.dropWhileEnd (`elem` ['=','*']) s) + 1, Just $ T.length errline)
+
+-- | The file and line number where a transaction begins.
+transactionSourceLine :: Transaction -> (FilePath, Int)
+transactionSourceLine t = (f, unPos l)
+  where SourcePos f l _ = fst $ tsourcepos t
+
+-- | The file and line number of the posting at this 0-based index in a transaction.
+-- (We don't save this when parsing, but it can be calculated: as written,
+-- each posting takes one line, plus one for each following comment line.)
+-- For a posting which was generated, not written, it's the transaction's line.
+postingSourceLine :: Transaction -> Int -> (FilePath, Int)
+postingSourceLine t i = (f, if any isGeneratedPosting (headMay rest) then tl else clampToTransactionLines t l)
   where
-    (ls,ms) = splitAt (relline+1) $ T.lines txt
-    (js,ks) = splitAt (length ls - 1) ls
-    (js',ks') = case ks of
-      [k] -> (map (lineprefix<>) js, [T.pack (show absline) <> " | " <> k])
-      _   -> ([], [])
-    ms' = map (lineprefix<>) ms
-    colmarkerline =
-      [lineprefix <> T.replicate (col-1) " " <> T.replicate regionw "^"
-      | Just (col, mendcol) <- [mcols]
-      , let regionw = 1 + maybe 0 (subtract col) mendcol
-      ]
-    lineprefix = T.replicate marginw " " <> "| "
-      where  marginw = length (show absline) + 1
-
--- | Like 'makePostingErrorExcerpt', but identifies the posting by its
--- 0-based index in the transaction rather than by equality search.
--- This avoids false mismatches when postings have been modified after parsing
--- (e.g. by the balancer), and is unambiguous when duplicate postings exist.
--- The optional column tuple, if provided, adds a "^^^^" highlight under the posting.
-makePostingErrorExcerptByIndex :: Transaction -> Int -> Maybe (Int, Maybe Int)
-                               -> (FilePath, Int, Maybe (Int, Maybe Int), Text)
-makePostingErrorExcerptByIndex t idx mcols = (f, errabsline, mcols, ex)
-  where
-    (SourcePos f tl _) = fst $ tsourcepos t
-    errrelline =
-      -- the posting's own comment lines follow it, so count only the earlier postings' lines
-      commentExtraLines (tcomment t) +
-      sum (map postingLines $ take idx $ tpostings t) + 1
-      where
-        postingLines p' = 1 + commentExtraLines (pcomment p')
-        commentExtraLines c = max 0 (length (T.lines c) - 1)
-    errabsline = clampToTransactionLines t $ unPos tl + errrelline
-    txntxt = showTransactionForExcerpt t
-    ex = decoratePostingErrorExcerpt errabsline errrelline mcols txntxt
+    (f, tl) = transactionSourceLine t
+    (before, rest) = writtenPostingsSplitAt i t
+    l = tl + 1 + commentLines (tcomment t) + sum [1 + commentLines (pcomment p) | p <- before]
+    -- the lines used by a comment, below the line it begins on
+    commentLines c = max 0 (length (T.lines c) - 1)
 
 -- | Clamp a calculated error line number to this transaction's source line
 -- range. Calculated posting line numbers count the lines of the rendered
@@ -241,58 +218,41 @@ clampToTransactionLines t = max startline . min lastline
     -- the end position is usually the start of the line after the entry
     lastline  = max startline $ unPos l2 - if unPos c2 == 1 then 1 else 0
 
--- | Find the 1-based index of the first posting in this transaction
--- satisfying the given predicate.
-transactionFindPostingIndex :: (Posting -> Bool) -> Transaction -> Maybe Int
-transactionFindPostingIndex ppredicate = 
-  fmap fst . find (ppredicate.snd) . zip [1..] . tpostings
+-- | Revert a transaction to (approximately) the form the user wrote, for
+-- error display: postings are reverted to their original parse-time form,
+-- a posting split across lots appears once, and generated postings are dropped.
+-- This keeps error excerpts looking like the journal file rather than the processed in-memory entry (#2686).
+transactionAsWritten :: Transaction -> Transaction
+transactionAsWritten t = t{tpostings = map originalPosting $ writtenPostings t}
 
--- | Find the 1-based index of this posting in this transaction.
--- If there's no exact match, costs are ignored, since they may have been removed
--- from the posting (as in balanceTransactionAndCheckAssertionsB, #2083);
--- but then, if several postings match, none is chosen, to avoid blaming the wrong one.
-transactionPostingIndex :: Posting -> Transaction -> Maybe Int
-transactionPostingIndex p t =
-  transactionFindPostingIndex (==p) t
-  <|> case filter (sameExceptCost . snd) $ zip [1..] $ tpostings t of
-        [(i, _)] -> Just i
-        _        -> Nothing
-  where sameExceptCost = (== postingStripCosts p) . postingStripCosts
+-- | A transaction's postings which correspond to the ones written: not generated postings,
+-- and of the fragments of a posting split across lots, only the first.
+writtenPostings :: Transaction -> [Posting]
+writtenPostings t = [p | (p, False) <- zip ps (laterLotSplitFragments ps), not $ isGeneratedPosting p]
+  where ps = tpostings t
 
--- | From the given posting, make an error excerpt showing the transaction with
--- this posting's account part highlighted.
-makePostingAccountErrorExcerpt :: Posting -> (FilePath, Int, Maybe (Int, Maybe Int), Text)
-makePostingAccountErrorExcerpt p = makePostingErrorExcerpt p finderrcols
+-- | Divide a transaction's written postings at the one with this 0-based index in the transaction:
+-- the ones before it, and it and the ones after it.
+-- It is included even if it is a generated posting; and if it is a later fragment
+-- of a posting split across lots, the first fragment takes its place.
+writtenPostingsSplitAt :: Int -> Transaction -> ([Posting], [Posting])
+writtenPostingsSplitAt i t = (written before, map fst (take 1 rest) <> written (drop 1 rest))
   where
-    -- Calculate columns suitable for highlighting the synthetic excerpt.
-    finderrcols p' _ _ = Just (col, Just col2)
-      where
-        col = 5 + if isVirtual p' then 1 else 0
-        col2 = col + T.length (paccount p') - 1
+    ps = zip (tpostings t) (laterLotSplitFragments $ tpostings t)
+    (before, rest) = splitAt (i - length laterfragments) ps
+    laterfragments = takeWhile snd $ reverse $ take (i+1) ps
+    written qs = [p | (p, False) <- qs, not $ isGeneratedPosting p]
 
--- | From the given posting, make an error excerpt showing the transaction with
--- the balance assertion highlighted.
-makeBalanceAssertionErrorExcerpt :: Posting -> (FilePath, Int, Maybe (Int, Maybe Int), Text)
-makeBalanceAssertionErrorExcerpt p = makePostingErrorExcerpt p finderrcols
+-- | For each posting, is it a later fragment of a posting split across lots ?
+-- Fragments of the same written posting are adjacent, tagged 'lotsplitPostingTagName',
+-- and share their original posting (as in 'journalCollapseLotDetail').
+laterLotSplitFragments :: [Posting] -> [Bool]
+laterLotSplitFragments ps = zipWith sibling (Nothing : map Just ps) ps
   where
-    finderrcols p' t trendered = Just (col, Just col2)
-      where
-        -- Analyse the rendering to find the columns to highlight.
-        tlines = dbg5 "tlines" $ max 1 $ length $ T.lines $ tcomment t  -- transaction comment can generate extra lines
-        (col, col2) =
-          let def = (5, maximum (map T.length $ T.lines trendered))  -- fallback: underline whole posting. Shouldn't happen.
-          in
-            case transactionPostingIndex p' t of
-              Nothing  -> def
-              Just idx -> fromMaybe def $ do
-                let
-                  beforeps = take (idx-1) $ tpostings t
-                  beforepslines = dbg5 "beforepslines" $ sum $ map (max 1 . length . T.lines . pcomment) beforeps   -- posting comment can generate extra lines (assume only one commodity shown)
-                assertionline <- dbg5 "assertionline" $ headMay $ drop (tlines + beforepslines) $ T.lines trendered
-                let
-                  col2' = T.length assertionline
-                  l = dropWhile (/= '=') $ reverse $ T.unpack assertionline
-                  l' = dropWhile (`elem` ['=','*']) l
-                  col' = length l' + 1
-                return (col', col2')
+    sibling (Just prev) p = isFragment prev && isFragment p && poriginal prev == poriginal p
+    sibling Nothing _     = False
+    isFragment = postingHasTag lotsplitPostingTagName
 
+-- | True if this posting was generated by processing (has the _generated-posting tag).
+isGeneratedPosting :: Posting -> Bool
+isGeneratedPosting = postingHasTag generatedPostingTagName

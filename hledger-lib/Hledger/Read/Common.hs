@@ -151,7 +151,7 @@ module Hledger.Read.Common (
 where
 
 --- ** imports
-import Control.Monad (foldM, forM_, guard, liftM2, when, unless, (>=>), (<=<))
+import Control.Monad (foldM, forM_, guard, liftM2, when, unless, zipWithM, (>=>), (<=<))
 import Control.Monad.Fail qualified as Fail (fail)
 import Control.Exception (evaluate)
 import Control.Exception.Safe (tryIO)
@@ -595,42 +595,42 @@ journalInferBasisFromAccountNames lenient j = do
     declaredstyles = M.mapMaybe cformat $ jdeclaredcommodities j
 
     processTransaction t = do
-      ps' <- mapM processPosting (tpostings t)
+      ps' <- zipWithM (processPosting t) [0..] (tpostings t)
       Right t{tpostings = ps'}
 
-    processPosting p
-      | lenient   = Right $ either (const p) id $ inferPosting p
-      | otherwise = inferPosting p
+    processPosting t i p
+      | lenient   = Right $ either (const p) id $ inferPosting t i p
+      | otherwise = inferPosting t i p
 
-    inferPosting p = case lotSubaccountName (paccount p) of
+    inferPosting t i p = case lotSubaccountName (paccount p) of
       Nothing   -> Right p
       Just name -> do
-        cb <- first (lotErr p) $ parseLotName parseAmt name
+        cb <- first lotErr $ parseLotName parseAmt name
         when (isNothing (cbDate cb) || isNothing (cbCost cb)) $
-          Left $ lotErr p $ "lot subaccount name must contain a date and cost: " ++ T.unpack name
+          Left $ lotErr $ "lot subaccount name must contain a date and cost: " ++ T.unpack name
         let updateAmt a = case acostbasis a of
               Nothing -> Right a{acostbasis = Just cb}
               Just existing -> do
-                merged <- first (lotConflictErr p) $ mergeCostBasis cb existing
+                merged <- first lotConflictErr $ mergeCostBasis cb existing
                 Right a{acostbasis = Just merged}
         amts' <- mapM updateAmt (amountsRaw (pamount p))
         Right p{pamount = foldMap mixedAmount amts'}
+      where
+        -- Wrap a lot-subaccount parse error with a verbose source-position excerpt
+        -- highlighting the posting's account name, and remind the reader that final
+        -- @:{...}@ components are reserved for lot subaccount syntax.
+        lotErr msg = lotPosErr $ msg
+          ++ "\n\nA final account name part enclosed in { } must be a valid lot subaccount name."
+          ++ "\nPlease adjust the account name, or use --ignore-lots/-I."
 
-    -- Wrap a lot-subaccount parse error with a verbose source-position excerpt
-    -- highlighting the posting's account name, and remind the reader that final
-    -- @:{...}@ components are reserved for lot subaccount syntax.
-    lotErr p msg = lotPosErr p $ msg
-      ++ "\n\nA final account name part enclosed in { } must be a valid lot subaccount name."
-      ++ "\nPlease adjust the account name, or use --ignore-lots/-I."
+        -- Likewise for a lot subaccount name which disagrees with the amount's lot annotation.
+        lotConflictErr msg = lotPosErr $ msg
+          ++ "\n\nThe lot subaccount name and the amount's lot annotation must agree."
+          ++ "\nPlease make them match, or remove one of them."
 
-    -- Likewise for a lot subaccount name which disagrees with the amount's lot annotation.
-    lotConflictErr p msg = lotPosErr p $ msg
-      ++ "\n\nThe lot subaccount name and the amount's lot annotation must agree."
-      ++ "\nPlease make them match, or remove one of them."
-
-    lotPosErr :: Posting -> String -> String
-    lotPosErr p msg = printf "%s:%d:\n%s\n%s" f line ex msg
-      where (f, line, _, ex) = makePostingAccountErrorExcerpt p
+        lotPosErr :: String -> String
+        lotPosErr msg = printf "%s:%d:\n%s\n%s" f line ex msg
+          where (f, line, _, ex) = makePostingAccountErrorExcerpt t i
 
 setYear :: Year -> JournalParser m ()
 setYear y = modify' (\j -> j{jparsedefaultyear=Just y})

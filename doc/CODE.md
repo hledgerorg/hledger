@@ -231,6 +231,9 @@ For ways to run it during development, see
 - Keep imports compatible with the oldest supported GHC (see `tested-with:` in hledger-lib/package.yaml).
 - User-visible errors should follow the standard error format (see [ERRORS](ERRORS.md)),
   using the excerpt helpers in Hledger.Data.Errors where possible.
+  To point at a posting, identify it by its index in its transaction (see `journalPostingsWithIndex`), not by searching for an equal posting.
+  Its transaction is shown as written, without inferred amounts or generated postings
+  (except in balance assertion errors, where those can be the reason for the failure).
   A new kind of error message, or a changed layout, needs an example in hledger/test/errors/.
 
 ## Report periods, intervals and date spans

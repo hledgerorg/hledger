@@ -367,9 +367,9 @@ Please adjust the account name, or use --ignore-lots/-I.
 
 ### lots-nolots
 ```
-hledger: Error: /path/to/lots-nolots.j:5:
-5 | 2022-01-01 sell shares not held (a short sale, in the wrong kind of account)
-  |     assets:stocks                                -10 AAPL @ $50
+hledger: Error: /path/to/lots-nolots.j:6:
+  | 2022-01-01 sell shares not held (a short sale, in the wrong kind of account)
+6 |     assets:stocks                                -10 AAPL @ $50
   |     assets:checking
 
 no AAPL lots available for disposal from account assets:stocks on 2022-01-01

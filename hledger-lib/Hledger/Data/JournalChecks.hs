@@ -26,11 +26,12 @@ where
 
 import Data.Char (isSpace)
 import Data.List.Extra
+import Data.Tuple.Extra (thd3)
 import Data.Map qualified as M
 import Data.Maybe
 import Data.Set qualified as S
 import Data.Text qualified as T
-import Safe (atMay, lastMay, headMay)
+import Safe (lastMay, headMay)
 import Text.Printf (printf)
 
 import Hledger.Data.AccountName (isAccountNamePrefixOf)
@@ -39,9 +40,9 @@ import Hledger.Data.Journal
 import Hledger.Data.JournalChecks.Assert
 import Hledger.Data.JournalChecks.Ordereddates
 import Hledger.Data.JournalChecks.Uniqueleafnames
-import Hledger.Data.Posting (defaultDecimalMarkColumn, isVirtual, postingDate, postingHasTag, transactionAllTags, conversionPostingTagName, costPostingTagName, imbalancePostingTagName, postingAsLines, generatedPostingTagName, generatedTransactionTagName, modifiedTransactionTagName, feesplitPostingTagName, lotsplitPostingTagName, lotParentAssertionTagName, atcostDisposalTagName, AmountCols(..))
+import Hledger.Data.Posting (defaultDecimalMarkColumn, isVirtual, originalPosting, postingDate, postingHasTag, transactionAllTags, conversionPostingTagName, costPostingTagName, imbalancePostingTagName, postingAsLines, generatedPostingTagName, generatedTransactionTagName, modifiedTransactionTagName, feesplitPostingTagName, lotsplitPostingTagName, lotParentAssertionTagName, atcostDisposalTagName, AmountCols(..))
 import Hledger.Data.Types
-import Hledger.Data.Amount (amountIsZero, amountsRaw, defaultFmt, missingamt, quoteCommoditySymbolIfNeeded)
+import Hledger.Data.Amount (amountCost, amountIsZero, amountsRaw, defaultFmt, missingamt, quoteCommoditySymbolIfNeeded)
 import Hledger.Data.Transaction (transactionPayee, showTransactionLineFirstPart, partitionAndCheckConversionPostings)
 import Data.Time (diffDays)
 import Hledger.Utils
@@ -63,10 +64,10 @@ journalStrictChecks j = do
 -- account directives, returning an error message otherwise.
 -- Postings which hledger generated, to an account it chose, are exempt.
 journalCheckAccounts :: Journal -> Either String ()
-journalCheckAccounts j = mapM_ checkacct (journalPostings j)
+journalCheckAccounts j = mapM_ checkacct (journalPostingsWithIndex j)
   where
     declaredaccts = S.fromList $ map fst $ jdeclaredaccounts j
-    checkacct p@Posting{paccount=a}
+    checkacct (t, i, p@Posting{paccount=a})
       | hasGeneratedAccount p = Right ()
       | acct `S.member` declaredaccts = Right ()
       | otherwise = Left $ printf (unlines [
@@ -78,7 +79,7 @@ journalCheckAccounts j = mapM_ checkacct (journalPostings j)
           ++ unlines advice
         where
           acct = lotBaseAccount a
-          (f,l,_mcols,ex) = makePostingAccountErrorExcerpt p
+          (f,l,_mcols,ex) = makePostingAccountErrorExcerpt t i
           advice = case outOfScopeAlias acct of
             Just (alias, target, pos) -> [
                printf "\"%s\" is an alias of account \"%s\", declared at %s," alias target (sourcePosFileLine pos)
@@ -144,7 +145,7 @@ journalUndeclaredCommodities j =
 journalCheckCommodities :: Journal -> Either String ()
 journalCheckCommodities j = do
   mapM_ checkPriceDirectiveCommodities $ jpricedirectives j
-  mapM_ checkPostingCommodities $ journalPostings j
+  mapM_ checkPostingCommodities $ journalPostingsWithIndex j
   where
     declared = commoditiesAndAliases j
     firstUndeclaredOf = find (`S.notMember` declared)
@@ -175,12 +176,16 @@ journalCheckCommodities j = do
                 symstart = T.length ("P " <> showDate (pddate pd')) + 2
                 symend   = symstart + T.length (quoteCommoditySymbolIfNeeded $ pdcommodity pd') - 1
 
-    checkPostingCommodities p =
+    checkPostingCommodities (t, i, p) =
       case firstUndeclaredOf (postingCommoditiesUsed p) of
         Nothing   -> Right ()
         Just comm -> Left $ printf errmsg f l ex (show comm) comm comm
           where
-            (f,l,_mcols,ex) = makePostingErrorExcerpt p finderrcols
+            (f,l,_mcols,ex) = makePostingErrorExcerpt t i' finderrcols
+            -- Show the first posting where the commodity was written, eg in a cost,
+            -- in case this one's amount was inferred from that.
+            i' = fromMaybe i $ findIndex (writes comm . originalPosting) $ tpostings t
+            writes c p' = c `elem` postingCommoditiesUsed p' ++ map (acommodity . amountCost) (amountsRaw $ pamount p')
       where
         -- Calculate columns suitable for highlighting the excerpt.
         -- We won't show these in the main error line as they aren't
@@ -202,17 +207,11 @@ journalCheckCommodities j = do
         --     assets      "C $" -1 @ $ 2
         --                 ^^^^^^^^^^^^^^
         -- XXX refine this region when it's easy
-        finderrcols p' t txntxt =
-          case transactionPostingIndex p' t of
-            Nothing     -> Nothing
-            Just pindex -> Just (amtstart, Just amtend)
-              where
-                tcommentlines = max 0 (length (T.lines $ tcomment t) - 1)
-                errrelline = 1 + tcommentlines + pindex   -- XXX doesn't count posting coment lines
-                errline = fromMaybe "" (T.lines txntxt `atMay` (errrelline-1))
-                acctend = 4 + T.length (paccount p') + if isVirtual p' then 2 else 0
-                amtstart = acctend + (T.length $ T.takeWhile isSpace $ T.drop acctend errline) + 1
-                amtend = amtstart + (T.length $ T.stripEnd $ T.takeWhile (/=';') $ T.drop amtstart errline)
+        finderrcols p' errline = Just (amtstart, Just amtend)
+          where
+            acctend = 4 + T.length (paccount p') + if isVirtual p' then 2 else 0
+            amtstart = acctend + (T.length $ T.takeWhile isSpace $ T.drop acctend errline) + 1
+            amtend = amtstart + (T.length $ T.stripEnd $ T.takeWhile (/=';') $ T.drop amtstart errline)
 
 -- | Check that all the journal's transactions have payees declared with
 -- payee directives, returning an error message otherwise.
@@ -339,7 +338,7 @@ maxlag = 7
 -- than maxlag days after their latest balance assertion.
 journalCheckRecentAssertions :: Journal -> Either String ()
 journalCheckRecentAssertions j =
-  let acctps = groupOn paccount $ sortOn paccount $ journalPostings j
+  let acctps = groupOn (paccount . thd3) $ sortOn (paccount . thd3) $ journalPostingsWithIndex j
   in case mapMaybe findRecentAssertionError acctps of
     []         -> Right ()
     firsterr:_ -> Left firsterr
@@ -349,16 +348,16 @@ journalCheckRecentAssertions j =
 -- and if any postings are >maxlag days later than the assertion,
 -- return an error message identifying the first of them.
 -- Postings on the same date will be handled in parse order (hopefully).
-findRecentAssertionError :: [Posting] -> Maybe String
+findRecentAssertionError :: [(Transaction, Int, Posting)] -> Maybe String
 findRecentAssertionError ps = do
-  let rps = sortOn (Data.Ord.Down . postingDate) ps
-  let (afterlatestassertrps, untillatestassertrps) = span (isNothing.pbalanceassertion) rps
-  latestassertdate <- postingDate <$> headMay untillatestassertrps
+  let rps = sortOn (Data.Ord.Down . postingDate . thd3) ps
+  let (afterlatestassertrps, untillatestassertrps) = span (isNothing . pbalanceassertion . thd3) rps
+  latestassertdate <- postingDate . thd3 <$> headMay untillatestassertrps
   let withinlimit date = diffDays date latestassertdate <= maxlag
-  firsterrorp <- lastMay $ dropWhileEnd (withinlimit.postingDate) afterlatestassertrps
+  (t, i, firsterrorp) <- lastMay $ dropWhileEnd (withinlimit . postingDate . thd3) afterlatestassertrps
   let lag = diffDays (postingDate firsterrorp) latestassertdate
   let acct = paccount firsterrorp
-  let (f,l,_mcols,ex) = makePostingAccountErrorExcerpt firsterrorp
+  let (f,l,_mcols,ex) = makePostingAccountErrorExcerpt t i
   -- let comm =
   --       case map acommodity $ amounts $ pamount firsterrorp of
   --         [] -> ""

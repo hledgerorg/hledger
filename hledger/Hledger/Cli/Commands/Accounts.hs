@@ -145,12 +145,11 @@ accounts opts@CliOpts{rawopts_=rawopts, reportspec_=ReportSpec{_rsQuery=query,_r
               Nothing  -> "undeclared" <> maybe "" (", first used at " <>) (M.lookup a firstuses)]
           | otherwise = []
     -- The FILE:LINE where each account was first posted to, for --locations.
-    -- (makePostingErrorExcerptByIndex's excerpt is not used, so it is not rendered.)
     firstuses = M.fromListWith (\_ earlier -> earlier)
       [ (paccount p, T.pack $ f ++ ":" ++ show l)
       | t <- jtxns j
       , (i,p) <- zip [0..] $ tpostings t
-      , let (f, l, _, _) = makePostingErrorExcerptByIndex t i Nothing
+      , let (f, l) = postingSourceLine t i
       ]
     pad a = T.replicate (maxwidth - T.length (showName a)) " "
     maxwidth = maximum $ map (T.length . showName) clippedaccts

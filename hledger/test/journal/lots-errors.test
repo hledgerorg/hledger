@@ -223,9 +223,9 @@ commodity ABC ; lots:
     equity:opening/closing balances
 
 $ hledger -f- bal --lots 2>&1
-hledger: Error: -:7:
-7 | 2026-08-10 closing balances
-  |     assets:broker1:{2021-03-08, "0001", $5}       -2 ABC {2021-03-08, "0001", $5}
+hledger: Error: -:8:
+  | 2026-08-10 closing balances
+8 |     assets:broker1:{2021-03-08, "0001", $5}       -2 ABC {2021-03-08, "0001", $5}
   |     equity:opening/closing balances
 
 no lots matching {2021-03-08, "0001", $5} for commodity ABC in account assets:broker1 on 2026-08-10
@@ -394,9 +394,9 @@ commodity ADA ; lots:
     assets:cash     $30
 
 $ hledger -f- check 2>&1
-hledger: Error: -:51:
-51 | 2026-02-01 sell too much
-   |     assets:wallet                                -60 ADA @ $0.50
+hledger: Error: -:52:
+   | 2026-02-01 sell too much
+52 |     assets:wallet                                -60 ADA @ $0.50
    |     assets:cash                                  $30
 
 Insufficient lots for commodity ADA in account assets:wallet: need 60 but only 24 available
@@ -462,9 +462,9 @@ commodity ADA ; lots:
     assets:cash      $0.50
 
 $ hledger -f- check 2>&1
-hledger: Error: -:51:
-51 | 2026-02-01 sell from the wrong account
-   |     assets:exchange                               -1 ADA @ $0.50
+hledger: Error: -:52:
+   | 2026-02-01 sell from the wrong account
+52 |     assets:exchange                               -1 ADA @ $0.50
    |     assets:cash                                   $0.50
 
 no ADA lots available for disposal from account assets:exchange on 2026-02-01
@@ -532,9 +532,9 @@ commodity ADA ; lots:
     assets:wallet   -60 ADA {2026-01-01} @ $0.50
     assets:cash     $30
 $ hledger -f- check 2>&1
-hledger: Error: -:51:
-51 | 2026-02-01 sell too much from the selected lots
-   |     assets:wallet                                -60 ADA {2026-01-01} @ $0.50
+hledger: Error: -:52:
+   | 2026-02-01 sell too much from the selected lots
+52 |     assets:wallet                                -60 ADA {2026-01-01} @ $0.50
    |     assets:cash                                  $30
 
 Insufficient lots for commodity ADA in account assets:wallet: need 60 but only 24 available

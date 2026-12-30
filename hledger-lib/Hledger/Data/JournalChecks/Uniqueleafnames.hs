@@ -14,7 +14,7 @@ import Text.Printf (printf)
 
 import Hledger.Data.AccountName (accountLeafName)
 import Hledger.Data.Errors (makePostingErrorExcerpt)
-import Hledger.Data.Journal (journalPostings, journalAccountNamesUsed)
+import Hledger.Data.Journal (journalPostingsWithIndex, journalAccountNamesUsed)
 import Hledger.Data.Posting (isVirtual)
 import Hledger.Data.Types
 import Hledger.Utils (chomp, textChomp)
@@ -29,8 +29,8 @@ journalCheckUniqueleafnames j = do
     -- pick the first duplicated leafname and show the transactions of
     -- the first two postings using it, highlighting the second as the error.
     (leaf,fulls):_ ->
-      case filter ((`elem` fulls).paccount) $ journalPostings j of
-        ps@(p:p2:_) -> Left $ chomp $ printf
+      case filter (\(_, _, p) -> paccount p `elem` fulls) $ journalPostingsWithIndex j of
+        ps@((t1, i1, _):(t2, i2, _):_) -> Left $ chomp $ printf
           ("%s:%d:\n%s\nChecking for unique account leaf names is enabled, and\n"
           ++"account leaf name %s is not unique.\n"
           ++"It appears in these account names, which are used in %d places:\n%s"
@@ -38,12 +38,11 @@ journalCheckUniqueleafnames j = do
           )
           f l ex (show leaf) (length ps) accts
           where
-            -- t = fromMaybe nulltransaction ptransaction  -- XXX sloppy
-            (_,_,_,ex1) = makePostingErrorExcerpt p (\_ _ _ -> Nothing)
-            (f,l,_,ex2) = makePostingErrorExcerpt p2 finderrcols
+            (_,_,_,ex1) = makePostingErrorExcerpt t1 i1 (\_ _ -> Nothing)
+            (f,l,_,ex2) = makePostingErrorExcerpt t2 i2 finderrcols
             -- separate the two excerpts by an empty line, which flycheck-hledger accepts between excerpts
             ex = T.unlines [textChomp ex1, T.pack "", textChomp ex2]
-            finderrcols p' _ _ = Just (col, Just col2)
+            finderrcols p' _ = Just (col, Just col2)
               where
                 a = paccount p'
                 alen = T.length a

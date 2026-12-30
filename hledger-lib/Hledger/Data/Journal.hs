@@ -120,6 +120,7 @@ module Hledger.Data.Journal (
   journalNextTransaction,
   journalPrevTransaction,
   journalPostings,
+  journalPostingsWithIndex,
   showJournalPostingAmountsDebug,
   journalTransactionsSimilarTo,
   -- * Account types
@@ -508,6 +509,11 @@ journalPrevTransaction j t = journalTransactionAt j (tindex t - 1)
 -- | All postings from this journal's transactions, in order.
 journalPostings :: Journal -> [Posting]
 journalPostings = concatMap tpostings . jtxns
+
+-- | All postings from this journal's transactions, in order,
+-- each with its transaction and its 0-based index within that (for error messages).
+journalPostingsWithIndex :: Journal -> [(Transaction, Int, Posting)]
+journalPostingsWithIndex j = [(t, i, p) | t <- jtxns j, (i, p) <- zip [0..] $ tpostings t]
 
 -- | All posting amounts from this journal, in order.
 journalPostingAmounts :: Journal -> [MixedAmount]

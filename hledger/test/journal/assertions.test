@@ -526,3 +526,27 @@ $ hledger check assertions -f assertions1.j -f assertions2.j
 # ** 34. Assertions do see balances from parents and previous siblings/children in an include hierarchy
 $ hledger check assertions -f assertions11.j
 
+# ** 35. A balance assertion error shows inferred amounts and generated postings,
+# since they can be the reason for the failure; and still gives the right line number.
+<
+= expenses:food
+    assets:cash     $-1
+    expenses:tip     $1
+
+2024-01-01
+    expenses:food   $10
+    assets:cash    $-10 = $-10
+    expenses:misc    $5
+    income
+$ hledger -f- check --auto
+>2 /-:7:.*
+  \| 2024-01-01
+  \|     expenses:food +\$10
+  \|     assets:cash +\$-1
+  \|     expenses:tip +\$1
+7 \|     assets:cash +\$-10 = \$-10
+  \| +\^\^\^\^\^\^
+  \|     expenses:misc +\$5
+  \|     income +\$-5
+/
+>=1
