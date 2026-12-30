@@ -135,3 +135,36 @@ $ hledger -f- check accounts
 >2 /account "food:snacks" has not been declared.
 "food" is an alias of account "expenses:food"/
 >=1
+
+# ** 13. The error marks the undeclared account's posting, even if it has a cost. (#2902)
+<
+account a
+
+2024-01-01
+    a
+    b    5 AAPL @@ 100 EUR
+$ hledger -f- check accounts
+>2 /-:5:
+  \| 2024-01-01
+  \|     a +-100 EUR
+5 \|     b +5 AAPL @@ 100 EUR
+  \|     \^
+/
+>=1
+
+# ** 14. When postings differ only in their cost, the right one is marked. (#2902)
+<
+account a
+account b
+
+2024-01-01
+    a
+    b    5 AAPL @@ 100 EUR = 5 AAPL
+    b    5 AAPL @@ 110 EUR = 9 AAPL
+$ hledger -f- check
+>2 /-:7:.*
+(  \|.*
+)+7 \|     b +5 AAPL @@ 110 EUR = 9 AAPL
+  \| +\^\^\^\^\^\^\^\^
+/
+>=1
