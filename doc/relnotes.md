@@ -60,7 +60,7 @@ h2, h2:last-child > h3 { margin-top:4em; }
 
 User-visible changes in the core hledger tools.
 
-hledger 2 is the current release; for a quick overview, see [What's new in hledger 2](whatsnew.md).
+hledger [2.0.4](#2026-12-30-hledger-204) is the current release; for a quick overview, see [What's new in hledger 2](whatsnew.md).
 (What's new since the preview releases, 1.99.1 to 1.99.6, can be seen in [Preview release notes](relnotes199.md)).
 If you have been using hledger 1, [upgrading to hledger 2](upgrading.md) normally requires no changes to your data.
 
@@ -240,6 +240,95 @@ Here are all the breaking changes that might require you to change your data, co
   - `-U` matches only unmarked items, not pending ones; `--uncleared` is removed.
 - **[1.0](#20161026-hledger-10)** (2016-10)
   - With several `-f` files, directives like `Y` and `alias` no longer carry over from one file to the next.
+
+
+## 2026-12-30 hledger-2.0.4
+
+**Fixes for lot tracking (lot labels containing colons, rounded gains), add-on commands' arguments,
+failed data commands during import, and hledger-web's layout in Firefox.**
+
+
+### hledger 2.0.4
+
+
+#### Lot tracking
+
+- Lot labels can now contain colons, eg a time of day: `{2026-01-15, "12:05", $50}`.
+  Previously, with such a label, `check accounts` and strict mode complained of an undeclared account,
+  `holdings` left the lot out, balance reports showed the lot subaccount even without `--lots`,
+  `--depth` and tree mode could split the lot's name, and `print --lots` output could not be read back correctly.
+
+  An account name ending with a part in braces which contains a colon, like `a:{b:c}`, is now treated as a lot subaccount,
+  as `a:{b}` already was, so it is an error unless it's a valid lot name.
+  ([#2902])
+
+- When you write the gain in a lot disposal, it can now be rounded either up or down.
+  Previously, if the exact gain ended in half of the last decimal place (eg 51.025, written as 51.03),
+  it could be rejected with "This disposal's realised gain amount is wrong".
+  The same goes for the cost basis written in equity conversion postings.
+  ([#2899])
+
+#### Other fixes
+
+- Errors about an undeclared account or commodity now point to the right line when the posting has a cost.
+  Previously they pointed to the transaction's first line.
+  And balance assertion errors now mark just the assertion, not the whole posting, when the posting has a cost.
+  ([#2902])
+
+- import: When a rules file's data generating command (`source | COMMAND`) fails, `import` now says it could not get data for that file.
+  Previously it said that no new transactions were found there, or that some were imported from it.
+  As before, the other files are still imported.
+
+- run, repl, and shell command aliases: Arguments containing `|` or `;` are now passed on correctly.
+  Previously, when running an add-on command or shell command alias, a query like `desc:'a|b'` was not quoted,
+  so the shell treated the rest of it as another command.
+
+- Add-on commands now receive options like `-5` and `-n5` unchanged.
+  Previously `hledger git log -n5` failed with "Unknown flag: -5", and `-5` reached the add-on as `--depth=5`.
+  This also applies to options for add-ons in config files and command aliases, and to arguments of shell command aliases.
+  And with any command, a number like `-5` after a `--` argument is no longer converted to a depth option.
+
+  Haskell add-ons using `getHledgerCliOpts` must be recompiled with this hledger-lib for `hledger ADDON -NUM` to keep working as a depth option.
+
+- setup: The line about using colour by default is no longer affected by setup's own `--color` option.
+
+- setup: When there is no `hledger` in PATH, it now says so.
+
+- setup: Undeclared commodities are now shown as information, not as a problem, since they matter only in strict mode.
+  And the message about undetected account types is clearer.
+
+[#2899]: https://github.com/hledgerorg/hledger/issues/2899
+[#2902]: https://github.com/hledgerorg/hledger/issues/2902
+
+
+### hledger-ui 2.0.4
+
+
+- Opening an editor (or hledger-iadd) now works when the file's path contains characters special to the shell, such as `&` or `(`.
+
+- Lot labels containing a colon are now handled correctly, as in hledger.
+  ([#2902])
+
+[#2902]: https://github.com/hledgerorg/hledger/issues/2902
+
+
+### hledger-web 2.0.4
+
+
+- The sidebar no longer appears below the page title in some browsers, such as Firefox on Windows.
+  ([#2900])
+
+- Lot labels containing a colon are now handled correctly, as in hledger.
+  ([#2902])
+
+[#2900]: https://github.com/hledgerorg/hledger/issues/2900
+[#2902]: https://github.com/hledgerorg/hledger/issues/2902
+
+
+### credits 2.0.4
+
+
+Simon Michael.
 
 
 ## 2026-12-27 hledger-2.0.3
