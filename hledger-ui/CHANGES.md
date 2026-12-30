@@ -16,6 +16,16 @@ User-visible changes in hledger-ui.
 See also the hledger changelog.
 
 
+# 2.0.4 2026-12-30
+
+- Opening an editor (or hledger-iadd) now works when the file's path contains characters special to the shell, such as `&` or `(`.
+
+- Lot labels containing a colon are now handled correctly, as in hledger.
+  ([#2902])
+
+[#2902]: https://github.com/hledgerorg/hledger/issues/2902
+
+
 # 2.0.3 2026-12-27
 
 - Uses hledger 2.0.3.

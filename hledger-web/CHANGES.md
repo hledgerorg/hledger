@@ -16,6 +16,18 @@ User-visible changes in hledger-web.
 See also the hledger changelog.
 
 
+# 2.0.4 2026-12-30
+
+- The sidebar no longer appears below the page title in some browsers, such as Firefox on Windows.
+  ([#2900])
+
+- Lot labels containing a colon are now handled correctly, as in hledger.
+  ([#2902])
+
+[#2900]: https://github.com/hledgerorg/hledger/issues/2900
+[#2902]: https://github.com/hledgerorg/hledger/issues/2902
+
+
 # 2.0.3 2026-12-27
 
 ## Security

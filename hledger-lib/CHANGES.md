@@ -16,6 +16,24 @@ API/developer-ish changes in hledger-lib.
 For user-visible changes, see the hledger package changelog.
 
 
+# 2.0.4 2026-12-30
+
+## Breaking changes
+
+- `Journal` has a new field, `jsourcefailed`, and `ImportState` has a new constructor, `FailedSourceState`,
+  for when a CSV rules file's data generating command fails.
+
+- Functions which split account names, such as `accountNameComponents`, `accountNameLevel` and `parentAccountName`,
+  now treat a lot subaccount name as one part, even if it contains colons.
+
+## Improvements
+
+- `quoteForCommandLine` now also quotes `|` and `;`, and `shellQuoteIfNeeded` now quotes all special shell characters (except on Windows).
+
+- New functions: `splitLotSubaccount` (Hledger.Data.AccountName), `transactionPostingIndex` (Hledger.Data.Errors),
+  `useColorOnHandleByDefault` (Hledger.Utils.IO).
+
+
 # 2.0.3 2026-12-27
 
 - No changes.
