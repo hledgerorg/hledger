@@ -33,6 +33,29 @@ PERFORMANCE: allocation is a poor proxy for time (Tips), garbage collection is 3
 scales with the live data (Memory and garbage collection), the parser has no hot spot (Parsing),
 and a profile's story must be confirmed by stub experiments (Profiling).
 
+## Alternative to the fast path: faster-megaparsec (considered 2026-12-30)
+
+[faster-megaparsec](https://hackage.haskell.org/package/faster-megaparsec) (0.1.2.0) also tries
+a cheap parse first and falls back to megaparsec, but it runs the same grammar in a lighter monad
+(`StateT s Maybe`, with a `MonadParsec` instance), and on failure reparses the whole input.
+Our fast path uses separate hand-written scanners for the common entries, and falls back one entry
+at a time. Its changelog reports about 0.7x ParsecT's time on CSV; our fast path also took the
+parse to about 0.7x, on a different workload. (We read its source, but haven't benchmarked it.)
+
+We can't use it as it is: it supports only `Void` custom errors, is not a monad transformer
+(our journal parser has `Journal` state, and does IO for `include`), has no source positions
+(we store them in transactions, price directives and balance assertions), and requires megaparsec <10.
+
+Its attraction is having one grammar, so no scanners to keep in step with the general parser.
+We could do that per entry with our own light monad, tracking journal state and consumed length. But:
+
+- each feature added back costs some of the speed;
+- such a parser always backtracks, so it can accept input that megaparsec rejects, or parse it
+  differently, breaking the fast path's rule (produce the same result or decline);
+- the entry parsers would have to become `MonadParsec`-polymorphic, and be specialised well.
+
+So it's not worth pursuing unless maintaining the scanners becomes a burden.
+
 ## Remaining ideas, ranked
 
 Expected gains are for the 100k balance run; "general" means every command pays it.
