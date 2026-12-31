@@ -54,14 +54,11 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 - [x] jj: review the conflicted `csv-currency` bookmark in the main repo.
 - [x] review/update lots issues
 - [x] general scrub of open issues
-- [ ] binaries-linux-x64 workflow: make it faster (about 24 minutes for 2.0.4; perhaps 7-8 with these, not yet tested)
-  - its cabal store is never cached, so all dependencies are rebuilt each time: cache `~/.local/state/cabal/store`,
-    not `~/.cabal/store`, with a key based on cabal's build plan
-  - stop caching dist-newstyle, and key the ghcup cache on the tool versions only
-  - build all three packages with one cabal command, and try `-j4` in the ghc options
-  - GitHub drops caches after 7 unused days, and we are over the usual 10GB limit; maybe refresh the cache weekly
-- [ ] binaries-linux-x64 workflow: the binaries' `--version` has no git hash, because git is installed after the checkout,
-  which then has no git history. Install the tools first
+- [x] binaries-linux-x64 workflow: make it faster. Done 2026-12-30 (487045c52): from about 24 minutes to 6 with warm caches,
+  16 with cold ones. It now caches cabal's real store, and runs twice a week on main to keep the caches fresh.
+  The mac workflows are now the slowest, at 18-19 minutes.
+- [x] binaries-linux-x64 workflow: the binaries' `--version` now shows the git hash (same commit)
+- [ ] copy 487045c52 to 2.0-branch before its next release; binaries are built with the release branch's own workflow files
 
 ## Docs
 
