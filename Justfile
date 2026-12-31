@@ -1151,6 +1151,7 @@ reltags:
 # Browse the latest run of the platform binaries workflows.
 @ghbin-open:
     just ghrun-open binaries-linux-x64
+    just ghrun-open binaries-linux-arm64
     just ghrun-open binaries-mac-arm64
     just ghrun-open binaries-mac-x64
     just ghrun-open binaries-windows-x64
@@ -1180,7 +1181,7 @@ ghbin-download:
     mkdir -p tmp
     cd tmp
     rm -rf hledger-*64
-    for w in binaries-linux-x64 binaries-mac-arm64 binaries-mac-x64 binaries-windows-x64; do
+    for w in binaries-linux-x64 binaries-linux-arm64 binaries-mac-arm64 binaries-mac-x64 binaries-windows-x64; do
       read -r id sha < <(gh run list --workflow $w --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"')
       if [[ -n $TAGCOMMIT && $sha != "$TAGCOMMIT" ]]; then
         echo "error: latest $w run ($id) was built from commit $sha," >&2
@@ -1261,6 +1262,7 @@ ghrel-upload:
       read -p "Warning! uploading binaries to the published release $VER, are you sure ? Enter to proceed: "
     fi
     gh release upload --clobber "$VER" tmp/hledger-linux-x64.tar.gz
+    gh release upload --clobber "$VER" tmp/hledger-linux-arm64.tar.gz
     gh release upload --clobber "$VER" tmp/hledger-mac-arm64.tar.gz
     gh release upload --clobber "$VER" tmp/hledger-mac-x64.tar.gz
     gh release upload --clobber "$VER" tmp/hledger-windows-x64.zip

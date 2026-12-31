@@ -55,12 +55,17 @@ tar xzv -f hledger-linux-x64.tar.gz -C/usr/local/bin hledger hledger-ui hledger-
 ```
 -->
 
-### GNU/Linux, 64-bit Intel
+### GNU/Linux, 64-bit Intel or ARM
 
-At the command line:
-
+At the command line, on Intel machines:
 ```
 curl -fL https://github.com/hledgerorg/hledger/releases/download/$REL/hledger-linux-x64.tar.gz | tar -xzv -f- -C/usr/local/bin hledger hledger-ui hledger-web
+hledger --version; hledger-ui --version; hledger-web --version    # should show $REL
+```
+
+On ARM machines (`uname -m` shows `aarch64`):
+```
+curl -fL https://github.com/hledgerorg/hledger/releases/download/$REL/hledger-linux-arm64.tar.gz | tar -xzv -f- -C/usr/local/bin hledger hledger-ui hledger-web
 hledger --version; hledger-ui --version; hledger-web --version    # should show $REL
 ```
 
