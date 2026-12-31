@@ -16,7 +16,7 @@ API/developer-ish changes in hledger-lib.
 For user-visible changes, see the hledger package changelog.
 
 
-# 62cc7506
+# 22ffa48f
 
 ## Breaking changes
 
@@ -26,6 +26,11 @@ For user-visible changes, see the hledger package changelog.
 - `accountNameApplyModifiers` is replaced by `applyAccountNameModifiers`, which runs in the journal parser,
   and `accountNameApplyAliasesMemo` is removed.
   Parsers changing the account aliases in effect should use the new `setAccountAliases`, which also resets the parse state's cache of aliased names.
+
+- Hledger.Data.Errors: `makePostingErrorExcerpt`, `makePostingAccountErrorExcerpt` and `makeBalanceAssertionErrorExcerpt`
+  now take a transaction and the posting's index in it, instead of a posting.
+  This replaces `makePostingErrorExcerptByIndex`, `transactionFindPostingIndex` and `transactionPostingIndex`, which are removed.
+  `transactionAsWritten`, `writtenPostings` and `isGeneratedPosting` have moved here from Hledger.Data.Lots.
 
 ## Improvements
 
@@ -39,7 +44,10 @@ For user-visible changes, see the hledger package changelog.
 
 - The fields of `PriceDirective` are now strict, which saves memory.
 
-- hledger-lib now depends on hashable.
+- hledger-lib now requires megaparsec >=9.6.1, and allows megaparsec 10.
+  9.8.0 is excluded, as it omits the position marker from some error messages; 9.8.3 or later is recommended, for speed.
+
+- hledger-lib now depends on hashable, and no longer on cassava or cassava-megaparsec.
 
 [#632]: https://github.com/hledgerorg/hledger/issues/632
 

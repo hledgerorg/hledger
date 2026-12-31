@@ -16,7 +16,7 @@ User-visible changes in hledger-ui.
 See also the hledger changelog.
 
 
-# 62cc7506
+# 22ffa48f
 
 - On the register and transaction screens, `*` now marks the current transaction as cleared, and `!` marks it as pending.
   Pressing the same key again unmarks it.
@@ -30,6 +30,9 @@ See also the hledger changelog.
   ([#632])
 
 - In watch mode, reloading after a file change no longer hides a recently shown warning.
+
+- hledger-ui now requires megaparsec >=9.6.1, and allows megaparsec 10
+  (though building with that must wait for new releases of modern-uri and config-ini).
 
 [#632]: https://github.com/hledgerorg/hledger/issues/632
 

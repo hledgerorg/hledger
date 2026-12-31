@@ -16,13 +16,15 @@ User-visible changes in hledger-web.
 See also the hledger changelog.
 
 
-# 62cc7506
+# 22ffa48f
 
 - The balance sheet with equity now balances: it shows revenues and expenses not yet retained as retained earnings,
   and, when showing market value, unrealised gain.
   Its retained earnings, Equity total and Net figures link to registers which add up to them.
   See balancesheetequity in the hledger changelog.
   ([#1019])
+
+- hledger-web now requires megaparsec >=9.6.1.
 
 [#1019]: https://github.com/hledgerorg/hledger/issues/1019
 
