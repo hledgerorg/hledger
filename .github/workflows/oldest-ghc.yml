@@ -1,17 +1,17 @@
-# TRIGGER: Runs on any push to oldest branch.
+# TRIGGER: Runs on any push to oldest-ghc branch.
 # ACTION: Builds and tests with stack and the oldest supported ghc.
 
-name: oldest
+name: oldest-ghc
 
 on:
-  # When there's a push to the oldest branch, it runs in that branch.
+  # When there's a push to the oldest-ghc branch, it runs in that branch.
   push:
-    branches: [ oldest ]
+    branches: [ oldest-ghc ]
   # If manually triggered in github ui, it runs in main.
   workflow_dispatch:
 
 jobs:
-  oldest:
+  oldest-ghc:
     runs-on: ubuntu-24.04
       # arch:  x64
       # image: https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md

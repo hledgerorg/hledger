@@ -65,7 +65,7 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
   | binaries-mac-x64     | 54 / 19 | 53 / 15 |
   | binaries-windows-x64 | 16 / 10 | 24 / 6  |
   | ci                   | 11-14 / 6 | 18 / 3 |
-  | oldest               | 16      | 12 / 2  |
+  | oldest-ghc           | 16      | 12 / 2  |
 
   (ci's "before" runs without caches still had some; its "now" with caches is a rerun of the same commit, the best case.)
   GitHub drops caches after 7 unused days or when they total over 10GB, so a trial `just ghbin` in the week before

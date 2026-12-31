@@ -114,7 +114,7 @@ Editing docs:
 - Keep imports compatible with the oldest supported GHC; avoid relying on functions only available in newer Preludes (e.g. `foldl'` moved to Prelude in base 4.20 / GHC 9.10; for older GHCs it must be imported from `Data.List`).
   The `*-compat` packages (like base-compat) are sometimes helpful for this. We try to avoid using CPP, but we use it when we must;
   eg `{-# LANGUAGE CPP #-}` with `#if !MIN_VERSION_base(4,20,0)` / `import Data.List (foldl')` / `#endif` (as in Lots.hs, MultiBalanceReport.hs).
-- The `oldest` github branch triggers CI that tests the build with the oldest supported GHC.
+- The `oldest-ghc` github branch triggers CI that tests the build with the oldest supported GHC.
 - Edit `package.yaml` files, not `.cabal` files directly; `stack build` regenerates `.cabal` from `package.yaml`.
 
 ## Code Style & Conventions
