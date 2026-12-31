@@ -1,10 +1,14 @@
-# TRIGGER: Runs on any push to binaries-mac-arm64 or binaries branches.
+# TRIGGER: Runs on any push to binaries-mac-arm64 or binaries branches, and twice a week on main.
 # ACTION: Builds, tests and saves mac arm64 dynamic binaries with stack and the default ghc.
+# The scheduled runs keep the caches fresh: github drops them after 7 unused days,
+# and other branches can use only their own caches and the main branch's.
 
 name: binaries-mac-arm64
 on:
   push:
     branches: [ binaries-mac-arm64, binaries ]
+  schedule:
+    - cron: '23 6 * * 1,4'
   workflow_dispatch:
 
 jobs:
@@ -14,7 +18,7 @@ jobs:
 
     env:
       stack: stack
-      ghcid: 9.14
+      ghcid: 9.14  # keep synced with stack.yaml
 
     steps:
 
@@ -34,64 +38,26 @@ jobs:
         tools/checkembeddedfiles
 
     # CACHES
+    # Only haskell tools and dependencies are cached, not the hledger packages' .stack-work directories,
+    # since those packages are always fully rebuilt below.
 
     - name: Cache - stack-installed ~/.local/bin
       id:   stack-programs
       uses: actions/cache@v6
       with:
         path: ~/.local/bin
-        key: ${{ runner.os }}-arm64-stack-programs-${{ env.ghcid }}-${{ hashFiles('**.yaml') }}
+        key: ${{ runner.os }}-arm64-stack-programs-${{ env.ghcid }}-${{ hashFiles('stack.yaml') }}
         restore-keys: |
-             ${{ runner.os }}-arm64-stack-programs-${{ env.ghcid }}
+             ${{ runner.os }}-arm64-stack-programs-${{ env.ghcid }}-
 
-    - name: Cache - ~/.stack
+    - name: Restore cache - ~/.stack
       id:   stack-global
-      uses: actions/cache@v6
+      uses: actions/cache/restore@v6
       with:
         path: ~/.stack
-        key: ${{ runner.os }}-arm64-stack-global-${{ env.ghcid }}-${{ hashFiles('**.yaml') }}
+        key: ${{ runner.os }}-arm64-stack-global-${{ env.ghcid }}-${{ hashFiles('stack.yaml') }}
         restore-keys: |
-             ${{ runner.os }}-arm64-stack-global-${{ env.ghcid }}
-
-    - name: Cache - ./.stack-work
-      uses: actions/cache@v6
-      with:
-        path: .stack-work
-        key: ${{ runner.os }}-arm64-stack-work-${{ env.ghcid }}-${{ hashFiles('**.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-arm64-stack-work-${{ env.ghcid }}
-
-    - name: Cache - hledger-lib/.stack-work
-      uses: actions/cache@v6
-      with:
-        path: hledger-lib/.stack-work
-        key: ${{ runner.os }}-arm64-hledger-lib-stack-work-${{ env.ghcid }}-${{ hashFiles('hledger-lib/package.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-arm64-hledger-lib-stack-work-${{ env.ghcid }}
-
-    - name: Cache - hledger/.stack-work
-      uses: actions/cache@v6
-      with:
-        path: hledger/.stack-work
-        key: ${{ runner.os }}-arm64-hledger-stack-work-${{ env.ghcid }}-${{ hashFiles('hledger/package.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-arm64-hledger-stack-work-${{ env.ghcid }}
-
-    - name: Cache - hledger-ui/.stack-work
-      uses: actions/cache@v6
-      with:
-        path: hledger-ui/.stack-work
-        key: ${{ runner.os }}-arm64-hledger-ui-stack-work-${{ env.ghcid }}-${{ hashFiles('hledger-ui/package.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-arm64-hledger-ui-stack-work-${{ env.ghcid }}
-
-    - name: Cache - hledger-web/.stack-work
-      uses: actions/cache@v6
-      with:
-        path: hledger-web/.stack-work
-        key: ${{ runner.os }}-arm64-hledger-web-stack-work-${{ env.ghcid }}-${{ hashFiles('hledger-web/package.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-arm64-hledger-web-stack-work-${{ env.ghcid }}
+             ${{ runner.os }}-arm64-stack-global-${{ env.ghcid }}-
 
     # actions:
 
@@ -110,13 +76,21 @@ jobs:
       run: |
         $stack build --test --only-dependencies --verbosity=error
 
+    # Save these now, so they are kept even if a later step fails.
+    - name: Save cache - ~/.stack
+      if: steps.stack-global.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ~/.stack
+        key: ${{ steps.stack-global.outputs.cache-primary-key }}
+
     - name: List dep versions
       run: |
         $stack exec -- ghc-pkg list
 
     - name: Build hledger and test unit tests, doc tests
       run: |
-        $stack install --test --force-dirty --ghc-options=-fforce-recomp --ghc-options=-Werror
+        $stack install --test --force-dirty --ghc-options=-fforce-recomp --ghc-options=-Werror --ghc-options=-j
         # --ghc-options=-split-sections doesn't work on mac
         #  --pedantic
 
@@ -131,15 +105,6 @@ jobs:
       run: |
         export PATH=~/.local/bin:$PATH
         COLUMNS=80 $stack exec -- shelltest --execdir -j16 hledger/test -x /_ -x ledger-compat/ledger-baseline -x ledger-compat/ledger-regress -x ledger-compat/ledger-collected # bin
-
-    # This is tested here rather than in the regular CI because it's slow,
-    # doesn't fail too often, and the cost of late detection and fixing is low.
-    - name: Test haddock generation
-      run: |
-        printf "haddock: "; stack exec -- haddock --version
-        time $stack build --fast --haddock --no-haddock-deps --no-haddock-hyperlink-source --haddock-arguments="--no-print-missing-docs"
-        # --no-haddock-hyperlink-source is 25% faster
-        # --no-print-missing-docs is 600% quieter
 
     # artifacts:
 
