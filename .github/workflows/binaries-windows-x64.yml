@@ -1,11 +1,15 @@
-# TRIGGER: Runs on any push to binaries-windows-x64 or binaries branches.
+# TRIGGER: Runs on any push to binaries-windows-x64 or binaries branches, and twice a week on main.
 # ACTION: Builds, unit-tests and saves windows x64 binaries with stack and the runner's default ghc.
 # (When that ghc is updated, the stack.yaml and ghcid below must be as well.)
+# The scheduled runs keep the caches fresh: github drops them after 7 unused days,
+# and other branches can use only their own caches and the main branch's.
 
 name: binaries-windows-x64
 on:
   push:
     branches: [ binaries-windows-x64, binaries ]
+  schedule:
+    - cron: '23 7 * * 1,4'
   workflow_dispatch:
 
 jobs:
@@ -32,6 +36,8 @@ jobs:
         fetch-depth: 0
 
     # CACHES
+    # Only haskell tools and dependencies are cached, not the hledger packages' .stack-work directories,
+    # since those packages are always fully rebuilt below.
 
     # Warning: Path Validation Error: Path(s) specified in the action for caching do(es) not exist, hence no cache is being saved.
     # - name: Cache - stack programs dir   # ghc, ghc-included packages and their haddocks, mingw, msys2
@@ -45,54 +51,14 @@ jobs:
     #     restore-keys: |
     #          ${{ runner.os }}-x64-appdata-local-programs-stack
 
-    - name: Cache - stack global dir
-      id:   stack-global-package-db
-      uses: actions/cache@v6
+    - name: Restore cache - stack global dir
+      id:   stack-global
+      uses: actions/cache/restore@v6
       with:
         path: C:\Users\runneradmin\AppData\Roaming\stack\
-        key: ${{ runner.os }}-x64-appdata-roaming-stack-${{ env.ghcid }}-${{ hashFiles('**.yaml') }}
+        key: ${{ runner.os }}-x64-appdata-roaming-stack-${{ env.ghcid }}-${{ hashFiles('stack.yaml') }}
         restore-keys: |
-             ${{ runner.os }}-x64-appdata-roaming-stack-${{ env.ghcid }}
-
-    - name: Cache - ./.stack-work
-      uses: actions/cache@v6
-      with:
-        path: .stack-work
-        key: ${{ runner.os }}-x64-stack-work-${{ env.ghcid }}-${{ hashFiles('**.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-stack-work-${{ env.ghcid }}
-
-    - name: Cache - hledger-lib/.stack-work
-      uses: actions/cache@v6
-      with:
-        path: hledger-lib/.stack-work
-        key: ${{ runner.os }}-x64-hledger-lib-stack-work-${{ env.ghcid }}-${{ hashFiles('hledger-lib/package.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-hledger-lib-stack-work-${{ env.ghcid }}
-
-    - name: Cache - hledger/.stack-work
-      uses: actions/cache@v6
-      with:
-        path: hledger/.stack-work
-        key: ${{ runner.os }}-x64-hledger-stack-work-${{ env.ghcid }}-${{ hashFiles('hledger/package.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-hledger-stack-work-${{ env.ghcid }}
-
-    - name: Cache - hledger-ui/.stack-work
-      uses: actions/cache@v6
-      with:
-        path: hledger-ui/.stack-work
-        key: ${{ runner.os }}-x64-hledger-ui-stack-work-${{ env.ghcid }}-${{ hashFiles('hledger-ui/package.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-hledger-ui-stack-work-${{ env.ghcid }}
-
-    - name: Cache - hledger-web/.stack-work
-      uses: actions/cache@v6
-      with:
-        path: hledger-web/.stack-work
-        key: ${{ runner.os }}-x64-hledger-web-stack-work-${{ env.ghcid }}-${{ hashFiles('hledger-web/package.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-hledger-web-stack-work-${{ env.ghcid }}
+             ${{ runner.os }}-x64-appdata-roaming-stack-${{ env.ghcid }}-
 
     # actions
 
@@ -100,13 +66,21 @@ jobs:
       run: |
         $stack build --test --only-dependencies
 
+    # Save these now, so they are kept even if a later step fails.
+    - name: Save cache - stack global dir
+      if: steps.stack-global.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: C:\Users\runneradmin\AppData\Roaming\stack\
+        key: ${{ steps.stack-global.outputs.cache-primary-key }}
+
     - name: List dep versions
       run: |
         $stack exec -- ghc-pkg list
 
     - name: Build all hledger modules warning free, optimised and minimised
       run: |
-        $stack install --test --force-dirty --ghc-options=-fforce-recomp --ghc-options=-Werror
+        $stack install --test --force-dirty --ghc-options=-fforce-recomp --ghc-options=-Werror --ghc-options=-j
       # --ghc-options=-split-sections doesn't work on windows, "too many sections"
 
     # artifacts:
