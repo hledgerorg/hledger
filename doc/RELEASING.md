@@ -139,8 +139,8 @@ to avoid interfering with branch switching; RELEASING.md should be updated from 
      commit, run `tools/relnotes`. Then the branch inherits them and nothing needs cherry-picking back.
    - it's normal for some packages to have zero changes in a bugfix release - `just relnotes` emits a one-line
      "Uses PKG X.Y.Z" for them; not a problem for downstream packagers.
-1. **(major or preview release) rel: update announcements:** edit `doc/ANNOUNCE`, and the ~500 and ~300 character
-   versions `doc/ANNOUNCE.500` (mastodon) and `doc/ANNOUNCE.300` (bluesky, x) - do this before making the
+1. **(major or preview release) rel: update announcements:** edit `doc/ANNOUNCE`, and the short version
+   `doc/ANNOUNCE.short` (up to 300 characters, for mastodon, bluesky and x) - do this before making the
    release builds below, so that it is included in the release tags. (Preview releases are announced too;
    in general they are treated more like major than minor releases.)
    Show the drafted ANNOUNCE to the maintainer for editing/confirmation before committing it.
@@ -218,7 +218,8 @@ Everything before this phase is revisable (nothing shared beyond scratch CI bran
 1. **main: update changelogs:** `just changelogs`; edit
 1. **main: update AI usage reports:** see doc/ai/README.md, "Monthly update"
 1. **announce to matrix, irc, mail list, mastodon, forum, pta.o** ⚠ (`doc/ANNOUNCE` for the mail list and forum,
-   `doc/ANNOUNCE.500` for mastodon, `doc/ANNOUNCE.300` for bluesky and x)
+   `doc/ANNOUNCE.short` for mastodon, bluesky and x). For a minor release, a short announcement is usually enough;
+   save it in `doc/ANNOUNCE.short`, and leave `doc/ANNOUNCE` as the last major release's.
 1. **(if this release fixes a previously-embargoed security issue)**
    - keep the GHSA draft private until the release is out and installable
    - publish the advisory once the fix has had a little time to propagate; don't gate on CVE grant, that's a separate

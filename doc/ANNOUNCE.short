@@ -1,0 +1,10 @@
+hledger 2.0.4 is released, with fixes for:
+- lot tracking (labels with colons, rounded gains)
+- import, when fetching data fails
+- add-on commands' arguments
+- hledger-web's sidebar in Firefox
+
+https://hledger.org/relnotes.html
+https://hledger.org/install
+
+#hledger #plaintextaccounting
