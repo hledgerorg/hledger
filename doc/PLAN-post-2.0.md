@@ -86,7 +86,10 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
   journalFinalise records the read time after parsing (journalFileIsNewer compares that with the file's modification time).
   hledger-ui and hledger-web use the same check. Probably also why run.test's test 19 fails occasionally, on linux.
   Maybe remember each file's modification time, and reload when it differs.
-- [ ] at the next release: check that the release has hledger-linux-arm64.tar.gz, then add it to the Install page
+- [x] Install page's Raspberry Pi section: recommend Homebrew and apt, drop the old unaudited binaries (2026-12-31)
+- [ ] at the next release: check that the release has hledger-linux-arm64.tar.gz, then in site/src:
+  - install.md: add linux arm64 to the official binaries, and recommend them in the Raspberry Pi section
+  - get-hledger-installed.md: replace the note about ARM linux with an install command, like the x64 one
 - [ ] after that, tell adept about the static linux arm64 binaries: they could be copied into an arm version of the
   dastapov/hledger docker image, with nothing to compile (wanted in #2002; #2904's reporter also uses docker on a Pi)
 - [ ] maybe native windows arm64 binaries, when GHC provides a build for that platform
