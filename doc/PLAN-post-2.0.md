@@ -55,7 +55,7 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 - [x] review/update lots issues
 - [x] general scrub of open issues
 - [x] binaries-linux-x64 workflow: make it faster. Done 2026-12-30 (487045c52): from about 24 minutes to 6 with warm caches,
-  16 with cold ones. It now caches cabal's real store, and runs twice a week on main to keep the caches fresh.
+  16 with cold ones. It now caches cabal's real store.
   The mac workflows are now the slowest, at 18-19 minutes.
 - [x] binaries-linux-x64 workflow: the binaries' `--version` now shows the git hash (same commit)
 - [ ] copy 487045c52 to 2.0-branch before its next release; binaries are built with the release branch's own workflow files

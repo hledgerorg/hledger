@@ -1,14 +1,12 @@
-# TRIGGER: Runs on any push to binaries-mac-arm64 or binaries branches, and twice a week on main.
+# TRIGGER: Runs on any push to binaries-mac-arm64 or binaries branches.
 # ACTION: Builds, tests and saves mac arm64 dynamic binaries with stack and the default ghc.
-# The scheduled runs keep the caches fresh: github drops them after 7 unused days,
-# and other branches can use only their own caches and the main branch's.
+# Github drops caches after 7 unused days, and branches can't use each other's (except main's),
+# so a trial `just ghbin` in the week before a release makes the real build much faster.
 
 name: binaries-mac-arm64
 on:
   push:
     branches: [ binaries-mac-arm64, binaries ]
-  schedule:
-    - cron: '23 6 * * 1,4'
   workflow_dispatch:
 
 jobs:

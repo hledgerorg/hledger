@@ -48,6 +48,12 @@ on:
     #   - '!**.info'
     #   - '!**.txt'
 
+# When there's a new push to a pull request, cancel its older run if that's still in progress.
+# Other runs each have their own group, so aren't cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   ci:
     runs-on: ubuntu-24.04

@@ -1169,7 +1169,7 @@ reltags-push:
 # the older flow which routes the binaries through the local machine; kept as a fallback
 # for release branches that don't have release.yml.
 
-# Download new binaries from the latest (non-scheduled) runs of the platform binaries workflows, and recompress them.
+# Download new binaries from the latest runs of the platform binaries workflows, and recompress them.
 # If a release tag matching ./.version exists, each run is checked to be built from that tag's commit.
 ghbin-download:
     #!/usr/bin/env bash
@@ -1181,7 +1181,7 @@ ghbin-download:
     cd tmp
     rm -rf hledger-*64
     for w in binaries-linux-x64 binaries-mac-arm64 binaries-mac-x64 binaries-windows-x64; do
-      read -r id sha < <(gh run list --workflow $w --json databaseId,headSha,event --jq '[.[] | select(.event != "schedule")][0] | "\(.databaseId) \(.headSha)"')
+      read -r id sha < <(gh run list --workflow $w --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"')
       if [[ -n $TAGCOMMIT && $sha != "$TAGCOMMIT" ]]; then
         echo "error: latest $w run ($id) was built from commit $sha," >&2
         echo "not the $VER tag's commit $TAGCOMMIT; not downloading" >&2
