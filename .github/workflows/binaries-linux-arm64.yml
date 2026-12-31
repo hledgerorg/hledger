@@ -1,8 +1,8 @@
-# TRIGGER: Runs on any push to binaries-linux-arm64 or binaries branches, and twice a week on main.
+# TRIGGER: Runs on any push to binaries-linux-arm64 or binaries branches.
 # ACTION: Builds, tests and saves linux arm64 static binaries with cabal and the ghc version below,
 # in an Alpine linux container which provides the statically-linkable musl.
-# The scheduled runs keep the caches fresh: github drops them after 7 unused days,
-# and other branches can use only their own caches and the main branch's.
+# Github drops caches after 7 unused days, and branches can't use each other's (except main's),
+# so a trial `just ghbin` in the week before a release makes the real build much faster.
 #
 # This is like binaries-linux-x64, except that github's javascript actions (checkout, cache..)
 # can't run in Alpine containers on arm (https://github.com/actions/runner/issues/801).
@@ -13,8 +13,6 @@ name: binaries-linux-arm64
 on:
   push:
     branches: [ binaries-linux-arm64, binaries ]
-  schedule:
-    - cron: '53 7 * * 1,4'
   workflow_dispatch:
 jobs:
   build:
