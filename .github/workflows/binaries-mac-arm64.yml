@@ -15,8 +15,9 @@ jobs:
       # https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md
 
     env:
-      stack: stack
-      ghcid: 9.14  # keep synced with stack.yaml
+      # Use the ghc installed by ghcup below. If it doesn't match stack.yaml, stack will stop with an error.
+      stack: stack --system-ghc --no-install-ghc
+      ghcid: 9.14.1  # keep synced with stack.yaml's ghc
 
     steps:
 
@@ -48,38 +49,47 @@ jobs:
         restore-keys: |
              ${{ runner.os }}-arm64-stack-programs-${{ env.ghcid }}-
 
-    - name: Restore cache - ~/.stack
+    - name: Restore cache - ~/.stack, ~/.ghcup
       id:   stack-global
       uses: actions/cache/restore@v6
       with:
-        path: ~/.stack
+        path: |
+          ~/.stack
+          ~/.ghcup
         key: ${{ runner.os }}-arm64-stack-global-${{ env.ghcid }}-${{ hashFiles('stack.yaml') }}
         restore-keys: |
              ${{ runner.os }}-arm64-stack-global-${{ env.ghcid }}-
 
     # actions:
 
-    - name: Ensure ~/.local/bin exists and is in PATH
+    - name: Ensure ~/.local/bin and ~/.ghcup/bin exist and are in PATH
       run: |
-        mkdir -p "$HOME/.local/bin"
+        mkdir -p "$HOME/.local/bin" "$HOME/.ghcup/bin"
         echo "$HOME/.local/bin/" >> $GITHUB_PATH
+        echo "$HOME/.ghcup/bin/" >> $GITHUB_PATH
 
+    # Installing ghc with ghcup, without its docs, takes half as long as with stack.
     - name: Install haskell tools if needed
       run: |
         if [[ ! -x ~/.local/bin/stack ]]; then curl -sL https://get.haskellstack.org/stable/osx-aarch64.tar.gz | gtar xz --wildcards --strip-components=1 -C ~/.local/bin '*/stack'; chmod a+x ~/.local/bin/stack; fi
         stack --version
-        $stack setup --install-ghc --verbosity=error
+        if [[ ! -x ~/.ghcup/bin/ghcup ]]; then curl -fsL https://downloads.haskell.org/~ghcup/aarch64-apple-darwin-ghcup -o ~/.ghcup/bin/ghcup; chmod +x ~/.ghcup/bin/ghcup; fi
+        ghcup --version
+        if [[ ! -x ~/.ghcup/bin/ghc-$ghcid ]]; then ghcup install ghc $ghcid --set --install-targets "install_bin install_lib update_package_db"; fi
+        $stack ghc -- --version
 
     - name: Install haskell deps
       run: |
         $stack build --test --only-dependencies --verbosity=error
 
     # Save these now, so they are kept even if a later step fails.
-    - name: Save cache - ~/.stack
+    - name: Save cache - ~/.stack, ~/.ghcup
       if: steps.stack-global.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6
       with:
-        path: ~/.stack
+        path: |
+          ~/.stack
+          ~/.ghcup
         key: ${{ steps.stack-global.outputs.cache-primary-key }}
 
     - name: List dep versions
