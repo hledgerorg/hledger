@@ -1,0 +1,168 @@
+# TRIGGER: Runs on any push to binaries-linux-arm64 or binaries branches, and twice a week on main.
+# ACTION: Builds, tests and saves linux arm64 static binaries with cabal and the ghc version below,
+# in an Alpine linux container which provides the statically-linkable musl.
+# The scheduled runs keep the caches fresh: github drops them after 7 unused days,
+# and other branches can use only their own caches and the main branch's.
+#
+# This is like binaries-linux-x64, except that github's javascript actions (checkout, cache..)
+# can't run in Alpine containers on arm (https://github.com/actions/runner/issues/801).
+# So here the job runs on the ubuntu host, which starts an Alpine container,
+# and the steps with "shell: docker exec ..." run in that.
+
+name: binaries-linux-arm64
+on:
+  push:
+    branches: [ binaries-linux-arm64, binaries ]
+  schedule:
+    - cron: '53 7 * * 1,4'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+      # arch:  arm64
+      # image: https://github.com/actions/partner-runner-images/blob/main/images/arm-ubuntu-24-image.md
+
+    env:
+      ghc: 9.12.2
+      cabal: 3.14.2.0
+      # Use the same flags for all cabal builds, so that they share one build plan.
+      # The ghc options affect only the hledger packages.
+      cabalflags: --enable-executable-static --ghc-options=-Werror --ghc-options=-j4
+      # The home directory used in the container. It's under the directory shared with the host,
+      # so that the host's cache actions can see it. Keep the cache paths below synced with this.
+      alpinehome: /home/runner/work/alpinehome
+
+    steps:
+
+    - name: Check out
+      uses: actions/checkout@v7
+      # have to fetch everything for git describe for --version
+      with:
+        fetch-depth: 0
+
+    # The container sees the host's work directory (checkout and temporary scripts) at the same path,
+    # and uses the host's user, so that files are usable on both sides.
+    - name: Start Alpine container
+      run: |
+        mkdir -p $alpinehome
+        docker run --detach --name alpine \
+          --user "$(id -u):$(id -g)" \
+          --volume /home/runner/work:/home/runner/work --workdir "$GITHUB_WORKSPACE" \
+          --env HOME=$alpinehome \
+          --env PATH=$alpinehome/.ghcup/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+          --env ghc --env cabal --env cabalflags \
+          alpine:latest tail -f /dev/null
+        docker exec --user root alpine apk --no-cache add gmp-dev gmp-static libffi-dev zlib-dev zlib-static ncurses-dev ncurses-static curl gcc g++ git jq make xz tar perl
+
+    # Haskell tools
+
+    - name: Cache - ~/.ghcup
+      uses: actions/cache@v6
+      with:
+        path: /home/runner/work/alpinehome/.ghcup
+        key: ${{ runner.os }}-arm64-ghcup-ghc-${{ env.ghc }}-cabal-${{ env.cabal }}
+
+    - name: Install haskell tools if needed
+      shell: docker exec alpine sh -e {0}
+      run: |
+        if [[ ! -x ~/.ghcup/bin/ghcup ]];       then mkdir -p ~/.ghcup/bin && curl -f https://downloads.haskell.org/~ghcup/aarch64-linux-ghcup > ~/.ghcup/bin/ghcup && chmod +x ~/.ghcup/bin/ghcup; fi; printf "ghcup: "; ghcup --version
+        if [[ ! -x ~/.ghcup/bin/ghc-$ghc ]];    then ghcup install ghc $ghc     && ghcup set ghc $ghc;     fi; printf "ghc: ";   ghc   --version
+        if [[ ! -x ~/.ghcup/bin/cabal ]];       then ghcup install cabal $cabal && ghcup set cabal $cabal; fi; printf "cabal: "; cabal --version
+
+    - name: Update cabal package index
+      shell: docker exec alpine sh -e {0}
+      run: |
+        cabal update
+
+    # Haskell dependencies. These are in cabal's store, and cached separately from the hledger packages,
+    # keyed by the exact builds in cabal's plan. When the plan changes, the latest cache is still used as a start.
+
+    - name: List dependencies
+      shell: docker exec alpine sh -e {0}
+      run: |
+        cabal build $cabalflags all --dry-run
+        jq -r '."install-plan"[] | select(.style=="global") | .id' dist-newstyle/cache/plan.json | sort > dist-newstyle/deps.txt
+        test -s dist-newstyle/deps.txt
+        wc -l dist-newstyle/deps.txt
+
+    - name: Restore cache - cabal store
+      id:   cabal-store
+      uses: actions/cache/restore@v6
+      with:
+        path: /home/runner/work/alpinehome/.local/state/cabal/store
+        key: ${{ runner.os }}-arm64-cabal-xdg-store-${{ env.ghc }}-${{ hashFiles('dist-newstyle/deps.txt') }}
+        restore-keys: |
+             ${{ runner.os }}-arm64-cabal-xdg-store-${{ env.ghc }}-
+
+    - name: Build dependencies
+      shell: docker exec alpine sh -e {0}
+      run: |
+        cabal build $cabalflags all --only-dependencies
+
+    # Save these now, so they are kept even if a later step fails.
+    - name: Save cache - cabal store
+      if: steps.cabal-store.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: /home/runner/work/alpinehome/.local/state/cabal/store
+        key: ${{ steps.cabal-store.outputs.cache-primary-key }}
+
+    - name: Build hledger, hledger-ui, hledger-web
+      shell: docker exec alpine sh -e {0}
+      run: |
+        cabal build $cabalflags all
+
+    - name: Gather binaries
+      shell: docker exec alpine sh -e {0}
+      run: |
+        mkdir tmp
+        cp $(cabal list-bin hledger) tmp
+        cp $(cabal list-bin hledger-ui) tmp
+        cp $(cabal list-bin hledger-web) tmp
+        cp hledger/embeddedfiles/*.1 tmp
+        cp hledger/embeddedfiles/*.info tmp
+        cp hledger/shell-completion/hledger-completion.bash tmp
+        strip tmp/hledger
+        strip tmp/hledger-ui
+        strip tmp/hledger-web
+        cd tmp
+        tar cvf hledger-linux-arm64.tar hledger hledger-ui hledger-web *.1 *.info hledger-completion.bash
+
+    # Run these on the ubuntu host, which shows that the binaries work outside Alpine.
+
+    - name: Check binaries
+      run: |
+        cd tmp
+        for e in hledger hledger-ui hledger-web; do
+          file $e
+          file $e | grep -qE 'static(ally|-pie) linked' || (echo "ERROR: $e is not statically linked"; false)
+          ./$e --version
+        done
+
+    - name: Cache - shelltestrunner
+      id:   shelltest
+      uses: actions/cache@v6
+      with:
+        path: /home/runner/work/alpinehome/.local/bin/shelltest
+        key: ${{ runner.os }}-arm64-shelltest-1.11-static
+
+    - name: Install shelltestrunner if needed
+      if: steps.shelltest.outputs.cache-hit != 'true'
+      shell: docker exec alpine sh -e {0}
+      run: |
+        cabal install --ignore-project --enable-executable-static --install-method=copy --installdir ~/.local/bin shelltestrunner-1.11
+
+    - name: Test functional tests
+      run: |
+        export PATH=$PWD/tmp:$alpinehome/.local/bin:$PATH
+        COLUMNS=80 shelltest --execdir -j16 hledger/test -x /_ -x ledger-compat/ledger-baseline -x ledger-compat/ledger-regress -x ledger-compat/ledger-collected
+
+    # upload-artifact loses execute permissions, so we tar the binaries to preserve them.
+    # github UI always zips artifacts when they are downloaded, so we don't bother compressing the tar.
+    # https://github.com/actions/upload-artifact?tab=readme-ov-file#limitations
+    # In release workflows, we repack these using the platform's native compression scheme.
+    - name: Upload binaries
+      uses: actions/upload-artifact@v7
+      with:
+        name: hledger-linux-arm64
+        path: tmp/hledger-linux-arm64.tar
