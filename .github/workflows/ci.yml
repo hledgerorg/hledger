@@ -1,8 +1,10 @@
 # The main hledger continuous integration tests.
 # Code must pass this successfully before it can be merged or pushed to main.
 # https://github.com/hledgerorg/hledger/settings/branch_protection_rules/17386787
-# TRIGGER: Runs on any push to ci branch or any pull request against main.
+# TRIGGER: Runs on any push to ci branch or any pull request against main, and twice a week on main.
 # ACTION: Builds, tests and saves linux x64 dynamic binaries with stack and the default ghc.
+# The scheduled runs keep main's caches fresh: github drops caches after 7 unused days,
+# and pull requests can use only their own caches and main's.
 
 name: ci
 
@@ -15,6 +17,9 @@ on:
   # https://github.community/t/how-to-trigger-an-action-on-push-or-pull-request-but-not-both/16662/2)
   push:
     branches: [ ci ]
+  # Twice a week, it runs in main.
+  schedule:
+    - cron: '53 5 * * 1,4'
   # When there's a pull request against main, it runs in the pull request's branch.
   # After it passes, that branch can be merged/pushed to main.
   pull_request:
@@ -55,8 +60,8 @@ jobs:
 
     env:
       stack:     stack
-      ghcid:       9.10.1
-      cachedate: 20250615   # bump this when new caches are needed
+      ghcid:     9.14       # keep synced with stack.yaml
+      cachedate: 20261230   # bump this when new caches are needed
 
       # flag for skipping later steps, declared here to prevent "Context access might be invalid" warnings
       do-all:
@@ -119,14 +124,14 @@ jobs:
           echo "could not identify commits, not checking them"  # XXX
         fi
 
-    - name: Skip remaining steps if the last commit message begins with ;
+    - name: Skip remaining steps if the last commit message begins with ; (except in scheduled runs)
       id: skipcheck
       shell: bash
       run: |
         DOALL=true
         if git log -1 --pretty='%s' ${GITHUB_HEAD_REF:+origin/$GITHUB_HEAD_REF} > $$.gitlog
         then
-          if grep -qE '^ *;' $$.gitlog; then DOALL=; fi
+          if [ "$GITHUB_EVENT_NAME" != schedule ] && grep -qE '^ *;' $$.gitlog; then DOALL=; fi
         else
           echo "could not identify commit range, continuing CI steps"
         fi
@@ -143,28 +148,19 @@ jobs:
 
     # CACHES
 
-    # Remember, caches are immutable - created once and never updated.
-    # If a cache is used, a new version of it won't be created.
-    # It's probably right to use them for things which don't/needn't change between runs,
-    # including:
-    # - the package db containing the versions of our deps specified by the stackage snapshot
-    #   (or by the build plan found by the first cabal run, if using cabal)
-    # - the local bin directory ? what's in there anyway ?
-    # - the per-project and per-package .stack-work directories ? these probably change a little on each run.
-    #   presumably it's worthwhile to cache their first-run content, even if with every following run
-    #   we end up having to rebuild more of that. The alternative is to always rebuild all of it.
+    # Caches are immutable: created once and never updated. When there's no cache with the exact key,
+    # the latest one matching restore-keys is used as a start, and a new one can be saved.
 
-    - name: Cache - stack global package db
+    # GHC and the dependencies. These change only with stack.yaml (mostly).
+    - name: Restore cache - ~/.stack
       id:   stack-global
-      uses: actions/cache@v6
+      uses: actions/cache/restore@v6
       with:
         path: ~/.stack
-        # XXX if stack.yaml is a symlink, this fails with
-        #  Error: The template is not valid. .github/workflows/push.yml (Line: 103, Col: 14): hashFiles('**.yaml') failed.
-        #  Fail to hash files under directory '/home/runner/work/hledger/hledger'
-        key: ${{ runner.os }}-x64-stack-global-${{ env.ghcid }}-${{ env.cachedate }}-${{ hashFiles('**.yaml') }}
+        # XXX if stack.yaml is a symlink, hashFiles fails
+        key: ${{ runner.os }}-x64-stack-global-${{ env.ghcid }}-${{ env.cachedate }}-${{ hashFiles('stack.yaml') }}
         restore-keys: |
-             ${{ runner.os }}-x64-stack-global-${{ env.ghcid }}-${{ env.cachedate }}
+             ${{ runner.os }}-x64-stack-global-${{ env.ghcid }}-${{ env.cachedate }}-
       if: env.do-all
 
     - name: Cache - stack-installed programs in ~/.local/bin
@@ -172,54 +168,20 @@ jobs:
       uses: actions/cache@v6
       with:
         path: ~/.local/bin
-        key: ${{ runner.os }}-x64-stack-programs-${{ env.ghcid }}-${{ env.cachedate }}-${{ hashFiles('**.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-stack-programs-${{ env.ghcid }}-${{ env.cachedate }}
+        key: ${{ runner.os }}-x64-stack-programs-${{ env.ghcid }}-${{ env.cachedate }}
       if: env.do-all
 
-    - name: Cache - .stack-work
-      uses: actions/cache@v6
+    # The hledger packages' build results. These change with every commit, so each is saved under a new key;
+    # but not in pull requests, whose caches would be big and usable only by that pull request.
+    - name: Restore cache - .stack-work directories
+      uses: actions/cache/restore@v6
       with:
-        path: .stack-work
-        key: ${{ runner.os }}-x64-stack-work-${{ env.ghcid }}-${{ env.cachedate }}-${{ hashFiles('**.yaml') }}
+        path: |
+          .stack-work
+          hledger*/.stack-work
+        key: ${{ runner.os }}-x64-stack-works-${{ env.ghcid }}-${{ env.cachedate }}-${{ github.sha }}
         restore-keys: |
-             ${{ runner.os }}-x64-stack-work-${{ env.ghcid }}-${{ env.cachedate }}
-      if: env.do-all
-
-    - name: Cache - hledger-lib/.stack-work
-      uses: actions/cache@v6
-      with:
-        path: hledger-lib/.stack-work
-        key: ${{ runner.os }}-x64-hledger-lib-stack-work-${{ env.ghcid }}-${{ env.cachedate }}-${{ hashFiles('hledger-lib/package.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-hledger-lib-stack-work-${{ env.ghcid }}-${{ env.cachedate }}
-      if: env.do-all
-
-    - name: Cache - hledger/.stack-work
-      uses: actions/cache@v6
-      with:
-        path: hledger/.stack-work
-        key: ${{ runner.os }}-x64-hledger-stack-work-${{ env.ghcid }}-${{ env.cachedate }}-${{ hashFiles('hledger/package.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-hledger-stack-work-${{ env.ghcid }}-${{ env.cachedate }}
-      if: env.do-all
-
-    - name: Cache - hledger-ui/.stack-work
-      uses: actions/cache@v6
-      with:
-        path: hledger-ui/.stack-work
-        key: ${{ runner.os }}-x64-hledger-ui-stack-work-${{ env.ghcid }}-${{ env.cachedate }}-${{ hashFiles('hledger-ui/package.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-hledger-ui-stack-work-${{ env.ghcid }}-${{ env.cachedate }}
-      if: env.do-all
-
-    - name: Cache - hledger-web/.stack-work
-      uses: actions/cache@v6
-      with:
-        path: hledger-web/.stack-work
-        key: ${{ runner.os }}-x64-hledger-web-stack-work-${{ env.ghcid }}-${{ env.cachedate }}-${{ hashFiles('hledger-web/package.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-hledger-web-stack-work-${{ env.ghcid }}-${{ env.cachedate }}
+             ${{ runner.os }}-x64-stack-works-${{ env.ghcid }}-${{ env.cachedate }}-
       if: env.do-all
 
     # Ensure the ghc version we need is installed.
@@ -284,7 +246,6 @@ jobs:
 
 
     # ACTIONS
-    # in modular steps for faster & more focussed failures
 
     # XXX slow, I feel this should happen less often
     # - name: Update package index
@@ -292,49 +253,35 @@ jobs:
     #     $stack update
     #   if: env.do-all
 
-    - name: Build deps of hledger-lib
+    # Build all packages with one command. Building them separately makes stack rebuild hledger-lib,
+    # as it switches between building that with and without tests.
+
+    - name: Build deps
       run: |
-        $stack build --test --bench hledger-lib --only-dependencies
+        $stack build --test --bench --only-dependencies
       if: env.do-all
 
-    - name: Build/test    hledger-lib
+    # Save these now, so they are kept even if a later step fails.
+    - name: Save cache - ~/.stack
+      uses: actions/cache/save@v6
+      with:
+        path: ~/.stack
+        key: ${{ steps.stack-global.outputs.cache-primary-key }}
+      if: env.do-all && steps.stack-global.outputs.cache-hit != 'true'
+
+    - name: Build/test hledger packages
       run: |
-        $stack install --test --bench hledger-lib --fast --ghc-options=-Werror
+        $stack install --test --bench --fast --ghc-options=-Werror --ghc-options=-j
       if: env.do-all
 
-
-    - name: Build deps of hledger
-      run: |
-        $stack build --test --bench hledger --only-dependencies
-      if: env.do-all
-
-    - name: Build/test    hledger
-      run: |
-        $stack install --test --bench hledger --fast --ghc-options=-Werror
-      if: env.do-all
-
-
-    - name: Build deps of hledger-ui
-      run: |
-        $stack build --test --bench hledger-ui --only-dependencies
-      if: env.do-all
-
-    - name: Build/test    hledger-ui
-      run: |
-        $stack install --test --bench hledger-ui --fast --ghc-options=-Werror
-      if: env.do-all
-
-
-    - name: Build deps of hledger-web
-      run: |
-        $stack build --test --bench hledger-web --only-dependencies
-      if: env.do-all
-
-    - name: Build/test    hledger-web
-      run: |
-        $stack install --test --bench hledger-web --fast --ghc-options=-Werror
-      if: env.do-all
-
+    - name: Save cache - .stack-work directories
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          .stack-work
+          hledger*/.stack-work
+        key: ${{ runner.os }}-x64-stack-works-${{ env.ghcid }}-${{ env.cachedate }}-${{ github.sha }}
+      if: env.do-all && github.event_name != 'pull_request'
 
     - name: Install shelltestrunner
       run: |
@@ -352,18 +299,15 @@ jobs:
         # XXX run the bin/ func tests corresponding to the GHC version enabled above, only
       if: env.do-all
 
-    # Takes 1m+ on a 2023 github worker.
-    # Moved to binaries-mac-arm64 workflow instead;
-    # haddock breakage might not be found until release time but it's easy to fix.
-    # - name: Test haddock generation
-    #   env:
-    #     stack: ${{ matrix.plan.stack }}
-    #   run: |
-    #     printf "haddock version: "; haddock --version
-    #     time $stack build --fast --haddock --no-haddock-deps --no-haddock-hyperlink-source --haddock-arguments="--no-print-missing-docs" || echo "HADDOCK FAILED, IGNORING"
-    #     # --no-haddock-hyperlink-source is 25% faster
-    #     # --no-print-missing-docs is 600% quieter
-    #   if: env.do-all
+    # Disabled for now. To check this in the scheduled runs, change false to: github.event_name == 'schedule'
+    # (It's too slow for every run: 5m+, since it rebuilds all hledger packages.)
+    - name: Test haddock generation
+      run: |
+        printf "haddock: "; $stack exec -- haddock --version
+        time $stack build --fast --haddock --no-haddock-deps --no-haddock-hyperlink-source --haddock-arguments="--no-print-missing-docs"
+        # --no-haddock-hyperlink-source is 25% faster
+        # --no-print-missing-docs is 600% quieter
+      if: false
 
     # ARTIFACTS
     # not much needed, but relatively cheap to save and occasionally useful for troubleshooting ?
