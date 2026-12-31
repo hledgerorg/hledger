@@ -15,9 +15,10 @@ jobs:
       # https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md
 
     env:
-      # Use the ghc installed by ghcup below. If it doesn't match stack.yaml, stack will stop with an error.
+      # Use the ghc installed by ghcup below. If stack.yaml asks for another ghc, stack will stop with an error;
+      # but it accepts any point release of the one it asks for, so update this to get newer ones.
       stack: stack --system-ghc --no-install-ghc
-      ghcid: 9.14.1  # keep synced with stack.yaml's ghc
+      ghcid: 9.14.2
 
     steps:
 
