@@ -1,11 +1,15 @@
-# TRIGGER: Runs on any push to binaries-linux-x64 or binaries branches.
-# ACTION: Builds, unit-tests and saves linux x64 static binaries with cabal and the ghc version below,
+# TRIGGER: Runs on any push to binaries-linux-x64 or binaries branches, and twice a week on main.
+# ACTION: Builds and saves linux x64 static binaries with cabal and the ghc version below,
 # in an Alpine linux container which provides the statically-linkable musl.
+# The scheduled runs keep the caches fresh: github drops them after 7 unused days,
+# and other branches can use only their own caches and the main branch's.
 
 name: binaries-linux-x64
 on:
   push:
     branches: [ binaries-linux-x64, binaries ]
+  schedule:
+    - cron: '23 5 * * 1,4'
   workflow_dispatch:
 jobs:
   build:
@@ -15,71 +19,38 @@ jobs:
     container: alpine:latest
 
     env:
-      ghcid: 9.12.2
+      ghc: 9.12.2
+      cabal: 3.14.2.0
+      # Use the same flags for all cabal builds, so that they share one build plan.
+      # The ghc options affect only the hledger packages.
+      cabalflags: --enable-executable-static --ghc-options=-Werror --ghc-options=-j4
 
     steps:
+
+    # Do this before checking out; without git, the checkout action doesn't make a git repo.
+    - name: Install general tools with system package manager
+      run: |
+        apk --no-cache add gmp-dev gmp-static libffi-dev zlib-dev zlib-static ncurses-dev ncurses-static binutils-gold curl gcc g++ git jq make xz tar perl file
 
     - name: Check out
       uses: actions/checkout@v7
       # have to fetch everything for git describe for --version
       with:
-        fetch-depth: 0  
+        fetch-depth: 0
 
-    - name: Install general tools with system package manager
+    # The checkout belongs to a different user than the container's, which git would refuse to use.
+    - name: Let git use the checkout
       run: |
-        apk --no-cache add gmp-dev gmp-static libffi-dev zlib-dev zlib-static ncurses-dev ncurses-static binutils-gold curl gcc g++ git make xz tar perl file
+        git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        git log -1 --oneline
 
-    # CACHES
+    # Haskell tools
 
     - name: Cache - ~/.ghcup
-      id:   ghcup
       uses: actions/cache@v6
       with:
         path: ~/.ghcup
-        key: ${{ runner.os }}-x64-ghcup-${{ env.ghcid }}-${{ hashFiles('**.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-ghcup-${{ env.ghcid }}
-
-    - name: Cache - ~/.cabal/store
-      id:   cabal-store
-      uses: actions/cache@v6
-      with:
-        path: ~/.cabal/store
-        key: ${{ runner.os }}-x64-cabal-store-${{ env.ghcid }}-${{ hashFiles('**.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-cabal-store-${{ env.ghcid }}
-
-    - name: Cache - ~/.cabal (excluding store)
-      id:   cabal-config
-      uses: actions/cache@v6
-      with:
-        path: |
-          ~/.cabal
-          !~/.cabal/store
-        key: ${{ runner.os }}-x64-cabal-config-${{ env.ghcid }}-${{ hashFiles('cabal.project*') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-cabal-config-${{ env.ghcid }}
-
-    - name: Cache - dist-newstyle
-      uses: actions/cache@v6
-      with:
-        path: dist-newstyle
-        key: ${{ runner.os }}-x64-dist-newstyle-${{ env.ghcid }}-${{ hashFiles('**/*.cabal', 'cabal.project*') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-dist-newstyle-${{ env.ghcid }}
-
-    # actions:
-
-    # - name: Check tool versions
-    #   run: |
-    #     which ghcup; ghcup --version
-    #     which stack; stack --version
-    #     which cabal; cabal --version
-    #     which ghc; ghc --version
-    # no preinstalled tools because using alpine container
-
-    # - name: Install haskell ghcup
-    #   uses: haskell/ghcup-setup@v1
+        key: ${{ runner.os }}-x64-ghcup-ghc-${{ env.ghc }}-cabal-${{ env.cabal }}
 
     - name: Add .ghcup/bin to PATH
       run: |
@@ -87,23 +58,48 @@ jobs:
 
     - name: Install haskell tools if needed
       run: |
-        if [[ ! -x ~/.ghcup/bin/ghcup ]];      then mkdir -p ~/.ghcup/bin && curl https://downloads.haskell.org/~ghcup/x86_64-linux-ghcup > ~/.ghcup/bin/ghcup && chmod +x ~/.ghcup/bin/ghcup; fi; printf "ghcup: "; ghcup --version
-        if [[ ! -x ~/.ghcup/bin/ghc-9.12.2 ]]; then ghcup install ghc 9.12.2     && ghcup set ghc 9.12.2;     fi; printf "ghc: ";   ghc   --version
-        if [[ ! -x ~/.ghcup/bin/cabal ]];      then ghcup install cabal 3.14.2.0 && ghcup set cabal 3.14.2.0; fi; printf "cabal: "; cabal --version
+        if [[ ! -x ~/.ghcup/bin/ghcup ]];       then mkdir -p ~/.ghcup/bin && curl https://downloads.haskell.org/~ghcup/x86_64-linux-ghcup > ~/.ghcup/bin/ghcup && chmod +x ~/.ghcup/bin/ghcup; fi; printf "ghcup: "; ghcup --version
+        if [[ ! -x ~/.ghcup/bin/ghc-$ghc ]];    then ghcup install ghc $ghc     && ghcup set ghc $ghc;     fi; printf "ghc: ";   ghc   --version
+        if [[ ! -x ~/.ghcup/bin/cabal ]];       then ghcup install cabal $cabal && ghcup set cabal $cabal; fi; printf "cabal: "; cabal --version
 
     - name: Update cabal package index
       run: |
         cabal update
 
-    - name: Clean any cached binaries from previous versions
-      run: |
-        find dist-newstyle/build/x86_64-linux/ghc-*/hledger*/x/*/build/*/hledger* -type f -executable -delete 2>/dev/null || true
+    # Haskell dependencies. These are in cabal's store, and cached separately from the hledger packages,
+    # keyed by the exact builds in cabal's plan. When the plan changes, the latest cache is still used as a start.
 
-    - name: Build with cabal
+    - name: List dependencies
       run: |
-        cabal build --enable-executable-static --ghc-options=-Werror hledger     || (echo "ERROR: building hledger failed"; false)
-        cabal build --enable-executable-static --ghc-options=-Werror hledger-ui  || (echo "ERROR: building hledger-ui failed"; false)
-        cabal build --enable-executable-static --ghc-options=-Werror hledger-web || (echo "ERROR: building hledger-web failed"; false)
+        cabal build $cabalflags all --dry-run
+        jq -r '."install-plan"[] | select(.style=="global") | .id' dist-newstyle/cache/plan.json | sort > dist-newstyle/deps.txt
+        test -s dist-newstyle/deps.txt
+        wc -l dist-newstyle/deps.txt
+
+    - name: Restore cache - cabal store
+      id:   cabal-store
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.local/state/cabal/store
+        key: ${{ runner.os }}-x64-cabal-xdg-store-${{ env.ghc }}-${{ hashFiles('dist-newstyle/deps.txt') }}
+        restore-keys: |
+             ${{ runner.os }}-x64-cabal-xdg-store-${{ env.ghc }}-
+
+    - name: Build dependencies
+      run: |
+        cabal build $cabalflags all --only-dependencies
+
+    # Save these now, so they are kept even if a later step fails.
+    - name: Save cache - cabal store
+      if: steps.cabal-store.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ~/.local/state/cabal/store
+        key: ${{ steps.cabal-store.outputs.cache-primary-key }}
+
+    - name: Build hledger, hledger-ui, hledger-web
+      run: |
+        cabal build $cabalflags all
 
     - name: Gather binaries
       run: |
