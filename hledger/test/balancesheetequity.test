@@ -331,6 +331,7 @@ $ hledger -f- bse -V --infer-equity -e 2018-04 | grep Net
 # ** 12. With --base-url, each figure links to the register of the postings it sums:
 # retained earnings to the revenues and expenses (and its own postings), the Equity
 # total to equity, revenues and expenses, and a non-zero Net (here, from an untyped account) to all of those.
+# (modern-uri 1.x writes %5E and %7C where older versions write %5e and %7c; the sed accepts both.)
 <
 2025-01-05 pay
     assets:bank         100
@@ -343,7 +344,7 @@ $ hledger -f- bse -V --infer-equity -e 2018-04 | grep Net
 2025-02-06 untyped
     assets:bank           1
     misc
-$ hledger -f- bse -O html --base-url=. | grep -o 'href="[^"]*"' | grep 'RX'
+$ hledger -f- bse -O html --base-url=. | grep -o 'href="[^"]*"' | grep 'RX' | sed 's/%5E/%5e/g; s/%7C/%7c/g'
 href="./register?q=&#39;expr:type:RX+or+(type:E+and+acct:%22%5eequity:retained+earnings(:%7c$)%22)&#39;&amp;accum=historical"
 href="./register?q=date:2025-01-05..2025-02-07+&#39;expr:type:RX+or+(type:E+and+acct:%22%5eequity:retained+earnings(:%7c$)%22)&#39;&amp;accum=historical"
 href="./register?q=type:ERX+date:2025-01-05..2025-02-07&amp;accum=historical"
