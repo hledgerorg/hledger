@@ -187,6 +187,7 @@ journalKV j =
     , "jperiodictxns"            .= jperiodictxns j
     , "jtxns"                    .= jtxns j
     , "jfiles"                   .= jfiles j
+    , "jfiletimes"               .= jfiletimes j
     , "jlastreadtime"            .= jlastreadtime j
     ]
 

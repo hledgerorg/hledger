@@ -54,14 +54,14 @@ import Control.Monad.IO.Class     (MonadIO, liftIO)
 import Control.Monad.State.Strict (StateT, get, gets, modify', evalStateT)
 import Control.Monad.Trans.Class  (lift)
 import Data.Char                  (toLower, toUpper, isAsciiLower, isDigit, isSpace, isAlphaNum)
-import Data.Bifunctor             (first)
+import Data.Bifunctor             (first, second)
 import Data.Bits (xor)
 import Data.ByteString qualified as B
 import Data.Encoding (encodingFromStringExplicit, DynEncoding)
 import Data.Either (fromRight, isLeft, partitionEithers)
 import Data.Functor ((<&>))
 import Data.Graph (SCC(..), stronglyConnComp)
-import Data.List (elemIndex, find, nub, sort, sortOn, isInfixOf, isPrefixOf, stripPrefix)
+import Data.List (elemIndex, find, nub, nubBy, sort, sortOn, isInfixOf, isPrefixOf, stripPrefix)
 #if !MIN_VERSION_base(4,20,0)
 import Data.List (foldl')
 #endif
@@ -70,16 +70,18 @@ import Data.List.NonEmpty qualified as NE
 import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, mapMaybe)
 import Data.Set qualified as S
 import Data.MemoUgly (memo)
+import Data.Function (on)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as T
 import Data.Text.IO qualified as T
 import Data.Word (Word8, Word64)
+import Data.Time.Clock.POSIX (POSIXTime)
 import Data.Time ( Day, TimeZone, UTCTime, LocalTime, ZonedTime(ZonedTime), fromGregorian, toGregorian, utc,
   defaultTimeLocale, getCurrentTimeZone, localDay, parseTimeM, utcToLocalTime, localTimeToUTC, zonedTimeToUTC,
   utcToLocalZonedTime, zonedTimeToLocalTime)
 import Safe (atMay, headDef, headMay, lastDef, lastMay, readDef, readMay)
-import System.Directory (canonicalizePath, createDirectoryIfMissing, doesDirectoryExist, doesFileExist, getHomeDirectory, getModificationTime, listDirectory, removeFile)
+import System.Directory (canonicalizePath, createDirectoryIfMissing, doesDirectoryExist, getHomeDirectory, getModificationTime, listDirectory, removeFile)
 import System.Exit      (ExitCode(..))
 import System.FilePath (isAbsolute, normalise, splitDirectories, stripExtension, takeBaseName, takeDirectory, takeExtension, takeFileName, (<.>), (</>))
 import System.IO       (Handle, hClose, hPutStrLn, stderr, hGetContents')
@@ -272,10 +274,8 @@ readRulesFileWith iopts rulesfile postprocess = do
   --  needs: file pattern, data file, optional data file encoding, data command
   --  gives: clean data (possibly empty)
 
-  mexistingdatafile <- maybe (return Nothing) (\f -> liftIO $ do
-    exists <- doesFileExist f
-    return $ if exists then Just f else Nothing
-    ) $ mdatafile
+  -- the data file, if it exists, and its modification time
+  mexistingdatafile <- liftIO $ maybe (return Nothing) (\f -> fmap (f,) <$> maybeFileModificationTime f) mdatafile
   let
     -- Show a source command on stderr, saying which rules file it's from.
     logCommand c = hPutStrLn stderr $ takeFileName rulesfile <> ": running source command: " <> c
@@ -290,7 +290,7 @@ readRulesFileWith iopts rulesfile postprocess = do
       return $ Just ""
 
     -- file found, and maybe a data cleaning command
-    (_, Just f,  mc) -> do  -- trace "file found" $
+    (_, Just (f,_), mc) -> do  -- trace "file found" $
       mencoding <- rulesEncoding rulesfile rules
       liftIO $ Just <$> do
         raw <- openFileOrStdin f >>= hGetContentsPortably mencoding
@@ -318,7 +318,7 @@ readRulesFileWith iopts rulesfile postprocess = do
   j <- do
     -- Note the other files this journal's data came from - the included rules files,
     -- and the data file if any - for the files command, and to detect changes when reloading.
-    let auxfiles = (rulesfile, filter (/= rulesfile) rulesfiles <> maybe [] (pure . normalise) mexistingdatafile)
+    let auxfiles = (rulesfile, filter ((/= rulesfile) . fst) rulesfiles <> [(normalise f, Just t) | Just (f,t) <- [mexistingdatafile]])
     (j1, adderrorcontext) <- readParsedJournalFromCsv rulesfile rules auxfiles (fromMaybe "(cmd)" mdatafile) cleandata Nothing
     postprocess adderrorcontext j1
 
@@ -478,14 +478,16 @@ getRulesFile csvfile mrulesfile =
 
 -- | An exception-throwing IO action that reads and validates
 -- the specified CSV rules file (which may include other rules files).
--- Also returns the paths of all the rules files read, so that changes
--- to any of them can be detected later (see jauxfiles).
-readRules :: FilePath -> ExceptT String IO (CsvRules, [FilePath])
+-- Also returns the paths of all the rules files read, and their modification times
+-- just before reading, so that changes to any of them can be detected later
+-- (see jauxfiles and jfiletimes).
+readRules :: FilePath -> ExceptT String IO (CsvRules, [(FilePath, Maybe POSIXTime)])
 readRules f = do
   liftIO $ dbg6IO "using conversion rules file" f
-  (txt, sourcelines) <- expandIncludes (takeDirectory f) f =<< liftIO (readFilePortably f)
+  mtime <- liftIO $ maybeFileModificationTime f
+  (txt, sourcelines, includedfiles) <- expandIncludes (takeDirectory f) f =<< liftIO (readFilePortably f)
   rules <- liftEither $ parseAndValidateCsvRules f sourcelines txt
-  return (rules, nub $ f : map fst sourcelines)
+  return (rules, nubBy ((==) `on` fst) $ (f, mtime) : includedfiles)
 
 -- | Read the encoding specified by the @encoding@ rule, if any.
 -- Or throw an error if an unrecognised encoding is specified.
@@ -501,16 +503,19 @@ rulesEncoding rulesfile rules = do
 -- Included file paths may be relative to the directory of the provided file path.
 -- Unlike with journal files, this is done as a pre-parse step to simplify the CSV rules parser.
 -- So that errors can still be reported at the right place, this also returns
--- each expanded line's source: the file it came from and its line number there.
+-- each expanded line's source: the file it came from and its line number there;
+-- and the included files, with their modification times just before reading.
 -- Raises an error if an included file can not be read, or forms an include cycle.
-expandIncludes :: FilePath -> FilePath -> Text -> ExceptT String IO (Text, [(FilePath, Int)])
+expandIncludes :: FilePath -> FilePath -> Text -> ExceptT String IO (Text, [(FilePath, Int)], [(FilePath, Maybe POSIXTime)])
 expandIncludes dir file content = do
   cfile <- liftIO $ canonicalizePath file
-  first T.unlines . unzip <$> expandLines [cfile] dir file content
+  (ls, includedfiles) <- expandLines [cfile] dir file content
+  let (txts, sources) = unzip ls
+  return (T.unlines txts, sources, includedfiles)
   where
     -- The first argument is the canonical paths of this file and its ancestors, for cycle detection.
-    expandLines :: [FilePath] -> FilePath -> FilePath -> Text -> ExceptT String IO [(Text, (FilePath, Int))]
-    expandLines ancestors dir1 file1 content1 = concat <$> mapM expandLine (zip [1..] $ T.lines content1)
+    expandLines :: [FilePath] -> FilePath -> FilePath -> Text -> ExceptT String IO ([(Text, (FilePath, Int))], [(FilePath, Maybe POSIXTime)])
+    expandLines ancestors dir1 file1 content1 = mconcat <$> mapM expandLine (zip [1..] $ T.lines content1)
       where
         expandLine (lnum, line) =
           case line of
@@ -519,11 +524,12 @@ expandIncludes dir file content = do
                   err  = throwError . includeErrorMsg file1 lnum line
               cf' <- liftIO $ canonicalizePath f'
               when (cf' `elem` ancestors) $ err $ "This included file forms a cycle: " ++ f'
+              mtime <- liftIO $ maybeFileModificationTime f'
               etxt <- liftIO $ tryIO $ readFilePortably f'
               case etxt of
                 Left e    -> err $ "Could not read this included file:\n" ++ show e
-                Right txt -> expandLines (cf':ancestors) (takeDirectory f') f' txt
-            _ -> return [(line, (file1, lnum))]
+                Right txt -> second ((f', mtime):) <$> expandLines (cf':ancestors) (takeDirectory f') f' txt
+            _ -> return ([(line, (file1, lnum))], [])
 
 -- | Format an error message about a problematic include directive:
 -- the directive's file path, line number and line excerpt, megaparsec-style,
@@ -2193,13 +2199,15 @@ _CSV_READING__________________________________________ = undefined
 -- | Like 'readJournalFromCsv', but returns an unfinalised journal ready for 'journalFinalise':
 -- its lists are reversed, as that expects (readJournalFromCsv produces them in normal order,
 -- unlike JournalReader's parser; XXX inefficient), and the given data file and its auxiliary files
--- (rules files, and for a rules file, the data file it read, if any) are noted in jauxfiles,
+-- (rules files, and for a rules file, the data file it read, if any) are noted in jauxfiles
+-- (and the latter's modification times in jfiletimes),
 -- so that the files command can show them and changes to them can be detected when reloading.
-readParsedJournalFromCsv :: FilePath -> CsvRules -> (FilePath, [FilePath]) -> FilePath -> Text -> Maybe SepFormat
+readParsedJournalFromCsv :: FilePath -> CsvRules -> (FilePath, [(FilePath, Maybe POSIXTime)]) -> FilePath -> Text -> Maybe SepFormat
                          -> ExceptT String IO (ParsedJournal, String -> String)
-readParsedJournalFromCsv rulesfile rules auxfiles csvfile csvtext sep = do
+readParsedJournalFromCsv rulesfile rules (datafile, auxfiles) csvfile csvtext sep = do
   (j, adderrorcontext) <- readJournalFromCsv rulesfile rules csvfile csvtext sep
-  return ((journalReverse j){jauxfiles = [auxfiles]}, adderrorcontext)
+  let j' = (journalReverse j){jauxfiles = [(datafile, map fst auxfiles)]}
+  return (foldr (uncurry journalAddFileTime) j' auxfiles, adderrorcontext)
 
 -- | Read a Journal from the given CSV data (and filename, used for error
 -- messages), or return an error. Proceed as follows:

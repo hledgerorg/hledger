@@ -464,3 +464,26 @@ t
 $ hledger run -f- -O csv -- bal
 >2 /run can write only html output/
 >= 1
+
+# ** 40. repl's automatic reloading notices any difference in a file's modification time,
+# even an earlier one, eg when an older version of the file is restored.
+$ mkdir -p $$d; printf '2026-01-01\n (a)  1\n' >$$d/t.j; printf '2026-01-01\n (a)  2\n' >$$d/old.j; touch -t 202601010000 $$d/old.j; printf 'bal -N\n! cp -p %s/old.j %s/t.j\nbal -N\n' $$d $$d | hledger repl --no-conf -f $$d/t.j 2>/dev/null; rm -rf $$d
+                   1  a
+                   2  a
+
+# ** 41. The same is true for an included file. And when nothing has changed, nothing is reloaded.
+$ mkdir -p $$d; printf 'include i.j\n' >$$d/t.j; printf '2026-01-01\n (a)  1\n' >$$d/i.j; printf '2026-01-01\n (a)  2\n' >$$d/old.j; touch -t 202601010000 $$d/old.j; printf 'bal -N\n! cp -p %s/old.j %s/i.j\nbal -N\nbal -N\n' $$d $$d | hledger repl --no-conf -f $$d/t.j 2>&1 | sed 's/(reloading .*/(reloading)/'; rm -rf $$d
+                   1  a
+(reloading)
+                   2  a
+                   2  a
+
+# ** 42. If a changed file can't be read, that is reported just once, until it changes again.
+$ mkdir -p $$d; printf '2026-01-01\n (a)  1\n' >$$d/t.j; printf 'bad\n' >$$d/bad.j; printf '2026-01-01\n (a)  2\n' >$$d/good.j; touch -t 202601010000 $$d/bad.j; printf 'bal -N\n! cp -p %s/bad.j %s/t.j\nbal -N\nbal -N\n! cp -p %s/good.j %s/t.j\nbal -N\n' $$d $$d $$d $$d | hledger repl --no-conf -f $$d/t.j 2>&1 | grep -E 'reload|  a$' | sed 's/(reloading .*/(reloading)/; s/could not reload .*,/could not reload,/'; rm -rf $$d
+                   1  a
+(reloading)
+could not reload, keeping previous version:
+                   1  a
+                   1  a
+(reloading)
+                   2  a

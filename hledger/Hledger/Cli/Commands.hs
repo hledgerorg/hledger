@@ -572,7 +572,7 @@ tests_Commands = testGroup "Commands" [
           sameParse str1 str2 = do
             j1 <- ignoresourcepos <$> readJournal'' str1  -- PARTIAL:
             j2 <- ignoresourcepos <$> readJournal'' str2  -- PARTIAL:
-            j1 @?= j2{jlastreadtime=jlastreadtime j1, jfiles=jfiles j1} --, jparsestate=jparsestate j1}
+            j1 @?= j2{jlastreadtime=jlastreadtime j1, jfiletimes=jfiletimes j1, jfiles=jfiles j1} --, jparsestate=jparsestate j1}
         sameParse
            ("2008/12/07 One\n  alpha  $-1\n  beta  $1\n" <>
             "apply account outer\n2008/12/07 Two\n  aigh  $-2\n  bee  $2\n" <>

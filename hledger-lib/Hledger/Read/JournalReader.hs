@@ -539,9 +539,11 @@ includedirectivep iopts = do
       -- Read the file's content (or its replacement text from the input options), or throw an error.
       -- Readers which read their own input (CSV, rules) are given empty text instead.
       cfilepath <- liftIO $ canonicalizePath filepath
+      let moverride = M.lookup cfilepath (_fileoverrides iopts1)
+      mtime <- liftIO $ maybe (maybeFileModificationTime filepath) (const $ return Nothing) moverride
       childInput <-
         if readerReadsOwnInput r then pure ""
-        else case M.lookup cfilepath (_fileoverrides iopts1) of
+        else case moverride of
           Just t  -> pure t
           Nothing -> lift $ readFilePortably filepath & handleIOError off "failed to read a file"
       parentj <- get
@@ -551,7 +553,8 @@ includedirectivep iopts = do
       -- with file path, source text and end-of-file decimal marks attached. Or throw an error.
       -- Its include depth is the length of the parent's include file stack (which includes the parent).
       childj <- parseIncludeFile parser initChildj filepath childInput
-      let updatedChildj = journalAddFile (parsedJournalFile filepath childInput (length $ jparseincludefilestack parentj) childj) childj
+      let updatedChildj = journalAddFileTime filepath mtime $
+            journalAddFile (parsedJournalFile filepath childInput (length $ jparseincludefilestack parentj) childj) childj
 
       -- Child journal was parsed successfully; now merge it into the parent journal.
       -- Debug logging is provided for troubleshooting account display order (eg).

@@ -45,6 +45,7 @@ module Hledger.Data.Journal (
   journalLotsApplyTo,
   journalReverse,
   journalSetLastReadTime,
+  journalAddFileTime,
   journalRenumberAccountDeclarations,
   journalPivot,
   journalPostingsAddAccountTags,
@@ -267,6 +268,7 @@ journalDbg j@Journal{..} = chomp $ unlines $
   ,"jitems: "                    <> shw (length jitems)
   ,"jfiles: "                    <> shw jfiles
   ,"jauxfiles: "                 <> shw jauxfiles
+  ,"jfiletimes: "                <> shw jfiletimes
   ,"jlastreadtime: "             <> shw jlastreadtime
   ]
   -- ++ ["}"]
@@ -363,6 +365,8 @@ journalConcat j1 j2 =
     ,jitems                     = jitems                     j1 <> jitems                     j2
     ,jfiles                     = jfiles                     j1 <> jfiles                     j2
     ,jauxfiles                  = jauxfiles                  j1 <> jauxfiles                  j2
+    -- if a file was read more than once, keep the earliest time, so that a change between the reads is noticed
+    ,jfiletimes                 = M.unionWith min (jfiletimes j1) (jfiletimes j2)
     ,jlastreadtime              = max (jlastreadtime j1) (jlastreadtime j2)
     }
 
@@ -434,6 +438,7 @@ nulljournal = Journal {
   ,jitems                     = []
   ,jfiles                     = []
   ,jauxfiles                  = []
+  ,jfiletimes                 = M.empty
   ,jlastreadtime              = 0
   }
 
@@ -1340,6 +1345,12 @@ journalReverse j =
 -- | Set this journal's last read time, ie when its files were last read.
 journalSetLastReadTime :: POSIXTime -> Journal -> Journal
 journalSetLastReadTime t j = j{ jlastreadtime = t }
+
+-- | Record the modification time, if known, of a file this journal was read from.
+-- It should be the time just before the file was read, so that a change made
+-- while the journal is being read will be noticed.
+journalAddFileTime :: FilePath -> Maybe POSIXTime -> Journal -> Journal
+journalAddFileTime f mt j = maybe j (\t -> j{jfiletimes = M.insertWith min f t $ jfiletimes j}) mt
 
 
 -- | Number this journal's transactions, counting upward from 1, and tie their knots,

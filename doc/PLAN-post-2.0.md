@@ -82,10 +82,10 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
   A trial linux arm64 build of that branch passed.
 - [x] build the linux binaries with stack like the others, not cabal, so that they use the tested, pinned dependencies and ghc
 - [ ] test building with cabal somewhere, now that no workflow does; eg in ci's scheduled runs
-- [ ] repl can miss a file change: one saved while the journal is loading isn't noticed until the next change, because
-  journalFinalise records the read time after parsing (journalFileIsNewer compares that with the file's modification time).
-  hledger-ui and hledger-web use the same check. Probably also why run.test's test 19 fails occasionally, on linux.
-  Maybe remember each file's modification time, and reload when it differs.
+- [x] repl, hledger-ui and hledger-web could miss a file change, if it was saved while the journal was loading, or
+  (on linux, whose file times can be several milliseconds behind the clock) just after. Probably why run.test's test 19
+  failed occasionally. Now the journal remembers each file's modification time from just before it was read
+  (jfiletimes), and any difference causes a reload. (2026-12-31)
 - [x] Install page's Raspberry Pi section: recommend Homebrew and apt, drop the old unaudited binaries (2026-12-31)
 - [ ] at the next release: check that the release has hledger-linux-arm64.tar.gz, then in site/src:
   - install.md: add linux arm64 to the official binaries, and recommend them in the Raspberry Pi section

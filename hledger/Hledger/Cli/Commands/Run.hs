@@ -47,7 +47,7 @@ import System.Console.Haskeline
 import Data.Maybe (isJust, fromMaybe, catMaybes)
 import Safe (headMay)
 import Hledger.Cli.DocFiles (runTldrForPage, runInfoForTopic, runManForTopic)
-import Hledger.Cli.Utils (isStdinTerminal, journalTransform, journalFileIsNewer, maybeFileModificationTime, writeOutputLazyText)
+import Hledger.Cli.Utils (isStdinTerminal, journalTransform, journalFileHasChanged, writeOutputLazyText)
 import Text.Printf (printf)
 import System.FilePath (takeBaseName, getSearchPath)
 import System.Directory (XdgDirectory(..), createDirectoryIfMissing, doesDirectoryExist, getModificationTime, getXdgDirectory, removeFile)
@@ -472,14 +472,16 @@ refreshStaleJournals :: IO ()
 refreshStaleJournals = do
   cache <- readMVar journalCache
   forM_ (Map.toList cache) $ \((iopts,fp), j) -> do
-    changed <- anyM (journalFileIsNewer j) (journalAllFilePaths j)
-    when changed $
+    changed <- anyM (journalFileHasChanged j) (journalAllFilePaths j)
+    when changed $ do
+      -- the files' modification times before we try to read them again
+      mtimes <- mapM (\f -> (f,) <$> maybeFileModificationTime f) (journalAllFilePaths j)
       reloadChanged fp "version" (runExceptT $ readJournalFile iopts fp)
         (\j' -> modifyMVar_ journalCache $ return . Map.insert (iopts,fp) j')
-        -- On failure advance the cached journal's read time past its current files, so we report
+        -- On failure update the cached journal's file times, so we report
         -- the error once and stay quiet until a file changes again.
-        (do newest <- maximum . (jlastreadtime j :) . catMaybes <$> mapM maybeFileModificationTime (journalAllFilePaths j)
-            modifyMVar_ journalCache $ return . Map.adjust (journalSetLastReadTime newest) (iopts,fp))
+        (modifyMVar_ journalCache $ return . Map.insert (iopts,fp)
+          j{jfiletimes = Map.fromList [(f,t) | (f, Just t) <- mtimes] <> jfiletimes j})
 
 -- | If the config file has changed on disk since its command aliases were last read,
 -- re-read them into the given ref. Prints a "(reloading CONFFILE)" notice before reading and,
@@ -493,7 +495,7 @@ refreshStaleAliases (Just (conffile, rawopts)) ref = do
     Nothing    -> return ()  -- config file no longer exists; keep current aliases
     Just mtime -> do
       (lastseen, oldaliases) <- readIORef ref
-      when (mtime > lastseen) $
+      when (mtime /= lastseen) $
         reloadChanged conffile "aliases" readAliases
           (\as -> writeIORef ref (mtime, as))
           -- On failure advance the marker but keep the old aliases, so we report the error once
@@ -520,7 +522,7 @@ refreshStaleAddons Nothing _ = return ()
 refreshStaleAddons (Just rescan) ref = do
   mtime <- maxSearchPathMtime
   (lastseen, oldaddons) <- readIORef ref
-  when (mtime > lastseen) $ do
+  when (mtime /= lastseen) $ do
     newaddons <- rescan
     writeIORef ref (mtime, newaddons)
     when (newaddons /= oldaddons) $ hPutStrLn stderr "(reloaded addons)"

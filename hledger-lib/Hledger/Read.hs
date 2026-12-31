@@ -159,7 +159,7 @@ import System.IO (Handle, hPutStrLn, stderr)
 
 import Hledger.Data.Amount (nullamt, showAmount)
 import Hledger.Data.Dates (getCurrentDay)
-import Hledger.Data.Journal (commodityCombine, journalNumberAndTieTransactions, nulljournal)
+import Hledger.Data.Journal (commodityCombine, journalAddFileTime, journalNumberAndTieTransactions, nulljournal)
 import Hledger.Data.JournalChecks (journalStrictChecks)
 import Hledger.Data.Types
 import Hledger.Read.Common
@@ -322,13 +322,14 @@ readJournalFileAndImportState iopts prefixedfile = do
     iopts' = iopts{mformat_=asum [mfmt, mformat_ iopts]}
   -- The file's content: replacement text from the input options, if any, otherwise the file (which must exist).
   moverride <- liftIO $ fileOverride iopts f
+  mtime <- liftIO $ maybe (maybeFileModificationTime f) (const $ return Nothing) moverride
   h <-
     dbg6Msg ("readJournalFile: "++takeFileName f) $
     liftIO $ case moverride of
       Just t  -> textToHandle t
       Nothing -> requireJournalFileExists f >> openFileOrStdin f
     -- <- T.readFile f  -- or without line ending translation, for testing
-  j <- readJournal iopts' (Just f) h
+  j <- journalAddFileTime f mtime <$> readJournal iopts' (Just f) h
   if new_ iopts
     then fmap Just <$> journalFilterNew f j
     else

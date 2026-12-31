@@ -771,6 +771,9 @@ data Journal = Journal {
                                                                       --   any rules files it includes, and the data file it read, if any.
                                                                       --   Shown by the files command, and watched for changes, like jfiles,
                                                                       --   when reloading.
+  ,jfiletimes               :: M.Map FilePath POSIXTime               -- ^ the modification times of the files read (those in jfiles and jauxfiles),
+                                                                      --   as they were just before reading, for detecting changes when reloading.
+                                                                      --   Files whose text was not read from disk (standard input, replacement text) are not included.
   ,jlastreadtime            :: POSIXTime                              -- ^ when this journal was last read from its file(s)
   -- NOTE: after adding new fields, eg involving account names, consider updating
   -- the Anon instance in Hleger.Cli.Anon

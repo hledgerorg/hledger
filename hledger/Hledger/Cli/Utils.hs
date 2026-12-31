@@ -1,6 +1,7 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE NamedFieldPuns #-}
 {-|
 
 Utilities for top-level modules and ghci. See also Hledger.Read and
@@ -28,8 +29,7 @@ module Hledger.Cli.Utils
      journalUndoEdits,
      journalSetTransactionStatus,
      journalReloadIfChanged,
-     journalFileIsNewer,
-     maybeFileModificationTime,
+     journalFileHasChanged,
      isStdinTerminal,
      openBrowserOn,
      writeFileWithBackup,
@@ -54,11 +54,11 @@ import Data.Text.Lazy qualified as TL
 import Data.Text.Lazy.Builder qualified as TB
 import Data.Text.Lazy.IO qualified as TL
 import Data.Time (Day, fromGregorian)
-import Data.Time.Clock.POSIX (POSIXTime, getPOSIXTime, utcTimeToPOSIXSeconds)
+import Data.Time.Clock.POSIX (getPOSIXTime)
 import Lens.Micro ((^.))
 import Safe (readMay, headMay)
 import System.Console.CmdArgs
-import System.Directory (canonicalizePath, getModificationTime, getDirectoryContents, copyFile, createDirectoryIfMissing, doesFileExist, getXdgDirectory, renameFile, XdgDirectory(..))
+import System.Directory (canonicalizePath, getDirectoryContents, copyFile, createDirectoryIfMissing, getXdgDirectory, renameFile, XdgDirectory(..))
 import System.Exit
 import System.FilePath ((</>), splitFileName, takeDirectory)
 import System.Info (os)
@@ -380,8 +380,8 @@ writeOutputWithTitle opts =
 -- the full journal, without filtering.
 journalReloadIfChanged :: CliOpts -> Day -> Journal -> ExceptT String IO (Journal, Bool)
 journalReloadIfChanged opts _d j = do
-  let maybeChangedFilename f = do newer <- journalFileIsNewer j f
-                                  return $ if newer then Just f else Nothing
+  let maybeChangedFilename f = do changed <- journalFileHasChanged j f
+                                  return $ if changed then Just f else Nothing
   changedfiles <- liftIO $ catMaybes <$> mapM maybeChangedFilename (journalAllFilePaths j)
   case changedfiles of
     []  -> return (j, False)
@@ -471,24 +471,17 @@ journalReloadWithOverrides opts overrides = do
 -- Typically this is one of the journal's journalFilePaths. These are
 -- not always real files, so the file's existence is tested first;
 -- for non-files the answer is always no.
-journalFileIsNewer :: Journal -> FilePath -> IO Bool
-journalFileIsNewer Journal{jlastreadtime=tread} f = do
-  mtmod <- maybeFileModificationTime f
-  return $
-    case mtmod of
-      Just tmod -> tmod > tread
-      Nothing   -> False
-
--- | Get the last modified time of the specified file, if it exists.
-maybeFileModificationTime :: FilePath -> IO (Maybe POSIXTime)
-maybeFileModificationTime f = do
-  exists <- doesFileExist f
-  if exists
-  then do
-    utc <- getModificationTime f
-    return . Just $ utcTimeToPOSIXSeconds utc
-  else
-    return Nothing
+--
+-- A file has changed if its modification time is different from when it was read, even if earlier
+-- (eg because an older version was restored). Comparing with the time of reading instead would miss
+-- changes made while the journal was being read, or just after: file systems' clocks can be
+-- less precise than the system clock, eg several milliseconds behind it on linux.
+-- We do that only for files with no recorded modification time, such as those hledger has just written.
+journalFileHasChanged :: Journal -> FilePath -> IO Bool
+journalFileHasChanged Journal{jfiletimes, jlastreadtime} f =
+  maybe False changed <$> maybeFileModificationTime f
+  where
+    changed tmod = maybe (tmod > jlastreadtime) (tmod /=) $ M.lookup f jfiletimes
 
 -- | Is standard input open, and a terminal ?
 isStdinTerminal :: IO Bool

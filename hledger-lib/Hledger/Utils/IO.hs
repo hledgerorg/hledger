@@ -47,6 +47,7 @@ module Hledger.Utils.IO (
   expandPathOrGlob,
   hasGlobChars,
   sortByModTime,
+  maybeFileModificationTime,
   openFileOrStdin,
   withFileOrStdout,
   ensureFilesystemCanAppend,
@@ -156,6 +157,7 @@ import Data.Text.IO qualified as T
 import Data.Text.Lazy qualified as TL
 import Data.Text.Lazy.Builder qualified as TB
 import           Data.Time.Clock (getCurrentTime)
+import           Data.Time.Clock.POSIX (POSIXTime, utcTimeToPOSIXSeconds)
 import           Data.Time.LocalTime (LocalTime, ZonedTime, getCurrentTimeZone, utcToLocalTime, utcToZonedTime)
 import           Data.Word (Word16)
 import           Debug.Trace
@@ -166,7 +168,7 @@ import           Language.Haskell.TH.Syntax (Q, Exp)
 import           Safe (headMay, maximumDef)
 import           System.Console.ANSI (Color(..),ColorIntensity(..), ConsoleLayer(..), SGR(..), hSupportsANSIColor, setSGRCode, getLayerColor, ConsoleIntensity (..), xterm6LevelRGB)
 import           System.Console.Terminal.Size (Window (Window), size)
-import           System.Directory (getHomeDirectory, getModificationTime, findExecutable)
+import           System.Directory (doesFileExist, getHomeDirectory, getModificationTime, findExecutable)
 import           System.Environment (getArgs, getEnvironment, lookupEnv, getProgName)
 import           System.Exit (ExitCode(ExitSuccess), exitFailure)
 import           System.FilePath (isRelative, (</>), takeBaseName)
@@ -503,6 +505,14 @@ sortByModTime :: [FilePath] -> IO [FilePath]
 sortByModTime fs = do
   ftimes <- forM fs $ \f -> do {t <- getModificationTime f; return (t,f)}
   return $ map snd $ sort ftimes
+
+-- | Get the last modified time of the specified file, if it exists.
+maybeFileModificationTime :: FilePath -> IO (Maybe POSIXTime)
+maybeFileModificationTime f = do
+  exists <- doesFileExist f
+  if exists
+  then Just . utcTimeToPOSIXSeconds <$> getModificationTime f
+  else return Nothing
 
 -- | Like readFilePortably, but read all of the file before proceeding.
 readFileStrictly :: FilePath -> IO T.Text
