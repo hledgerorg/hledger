@@ -74,28 +74,23 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
   a release keeps release day's builds fast.
 - [x] ci also runs twice a week in main, and a new push to a pull request cancels its outdated run (f1fe7eeef)
 - [ ] check that both of those work: the first scheduled run is due 2027-01-04, and cancelling needs a pull request
-- [ ] maybe enable ci's haddock step for the scheduled runs (it's there, but disabled)
 - [x] binaries-linux-x64 workflow: the binaries' `--version` now shows the git hash (487045c52)
 - [x] linux arm64 binaries (#2904): a new binaries-linux-arm64 workflow builds and tests static ones (fc461273b),
   and the release workflow, recipes and release notes include them (3a3348a26)
 - [x] copy these workflow changes to 2.0-branch (25dd734da); binaries are built with the release branch's own workflow files.
   A trial linux arm64 build of that branch passed.
 - [x] build the linux binaries with stack like the others, not cabal, so that they use the tested, pinned dependencies and ghc
-- [ ] test building with cabal somewhere, now that no workflow does; eg in ci's scheduled runs
-- [x] repl, hledger-ui and hledger-web could miss a file change, if it was saved while the journal was loading, or
-  (on linux, whose file times can be several milliseconds behind the clock) just after. Probably why run.test's test 19
-  failed occasionally. Now the journal remembers each file's modification time from just before it was read
-  (jfiletimes), and any difference causes a reload. (2026-12-31)
 - [x] Install page's Raspberry Pi section: recommend Homebrew and apt, drop the old unaudited binaries (2026-12-31)
 - [ ] at the next release: check that the release has hledger-linux-arm64.tar.gz, then in site/src:
   - install.md: add linux arm64 to the official binaries, and recommend them in the Raspberry Pi section
   - get-hledger-installed.md: replace the note about ARM linux with an install command, like the x64 one
 - [ ] after that, tell adept about the static linux arm64 binaries: they could be copied into an arm version of the
   dastapov/hledger docker image, with nothing to compile (wanted in #2002; #2904's reporter also uses docker on a Pi)
+- [ ] test building with cabal somewhere, now that no workflow does; eg in ci's scheduled runs
+- [ ] maybe enable ci's haddock step for the scheduled runs (it's there, but disabled)
 - [ ] maybe native windows arm64 binaries, when GHC provides a build for that platform
   (https://gitlab.haskell.org/ghc/ghc/-/issues/26645) and stack supports it. Copy binaries-windows-x64.yml.
   Until then the x64 binaries work there, emulated.
-- [ ] reply to #2904
 
 ## Docs
 
@@ -103,7 +98,8 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 - [x] analyse the three release note renderings' readability. Done 2026-12-27: hledger.org was the hardest to read
   (uneven line spacing, weak headings, loose lists, black text; Hackage's was best). Fixed in site/css/site.css,
   with a slightly narrower Open Sans that is also a smaller download. Full-width text is kept, by choice.
-- [ ] release notes rewrite pass
+- [x] 2.0 release notes: put the overview and upgrading links first, and make "Breaking changes" easier to scan.
+  Done 2026-12-31. (Instead of a full rewrite: What's new and Upgrading are now the readable versions.)
 - [ ] move the PTA benchmarks to pta.o, and update
 - [ ] link PTA app benchmarks/overviews/comparisons in a central "PTA apps" place
 - [ ] update the hledger UI overview

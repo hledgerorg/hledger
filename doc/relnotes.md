@@ -859,13 +859,15 @@ and 2-3x more speed. First major release using AI-assisted development.**
 ### hledger 2.0
 
 
-All changes since hledger 1.52.4.
+For a more readable overview, see <https://hledger.org/whatsnew.html>.
+For help with upgrading, see <https://hledger.org/upgrading.html>.
+
+This is the full list of changes since hledger 1.52.4.
 For the 1.99.x preview releases, and 2.0's changes since the last of them (1.99.6),
 see <https://hledger.org/relnotes199.html>.
+
 hledger 2 is the first hledger release developed with AI assistance;
 see <https://hledger.org/whatsnew.html#hledger-2-and-ai> and <https://hledger.org/AI.html>.
-For a readable overview, see <https://hledger.org/whatsnew.html>;
-for help with upgrading, see <https://hledger.org/upgrading.html>.
 
 #### Highlights
 
@@ -887,7 +889,9 @@ The most notable changes since hledger 1.52; each is described in its section be
 
 hledger 2 reads hledger 1 data, and most users will need no changes.
 But here are the breaking changes you might encounter.
-(These are described more fully in the sections below.)
+Most are described more fully in the sections below,
+and <https://hledger.org/upgrading.html> explains how to deal with them.
+(hledger-ui and hledger-web have their own lists, further down.)
 
 Changes in how files are read:
 
@@ -910,7 +914,9 @@ Changes in how files are read:
   (Journal format)
 
 - In CSV rules, when a setting like `date-format` or `separator` is declared more than once, the last one now wins (except `skip`).
-  And the `source` and `archive` rules now read from and save to a `data/` directory next to the journal.
+  (Data import)
+
+- The CSV `source` and `archive` rules now read from and save to a `data/` directory next to the journal.
   (Data import)
 
 - Sales with a cost basis annotation and no gain posting now get an inferred gain posting, to `revenues:gain` by default.
@@ -924,19 +930,39 @@ Changes in commands and output:
 
 - `activity` now shows transactions per week, as a chart; `activity --postings -D -0` gives the old report.
 
-- `--tldr` is now `--examples`. `stats -1` is now `stats --oneline`. `--txn-balancing=exact|old` is now `--txn-tolerance=entry|display` (the old spelling still works).
-  `--verbose-tags` is now an option of `print` and `rewrite` only. `commodities --used` now shows only commodities used in transactions.
+- Some options are renamed:
+  - `--tldr` is now `--examples`.
+  - `stats -1` is now `stats --oneline`.
+  - `--txn-balancing=exact|old` is now `--txn-tolerance=entry|display` (the old spelling still works).
 
-- `hledger test` is now `hledger --test`. The `demo` command is removed.
-  The hledger-check-fancyassertions add-on is removed, replaced by assert rules.
+- `--verbose-tags` is now an option of `print` and `rewrite` only.
 
-- `accounts` and `payees` now respect transaction-specific query terms like `date:` or `desc:`,
-  which no longer match declared but unused accounts or payees. `any:` and `all:` queries now also work in posting reports.
-  New query prefixes (`find:`, `change:`, `balance:`) mean that account names beginning with those need `acct:`.
+- Some commands are removed or replaced:
+  - `hledger test` is now `hledger --test`.
+  - `hledger commands` is now `hledger help commands`.
+  - `demo` is removed.
+  - The hledger-check-fancyassertions add-on is removed, replaced by assert rules.
+
+- `commodities --used` now shows only commodities used in transactions.
+
+- `files` now also lists the CSV rules files and data files used.
+
+- `accounts --locations` now shows locations as FILE:LINE, without the column number.
+
+- `accounts` and `payees` now respect query terms which match only transactions, like `date:` or `desc:`.
+  With these, declared but unused accounts or payees are no longer shown.
+  (Queries)
+
+- `any:` and `all:` queries now also work in posting reports, like `register` and `balance`.
+  (Queries)
+
+- `find:`, `change:` and `balance:` are new query prefixes,
+  so to match an account name beginning with one of those, you now need to write `acct:` before it.
   (Queries)
 
 - In JSON output, postings' `ptype` field is renamed to `preal`.
-  In csv/html output, print's debit column now comes before credit, and aregister's "change" column is now "amount".
+
+- In csv/html output, `print`'s debit column now comes before credit, and `aregister`'s "change" column is now "amount".
 
 New errors you might see:
 
@@ -948,7 +974,9 @@ New errors you might see:
   (Write `2026..13` for that.)
 
 - Account names with an empty part (beginning or ending with `:`, or containing `::`) are now an error.
-  And account names whose last part is enclosed in curly braces (`assets:{foo}`) are reserved for lot subaccounts, and must contain a valid lot name.
+  (Journal format)
+
+- Account names whose last part is enclosed in curly braces (`assets:{foo}`) are now reserved for lot subaccounts, and must contain a valid lot name.
   (Journal format)
 
 - An unquoted commodity symbol can no longer begin with `(` when written before the number, or with `/` when written after it,
@@ -956,12 +984,16 @@ New errors you might see:
   (Journal format)
 
 - In CSV rules files, `*` at the start of a line no longer begins a comment; use `#` or `;`.
-  And more than one `source` rule in a rules file (including its included files) is now an error.
+  (Data import)
+
+- More than one `source` rule in a CSV rules file (including its included files) is now an error.
   (Data import)
 
 - Ledger-style `assert EXPR` directives, previously ignored, must now use hledger's assert syntax.
-  And an `end apply year` with no matching `apply year` is an error.
-  (Assert rules, Journal format)
+  (Assert rules)
+
+- An `end apply year` with no matching `apply year` is now an error.
+  (Journal format)
 
 - Cost basis annotations like `{$50}`, which hledger 1 ignored, are now interpreted and checked.
   So entries using them may be rejected, eg if a purchase's `{}` cost basis and `@` cost disagree,
