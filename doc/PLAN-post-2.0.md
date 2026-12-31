@@ -78,6 +78,12 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
   and the release workflow, recipes and release notes include them (3a3348a26)
 - [x] copy these workflow changes to 2.0-branch (25dd734da); binaries are built with the release branch's own workflow files.
   A trial linux arm64 build of that branch passed.
+- [x] build the linux binaries with stack like the others, not cabal, so that they use the tested, pinned dependencies and ghc
+- [ ] test building with cabal somewhere, now that no workflow does; eg in ci's scheduled runs
+- [ ] repl can miss a file change: one saved while the journal is loading isn't noticed until the next change, because
+  journalFinalise records the read time after parsing (journalFileIsNewer compares that with the file's modification time).
+  hledger-ui and hledger-web use the same check. Probably also why run.test's test 19 fails occasionally, on linux.
+  Maybe remember each file's modification time, and reload when it differs.
 - [ ] at the next release: check that the release has hledger-linux-arm64.tar.gz, then add it to the Install page
 - [ ] after that, tell adept about the static linux arm64 binaries: they could be copied into an arm version of the
   dastapov/hledger docker image, with nothing to compile (wanted in #2002; #2904's reporter also uses docker on a Pi)
