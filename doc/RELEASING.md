@@ -101,7 +101,7 @@ to avoid interfering with branch switching; RELEASING.md should be updated from 
    every built-in catalog, marking each with the translator comment `# machine-translated, please review`
    (kept by msgmerge, and how translators find them; not `#, fuzzy`, which hledger ignores).
    `just i18n-check` then shows none untranslated; try the catalogs (see the translations skill) and commit.
-1. **main: begin/fix release builds:** `just oldest` (and `just ghbin` if needed)
+1. **main: begin/fix release builds:** `just oldest-ghc` (and `just ghbin` if needed)
 1. **main: update general flags help:** `just generaloptionshelp` (updates doc/common.m4 from the build's --help output; review the diff)
    - finish any help text changes (eg option help wording) first; a later one means rerunning this and `just manuals`,
      with another round of generated-doc commits.
@@ -225,7 +225,7 @@ Last updated: 2026-09
   - building and passing tests with current ghcs, deps, and stackage snapshots
   - building and passing tests on all platforms / with all ghc versions  
         `just ghbin` (or push to github `binaries[-*]` branch)  
-        `just oldest` (or push to github `oldest` branch)
+        `just oldest-ghc` (or push to github `oldest-ghc` branch)
 
 - **product docs and metadata**
   - release branch
