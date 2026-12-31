@@ -59,15 +59,17 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 
   | workflow             | before  | now     |
   |----------------------|---------|---------|
-  | binaries-linux-x64   | 24      | 16 / 6  |
-  | binaries-linux-arm64 | -       | 18 / 6  |
-  | binaries-mac-arm64   | 38 / 18 | 37 / 11 |
-  | binaries-mac-x64     | 54 / 19 | 53 / 15 |
+  | binaries-linux-x64   | 24      | 20 / 6  |
+  | binaries-linux-arm64 | -       | 19 / 6  |
+  | binaries-mac-arm64   | 38 / 18 | 30-40 / 11-13 |
+  | binaries-mac-x64     | 54 / 19 | 53-68 / 15 |
   | binaries-windows-x64 | 16 / 10 | 24 / 6  |
   | ci                   | 11-14 / 6 | 18 / 3 |
   | oldest-ghc           | 16      | 12 / 2  |
 
-  (ci's "before" runs without caches still had some; its "now" with caches is a rerun of the same commit, the best case.)
+  (ci's "before" runs without caches still had some; its "now" with caches is a rerun of the same commit, the best case.
+  binaries-linux-*: with stack, since 2026-12-31; x64's time with no caches is estimated, and arm64's with caches was measured with cabal.
+  GitHub's macs vary a lot in speed. Installing ghc there with ghcup, without docs, takes about half as long as with stack.)
   GitHub drops caches after 7 unused days or when they total over 10GB, so a trial `just ghbin` in the week before
   a release keeps release day's builds fast.
 - [x] ci also runs twice a week in main, and a new push to a pull request cancels its outdated run (f1fe7eeef)
