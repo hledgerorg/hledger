@@ -1,7 +1,7 @@
 # Plan: hledger 2.0.4 release
 
 A small bugfix release for 2.0.3 (2026-12-27), made from 2.0-branch, mainly for lot tracking and hledger-web in Firefox.
-Planned and backported on 2026-12-30. No security fixes, so nothing is embargoed.
+Planned, backported and released on 2026-12-30. No security fixes, so nothing is embargoed.
 
 ## Scope
 
@@ -32,11 +32,15 @@ a6c8b18ab (non-ASCII text in CSV errors and separators: it replaces the CSV pars
   99 browser tests and the doctests passed
 - [x] Copy the changelogs and relnotes to main, dropping from main's drafts what 2.0.4 announces
 - [x] Install page (`just installpage`), uncommitted in the site repo until the release is published. ghrelnotes needs no change
-- [ ] Binaries from the final commit (`just ghbin`, by the maintainer); check `--version`
-- [ ] Install page: the `--version` example, by hand
-- [ ] Tags, Hackage
-- [ ] Push 2.0-branch and the tags; GitHub release
-- [ ] Then push main and the site repo (these go live on hledger.org)
-- [ ] Update the site's 2.0 manuals for 2.0.4
-- [ ] Announce, briefly
-- [ ] main: update the changelogs, leaving out what was announced in 2.0.4
+- [x] Binaries from the final commit, 81c9d79fc (`just ghbin`); checked `--version`.
+  They were delayed for over two hours by a GitHub Actions outage
+- [x] Install page: the `--version` example, by hand
+- [x] Tags, Hackage. The first upload failed because Hackage was down (503 errors); nothing had been uploaded, and a retry worked.
+  All four packages match the tag
+- [x] Push 2.0-branch and the tags; GitHub release
+- [x] Then push main and the site repo (these go live on hledger.org)
+- [x] Update the site's 2.0 manuals for 2.0.4, before pushing the site
+- [x] Announce, briefly (doc/ANNOUNCE.short)
+- [x] main: update the changelogs, leaving out what was announced in 2.0.4
+
+Follow-up ideas for the Linux binaries workflow are in PLAN-post-2.0.md.

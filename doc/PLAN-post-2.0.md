@@ -54,6 +54,14 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 - [x] jj: review the conflicted `csv-currency` bookmark in the main repo.
 - [x] review/update lots issues
 - [x] general scrub of open issues
+- [ ] binaries-linux-x64 workflow: make it faster (about 24 minutes for 2.0.4; perhaps 7-8 with these, not yet tested)
+  - its cabal store is never cached, so all dependencies are rebuilt each time: cache `~/.local/state/cabal/store`,
+    not `~/.cabal/store`, with a key based on cabal's build plan
+  - stop caching dist-newstyle, and key the ghcup cache on the tool versions only
+  - build all three packages with one cabal command, and try `-j4` in the ghc options
+  - GitHub drops caches after 7 unused days, and we are over the usual 10GB limit; maybe refresh the cache weekly
+- [ ] binaries-linux-x64 workflow: the binaries' `--version` has no git hash, because git is installed after the checkout,
+  which then has no git history. Install the tools first
 
 ## Docs
 
