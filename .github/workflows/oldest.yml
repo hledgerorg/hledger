@@ -31,110 +31,41 @@ jobs:
 
     # CACHES
 
-    - name: Cache - stack global package db
+    # Only GHC and the dependencies are cached. This runs rarely, so usually starts without a cache.
+    - name: Restore cache - ~/.stack
       id:   stack-global
-      uses: actions/cache@v6
+      uses: actions/cache/restore@v6
       with:
         path: ~/.stack
-        # XXX if stack.yaml is a symlink, this fails with
-        #  Error: The template is not valid. .github/workflows/push.yml (Line: 103, Col: 14): hashFiles('**.yaml') failed.
-        #  Fail to hash files under directory '/home/runner/work/hledger/hledger'
-        key: ${{ runner.os }}-x64-stack-global-${{ env.ghcid }}-${{ hashFiles('**.yaml') }}
+        key: ${{ runner.os }}-x64-stack-global-${{ env.ghcid }}-${{ hashFiles('stack96.yaml') }}
         restore-keys: |
-             ${{ runner.os }}-x64-stack-global-${{ env.ghcid }}
-
-    - name: Cache - stack-installed programs in ~/.local/bin
-      id:   stack-programs
-      uses: actions/cache@v6
-      with:
-        path: ~/.local/bin
-        key: ${{ runner.os }}-x64-stack-programs-${{ env.ghcid }}-${{ hashFiles('**.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-stack-programs-${{ env.ghcid }}
-
-    - name: Cache - .stack-work
-      uses: actions/cache@v6
-      with:
-        path: .stack-work
-        key: ${{ runner.os }}-x64-stack-work-${{ env.ghcid }}-${{ hashFiles('**.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-stack-work-${{ env.ghcid }}
-
-    - name: Cache - hledger-lib/.stack-work
-      uses: actions/cache@v6
-      with:
-        path: hledger-lib/.stack-work
-        key: ${{ runner.os }}-x64-hledger-lib-stack-work-${{ env.ghcid }}-${{ hashFiles('hledger-lib/package.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-hledger-lib-stack-work-${{ env.ghcid }}
-
-    - name: Cache - hledger/.stack-work
-      uses: actions/cache@v6
-      with:
-        path: hledger/.stack-work
-        key: ${{ runner.os }}-x64-hledger-stack-work-${{ env.ghcid }}-${{ hashFiles('hledger/package.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-hledger-stack-work-${{ env.ghcid }}
-
-    - name: Cache - hledger-ui/.stack-work
-      uses: actions/cache@v6
-      with:
-        path: hledger-ui/.stack-work
-        key: ${{ runner.os }}-x64-hledger-ui-stack-work-${{ env.ghcid }}-${{ hashFiles('hledger-ui/package.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-hledger-ui-stack-work-${{ env.ghcid }}
-
-    - name: Cache - hledger-web/.stack-work
-      uses: actions/cache@v6
-      with:
-        path: hledger-web/.stack-work
-        key: ${{ runner.os }}-x64-hledger-web-stack-work-${{ env.ghcid }}-${{ hashFiles('hledger-web/package.yaml') }}
-        restore-keys: |
-             ${{ runner.os }}-x64-hledger-web-stack-work-${{ env.ghcid }}
+             ${{ runner.os }}-x64-stack-global-${{ env.ghcid }}-
 
 
     # ACTIONS
-    # in modular steps for faster & more focussed failures
 
     - name: Install GHC
       run: |
         $stack setup --install-ghc
 
 
-    - name: Build deps of hledger-lib
+    # Build all packages with one command, as in ci.yml.
+
+    - name: Build deps
       run: |
-        $stack build --test --bench hledger-lib --only-dependencies
+        $stack build --test --bench --only-dependencies
 
-    - name: Build/test    hledger-lib
+    # Save these now, so they are kept even if a later step fails.
+    - name: Save cache - ~/.stack
+      if: steps.stack-global.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ~/.stack
+        key: ${{ steps.stack-global.outputs.cache-primary-key }}
+
+    - name: Build/test hledger packages
       run: |
-        $stack install --test --bench hledger-lib --fast --ghc-options=-Werror
-
-
-    - name: Build deps of hledger
-      run: |
-        $stack build --test --bench hledger --only-dependencies
-
-    - name: Build/test    hledger
-      run: |
-        $stack install --test --bench hledger --fast --ghc-options=-Werror
-
-
-    - name: Build deps of hledger-ui
-      run: |
-        $stack build --test --bench hledger-ui --only-dependencies
-
-    - name: Build/test    hledger-ui
-      run: |
-        $stack install --test --bench hledger-ui --fast --ghc-options=-Werror
-
-
-    - name: Build deps of hledger-web
-      run: |
-        $stack build --test --bench hledger-web --only-dependencies
-
-    - name: Build/test    hledger-web
-      run: |
-        $stack install --test --bench hledger-web --fast --ghc-options=-Werror
+        $stack install --test --bench --fast --ghc-options=-Werror --ghc-options=-j
 
     # XXX disable until this is fixed: shelltest.hs:125:20: error:
     # shelltestrunner      >     Not in scope: ‘configFailFast’
