@@ -54,11 +54,32 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 - [x] jj: review the conflicted `csv-currency` bookmark in the main repo.
 - [x] review/update lots issues
 - [x] general scrub of open issues
-- [x] binaries-linux-x64 workflow: make it faster. Done 2026-12-30 (487045c52): from about 24 minutes to 6 with warm caches,
-  16 with cold ones. It now caches cabal's real store.
-  The mac workflows are now the slowest, at 18-19 minutes.
-- [x] binaries-linux-x64 workflow: the binaries' `--version` now shows the git hash (same commit)
-- [ ] copy 487045c52 to 2.0-branch before its next release; binaries are built with the release branch's own workflow files
+- [x] CI workflows: make them faster, and make better use of GitHub's caches. Done 2026-12-30 (487045c52..f1fe7eeef).
+  Minutes per run, with no caches / with caches:
+
+  | workflow             | before  | now     |
+  |----------------------|---------|---------|
+  | binaries-linux-x64   | 24      | 16 / 6  |
+  | binaries-linux-arm64 | -       | 18 / 6  |
+  | binaries-mac-arm64   | 38 / 18 | 37 / 11 |
+  | binaries-mac-x64     | 54 / 19 | 53 / 15 |
+  | binaries-windows-x64 | 16 / 10 | 24 / 6  |
+  | ci                   | 11-14 / 6 | 18 / 3 |
+  | oldest               | 16      | 12 / 2  |
+
+  (ci's "before" runs without caches still had some; its "now" with caches is a rerun of the same commit, the best case.)
+  GitHub drops caches after 7 unused days or when they total over 10GB, so a trial `just ghbin` in the week before
+  a release keeps release day's builds fast.
+- [x] ci also runs twice a week in main, and a new push to a pull request cancels its outdated run (f1fe7eeef)
+- [ ] check that both of those work: the first scheduled run is due 2027-01-04, and cancelling needs a pull request
+- [ ] maybe enable ci's haddock step for the scheduled runs (it's there, but disabled)
+- [x] binaries-linux-x64 workflow: the binaries' `--version` now shows the git hash (487045c52)
+- [x] linux arm64 binaries (#2904): a new binaries-linux-arm64 workflow builds and tests static ones (fc461273b),
+  and the release workflow, recipes and release notes include them (3a3348a26)
+- [x] copy these workflow changes to 2.0-branch (25dd734da); binaries are built with the release branch's own workflow files.
+  A trial linux arm64 build of that branch passed.
+- [ ] at the next release: check that the release has hledger-linux-arm64.tar.gz, then add it to the Install page
+- [ ] reply to #2904
 
 ## Docs
 
