@@ -1,5 +1,5 @@
 # TRIGGER: Runs on any push to binaries-linux-arm64 or binaries branches.
-# ACTION: Builds, tests and saves linux arm64 static binaries with cabal and the ghc version below,
+# ACTION: Builds, tests and saves linux arm64 static binaries with stack and the ghc version below,
 # in an Alpine linux container which provides the statically-linkable musl.
 # Github drops caches after 7 unused days, and branches can't use each other's (except main's),
 # so a trial `just ghbin` in the week before a release makes the real build much faster.
@@ -21,11 +21,11 @@ jobs:
       # image: https://github.com/actions/partner-runner-images/blob/main/images/arm-ubuntu-24-image.md
 
     env:
-      ghc: 9.12.2
-      cabal: 3.14.2.0
-      # Use the same flags for all cabal builds, so that they share one build plan.
-      # The ghc options affect only the hledger packages.
-      cabalflags: --enable-executable-static --ghc-options=-Werror --ghc-options=-j4
+      # Use the ghc installed by ghcup below. If stack.yaml asks for another ghc, stack will stop with an error;
+      # but it accepts any point release of the one it asks for, so update this to get newer ones.
+      stack: stack --system-ghc --no-install-ghc
+      ghcid: 9.14.2
+      stackversion: 3.11.1
       # The home directory used in the container. It's under the directory shared with the host,
       # so that the host's cache actions can see it. Keep the cache paths below synced with this.
       alpinehome: /home/runner/work/alpinehome
@@ -48,75 +48,79 @@ jobs:
           --volume /home/runner/work:/home/runner/work --workdir "$GITHUB_WORKSPACE" \
           --env HOME=$alpinehome \
           --env PATH=$alpinehome/.ghcup/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-          --env ghc --env cabal --env cabalflags \
+          --env stack --env ghcid --env stackversion \
           alpine:latest tail -f /dev/null
-        docker exec --user root alpine apk --no-cache add gmp-dev gmp-static libffi-dev zlib-dev zlib-static ncurses-dev ncurses-static curl gcc g++ git jq make xz tar perl
+        docker exec --user root alpine apk --no-cache add gmp-dev gmp-static libffi-dev zlib-dev zlib-static ncurses-dev ncurses-static curl gcc g++ git make xz tar perl
 
-    # Haskell tools
+    # CACHES
+    # Only haskell tools and dependencies are cached, not the hledger packages' .stack-work directories,
+    # since those packages are always fully rebuilt below.
 
-    - name: Cache - ~/.ghcup
-      uses: actions/cache@v6
+    - name: Restore cache - ~/.stack, ~/.ghcup
+      id:   stack-global
+      uses: actions/cache/restore@v6
       with:
-        path: /home/runner/work/alpinehome/.ghcup
-        key: ${{ runner.os }}-arm64-ghcup-ghc-${{ env.ghc }}-cabal-${{ env.cabal }}
+        path: |
+          /home/runner/work/alpinehome/.stack
+          /home/runner/work/alpinehome/.ghcup
+        key: ${{ runner.os }}-arm64-static-stack-global-${{ env.ghcid }}-${{ hashFiles('stack.yaml') }}
+        restore-keys: |
+             ${{ runner.os }}-arm64-static-stack-global-${{ env.ghcid }}-
 
+    # actions:
+
+    # ghc's docs are not installed, to save time and space.
     - name: Install haskell tools if needed
       shell: docker exec alpine sh -e {0}
       run: |
-        if [[ ! -x ~/.ghcup/bin/ghcup ]];       then mkdir -p ~/.ghcup/bin && curl -f https://downloads.haskell.org/~ghcup/aarch64-linux-ghcup > ~/.ghcup/bin/ghcup && chmod +x ~/.ghcup/bin/ghcup; fi; printf "ghcup: "; ghcup --version
-        if [[ ! -x ~/.ghcup/bin/ghc-$ghc ]];    then ghcup install ghc $ghc     && ghcup set ghc $ghc;     fi; printf "ghc: ";   ghc   --version
-        if [[ ! -x ~/.ghcup/bin/cabal ]];       then ghcup install cabal $cabal && ghcup set cabal $cabal; fi; printf "cabal: "; cabal --version
+        mkdir -p ~/.ghcup/bin
+        if [[ ! -x ~/.ghcup/bin/ghcup ]];      then curl -fsL https://downloads.haskell.org/~ghcup/aarch64-linux-ghcup -o ~/.ghcup/bin/ghcup; chmod +x ~/.ghcup/bin/ghcup; fi
+        ghcup --version
+        if [[ ! -x ~/.ghcup/bin/ghc-$ghcid ]]; then ghcup install ghc $ghcid --set --install-targets "install_bin install_lib update_package_db"; fi
+        if [[ ! -x ~/.ghcup/bin/stack ]];      then ghcup install stack $stackversion --set; fi
+        stack --version
 
-    - name: Update cabal package index
+    # Make stack build static executables of the hledger packages, like cabal's --enable-executable-static;
+    # and of shelltestrunner, so that it can run on the ubuntu host.
+    # This is in stack's global config so that stack.yaml needn't change.
+    # (Don't also add --disable-shared; template haskell needs the shared libraries.)
+    - name: Configure static building
       shell: docker exec alpine sh -e {0}
       run: |
-        cabal update
+        mkdir -p ~/.stack
+        printf 'configure-options:\n  $locals:\n  - --enable-executable-static\n  shelltestrunner:\n  - --enable-executable-static\n' > ~/.stack/config.yaml
+        cat ~/.stack/config.yaml
+        $stack ghc -- --version
 
-    # Haskell dependencies. These are in cabal's store, and cached separately from the hledger packages,
-    # keyed by the exact builds in cabal's plan. When the plan changes, the latest cache is still used as a start.
-
-    - name: List dependencies
+    - name: Install haskell deps
       shell: docker exec alpine sh -e {0}
       run: |
-        cabal build $cabalflags all --dry-run
-        jq -r '."install-plan"[] | select(.style=="global") | .id' dist-newstyle/cache/plan.json | sort > dist-newstyle/deps.txt
-        test -s dist-newstyle/deps.txt
-        wc -l dist-newstyle/deps.txt
-
-    - name: Restore cache - cabal store
-      id:   cabal-store
-      uses: actions/cache/restore@v6
-      with:
-        path: /home/runner/work/alpinehome/.local/state/cabal/store
-        key: ${{ runner.os }}-arm64-cabal-xdg-store-${{ env.ghc }}-${{ hashFiles('dist-newstyle/deps.txt') }}
-        restore-keys: |
-             ${{ runner.os }}-arm64-cabal-xdg-store-${{ env.ghc }}-
-
-    - name: Build dependencies
-      shell: docker exec alpine sh -e {0}
-      run: |
-        cabal build $cabalflags all --only-dependencies
+        $stack build --only-dependencies
 
     # Save these now, so they are kept even if a later step fails.
-    - name: Save cache - cabal store
-      if: steps.cabal-store.outputs.cache-hit != 'true'
+    - name: Save cache - ~/.stack, ~/.ghcup
+      if: steps.stack-global.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6
       with:
-        path: /home/runner/work/alpinehome/.local/state/cabal/store
-        key: ${{ steps.cabal-store.outputs.cache-primary-key }}
+        path: |
+          /home/runner/work/alpinehome/.stack
+          /home/runner/work/alpinehome/.ghcup
+        key: ${{ steps.stack-global.outputs.cache-primary-key }}
+
+    - name: List dep versions
+      shell: docker exec alpine sh -e {0}
+      run: |
+        $stack exec -- ghc-pkg list
 
     - name: Build hledger, hledger-ui, hledger-web
       shell: docker exec alpine sh -e {0}
       run: |
-        cabal build $cabalflags all
+        mkdir -p tmp
+        $stack install --local-bin-path tmp --ghc-options=-Werror --ghc-options=-j4
 
     - name: Gather binaries
       shell: docker exec alpine sh -e {0}
       run: |
-        mkdir tmp
-        cp $(cabal list-bin hledger) tmp
-        cp $(cabal list-bin hledger-ui) tmp
-        cp $(cabal list-bin hledger-web) tmp
         cp hledger/embeddedfiles/*.1 tmp
         cp hledger/embeddedfiles/*.info tmp
         cp hledger/shell-completion/hledger-completion.bash tmp
@@ -142,13 +146,13 @@ jobs:
       uses: actions/cache@v6
       with:
         path: /home/runner/work/alpinehome/.local/bin/shelltest
-        key: ${{ runner.os }}-arm64-shelltest-1.11-static
+        key: ${{ runner.os }}-arm64-static-stack-shelltest-1.11
 
     - name: Install shelltestrunner if needed
       if: steps.shelltest.outputs.cache-hit != 'true'
       shell: docker exec alpine sh -e {0}
       run: |
-        cabal install --ignore-project --enable-executable-static --install-method=copy --installdir ~/.local/bin shelltestrunner-1.11
+        $stack install --local-bin-path ~/.local/bin shelltestrunner-1.11
 
     - name: Test functional tests
       run: |
