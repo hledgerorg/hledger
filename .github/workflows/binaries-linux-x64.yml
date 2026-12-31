@@ -1,6 +1,7 @@
 # TRIGGER: Runs on any push to binaries-linux-x64 or binaries branches.
-# ACTION: Builds and saves linux x64 static binaries with cabal and the ghc version below,
+# ACTION: Builds, saves and tests linux x64 static binaries with cabal and the ghc version below,
 # in an Alpine linux container which provides the statically-linkable musl.
+# The tests run in a second job; if they fail, the binaries are still saved, but the release workflow won't use them.
 # Github drops caches after 7 unused days, and branches can't use each other's (except main's),
 # so a trial `just ghbin` in the week before a release makes the real build much faster.
 
@@ -132,3 +133,45 @@ jobs:
       with:
         name: hledger-linux-x64
         path: tmp/hledger-linux-x64.tar
+
+  # Test the binaries saved above, on ubuntu, which shows that they work outside Alpine.
+  test:
+    needs: build
+    runs-on: ubuntu-24.04
+
+    steps:
+
+    - name: Check out
+      uses: actions/checkout@v7
+
+    - name: Download binaries
+      uses: actions/download-artifact@v7
+      with:
+        name: hledger-linux-x64
+        path: tmp
+
+    - name: Unpack binaries
+      run: |
+        cd tmp
+        tar xvf hledger-linux-x64.tar
+        ./hledger --version
+
+    - name: Cache - shelltestrunner
+      id:   shelltest
+      uses: actions/cache@v6
+      with:
+        path: ~/.local/bin/shelltest
+        key: ${{ runner.os }}-x64-shelltest-1.11
+
+    # This uses the ghc and cabal provided by github's ubuntu image.
+    - name: Install shelltestrunner if needed
+      if: steps.shelltest.outputs.cache-hit != 'true'
+      run: |
+        ghc --version
+        cabal update
+        cabal install --ignore-project --install-method=copy --installdir ~/.local/bin shelltestrunner-1.11
+
+    - name: Test functional tests
+      run: |
+        export PATH=$PWD/tmp:~/.local/bin:$PATH
+        COLUMNS=80 shelltest --execdir -j16 hledger/test -x /_ -x ledger-compat/ledger-baseline -x ledger-compat/ledger-regress -x ledger-compat/ledger-collected
