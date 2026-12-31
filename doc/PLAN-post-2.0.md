@@ -81,6 +81,9 @@ a rotating quote, and a quick example. Items in rough working order; the lot tra
 - [ ] at the next release: check that the release has hledger-linux-arm64.tar.gz, then add it to the Install page
 - [ ] after that, tell adept about the static linux arm64 binaries: they could be copied into an arm version of the
   dastapov/hledger docker image, with nothing to compile (wanted in #2002; #2904's reporter also uses docker on a Pi)
+- [ ] maybe native windows arm64 binaries, when GHC provides a build for that platform
+  (https://gitlab.haskell.org/ghc/ghc/-/issues/26645) and stack supports it. Copy binaries-windows-x64.yml.
+  Until then the x64 binaries work there, emulated.
 - [ ] reply to #2904
 
 ## Docs
