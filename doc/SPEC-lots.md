@@ -1154,8 +1154,11 @@ Rules (`transactionPriceInKindDisposals` in Lots.hs, run at the end of `processT
    as written, which re-read to the same costs. When collapsing lot detail, fragments of one disposal
    with different unit costs (several lots) are summed at their total cost (`journalCollapseLotDetail`),
    giving one amount like `-0.15 FOO {} @@ $155`.
+   So are fragments whose common unit cost would be shown rounded: a total price divided among several lots
+   is normalised to a unit price, and if that is an infinite decimal (eg `@@ $100` for 3 units), showing it
+   with 8 decimal places would not re-read exactly; the collapsed posting shows the total again (`-3 FOO {} @@ $100`).
    Re-reading `print -x` output gives the same lots and the same (zero) gain: it is the priced form,
-   with price equal to basis (a collapsed multi-lot `@@` is normalised to a unit price on re-reading, as for other disposals).
+   with price equal to basis.
    Re-read, the written prices also become market prices (`journalInferMarketPricesFromTransactions`
    runs before lot calculation, so the inferred costs don't).
 7. **Short positions.** Not handled: covering a short position in kind (a priceless positive posting in a liability

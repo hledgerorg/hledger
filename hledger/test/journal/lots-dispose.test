@@ -2174,3 +2174,29 @@ $ hledger -f- bal -B -N
                $-200  assets:cash
                 $133  assets:stocks
                  $67  expenses:gifts
+
+# ** 105. A total price divided among several lots, whose unit price is an infinite decimal:
+# print -x shows the total price again, not a rounded unit price (which would not re-read exactly).
+<
+commodity AAPL  ; lots: FIFO
+
+2026-01-01 buy
+    assets:cash        $-20
+    assets:stocks    2 AAPL {$10}
+
+2026-01-02 buy
+    assets:cash        $-20
+    assets:stocks    1 AAPL {$20}
+
+2026-02-01 sell
+    assets:stocks   -3 AAPL @@ $100
+    assets:cash      $100
+    revenues:gains
+
+$ hledger -f- print -x date:2026-02
+2026-02-01 sell
+    assets:stocks                                 -3 AAPL {} @@ $100
+    assets:cash                                 $100
+    revenues:gains                              $-60
+
+>=

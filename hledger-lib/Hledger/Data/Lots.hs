@@ -146,7 +146,7 @@ import Text.Printf (printf)
 
 import Hledger.Data.AccountName (accountNameType, parentAccountNames, splitLotSubaccount)
 import Hledger.Data.AccountType (LotDirection(..), accountTypeLotDirection, isAssetType, isEquityType, isExpenseType, isRevenueType, isLiabilityType, lotDirectionSign)
-import Hledger.Data.Amount (AmountFormat(..), mixed, mixedAmountStripCosts, amountRoundedQuantity, amountSetFullPrecisionUpTo, amountSetPrecisionMin, amountSetQuantity, amountsRaw, divideAmountAndUpdatePrecision, isNegativeAmount, maNegate, maSum, mapMixedAmount, mixedAmount, mixedAmountCost, mixedAmountCostBasis, mixedAmountIsZero, multiplyQuantities, nullmixedamt, noCostFmt, oneLineNoCostFmt, showAmountWith, showAmountsDistinctly, showMixedAmountOneLine, showMixedAmountsDistinctly)
+import Hledger.Data.Amount (amountSetPrecision, amountDisplayPrecision, amountInternalPrecision, defaultMaxDisplayPrecision, AmountFormat(..), mixed, mixedAmountStripCosts, amountRoundedQuantity, amountSetFullPrecisionUpTo, amountSetPrecisionMin, amountSetQuantity, amountsRaw, divideAmountAndUpdatePrecision, isNegativeAmount, maNegate, maSum, mapMixedAmount, mixedAmount, mixedAmountCost, mixedAmountCostBasis, mixedAmountIsZero, multiplyQuantities, nullmixedamt, noCostFmt, oneLineNoCostFmt, showAmountWith, showAmountsDistinctly, showMixedAmountOneLine, showMixedAmountsDistinctly)
 import Hledger.Data.Errors (makeAccountTagErrorExcerpt, makeCommodityTagErrorExcerpt, isGeneratedPosting, makePostingAccountErrorExcerpt, makePostingErrorExcerpt, makeTransactionErrorExcerpt, transactionAsWritten, writtenPostings)
 import Hledger.Data.Journal (accountUsesNoLotsWith, journalAccountLotsTags, journalAccountType, journalAccountUsesNoLots, journalBaseGainAccount, journalCommodityLotsMethod, journalCommodityStylesWith, journalCommodityUsesLots, journalInheritedAccountTags, journalLotfulCommodities, journalMapPostings, journalMapTransactions, journalPostings, journalTieTransactions, parseReductionMethod)
 import Hledger.Data.Posting (atcostDisposalTagName, isAcquirePosting, isDisposePosting, isGainPosting, conversionPostingTagName, generatedPostingTagName, hasAmount, isReal, lotParentAssertionTagName, lotsplitPostingTagName, nullposting, originalPosting, postingAddHiddenAndMaybeVisibleTag, postingCostIsRedundant, postingRemoveHiddenAndVisibleTag, postingDate, postingHasTag, feesplitPostingTagName)
@@ -1865,9 +1865,21 @@ journalCollapseLotDetail j
                   -- priced at each lot's cost basis) are summed at their exact
                   -- total costs, so they merge into one amount.
                   fragmentAmts = map pamount (p:run)
+                  -- So are fragments whose common unit cost would be shown rounded
+                  -- (eg a total price divided among several lots), which would not re-read exactly.
                   merged = case [acost a | ma <- fragmentAmts, a <- amountsRaw ma] of
-                    c:cs | any (/= c) cs -> maSum (map (mapMixedAmount amountUnitCostToTotal) fragmentAmts)
-                    _                    -> maSum fragmentAmts
+                    c:cs | any (/= c) cs  -> maSum (map (mapMixedAmount amountUnitCostToTotal) fragmentAmts)
+                         | shownRounded c -> mapMixedAmount tidyTotalCost $ maSum (map (mapMixedAmount amountUnitCostToTotal) fragmentAmts)
+                    _                     -> maSum fragmentAmts
+                  shownRounded mc = case mc of
+                    Just (UnitCost c) -> amountInternalPrecision c > amountDisplayPrecision c
+                    _ -> False
+                  -- Such a total is the unit cost (a quotient) multiplied up again; round off the
+                  -- division's leftover in its last digits, giving the total that was divided (eg $100).
+                  tidyTotalCost a = case acost a of
+                    Just (TotalCost c) -> a{acost = Just $ TotalCost $ amountSetPrecision (Precision $ amountInternalPrecision c') c'}
+                      where c' = c{aquantity = roundTo defaultMaxDisplayPrecision (aquantity c)}
+                    _ -> a
                   amountUnitCostToTotal a = case acost a of
                     Just (UnitCost c) -> a{acost = Just (TotalCost (amountSetFullPrecisionUpTo Nothing c{aquantity = multiplyQuantities (aquantity a) (aquantity c)}))}
                     _ -> a
