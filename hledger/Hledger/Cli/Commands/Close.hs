@@ -10,10 +10,11 @@ where
 
 import Data.Function (on)
 import Data.List (groupBy)
-import Control.Monad (guard)
+import Control.Monad (forM_, guard)
 import Data.List.Extra (nubSort)
 import Data.Map qualified as M
-import Data.Maybe (catMaybes, fromMaybe, isNothing)
+import Data.Maybe (catMaybes, fromMaybe, isNothing, listToMaybe)
+import Data.Set qualified as S
 import Data.Text qualified as T
 import Data.Time.Calendar (addDays)
 import System.Console.CmdArgs.Explicit as C
@@ -164,6 +165,16 @@ close copts@CliOpts{rawopts_=rawopts, reportspec_=rspec0} j = do
     lotstyles = journalCommodityStylesWith NoRounding j
     totalamt = maSum $ map snd acctbals
 
+    -- The first of these balances, if any, whose lots would be lost by moving it without --lots.
+    -- (Asserting or assigning balances doesn't move them.)
+    mlotbalance = listToMaybe
+      [ (a, c) | mode_ `notElem` [Assert, Assign], not $ boolopt "lots" rawopts
+               , (a, b) <- acctbals, c <- map acommodity $ amounts b, (a, c) `S.member` lotaccts ]
+    -- the accounts and commodities which have had lots, by the closing date
+    lotaccts = S.fromList
+      [ (paccount p, acommodity a) | p <- journalPostings j, postingDate p < opendate
+                                   , a <- journalPostingLotAmounts j p ]
+
     -- since balance assertion amounts are required to be exact, the
     -- amounts in opening/closing transactions should be too (#941, #1137)
     precise = amountSetFullPrecision
@@ -298,6 +309,11 @@ close copts@CliOpts{rawopts_=rawopts, reportspec_=rspec0} j = do
               , (b, mcommoditysum) <- bs2
             ]
             ++ [posting{paccount=openacct, pamount=if explicit then mixedAmountSetFullPrecision (maNegate totalamt) else missingmixedamt} | not interleaved]
+
+  forM_ mlotbalance $ \(a, c) -> error' $ T.unpack $ T.unlines  -- PARTIAL:
+    [a <> " has " <> c <> " lots, which would be lost by this entry."
+    ,"Please add --lots to close/open each lot, or --ignore-lots to discard them."
+    ]
 
   -- print them
   -- allow user-specified rounding with --round, like print

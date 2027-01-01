@@ -4,7 +4,7 @@
 
 Print several kinds of "closing" and/or "opening" transactions, useful eg when
 migrating balances to a new journal file, retaining earnings into equity, 
-consolidating balances, or viewing lot costs.
+or consolidating balances.
 Like `print`, it prints valid journal entries.
 You can copy these into your journal file(s) when you are happy with how they look.
 
@@ -77,6 +77,10 @@ and any later closing/opening pairs will harmlessly cancel each other out.
 
 The balances will be transferred to and from `equity:opening/closing balances` by default.
 You can override this by using `--close-acct` and/or `--open-acct`.
+
+If any of the balances have [lots](#lots-and-capital-gains), you'll need to add the `--lots` flag,
+so that each lot is closed and opened separately, keeping its date and cost.
+(Or to discard the lots, eg when starting a new file which won't track them, use `--ignore-lots`.)
 
 You can select a different set of accounts to close/open by providing an account query.
 Eg to add Equity accounts, provide arguments like `assets liabilities equity` or `type:ALE`.
@@ -154,8 +158,8 @@ With `--interleaved`, each individual transfer is shown with source and destinat
 
 With `--show-costs`, balances' costs are also shown, with different costs kept separate.
 This may generate very large journal entries, if you have many currency conversions or investment transactions.
-`close --show-costs` is currently the best way to view investment lots with hledger.
-(To move or dispose of lots, see the more capable [`hledger-move`](/scripts.md#hledger-move) script.)
+(To view investment lots, see [`holdings --lots`](#holdings).
+To move or dispose of them, see the [`hledger-move`](/scripts.md#hledger-move) script.)
 With `--lots`, lot subaccount balances are always shown without costs, even under `--show-costs`:
 their cost information is carried by the lot name itself,
 and transacted costs on lot postings would prevent the output from being read back.

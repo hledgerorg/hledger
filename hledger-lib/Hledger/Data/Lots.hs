@@ -116,6 +116,7 @@ module Hledger.Data.Lots (
   lotBaseAccount,
   lotDirectionOf,
   journalLotDirection,
+  journalPostingLotAmounts,
   lotSubaccountName,
   mergeCostBasis,
   parseLotName,
@@ -1832,6 +1833,19 @@ isLotPosting :: Posting -> Bool
 isLotPosting p = isAcquirePosting p || isDisposePosting p
              || isTransferFromPosting p || isTransferToPosting p
              || isGainPosting p
+
+-- | The amounts by which this posting adds, removes or transfers lots, if it is a
+-- lot posting in an asset or liability account.
+-- (When some of its amounts have a cost basis, any others are not lot movements;
+-- eg when an elided amount receives both lots and cash.)
+journalPostingLotAmounts :: Journal -> Posting -> [Amount]
+journalPostingLotAmounts j p
+  | isLotPosting p && not (isGainPosting p) && isJust (journalLotDirection j (paccount p)) =
+      if null basisamts then amts else basisamts
+  | otherwise = []
+  where
+    amts      = amountsRaw $ pamount p
+    basisamts = filter (isJust . acostbasis) amts
 
 -- | True if this posting has any _ptype tag (was classified by lot classification,
 -- or is a generated gain posting).

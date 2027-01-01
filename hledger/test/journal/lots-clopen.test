@@ -372,3 +372,49 @@ $ hledger -f- close --clopen --lots -e 2026-04 assets:a assets:b
     equity:opening/closing balances
 
 >=
+
+# ** 16. Without --lots, closing or opening a balance which has lots is an error, since the lots would be lost.
+<
+2026-01-01 buy
+    assets:stocks    10 AAPL {$50}
+    assets:cash
+
+2026-02-01 sell some
+    assets:stocks    -4 AAPL {$50} @ $60
+    assets:cash
+
+$ hledger -f- close --clopen -e 2027
+>2 /Error: assets:stocks has AAPL lots, which would be lost by this entry\.
+Please add --lots/
+>=1
+
+# ** 17. Other balances can still be closed without --lots.
+$ hledger -f- close -e 2027 assets:cash
+2026-12-31 closing balances  ; clopen:
+    assets:cash                                 $260 = $0
+    equity:opening/closing balances
+
+>=
+
+# ** 18. Asserting balances doesn't move lots, so it doesn't need --lots.
+$ hledger -f- close --assert -e 2027 assets:stocks
+2026-12-31 assert balances  ; assert:
+    assets:stocks                                  0 AAPL = 6 AAPL
+
+>=
+
+# ** 19. Nor does retaining earnings, including realised gains.
+$ hledger -f- close --retain -e 2027
+2026-12-31 retain earnings  ; retain:
+    revenues:gain                                $40 = $0
+    equity:retained earnings
+
+>=
+
+# ** 20. With --ignore-lots, lots can be discarded deliberately.
+$ hledger -f- close --open -e 2027 --ignore-lots assets:stocks
+2027-01-01 opening balances  ; clopen:
+    assets:stocks                                  6 AAPL = 6 AAPL
+    equity:opening/closing balances
+
+>=

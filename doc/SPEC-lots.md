@@ -1161,6 +1161,11 @@ If the original posting's account is already an explicit lot subaccount (eg
 `assets:stocks:{2026-01-15, $50}`), the assertion is left on the split posting unchanged, since it
 already targets the right account.
 
+`close` needs `--lots` when closing or opening a balance which has lots; without it, the generated entries
+would move the units but not the lots, so it is an error (`mlotbalance` in Close.hs).
+`--assert` and `--assign` don't move balances, so they are exempt;
+and with `--ignore-lots` there are no lots, so the units can be moved without them.
+
 `close --lots` does not generate balance assertions on lot subaccount postings in the
 closing transaction (e.g. `assets:stocks:{2026-01-15, $50}`), because these assertions
 would be invalid when the output is re-read: balance assertions run before lot calculation,
