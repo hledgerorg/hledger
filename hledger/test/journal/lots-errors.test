@@ -781,3 +781,38 @@ $ hledger -f- check
 >2 /expenses:gifts receives FOO without a price,(.|
 )*their bases are in different commodities \(\$, €\)/
 >=1
+
+# ** 38. An amountless posting receiving both an annotated lot and cash is also rejected (the cash used to be lost).
+<
+2026-01-01 buy
+    assets:a      5 AAPL {$50}
+    assets:a      $1000
+    equity:opening
+
+2026-02-01 move both
+    assets:a     -5 AAPL {$50}
+    assets:a    $-1000
+    assets:b
+
+$ hledger -f- check
+>2 /9 \|     assets:b
+(.*
+)*This transfer-to posting has amounts in several commodities/
+>=1
+
+# ** 39. But it can receive just the lot, when other amounts in the entry cancel out.
+<
+2026-01-01 buy
+    assets:a      5 AAPL {$50}
+    assets:a      $1000
+    equity:opening
+
+2026-02-01 move the lot, and separately the cash
+    assets:a     -5 AAPL {$50}
+    assets:a    $-1000
+    assets:c     $1000
+    assets:b
+
+$ hledger -f- bal -N assets
+              5 AAPL  assets:b
+               $1000  assets:c
