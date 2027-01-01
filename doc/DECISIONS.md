@@ -309,3 +309,33 @@ We decided against it:
 Instead: hledger 2 reads hledger 1 journals, mostly unchanged. If you need both versions,
 keep the main journal readable by hledger 1, and put hledger 2-only things in a separate top-level file which includes it.
 See [Staying compatible with hledger 1](upgrading.md#staying-compatible-with-hledger-1).
+
+## 2027
+
+### In an account, a commodity's postings are all lot-tracked, or none are
+
+2027-01. A new user bought with `{}` and spent without it; hledger accepted this, and the account's lots
+silently disagreed with its balance (lots shown which were already sold, gains missing).
+Now mixing lot-tracked and untracked postings of one commodity in one account is an error, in the default `lots` check,
+for accounts of any type. No use case was found which needs such a mixture; separate accounts or subaccounts serve.
+Related rules adopted with it, each replacing silent wrong results with an error:
+`close` requires `--lots` when a balance it moves has lots;
+and an amountless posting can't receive lots along with other commodities.
+Alternatives rejected: inferring `{}` on the unannotated postings (annotating one posting would change the meaning of others far away);
+comparing lot totals with account balances over time (order-dependent, and harder to explain than a rule about notation);
+a separate strict-mode check (the users who need it don't run strict checks).
+See SPEC-lots.md, "Mixed lot postings".
+
+### Lots are held only in asset and liability accounts
+
+2027-01. Lots live in asset and liability accounts (and accounts of unknown type, when annotated there).
+Revenue, expense and equity accounts hold nothing which could be sold or transferred later, so lot annotations
+and lot subaccount names there are an error; and so are they in accounts tagged `lots: NONE`,
+where until now an explicit annotation overrode the tag (surprising, and with no good use case).
+When lots move to or from an account which doesn't hold them, without a price, the movement is recorded at the lots' cost basis.
+This already applied to revenue and expense accounts (see "Unpriced lot disposals are disposals at cost", above);
+now it applies to equity too, so closing and opening balances entries balance at cost, and a file starting
+with just an opening balances entry has balanced cost reports.
+Tracking (negative) lots in equity was considered and rejected: it needs lot balances below zero outside liability accounts,
+and says something untrue (equity doesn't hold shares).
+See SPEC-lots.md, "Lotful commodities" and "Equity transfers at cost".
