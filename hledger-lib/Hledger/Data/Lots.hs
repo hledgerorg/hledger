@@ -129,7 +129,7 @@ module Hledger.Data.Lots (
 import Control.Applicative ((<|>))
 import Data.Bifunctor (first)
 import Control.Monad (foldM, guard, unless, when)
-import Data.List (dropWhileEnd, intercalate, partition, sort, sortOn)
+import Data.List (dropWhileEnd, intercalate, mapAccumL, partition, sort, sortOn)
 import Data.Ord (Down(..))
 #if !MIN_VERSION_base(4,20,0)
 import Data.List (foldl')
@@ -2212,7 +2212,7 @@ processTransaction styles verbosetags j needsLabels (ls, acc) t = do
               return (st', reverse ps' ++ qs)
             else return (st, p : qs)
           ) (ls, []) (zip [0..] (tpostings t))
-        finish ls' t{tpostings = reverse allPsR}
+        finish ls' $ transactionPriceEquityTransfers j t{tpostings = reverse allPsR}
     -- Opening equity transfer: transfer-to postings with no transfer-from counterpart,
     -- where an equity posting is the source (e.g. opening balances from close --clopen --lots).
     -- Process transfer-to postings as acquires to add lots to the state.
@@ -2225,7 +2225,7 @@ processTransaction styles verbosetags j needsLabels (ls, acc) t = do
             return (st', M.insert i p' m)
           ) (ls, M.empty) indexedTos
         let allPs = [maybe p id (M.lookup i toMap) | (i, p) <- zip [0..] (tpostings t)]
-        finish ls' t{tpostings = allPs}
+        finish ls' $ transactionPriceEquityTransfers j t{tpostings = allPs}
     else do
         let indexedFroms = [(i, p) | (i, p) <- zip [0..] (tpostings t), isTransferFromPosting p]
             indexedTos   = [(i, p) | (i, p) <- zip [0..] (tpostings t), isTransferToPosting p]
@@ -2364,6 +2364,74 @@ transactionPriceInKindDisposals verbosetags j t0 t =
                  ++ intercalate ", " (S.toList $ S.fromList [T.unpack (acommodity b) | (_, b) <- pieces])
                  ++ "), and a posting can have only one cost.\n"
                  ++ "Please write the price of this disposal (with @ or @@)."
+
+-- | Record a lot-processed equity transfer - lots moved to or from equity accounts, which
+-- don't hold lots, as in closing and opening balances entries - at cost basis:
+-- each lot posting gets a total transacted cost equal to its lots' cost basis, and each equity
+-- amount gets a total cost equal to the basis of the lots it represents, distributing the lots
+-- across the equity amounts in order. So the entry balances at cost, as it does in its own
+-- commodity, and cost reports (-B) balance even when just one of a closing/opening pair is present.
+-- The equity postings' original amounts are kept, so print shows the entry as written;
+-- print -x shows the costs, and that re-reads as acquisitions or disposals at cost, with the same lots.
+--
+-- This is like 'transactionPriceInKindDisposals', for lots moving in either direction.
+-- A commodity is left as it was if its equity amounts don't add up to its lot amounts,
+-- or if an equity amount would represent lots whose bases are in different commodities.
+transactionPriceEquityTransfers :: Journal -> Transaction -> Transaction
+transactionPriceEquityTransfers j t = t{tpostings = foldl' priceCommodity (tpostings t) commodities}
+  where
+    isTransfer p = isTransferFromPosting p || isTransferToPosting p
+    commodities = S.toList $ S.fromList [acommodity a | p <- tpostings t, isTransfer p, a <- amountsRaw (pamount p)]
+
+    priceCommodity ps c
+      | lotqty /= 0, sum (map (aquantity . snd) equityamts) == negate lotqty
+      , Just costs <- mapM piecesCost $ distribute lots (map (abs . aquantity . snd) equityamts) =
+          zipWith (price $ M.fromList $ zip (map fst equityamts) costs) [0..] ps
+      | otherwise = ps
+      where
+        -- the unpriced lot amounts, with their unit cost bases
+        lots = [ (a, b) | p <- ps, isReal p, isTransfer p, a <- amountsRaw (pamount p)
+                        , acommodity a == c, isNothing (acost a), Just b <- [acostbasis a >>= cbCost] ]
+        lotqty = sum $ map (aquantity . fst) lots
+        -- the unpriced equity amounts opposite them, keyed by posting and amount index
+        equityamts = [ ((i, k), a) | (i, p) <- zip [0 :: Int ..] ps, isReal p, isEquityPosting j p, not (isClassifiedPosting p)
+                                   , not (postingHasTag conversionPostingTagName p)
+                                   , (k, a) <- zip [0 :: Int ..] (amountsRaw $ pamount p)
+                                   , acommodity a == c, isNothing (acost a), signum (aquantity a) == negate (signum lotqty) ]
+
+        price costs i p
+          | isReal p, isTransfer p = p{pamount = mapMixedAmount priceLot (pamount p)}
+          | any ((== i) . fst) (M.keys costs) =
+              p{pamount = mixed $ zipWith (priceEquity i) [0..] (amountsRaw $ pamount p), poriginal = Just (originalPosting p)}
+          | otherwise = p
+          where
+            priceLot a = case acostbasis a >>= cbCost of
+              Just b | acommodity a == c, isNothing (acost a) -> a{acost = Just $ totalCost (aquantity a) b}
+              _ -> a
+            priceEquity i' k a = maybe a (\cost -> a{acost = Just $ totalCost (signum $ aquantity a) cost}) $ M.lookup (i', k) costs
+            -- A total cost of this (signed) quantity times this amount. Total costs are exact,
+            -- where a unit cost's display could be rounded (eg a non-terminating average cost).
+            totalCost q b = TotalCost $ amountSetFullPrecisionUpTo Nothing
+              b{aquantity = multiplyQuantities q (aquantity b), acost = Nothing, acostbasis = Nothing}
+
+    -- Give each of these quantities, in order, the next lot quantities, as (quantity, unit basis) pieces
+    -- (splitting lots where needed).
+    distribute :: [(Amount, Amount)] -> [Quantity] -> [[(Quantity, Amount)]]
+    distribute lots = snd . mapAccumL takeQty [ (abs (aquantity a), b) | (a, b) <- lots ]
+      where
+        takeQty queue r | r <= 0 = (queue, [])
+        takeQty [] _ = ([], [])
+        takeQty ((q, b) : queue) r
+          | q <= r    = ((q, b) :) <$> takeQty queue (r - q)
+          | otherwise = ((q - r, b) : queue, [(r, b)])
+
+    -- The total cost of some pieces, if their bases are in one commodity:
+    -- exactly the sum of their quantities times their unit bases.
+    piecesCost pieces = case pieces of
+      (_, b) : _ | all ((== acommodity b) . acommodity . snd) pieces ->
+        Just $ amountSetFullPrecisionUpTo Nothing
+                 b{aquantity = sum [multiplyQuantities q (aquantity b') | (q, b') <- pieces], acost = Nothing, acostbasis = Nothing}
+      _ -> Nothing
 
 -- | True if the posting is in an equity account.
 isEquityPosting :: Journal -> Posting -> Bool

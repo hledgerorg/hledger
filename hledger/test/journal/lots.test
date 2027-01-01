@@ -307,8 +307,8 @@ $ hledger -f- bal --lots assets
 
 $ hledger -f- print -x
 2022-02-21
-    assets:equity                      ASIANPAINT 13 {2022-02-21, INR 3268}
-    equity:opening-balances           ASIANPAINT -13
+    assets:equity                      ASIANPAINT 13 {2022-02-21, INR 3268} @@ INR 42484
+    equity:opening-balances           ASIANPAINT -13 @@ INR 42484
 
 >=
 
@@ -352,8 +352,8 @@ decimal-mark .
 
 $ hledger -f- print -x
 2022-02-21
-    assets:equity                      ASIANPAINT 13 {2022-02-21, INR 3268}
-    equity:opening-balances           ASIANPAINT -13
+    assets:equity                      ASIANPAINT 13 {2022-02-21, INR 3268} @@ INR 42484
+    equity:opening-balances           ASIANPAINT -13 @@ INR 42484
 
 >=
 

@@ -7694,6 +7694,10 @@ To hold both tracked and untracked units, use separate accounts or subaccounts.
 
 Lots are held in asset and liability accounts (and in accounts whose [type](#account-types) is not known, if you write lot annotations there).
 Revenue, expense and equity accounts don't hold lots, so their postings may not have lot annotations or lot subaccount names.
+When lots move to or from one of these accounts without a price - eg a fee or gift paid in kind (see [Dispose](#dispose)),
+or a closing or opening balances entry made by [`close --lots`](#close) -
+hledger records them at their cost basis, so that the entry balances at cost, and so do reports like `bse -B`.
+`print -x` shows the costs inferred.
 
 A posting with any of these is called a lot posting.
 

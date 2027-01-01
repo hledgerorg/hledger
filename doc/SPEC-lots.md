@@ -694,7 +694,7 @@ is skipped when:
   subaccount name (eg one missing the lot's label) doesn't leave account balances out of
   step with the lot state. In the opening transaction, transfer-to
   postings re-add the lots to the lot state, preserving their original cost basis.
-  The equity postings do not track lots.
+  The equity postings do not track lots; they are given the lots' cost (see "Equity transfers at cost").
 
 - A dispose posting selects one more lots to be disposed (sold), like a transfer-from posting.
   It must also have a transacted cost, either explicit or inferred from transaction balancing
@@ -1079,6 +1079,31 @@ a rounded written basis with the exact transacted cost. Inferred gain amounts
 are exact already (only their display precision is set as above).
 So a disposal balances exactly at cost basis, apart from any tolerated
 imbalance at transacted cost, which --infer-imbalance can show.
+
+### Equity transfers at cost
+
+Equity accounts don't hold lots, so when lots move to or from equity (the "equity transfers" of closing and
+opening balances entries, see Lot postings), the movement is recorded at cost basis, like an in-kind disposal.
+Specified 2027-01; until then the equity postings kept no cost, so such an entry balanced in its own commodity
+but not at cost, and a file starting with just an opening balances entry (as made by `close --open --lots`)
+had unbalanced `-B` reports (eg a non-zero `bse -B` Net). A closing/opening pair in one file hid this, by cancelling out.
+
+Rules (`transactionPriceEquityTransfers` in Lots.hs, applied to the two equity transfer cases in `processTransaction`):
+
+1. **Scope.** Per commodity: the transaction's unpriced transfer-from/transfer-to lot amounts (after lot selection,
+   each with a full cost basis), and the unpriced, unclassified amounts of that commodity with the opposite sign
+   in real equity postings (not conversion postings), when the two total quantities are equal.
+   An equity posting may hold several such amounts (eg an amountless one, as `close` writes).
+2. **Lot postings.** Each lot amount gets a total transacted cost (`@@`): its quantity × its unit basis.
+   Total costs are used, not unit costs, because they stay exact when displayed
+   (a non-terminating AVERAGE cost shown as a rounded unit cost would not re-read as balanced).
+3. **Equity amounts.** The lots are distributed across the equity amounts in order; each gets a total cost,
+   the sum of quantity × unit basis of the portions it represents.
+   If those have bases in different commodities, the commodity is left unpriced (no error).
+4. **Display.** `print` shows the entry as written (the equity postings keep their `poriginal`); `print -x` shows the costs.
+   Re-reading `print -x` output, the priced lot postings are acquisitions or disposals at cost (no gain),
+   giving the same lots. No hidden tag is added (unlike in-kind disposals, there is no gain a user might have wanted to recognise).
+5. **--ignore-lots.** Unaffected, as for in-kind disposals.
 
 ### Disposals without a price (in kind)
 

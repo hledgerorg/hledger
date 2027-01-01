@@ -342,9 +342,9 @@ commodity AAPL  ; lots: AVERAGE
 
 $ hledger -f- print -x desc:closing
 2026-03-31 closing balances  ; clopen:
-    assets:stocks                                 -3 AAPL {2026-01-15, $166.67}
-    assets:stocks                                 -3 AAPL {2026-02-01, $166.67}
-    equity:opening/closing balances                6 AAPL
+    assets:stocks                                 -3 AAPL {2026-01-15, $166.67} @@ $500.00500000
+    assets:stocks                                 -3 AAPL {2026-02-01, $166.67} @@ $500.00500000
+    equity:opening/closing balances                6 AAPL @@ $1000.01000000
 
 >=
 
@@ -428,3 +428,56 @@ $ hledger -f- close --open -e 2027 --ignore-lots assets:stocks
 $ hledger -f- close -e 2027 broker
 >2 /Error: broker has AAPL lots, which would be lost by this entry\./
 >=1
+
+# ** 22. Equity accounts don't hold lots, so lots moved to or from equity are recorded at cost basis,
+# like an in-kind disposal: the lot postings and the equity amounts get that cost (shown by print -x),
+# and the entry balances at cost. Plain print shows the entry as written.
+<
+2027-01-01 opening balances
+    assets:cash                            $150
+    assets:stocks:{2026-01-15, $50}      10 AAPL
+    assets:stocks:{2026-07-01, $70}       5 AAPL
+    equity:opening/closing balances
+
+$ hledger -f- print -x
+2027-01-01 opening balances
+    assets:cash                                 $150
+    assets:stocks                                 10 AAPL {2026-01-15, $50} @@ $500
+    assets:stocks                                  5 AAPL {2026-07-01, $70} @@ $350
+    equity:opening/closing balances            $-150
+    equity:opening/closing balances              -15 AAPL @@ $850
+
+>=
+
+# ** 23. So cost reports balance when a file starts with just an opening balances entry.
+$ hledger -f- bal -B
+                $150  assets:cash
+                $850  assets:stocks
+              $-1000  equity:opening/closing balances
+--------------------
+                   0  
+
+# ** 24. print -x's output re-reads with the same lots.
+$ hledger -f- print -x | hledger -f- bal --lots -N assets:stocks
+             10 AAPL  assets:stocks:{2026-01-15, $50}
+              5 AAPL  assets:stocks:{2026-07-01, $70}
+
+# ** 25. Likewise a closing balances entry.
+<
+2026-01-15 buy
+    assets:stocks    10 AAPL {$50}
+    assets:cash
+
+2026-12-31 closing balances
+    assets:cash                            $500
+    assets:stocks:{2026-01-15, $50}     -10 AAPL
+    equity:opening/closing balances
+
+$ hledger -f- print -x date:2026-12-31
+2026-12-31 closing balances
+    assets:cash                                 $500
+    assets:stocks                                -10 AAPL {2026-01-15, $50} @@ $500
+    equity:opening/closing balances            $-500
+    equity:opening/closing balances               10 AAPL @@ $500
+
+>=
