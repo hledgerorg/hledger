@@ -494,7 +494,7 @@ $ hledger -f- bal assets:stocks --lots
 >2 /6 \|     assets:stocks/
 >=1
 
-# ** 29. Expense posting with cost basis does not get a lot subaccount.
+# ** 29. A fee paid with some of the units sold: the expense posting has their price, and no lot.
 <
 commodity AAPL  ; lots:
 2026-01-15 buy
@@ -503,15 +503,15 @@ commodity AAPL  ; lots:
 
 2026-02-01 sell with stock fee
     assets:stocks    -5 AAPL {$80} @ $90
-    expenses:fees    0.1 AAPL {$80} @ $90
+    expenses:fees    0.1 AAPL @ $90
     assets:cash      $441
-    revenue:gains   -$49
+    revenue:gains   -$50
 
 $ hledger -f- bal --lots -N
                $-359  assets:cash
             5.0 AAPL  assets:stocks:{2026-01-15, $80}
             0.1 AAPL  expenses:fees
-                $-49  revenue:gains
+                $-50  revenue:gains
 
 # ** 30. Sub-cent gain (issue #2575): a fractional-commodity disposal
 # produces a gain below 2-decimal display precision. The dispose entry has

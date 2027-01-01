@@ -145,7 +145,7 @@ import Data.Time.Calendar (Day, fromGregorianValid)
 import Text.Printf (printf)
 
 import Hledger.Data.AccountName (accountNameType, parentAccountNames, splitLotSubaccount)
-import Hledger.Data.AccountType (LotDirection(..), accountTypeLotDirection, isAssetType, isEquityType, isLiabilityType, lotDirectionSign)
+import Hledger.Data.AccountType (LotDirection(..), accountTypeLotDirection, isAssetType, isEquityType, isExpenseType, isRevenueType, isLiabilityType, lotDirectionSign)
 import Hledger.Data.Amount (AmountFormat(..), mixed, mixedAmountStripCosts, amountRoundedQuantity, amountSetFullPrecisionUpTo, amountSetPrecisionMin, amountSetQuantity, amountsRaw, divideAmountAndUpdatePrecision, isNegativeAmount, maNegate, maSum, mapMixedAmount, mixedAmount, mixedAmountCost, mixedAmountCostBasis, mixedAmountIsZero, multiplyQuantities, nullmixedamt, noCostFmt, oneLineNoCostFmt, showAmountWith, showAmountsDistinctly, showMixedAmountOneLine, showMixedAmountsDistinctly)
 import Hledger.Data.Errors (makeAccountTagErrorExcerpt, makeCommodityTagErrorExcerpt, isGeneratedPosting, makePostingAccountErrorExcerpt, makePostingErrorExcerpt, makeTransactionErrorExcerpt, transactionAsWritten, writtenPostings)
 import Hledger.Data.Journal (accountUsesNoLotsWith, journalAccountLotsTags, journalAccountType, journalAccountUsesNoLots, journalBaseGainAccount, journalCommodityLotsMethod, journalCommodityStylesWith, journalCommodityUsesLots, journalInheritedAccountTags, journalLotfulCommodities, journalMapPostings, journalMapTransactions, journalPostings, journalTieTransactions, parseReductionMethod)
@@ -310,8 +310,8 @@ journalLotDirection :: Journal -> AccountName -> Maybe LotDirection
 journalLotDirection j = lotDirectionOf (journalAccountType j)
 
 -- | The lot direction of an account in this journal, treating accounts
--- of other types (which can hold lots only when written with explicit
--- cost basis annotations, eg equity:opening) as Long.
+-- of unknown type (which can hold lots only when written with explicit
+-- cost basis annotations) as Long.
 journalLotDirectionOrLong :: Journal -> AccountName -> LotDirection
 journalLotDirectionOrLong j = fromMaybe Long . journalLotDirection j
 
@@ -1476,33 +1476,45 @@ journalCheckAcquireBasis j = do
         (basisStr, transactedStr) =
           showAmountsDistinctly oneLineNoCostFmt{displayZeroCommodity=True} basis transacted
 
--- | Check that no posting in an account which is opted out of lot tracking
--- (by its own or a parent's lots: NONE tag) has a lot annotation or a lot
--- subaccount name. Annotations copied there by the transaction balancer
--- ('hasBalancerCopiedBasis') don't count, and virtual postings are ignored,
--- as elsewhere in lot tracking.
+-- | Check that no posting in an account which doesn't hold lots has a lot
+-- annotation or a lot subaccount name. Those are accounts opted out of lot
+-- tracking (by their own or a parent's lots: NONE tag), and revenue, expense
+-- and equity accounts (lots are held in asset and liability accounts, or
+-- accounts of unknown type). Annotations copied there by the transaction
+-- balancer ('hasBalancerCopiedBasis') don't count, and virtual postings are
+-- ignored, as elsewhere in lot tracking.
 journalCheckNoLotsAccounts :: Journal -> Either String Journal
 journalCheckNoLotsAccounts j = do
-  sequence_ [ Left $ err t i p | t <- jtxns j, (i, p) <- zip [0..] (tpostings t), isReal p
-            , hasLotNotation p, usesNoLots $ lotBaseAccount $ paccount p ]
+  sequence_ [ Left $ err t i acct why | t <- jtxns j, (i, p) <- zip [0..] (tpostings t), isReal p
+            , hasLotNotation p, let acct = lotBaseAccount $ paccount p, Just why <- [noLotsReason acct] ]
   Right j
   where
-    lotstags   = journalAccountLotsTags j
-    usesNoLots = accountUsesNoLotsWith lotstags
+    lotstags = journalAccountLotsTags j
     hasLotNotation p =
          isJust (lotSubaccountName $ paccount p)
       || (any (isJust . acostbasis) (amountsRaw $ pamount p) && not (hasBalancerCopiedBasis p))
-    err t i p = printf "%s:%d:\n%s\n" f l (T.unpack ex) ++ T.unpack (T.unlines
-      [acct <> " " <> reason <> ", so its postings can't have lot annotations."
-      ,"Please remove the {} annotation or lot subaccount name here,"
-      ,"or remove lots: NONE to track this account's lots."
-      ])
-      where
-        (f, l, _, ex) = makePostingAccountErrorExcerpt t i
-        acct   = lotBaseAccount $ paccount p
-        reason = case filter (`M.member` lotstags) $ acct : parentAccountNames acct of
-          a:_ | a /= acct -> "inherits lots: NONE from " <> a
-          _               -> "is declared with lots: NONE"
+    -- why this account can't hold lots, if it can't, and how to fix that
+    noLotsReason :: AccountName -> Maybe (Text, [Text])
+    noLotsReason acct
+      | accountUsesNoLotsWith lotstags acct = Just
+          (case filter (`M.member` lotstags) $ acct : parentAccountNames acct of
+             a:_ | a /= acct -> "inherits lots: NONE from " <> a
+             _               -> "is declared with lots: NONE"
+          ,["Please remove the {} annotation or lot subaccount name here,"
+           ,"or remove lots: NONE to track this account's lots."])
+      | Just ty <- journalAccountType j acct, Just tyname <- nonLotTypeName ty = Just
+          ("is " <> tyname <> " account, which doesn't hold lots"
+          ,["Please remove the {} annotation or lot subaccount name here."
+           ,"(Lots moved to or from such accounts are recorded at their cost, or at the price you write.)"])
+      | otherwise = Nothing
+    nonLotTypeName ty
+      | isEquityType ty  = Just "an equity"
+      | isRevenueType ty = Just "a revenue"
+      | isExpenseType ty = Just "an expense"
+      | otherwise        = Nothing
+    err t i acct (reason, fix) = printf "%s:%d:\n%s\n" f l (T.unpack ex) ++ T.unpack (T.unlines $
+      (acct <> " " <> reason <> ", so its postings can't have lot annotations.") : fix)
+      where (f, l, _, ex) = makePostingAccountErrorExcerpt t i
 
 -- | Check that in each account (of any type), a commodity's postings are
 -- either all lot-tracked or all not. Otherwise the account's lots would

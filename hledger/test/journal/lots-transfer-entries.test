@@ -21,7 +21,7 @@ $ hledger -f- print desc:transfer --lots --verbose-tags
 
 >=
 
-# *** 2. transfer: from {$50}, to {$50}, non-lotful commodity/account, non-asset. Not an asset, but we'll allow it here.
+# *** 2. transfer: from {$50}, to {$50}, non-lotful commodity/account, to an account of unknown type. Not an asset, but we'll allow it here.
 <
 2026-01-01 buy
     assets:broker    10 AAPL {$50}
@@ -29,12 +29,12 @@ $ hledger -f- print desc:transfer --lots --verbose-tags
 
 2026-02-01 transfer
     assets:broker    -10 AAPL {$50}
-    equity:opening    10 AAPL {$50}
+    other:broker      10 AAPL {$50}
 
 $ hledger -f- print desc:transfer --lots --verbose-tags
 2026-02-01 transfer
     assets:broker:{2026-01-01, $50}              -10 AAPL {$50}  ; ptype: transfer-from
-    equity:opening:{2026-01-01, $50}              10 AAPL {$50}  ; ptype: transfer-to
+    other:broker:{2026-01-01, $50}                10 AAPL {$50}  ; ptype: transfer-to
 
 >=
 

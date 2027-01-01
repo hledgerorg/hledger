@@ -28,18 +28,15 @@ $ hledger -f- print
 
 >=
 
-# ** 3. Non-Asset account - should not be recognised even with cost basis
+# ** 3. Equity (and revenue and expense) accounts don't hold lots; a cost basis there is an error.
 <
 2026-01-05 Equity
     equity:conversion   10 AAPL {$100}
     assets:cash        -$1000
 
 $ hledger -f- print
-2026-01-05 Equity
-    equity:conversion                             10 AAPL {$100}
-    assets:cash                               $-1000
-
->=
+>2 /equity:conversion is an equity account, which doesn't hold lots, so its postings can't have lot annotations\./
+>=1
 
 # ** 4. Cash accounts are recognised as asset accounts for lot classification.
 <

@@ -922,3 +922,45 @@ $ hledger -f- check
 $ hledger -f- bal -N assets
               5 AAPL  assets:b
                $1000  assets:c
+
+# ** 47. Revenue, expense and equity accounts don't hold lots, so lot annotations there are an error.
+# (This gift used to be read as a lot transfer, leaving a lot in the expense account.)
+<
+2026-01-01 buy
+    assets:stocks    10 AAPL {$50}
+    assets:cash
+
+2026-02-01 gift
+    assets:stocks    -5 AAPL {$50}
+    expenses:gifts    5 AAPL {$50}
+
+$ hledger -f- check
+>2 /-:7:
+(.*
+)*expenses:gifts is an expense account, which doesn't hold lots, so its postings can't have lot annotations\./
+>=1
+
+# ** 48. Without the annotation, it is a disposal at cost.
+<
+2026-01-01 buy
+    assets:stocks    10 AAPL {$50}
+    assets:cash
+
+2026-02-01 gift
+    assets:stocks    -5 AAPL {$50}
+    expenses:gifts    5 AAPL
+
+$ hledger -f- bal -N -B
+               $-500  assets:cash
+                $250  assets:stocks
+                $250  expenses:gifts
+
+# ** 49. Likewise a lot subaccount name in a revenue account.
+<
+2026-01-01 salary in shares
+    revenues:salary:{2026-01-01, $50}   -10 AAPL
+    assets:stocks                        10 AAPL {$50}
+
+$ hledger -f- check
+>2 /revenues:salary is a revenue account, which doesn't hold lots/
+>=1

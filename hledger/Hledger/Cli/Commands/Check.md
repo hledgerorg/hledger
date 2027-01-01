@@ -50,7 +50,8 @@ These important checks are performed by default, by almost all hledger commands:
 
 - **lots** - all [lot](#lots-and-capital-gains) entries are valid.
   Checks lot posting classifications, lot movements,
-  that there are no lot annotations in `lots: NONE` accounts,
+  that there are no lot annotations in accounts which don't hold lots
+  (revenue, expense and equity accounts, and `lots: NONE` accounts),
   that an account does not mix lot-tracked and untracked postings of one commodity, that an acquisition
   writing both a cost basis and a transacted cost has them agree
   (a mismatch would silently miscalculate gains), and that any user-written

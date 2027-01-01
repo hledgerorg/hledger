@@ -94,7 +94,7 @@ journalFinalise
 
   -- Lot calculation and checking (default; skipped by --ignore-lots/-I; restored by --strict or `check lots`)
   22. journalCheckLotsTagValues         -- validate lots: tag values on commodity/account declarations
-  23. journalCheckNoLotsAccounts        -- reject lot annotations in lots: NONE accounts
+  23. journalCheckNoLotsAccounts        -- reject lot annotations in accounts which hold no lots (lots: NONE, revenue, expense, equity)
   24. journalCheckMixedLotPostings      -- reject a mix of lot-tracked and untracked postings of one commodity in one account
   25. journalCheckLotsMethodCoherence   -- reject a global (*ALL) method mixed with other methods for one commodity
   26. journalCalculateLots              -- evaluate lot selectors, apply reduction methods,

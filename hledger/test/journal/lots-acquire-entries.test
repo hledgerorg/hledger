@@ -30,15 +30,15 @@ $ hledger -f- print --lots --verbose-tags
 
 >=
 
-# *** 3. acquire: {$50}, non-lotful commodity/account, non-asset. Cost basis forces acquisition even from non-asset account.
+# *** 3. acquire: {$50}, non-lotful commodity/account, account of unknown type. Cost basis forces acquisition there too.
 <
 2026-01-01 buy
-    equity:opening    10 AAPL {$50}
+    other:broker      10 AAPL {$50}
     assets:cash      -$500
 
 $ hledger -f- print --lots --verbose-tags
 2026-01-01 buy
-    equity:opening:{2026-01-01, $50}              10 AAPL {$50}  ; ptype: acquire
+    other:broker:{2026-01-01, $50}                10 AAPL {$50}  ; ptype: acquire
     assets:cash                                $-500
 
 >=

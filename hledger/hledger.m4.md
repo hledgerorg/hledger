@@ -7692,6 +7692,9 @@ So if you choose per posting tracking, be sure to annotate all of the account's 
 Otherwise, the account's lots and its balance would disagree.
 To hold both tracked and untracked units, use separate accounts or subaccounts.
 
+Lots are held in asset and liability accounts (and in accounts whose [type](#account-types) is not known, if you write lot annotations there).
+Revenue, expense and equity accounts don't hold lots, so their postings may not have lot annotations or lot subaccount names.
+
 A posting with any of these is called a lot posting.
 
 ### Cost basis annotations

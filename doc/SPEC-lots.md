@@ -469,7 +469,13 @@ When there are more of one sign than the other, the excess are left
 unmatched and classified by the rules below.
 
 **2. Postings with cost basis (`{...}`).**
-These are classified regardless of account type:
+These are classified regardless of account type.
+(But since 2027-01, a cost basis written in a revenue, expense or equity account is an error,
+reported after classification by `journalCheckNoLotsAccounts`: such accounts record flows, or the
+owner's claim, and hold nothing which could be sold or transferred later. Until then annotations were
+tolerated there, and an annotated receipt like `expenses:gifts 5 AAPL {$50}` was read as a lot transfer,
+leaving a lot in the expense account. So in practice this rule now concerns asset and liability accounts,
+and accounts of unknown type.)
 
 - **Negative** → `dispose`, or `transfer-from` if a counterpart posting
   (same commodity and quantity, different account) exists, or if the
@@ -705,8 +711,8 @@ A short position (units sold before they are bought) is lots in a
 Liability-typed account, where the lot flow is reversed (#2756). Each
 lot-tracking account has a *lot direction* (`LotDirection` in
 AccountType.hs): Long for Asset/Cash accounts, Short for Liability
-accounts; other account types have none, and are treated as Long where
-their postings carry explicit `{}` annotations (eg equity:opening). A
+accounts; other account types have none. Accounts of unknown type are
+treated as Long where their postings carry explicit `{}` annotations. A
 posting's amount is a *lot inflow* (opens or receives a lot) when
 quantity × direction sign > 0, and a *lot outflow* (closes or sends one)
 when < 0 (`isLotInflow`/`isLotOutflow` in Lots.hs); the sign-based rules
@@ -1290,7 +1296,8 @@ Post-balancing:
    declarations. On commodities an empty value is valid (lotful, default FIFO);
    on accounts a reduction method value or NONE is required.
 6. **journalCheckNoLotsAccounts** — reject lot annotations and lot subaccount names
-   in accounts opted out with `lots: NONE` (ignoring balancer-copied bases and virtual postings).
+   in accounts which don't hold lots: those opted out with `lots: NONE`, and revenue, expense and
+   equity accounts (ignoring balancer-copied bases and virtual postings).
 7. **journalCheckMixedLotPostings** — reject a mix of lot-tracked and untracked postings
    of one commodity in one account (see Mixed lot postings).
 8. **journalCheckLotsMethodCoherence** — reject a global (*ALL) reduction

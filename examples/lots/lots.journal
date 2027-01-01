@@ -106,9 +106,9 @@ account revenue:gains  ; type: G
 ; You sell 5 from the {$80} lot; the broker keeps 0.1 ETSY as a fee.
 2025-10-15 sell with stock fee
     assets:broker       -5 ETSY {$80} @ $90
-    expenses:fees      0.1 ETSY {$80} @ $90
+    expenses:fees      0.1 ETSY @ $90
     assets:cash       $441
-    revenue:gains     -$49
+    revenue:gains     -$50
 
 ; 3e. Sell using commodity's/account's reduction method —
 ; {} chooses the most appropriate available lot(s) (FIFO by default).

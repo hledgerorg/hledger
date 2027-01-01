@@ -4,20 +4,20 @@
 
 # ** With commodity/account not declared lotful
 
-# *** 1. dispose: {$50} @ $55, non-lotful commodity/account, non-asset. We'll let cost basis force a disposal, even from an unknown account type.
+# *** 1. dispose: {$50} @ $55, non-lotful commodity/account, account of unknown type. We'll let cost basis force a disposal, even from an unknown account type.
 <
 2026-01-01 buy
-    equity:opening    10 AAPL {$50}
+    other:broker      10 AAPL {$50}
     assets:cash      -$500
 
 2026-02-01 sell
-    equity:opening    -5 AAPL {$50} @ $55
+    other:broker      -5 AAPL {$50} @ $55
     assets:cash       $275
     revenue:gains    -$25
 
 $ hledger -f- print desc:sell --lots --verbose-tags
 2026-02-01 sell
-    equity:opening:{2026-01-01, $50}              -5 AAPL {$50} @ $55  ; ptype: dispose
+    other:broker:{2026-01-01, $50}                -5 AAPL {$50} @ $55  ; ptype: dispose
     assets:cash                                 $275
     revenue:gains                               $-25  ; ptype: gain
 
