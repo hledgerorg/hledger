@@ -2437,8 +2437,9 @@ groupIndexedTransferPostings t froms tos = do
 
     postingCommodity :: String -> (Int, Posting) -> Either String CommoditySymbol
     postingCommodity label (i, p) =
-      case [acommodity a | a <- amountsRaw (pamount p), isJust (acostbasis a)] of
-        [c] -> Right c
+      case partition (isJust . acostbasis) (amountsRaw (pamount p)) of
+        -- Any other amounts would be lost (eg cash, when an elided amount receives both lots and cash).
+        ([a], others) | all ((== 0) . aquantity) others -> Right $ acommodity a
         -- Transfer-to postings without {} have no cost basis; use the raw commodity.
         _   -> case [acommodity a | a <- amountsRaw (pamount p)] of
                  [c] -> Right c

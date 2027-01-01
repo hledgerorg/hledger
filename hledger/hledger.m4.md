@@ -7988,6 +7988,7 @@ one source posting can feed several destination accounts, or several sources one
 The destination amount, or the source amount, can also be elided, even when
 the other posting carries a lot selector (eg `assets:broker -10 ETSY {2026-01-01}`
 balanced by a bare `assets:broker2` posting, or vice versa).
+(But not when that posting would receive or send other commodities too, such as cash; then write them on separate postings.)
 
 A consequence: a disposal entry mistakenly written without a selling price,
 and with the other amount left implicit, looks like a lot transfer, and
