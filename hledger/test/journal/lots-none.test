@@ -45,7 +45,7 @@ account assets:ira  ; lots: NONE
     assets:ira       10 AAPL
 $ hledger -f- print --lots -x --verbose-tags date:2026-02
 2026-02-01 move in kind to the IRA
-    assets:broker:{2026-01-15, $50}              -10 AAPL {2026-01-15, $50} @ $50  ; ptype: dispose, atcost-disposal:
+    assets:broker:{2026-01-15, $50}              -10 AAPL {2026-01-15, $50} @@ $500  ; ptype: dispose, atcost-disposal:
     assets:ira                                    10 AAPL @@ $500  ; atcost-disposal:
 
 >=
@@ -146,7 +146,7 @@ account assets:vault  ; lots: NONE
 
 $ hledger -f- print -x date:2026-02
 2026-02-01 move out of tracking
-    assets:stocks                                 -5 AAPL {2026-01-15, $50} @ $50
+    assets:stocks                                 -5 AAPL {2026-01-15, $50} @@ $250
     assets:vault                                   5 AAPL @@ $250
 
 >=

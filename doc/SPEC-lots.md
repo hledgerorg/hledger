@@ -1129,8 +1129,11 @@ Rules (`transactionPriceInKindDisposals` in Lots.hs, run at the end of `processT
    receiving that commodity without a cost, when the two total quantities are equal.
    Equity conversion postings are not receivers (they represent a sale's cost; such a sale is left as it was).
    A priceless disposal with no such counterpart (eg a sale whose cost is inferred from a cash posting) is unaffected.
-2. **Dispose fragments.** Each gets a unit transacted cost equal to its lot's unit cost basis
-   (under AVERAGE methods, the pool cost stored on the lot).
+2. **Dispose fragments.** Each gets a total transacted cost (`@@`) equal to its cost basis: its quantity × its lot's
+   unit cost basis (under AVERAGE methods, the pool cost stored on the lot).
+   A total cost, because it is shown exactly (up to 8 decimal places), like the receiving postings' costs;
+   a unit cost copied from the basis would be shown with the basis's display precision, which under AVERAGE
+   can be rounded (an average of $66.666.. shown as `$67`), and then `print -x` output would not re-read as balanced.
    Its gain is therefore zero, and no gain posting is generated or required
    (`journalAddOrCheckGainPostings` adds no zero gain posting).
 3. **Receiving postings.** The fragments' quantities are distributed across the receiving postings in posting order,

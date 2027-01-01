@@ -2302,7 +2302,7 @@ inKindOutflow j c ps
 -- a gift, or inventory used - as disposals at cost basis (see SPEC-lots.md).
 --
 -- For each lot commodity with an in-kind outflow (see 'inKindOutflow'):
--- each dispose fragment gets a unit transacted cost equal to its lot's cost basis
+-- each dispose fragment gets a total transacted cost equal to its cost basis
 -- (so its gain is zero), and each receiving posting gets a total cost equal to the basis
 -- of the lots it received, distributing the fragments across the receiving postings
 -- in posting order. So the entry balances at cost, as it does in its own commodity.
@@ -2326,13 +2326,18 @@ transactionPriceInKindDisposals verbosetags j t0 t =
           let fragmentBases = M.fromList fragments
               price i p
                 | Just (a, b) <- M.lookup i fragmentBases =
-                    tag p{pamount = mixedAmount a{acost = Just (UnitCost b)}}
+                    tag p{pamount = mixedAmount a{acost = Just (fragmentCost a b)}}
                 | Just (a, cost) <- M.lookup i receiptCosts =
                     tag p{pamount = mixedAmount a{acost = Just (TotalCost cost)}, poriginal = Just (originalPosting p)}
                 | otherwise = p
           Right $ zipWith price [0..] ps
       | otherwise = Right ps
       where
+        -- A fragment's total cost: its (signed) quantity times its unit basis. A total cost is exact,
+        -- where a unit cost's display could be rounded (eg an average cost), and not re-read as balanced.
+        fragmentCost a b = TotalCost $ amountSetFullPrecisionUpTo Nothing
+          b{aquantity = multiplyQuantities (aquantity a) (aquantity b), acost = Nothing, acostbasis = Nothing}
+
         -- Give each receipt, in order, the total basis of the next fragment quantities it received
         -- (splitting a fragment at receipt boundaries).
         distribute :: [(Amount, Amount)] -> [(Int, (Posting, Amount))] -> Either String [(Int, (Amount, Amount))]

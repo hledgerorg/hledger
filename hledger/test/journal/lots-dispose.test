@@ -1252,7 +1252,7 @@ commodity A  ; lots:
 $ hledger -f- print -x --verbose-tags
 2026-01-01 buy A, paying fees in $ and A
     assets:cc                                     10 A {$10} @@ $100  ; ptype: acquire
-    assets:cc                                     -0.1 A {2026-01-01, $10} @ $10  ; ptype: dispose, atcost-disposal:
+    assets:cc                                     -0.1 A {2026-01-01, $10} @@ $1  ; ptype: dispose, atcost-disposal:
     expenses:fees                                  0.1 A @@ $1  ; atcost-disposal:
     expenses:fees                                 $2
     assets:cash                                $-102
@@ -1911,7 +1911,7 @@ commodity FOO  ; lots:
     assets:cash
 $ hledger -f- print -x date:2018-02
 2018-02-01 a gift
-    assets:ex1                                FOO -0.01 {2018-01-01, $1000} @ $1000
+    assets:ex1                                FOO -0.01 {2018-01-01, $1000} @@ $10
     expenses:gifts                             FOO 0.01 @@ $10
 
 2018-02-02 a fee and a gift, from two lots
@@ -1979,7 +1979,7 @@ account assets:wallet  ; type: A, lots: NONE
 
 $ hledger -f- print -x date:2026-02
 2026-02-01 move to an untracked wallet
-    assets:broker                                 -2 FOO {2026-01-01, $10} @ $10
+    assets:broker                                 -2 FOO {2026-01-01, $10} @@ $20
     assets:wallet                                  2 FOO @@ $20
 
 >=
@@ -2128,3 +2128,49 @@ $ hledger -f- print -x date:2026-01-20-
     profit                                         1.20 EUR
 
 >=
+
+# ** 103. An in-kind disposal under AVERAGE, where the average cost has more decimal places
+# than the cost commodity's display style: the dispose posting gets an exact total cost,
+# not a rounded unit cost, so print -x output balances when re-read.
+<
+commodity AAPL  ; lots: AVERAGE
+
+2026-01-01 buy
+    assets:cash        $-100
+    assets:stocks    1 AAPL {$100}
+
+2026-01-02 buy
+    assets:cash        $-100
+    assets:stocks    2 AAPL {$50}
+
+2026-02-01 gift
+    assets:stocks   -1 AAPL
+    expenses:gifts
+
+$ hledger -f- print -x date:2026-02
+2026-02-01 gift
+    assets:stocks                                 -1 AAPL {2026-01-01, $67} @@ $66.66666667
+    expenses:gifts                                 1 AAPL @@ $66.66666667
+
+>=
+
+# ** 104. And that output, re-read, balances, with the same lots and costs.
+<
+commodity AAPL  ; lots: AVERAGE
+
+2026-01-01 buy
+    assets:cash        $-100
+    assets:stocks    1 AAPL {$100}
+
+2026-01-02 buy
+    assets:cash        $-100
+    assets:stocks    2 AAPL {$50}
+
+2026-02-01 gift
+    assets:stocks   -1 AAPL {2026-01-01, $67} @@ $66.66666667
+    expenses:gifts   1 AAPL @@ $66.66666667
+
+$ hledger -f- bal -B -N
+               $-200  assets:cash
+                $133  assets:stocks
+                 $67  expenses:gifts

@@ -8082,7 +8082,7 @@ is read (as `print -x` shows) as
 
 ```journal
 2026-08-02 a gift
-    assets:broker2     -1 ETSY {2026-01-15, $50} @ $50
+    assets:broker2     -1 ETSY {2026-01-15, $50} @@ $50
     expenses:gifts      1 ETSY @@ $50
 ```
 
