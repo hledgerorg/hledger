@@ -7686,6 +7686,12 @@ Lot tracking can be enabled in two ways:
   All of its postings are tracked lotfully, and the annotations are inferred for you.
   This is convenient, and recommended.
 
+Within one account, a commodity's postings must be all lot-tracked, or all not.
+So if you choose per posting tracking, be sure to annotate all of the account's postings in that commodity
+(eg sales as well as purchases); hledger will report an error if you miss one.
+Otherwise, the account's lots and its balance would disagree.
+To hold both tracked and untracked units, use separate accounts or subaccounts.
+
 A posting with any of these is called a lot posting.
 
 ### Cost basis annotations

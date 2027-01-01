@@ -95,23 +95,24 @@ journalFinalise
   -- Lot calculation and checking (default; skipped by --ignore-lots/-I; restored by --strict or `check lots`)
   22. journalCheckLotsTagValues         -- validate lots: tag values on commodity/account declarations
   23. journalCheckNoLotsAccounts        -- reject lot annotations in lots: NONE accounts
-  24. journalCheckLotsMethodCoherence   -- reject a global (*ALL) method mixed with other methods for one commodity
-  25. journalCalculateLots              -- evaluate lot selectors, apply reduction methods,
+  24. journalCheckMixedLotPostings      -- reject a mix of lot-tracked and untracked postings of one commodity in one account
+  25. journalCheckLotsMethodCoherence   -- reject a global (*ALL) method mixed with other methods for one commodity
+  26. journalCalculateLots              -- evaluate lot selectors, apply reduction methods,
                                         -- calculate lot balances, add explicit lot subaccounts,
                                         -- infer cost basis for bare disposals, normalize transacted cost
-  26. journalAddOrCheckGainPostings    -- for disposals with no gain posting, add the gain posting
+  27. journalAddOrCheckGainPostings    -- for disposals with no gain posting, add the gain posting
                                        -- sized at the disposal gain; otherwise check any user-written
                                        -- gain amount against the disposal gain
-  27. journalStripBalancerCopiedBases  -- always: remove balancer-copied basis annotations,
+  28. journalStripBalancerCopiedBases  -- always: remove balancer-copied basis annotations,
                                        -- kept until now as classification evidence
 
   -- Equity inference (after lot processing, so a disposal's conversion postings can use its cost basis)
-  28. journalInferEquityFromCosts        -- if --infer-equity, infer equity conversion postings from costs
+  29. journalInferEquityFromCosts        -- if --infer-equity, infer equity conversion postings from costs
 
-  29. (re-raise deferred assertion failure)  -- if step 15 recorded a balance assertion failure
+  30. (re-raise deferred assertion failure)  -- if step 15 recorded a balance assertion failure
                                        -- and no later stage errored, report it now
 
-  30. journalCheckAsserts              -- if the journal has assert directives and assertions are being checked
+  31. journalCheckAsserts              -- if the journal has assert directives and assertions are being checked
                                        -- (as for step 15), check them on the finalised journal (so lot subaccounts exist)
 ```
 
@@ -253,6 +254,7 @@ Several steps only run with specific flags:
 | journalClassifyLotPostings             | default; skipped by `--ignore-lots`/`-I`; restored by `--strict` or `hledger check lots` |
 | journalCheckLotsTagValues              | same                                                            |
 | journalCheckNoLotsAccounts             | same                                                            |
+| journalCheckMixedLotPostings           | same                                                            |
 | journalCheckLotsMethodCoherence        | same                                                            |
 | journalCalculateLots                   | same                                                            |
 | journalCheckAcquireBasis               | same                                                            |

@@ -418,3 +418,13 @@ $ hledger -f- close --open -e 2027 --ignore-lots assets:stocks
     equity:opening/closing balances
 
 >=
+
+# ** 21. close requires --lots for lots in accounts of any type, including unknown.
+<
+2026-01-01 buy
+    broker    10 AAPL {$50}
+    cash
+
+$ hledger -f- close -e 2027 broker
+>2 /Error: broker has AAPL lots, which would be lost by this entry\./
+>=1

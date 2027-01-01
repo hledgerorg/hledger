@@ -137,7 +137,8 @@ without introducing new ones. It splits the lot pipeline in two:
 
 - The post-balancing checking and calculation stages are skipped entirely:
   `journalClassifyLotPostings`, `journalCheckLotsTagValues`,
-  `journalCheckNoLotsAccounts`, `journalCheckLotsMethodCoherence`, `journalCalculateLots`,
+  `journalCheckNoLotsAccounts`, `journalCheckMixedLotPostings`,
+  `journalCheckLotsMethodCoherence`, `journalCalculateLots`,
   `journalAddOrCheckGainPostings`. Capital gains are not inferred or
   checked, lot subaccounts are not added, and lot-related errors (malformed
   `lots:` tags, missing lot cost, ambiguous selectors, dispose-before-acquire,
@@ -406,7 +407,8 @@ entering lot tracking requires a basis or price.
 
 For tracking a commodity's lots in only a few accounts (the inverse
 shape), the recommended style remains manual cost basis annotations with
-no lots tag.
+no lots tag. Then all of the commodity's postings in those accounts must
+be annotated (see Mixed lot postings).
 
 (In future, we may also recognise some common commodity symbols as lotful, even without the lots tag.)
 
@@ -557,6 +559,24 @@ are exempt: no lot movement occurs, so no classification is needed.
 This applies regardless of whether the amount was written explicitly or left implicit.
 
 (`isUnclassifiedLotfulPosting` in Lots.hs)
+
+### Mixed lot postings
+
+Within an account, the postings in a commodity must be all lot-tracked, or all not.
+This applies to accounts of any type, including unknown
+(wherever a posting was classified as a lot movement, the account's others in that commodity must be too).
+Otherwise the account's lots would disagree with its balance, silently: eg after buying with `{$50}` and
+selling without `{}`, the lot would remain and the gain would not be recorded.
+For commodities with a `lots:` tag the previous check ensures this;
+for others, a real posting with a nonzero amount which was not classified as a lot movement is an error
+if any other posting of that commodity in that account was (whatever their dates).
+Accounts tagged `lots: NONE` can have no lot postings, so no mixture.
+
+This was made an error (2027-01), rather than inferring `{}` for the other postings,
+because annotating one posting should not change the meaning of others far away;
+and no use case was found which needs such a mixture (separate accounts can be used).
+
+(`journalCheckMixedLotPostings` in Lots.hs)
 
 ### Counterpart detection
 
@@ -1163,7 +1183,7 @@ If the original posting's account is already an explicit lot subaccount (eg
 `assets:stocks:{2026-01-15, $50}`), the assertion is left on the split posting unchanged, since it
 already targets the right account.
 
-`close` needs `--lots` when closing or opening a balance which has lots; without it, the generated entries
+`close` needs `--lots` when closing or opening a balance which has lots (in an account of any type); without it, the generated entries
 would move the units but not the lots, so it is an error (`mlotbalance` in Close.hs).
 `--assert` and `--assign` don't move balances, so they are exempt;
 and with `--ignore-lots` there are no lots, so the units can be moved without them.
@@ -1271,10 +1291,12 @@ Post-balancing:
    on accounts a reduction method value or NONE is required.
 6. **journalCheckNoLotsAccounts** — reject lot annotations and lot subaccount names
    in accounts opted out with `lots: NONE` (ignoring balancer-copied bases and virtual postings).
-7. **journalCheckLotsMethodCoherence** — reject a global (*ALL) reduction
+7. **journalCheckMixedLotPostings** — reject a mix of lot-tracked and untracked postings
+   of one commodity in one account (see Mixed lot postings).
+8. **journalCheckLotsMethodCoherence** — reject a global (*ALL) reduction
    method mixed with any different method among the accounts holding a
    commodity (see Reduction methods).
-8. **journalCalculateLots** — walk transactions in date order, evaluate lot selectors,
+9. **journalCalculateLots** — walk transactions in date order, evaluate lot selectors,
    apply reduction methods, add explicit lot subaccounts, infer cost basis for bare
    disposals, normalise transacted cost, and record in-kind disposals without a price
    at cost basis (`transactionPriceInKindDisposals`).
@@ -1283,7 +1305,7 @@ Post-balancing:
    a later same-date transaction adds a commodity to an account which the failed one
    takes it from but which holds none of it, the error names that later transaction
    (`laterSupplyHint`).
-9. **journalAddOrCheckGainPostings** — for disposals with no gain posting yet, add
+10. **journalAddOrCheckGainPostings** — for disposals with no gain posting yet, add
    the gain posting sized at the disposal gain. Also validates that any
    user-written (tagged) gain amount matches the disposal gain — including in a
    non-disposal, eg a transfer, where the gain is zero.

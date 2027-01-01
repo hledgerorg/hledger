@@ -236,11 +236,11 @@ $ hledger -f- print -O beancount
 
 # ** 17. Most other reports ignore cost basis by default
 <
-2026-01-01 Buy with transaction cost
-    assets:broker    10 AAPL @ $160
+2026-01-01 Buy with cost basis
+    assets:broker    10 AAPL {$160}
     assets:cash
 
-2026-01-02 Buy with cost basis
+2026-01-02 Buy with another cost basis
     assets:broker    10 AAPL {$150}
     assets:cash
 

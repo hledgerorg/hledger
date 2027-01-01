@@ -173,7 +173,7 @@ close copts@CliOpts{rawopts_=rawopts, reportspec_=rspec0} j = do
     -- the accounts and commodities which have had lots, by the closing date
     lotaccts = S.fromList
       [ (paccount p, acommodity a) | p <- journalPostings j, postingDate p < opendate
-                                   , a <- journalPostingLotAmounts j p ]
+                                   , a <- journalPostingLotAmounts p ]
 
     -- since balance assertion amounts are required to be exact, the
     -- amounts in opening/closing transactions should be too (#941, #1137)

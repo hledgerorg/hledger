@@ -781,3 +781,109 @@ $ hledger -f- check
 >2 /expenses:gifts receives FOO without a price,(.|
 )*their bases are in different commodities \(\$, €\)/
 >=1
+
+# ** 38. In one account, a commodity's postings must be all lot-tracked or all not. Here, a sale without {}
+# would leave the lot behind, and its gain unrecorded.
+<
+2026-01-01 buy
+    assets:stocks    10 AAPL {$50}
+    assets:cash
+
+2026-02-01 sell
+    assets:stocks   -10 AAPL @ $60
+    assets:cash
+
+$ hledger -f- check
+>2 /-:6:
+(.*
+)*This AAPL posting is not lot-tracked, but others in assets:stocks are \(eg on line 2\)\.
+An account's postings in a commodity must be all lot-tracked, or all not\.
+To track them all, add \{\} to this amount/
+>=1
+
+# ** 39. Likewise an untracked acquisition without a cost; here the error suggests adding one.
+<
+2026-01-01 opening balance
+    assets:stocks    10 AAPL
+    equity:opening
+
+2026-02-01 buy more
+    assets:stocks    10 AAPL {$50}
+    assets:cash
+
+$ hledger -f- check
+>2 /-:2:
+(.*
+)*To track them all, add a cost basis like \{COST\} to this amount/
+>=1
+
+# ** 40. --ignore-lots silences this error.
+$ hledger -f- bal -N --ignore-lots assets
+               $-500  assets:cash
+             20 AAPL  assets:stocks
+
+# ** 41. It's ok in different accounts, and for zero amounts, virtual postings, and
+# transfer destinations (which are tracked, since the other posting has an annotation).
+<
+2026-01-01 untracked
+    assets:stocks1    10 AAPL
+    equity:opening
+
+2026-02-01 buy
+    assets:stocks2    10 AAPL {$50}
+    assets:cash
+
+2026-02-02 balance assertion, virtual posting
+    assets:stocks2     0 AAPL = 10 AAPL
+    (assets:stocks2)   1 AAPL
+
+2026-02-03 transfer
+    assets:stocks2   -10 AAPL {$50}
+    assets:stocks3    10 AAPL
+
+$ hledger -f- bal --lots -N --real assets
+               $-500  assets:cash
+             10 AAPL  assets:stocks1
+             10 AAPL  assets:stocks3:{2026-02-01, $50}
+
+# ** 42. And for a commodity with a lots: tag, whose postings are all tracked without needing annotations.
+<
+commodity AAPL  ; lots:
+
+2026-01-01 buy
+    assets:stocks    10 AAPL {$50}
+    assets:cash
+
+2026-02-01 sell
+    assets:stocks   -10 AAPL @ $60
+    assets:cash
+
+$ hledger -f- bal -N
+                $100  assets:cash
+               $-100  revenues:gain
+
+# ** 43. The mixing rule applies in accounts of any type, including unknown.
+<
+2026-01-01 buy
+    broker    10 AAPL {$50}
+    cash
+
+2026-02-01 sell
+    broker   -10 AAPL @ $60
+    cash
+
+$ hledger -f- check
+>2 /This AAPL posting is not lot-tracked, but others in broker are/
+>=1
+
+# ** 44. Entries opening and closing lots from and to equity are fine: their equity postings are not lot postings.
+<
+2026-01-01 opening balances
+    assets:stocks     10 AAPL {2026-01-01, $50}
+    equity:opening   -10 AAPL
+
+2026-12-31 closing balances
+    assets:stocks:{2026-01-01, $50}   -10 AAPL
+    equity:opening
+
+$ hledger -f- check

@@ -519,6 +519,7 @@ journalFinalise iopts@InputOpts{auto_,balancingopts_,ignore_lots_,infer_costs_,i
           -- (skipped by --ignore-lots or -I; forced back on by --strict or `hledger check lots`)
           >>= (if checklots  then timedE "journalCheckLotsTagValues" journalCheckLotsTagValues                       else pure)  -- validate lots: tag values on commodity/account declarations
           >>= (if checklots  then timedE "journalCheckNoLotsAccounts" journalCheckNoLotsAccounts                     else pure)  -- reject lot annotations in lots: NONE accounts
+          >>= (if checklots  then timedE "journalCheckMixedLotPostings" journalCheckMixedLotPostings                 else pure)  -- reject a mix of lot-tracked and untracked postings of one commodity in one account
           >>= (if checklots  then timedE "journalCheckLotsMethodCoherence" journalCheckLotsMethodCoherence           else pure)  -- reject a global (*ALL) method mixed with other methods for one commodity
           >>= (if checklots  then timedE "journalCalculateLots" (journalCalculateLots verbose_tags_)                 else pure)  -- evaluate lot selectors, calculate lot balances, add lot subaccounts
           >>= (if checklots  then timedE "journalAddOrCheckGainPostings" (journalAddOrCheckGainPostings verbose_tags_) else pure)  -- in disposal transactions, add the realised-gain posting, or check a user-written one

@@ -103,6 +103,7 @@ module Hledger.Data.Lots (
   transactionAutoSplitFeeOutflows,
   journalCalculateLots,
   journalCheckAcquireBasis,
+  journalCheckMixedLotPostings,
   journalCheckNoLotsAccounts,
   journalCheckLotsMethodCoherence,
   journalAveragePoolTotals,
@@ -1503,6 +1504,44 @@ journalCheckNoLotsAccounts j = do
           a:_ | a /= acct -> "inherits lots: NONE from " <> a
           _               -> "is declared with lots: NONE"
 
+-- | Check that in each account (of any type), a commodity's postings are
+-- either all lot-tracked or all not. Otherwise the account's lots would
+-- disagree with its balance (eg after buying with a lot annotation and selling
+-- without one), giving wrong holdings and missing gains.
+-- This concerns only commodities without a lots: tag, which are tracked
+-- just where there are lot annotations; for the others, see 'isUnclassifiedLotfulPosting'.
+-- Must be called after 'journalClassifyLotPostings'.
+journalCheckMixedLotPostings :: Journal -> Either String Journal
+journalCheckMixedLotPostings j = do
+  sequence_ [ Left $ err t i p a tracked | (t, i, p) <- ips, isReal p
+            , a <- untrackedAmounts p, Just tracked <- [M.lookup (accountAndCommodity p a) trackedpostings] ]
+  Right j
+  where
+    ips = [ (t, i, p) | t <- jtxns j, (i, p) <- zip [0..] (tpostings t) ]
+    accountAndCommodity p a = (lotBaseAccount $ paccount p, acommodity a)
+    -- the first lot posting in each account and commodity
+    trackedpostings = M.fromListWith (\_ first' -> first')
+      [ (accountAndCommodity p a, (t, i)) | (t, i, p) <- ips, a <- journalPostingLotAmounts p
+                                          , acommodity a `S.notMember` lotfulcomms ]
+    lotfulcomms = journalLotfulCommodities j
+    untrackedAmounts p = [ a | a <- amountsRaw $ pamount p, aquantity a /= 0, acommodity a `notElem` lotcomms ]
+      where lotcomms = map acommodity $ journalPostingLotAmounts p
+
+    err t i p a (t', i') = postingErrPrefix t i ++ T.unpack (T.unlines
+      ["This " <> c <> " posting is not lot-tracked, but others in " <> acct <> " are (eg " <> T.pack trackedpos <> ")."
+      ,"An account's postings in a commodity must be all lot-tracked, or all not."
+      ,"To track them all, add " <> annotation <> " to this amount, or a lots: tag to the commodity's declaration."
+      ,"Or, remove the others' lot annotations, or use a separate (sub)account."
+      ])
+      where
+        (acct, c) = accountAndCommodity p a
+        (f,  _,  _, _) = makePostingErrorExcerpt t  i  (\_ _ -> Nothing)
+        (f', l', _, _) = makePostingErrorExcerpt t' i' (\_ _ -> Nothing)
+        trackedpos = (if f' == f then "on line " else "at " ++ f' ++ ":") ++ show l'
+        annotation
+          | isNothing (acost a) && isLotInflow (journalLotDirectionOrLong j acct) a = "a cost basis like {COST}"
+          | otherwise = "{}"
+
 -- | For each disposal transaction with a transacted price, add a realised-gain
 -- posting to a 'Gain'-type account (default @revenues:gain@) with
 -- the negated gain amount; or if the transaction already has gain posting(s)
@@ -1865,12 +1904,12 @@ isLotPosting p = isAcquirePosting p || isDisposePosting p
              || isGainPosting p
 
 -- | The amounts by which this posting adds, removes or transfers lots, if it is a
--- lot posting in an asset or liability account.
+-- lot posting (in an account of any type).
 -- (When some of its amounts have a cost basis, any others are not lot movements;
 -- eg when an elided amount receives both lots and cash.)
-journalPostingLotAmounts :: Journal -> Posting -> [Amount]
-journalPostingLotAmounts j p
-  | isLotPosting p && not (isGainPosting p) && isJust (journalLotDirection j (paccount p)) =
+journalPostingLotAmounts :: Posting -> [Amount]
+journalPostingLotAmounts p
+  | isLotPosting p && not (isGainPosting p) =
       if null basisamts then amts else basisamts
   | otherwise = []
   where
