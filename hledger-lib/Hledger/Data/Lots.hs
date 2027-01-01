@@ -2805,6 +2805,24 @@ processDisposePosting styles verbosetags j t lotState i p = do
 
         let baseAcct = lotBaseAccount (paccount p)
             hasExplicitLotAcct = baseAcct /= paccount p
+            -- Is the written price just the selected lots' cost basis, rounded ? Ie: it has 8 or more
+            -- decimal places (hledger shows an infinite decimal with 8), and equals the basis rounded
+            -- to that many places: as a unit price, the lots' common unit basis; as a total price,
+            -- their total basis. Such a price is what print -x shows for a disposal at cost (eg an
+            -- in-kind one) whose basis is an infinite decimal. It is replaced by the exact basis,
+            -- so that re-reading it gives a disposal at cost, not one with a tiny gain.
+            priceIsRoundedBasis = fromMaybe False $ do
+              cost  <- acost lotAmt
+              bases <- mapM (\(_, storedAmt, q) -> (,) q <$> (acostbasis storedAmt >>= cbCost)) selected
+              let c = case cost of {UnitCost a -> a; TotalCost a -> a}
+                  n = amountDisplayPrecision c
+                  exact = case (cost, map (aquantity . snd) bases) of
+                    (UnitCost _, b:bs) | all (== b) bs -> Just b
+                    (TotalCost _, _) -> Just $ sum [multiplyQuantities q (aquantity b) | (q, b) <- bases]
+                    _ -> Nothing
+              Just $ n >= defaultMaxDisplayPrecision
+                  && all ((== acommodity c) . acommodity . snd) bases
+                  && maybe False (\e -> e /= abs (aquantity c) && roundTo n e == abs (aquantity c)) exact
             mkPosting (lotId, storedAmt, consumedQty) = do
               -- Under AVERAGE/AVERAGEALL the stored cost is already the running
               -- pool cost (maintained in lock-step on each acquisition); for
@@ -2838,7 +2856,10 @@ processDisposePosting styles verbosetags j t lotState i p = do
                   -- an in-kind one gets its cost basis later (transactionPriceInKindDisposals).
                   -- When splitting across multiple lots, normalize TotalCost to UnitCost
                   -- (since TotalCost would be wrong for the split quantity) (#2839).
+                  -- A price which is the rounded basis becomes each fragment's exact basis, as a total cost.
                   disposeAmt' | isNothing (acost lotAmt) = disposeAmt{acost = Nothing}
+                              | priceIsRoundedBasis = disposeAmt{acost = Just $ TotalCost $ amountSetFullPrecisionUpTo Nothing
+                                  origBasis{aquantity = multiplyQuantities (aquantity disposeAmt) (aquantity origBasis), acost = Nothing, acostbasis = Nothing}}
                               | length selected > 1 = disposeAmt{acost = amountNormalizeCostToUnit lotAmt}
                               | otherwise = disposeAmt
               Right p{ paccount  = acctWithLot

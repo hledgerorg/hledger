@@ -2200,3 +2200,70 @@ $ hledger -f- print -x date:2026-02
     revenues:gains                              $-60
 
 >=
+
+# ** 106. A price with 8 decimal places which is the lot's cost basis, rounded, is taken to be
+# the basis: re-reading print -x output of an in-kind disposal (test 103) gives no gain posting.
+<
+commodity AAPL  ; lots: AVERAGE
+
+2026-01-01 buy
+    assets:cash        $-100
+    assets:stocks    1 AAPL {$100}
+
+2026-01-02 buy
+    assets:cash        $-100
+    assets:stocks    2 AAPL {$50}
+
+2026-02-01 gift
+    assets:stocks   -1 AAPL {2026-01-01, $67} @@ $66.66666667
+    expenses:gifts   1 AAPL @@ $66.66666667
+
+$ hledger -f- print -x date:2026-02
+2026-02-01 gift
+    assets:stocks                                 -1 AAPL {2026-01-01, $67} @@ $66.66666667
+    expenses:gifts                                 1 AAPL @@ $66.66666667
+
+>=
+
+# ** 107. Likewise for a total price across several lots.
+<
+commodity AAPL  ; lots: AVERAGE
+
+2026-01-01 buy
+    assets:cash        $-100
+    assets:stocks    1 AAPL {$100}
+
+2026-01-02 buy
+    assets:cash        $-100
+    assets:stocks    2 AAPL {$50}
+
+2026-02-01 gift
+    assets:stocks   -2 AAPL {} @@ $133.33333333
+    expenses:gifts   2 AAPL @@ $133.33333333
+
+$ hledger -f- print -x date:2026-02
+2026-02-01 gift
+    assets:stocks                                 -2 AAPL {} @@ $133.33333333
+    expenses:gifts                                 2 AAPL @@ $133.33333333
+
+>=
+
+# ** 108. A price with fewer decimal places is a real price; its small gain or loss is recorded.
+<
+commodity AAPL  ; lots: FIFO
+
+2026-01-01 buy
+    assets:cash        $-100
+    assets:stocks    3 AAPL @@ $100
+
+2026-02-01 sell near cost
+    assets:stocks   -1 AAPL @ $33.33
+    assets:cash      $33.33
+
+$ hledger -f- print -x date:2026-02
+2026-02-01 sell near cost
+    assets:stocks                                 -1 AAPL {2026-01-01, $33.33333333} @ $33.33
+    assets:cash                                  $33.33
+    revenues:gain                                 $0.00
+
+>=

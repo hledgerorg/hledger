@@ -1080,6 +1080,26 @@ are exact already (only their display precision is set as above).
 So a disposal balances exactly at cost basis, apart from any tolerated
 imbalance at transacted cost, which --infer-imbalance can show.
 
+#### A price that is the rounded basis
+
+When a disposal's price is written with 8 or more decimal places, and equals the selected lots' cost basis
+rounded to that many places (a unit price: the lots' common unit basis; a total price: their total basis),
+the price is taken to be the basis exactly: each dispose fragment gets its exact basis as a total cost,
+so the gain is zero and no gain posting is generated (`priceIsRoundedBasis` in `processDisposePosting`).
+
+This is for re-reading `print -x` output of a disposal at cost (eg an in-kind one) whose basis is an
+infinite decimal, which is shown with 8 decimal places: eg `-1 AAPL {2026-01-01, $33.33333333} @@ $33.33333333`
+for a lot costing $100/3. Without this rule the re-read entry would have a gain of $0.0000000033,
+and a generated gain posting showing as `$0`. (Showing that posting with enough decimal places was rejected:
+it would raise the commodity's inferred display precision for the whole re-read journal.)
+It is the counterpart of the acquire basis check replacing a rounded written basis with the exact transacted cost.
+
+The counterpart posting's written cost (eg the receiving posting's `@@ $33.33333333`) is not changed, so
+such a re-read entry can be out of balance at cost basis by less than half a unit in the 8th decimal place,
+with nothing accounting for it. `--infer-imbalance` doesn't show this (it shows imbalances at transacted cost,
+and none that would display as zero at 8 decimal places); like those, it is a leftover of hledger's own division.
+A price with fewer decimal places (eg `@ $33.33` for that lot) is a real price, and its small gain or loss is recorded.
+
 ### Equity transfers at cost
 
 Equity accounts don't hold lots, so when lots move to or from equity (the "equity transfers" of closing and
@@ -1158,7 +1178,7 @@ Rules (`transactionPriceInKindDisposals` in Lots.hs, run at the end of `processT
    is normalised to a unit price, and if that is an infinite decimal (eg `@@ $100` for 3 units), showing it
    with 8 decimal places would not re-read exactly; the collapsed posting shows the total again (`-3 FOO {} @@ $100`).
    Re-reading `print -x` output gives the same lots and the same (zero) gain: it is the priced form,
-   with price equal to basis.
+   with price equal to basis (see "A price that is the rounded basis").
    Re-read, the written prices also become market prices (`journalInferMarketPricesFromTransactions`
    runs before lot calculation, so the inferred costs don't).
 7. **Short positions.** Not handled: covering a short position in kind (a priceless positive posting in a liability
