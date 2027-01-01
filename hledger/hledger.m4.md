@@ -7814,7 +7814,7 @@ All three notations produce the same lots and the same $100 gain; [Lot reports](
 
 ### Disabling lot tracking
 
-If you want a commodity tracked lotfully in only some accounts, use annotations rather than the `lots` tag.
+If you want a commodity tracked lotfully in only some accounts, use annotations in those accounts, rather than the `lots` tag.
 Or if it should be tracked everywhere except certain accounts (eg tax-sheltered accounts
 where cost basis doesn't matter), use the `lots` tag,
 and add a `lots: NONE` tag to those accounts' declarations to disable lot tracking there:
@@ -7823,8 +7823,10 @@ and add a `lots: NONE` tag to those accounts' declarations to disable lot tracki
 account assets:ira      ; lots: NONE
 ```
 
-Postings in such accounts are not lot-tracked and get no lot subaccounts or gain postings,
-unless they have explicit lot annotations, which always enable tracking.
+Postings in such accounts are not lot-tracked, get no lot subaccounts or gain postings,
+and may not have lot annotations.
+Subaccounts inherit this, but a subaccount can re-enable lot tracking with its own `lots` tag
+specifying a [cost basis method](#cost-basis-methods), eg `lots: FIFO`.
 Moving a lotful commodity from a tracked account into such an account is a disposal
 (at cost basis, if you don't write a price);
 moving it out again needs a cost basis or price on the receiving posting.

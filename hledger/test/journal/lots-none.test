@@ -1,8 +1,7 @@
 # Tests for the account lots: NONE tag, which opts an account (and its
 # subaccounts) out of lot tracking - eg for tax-sheltered accounts where
-# cost basis is irrelevant. Precedence is by specificity: a posting's
-# explicit cost basis annotation beats the account opt-out, which beats
-# the commodity's lots: tag.
+# cost basis is irrelevant. It beats the commodity's lots: tag, and
+# lot annotations are not allowed there.
 
 # ** 1. An account with a lots: NONE tag is not lot-tracked: no lot
 # subaccounts, no gain postings, no lot errors; other accounts are
@@ -69,25 +68,17 @@ $ hledger -f- bal --lots
 >2 /AAPL is declared lotful \(commodity lots: tag\) but this posting was not classified/
 >=1
 
-# ** 4. A posting with an explicit cost basis annotation is lot-tracked
-# even in an opted-out account (the more specific declaration wins), and
-# subaccounts inherit the opt-out.
+# ** 4. Subaccounts inherit the opt-out.
 <
 commodity AAPL  ; lots:
 account assets:ira  ; lots: NONE
 
-2026-01-15 explicit cost basis in the IRA is still tracked
-    assets:ira       10 AAPL {$50}
-    assets:checking
-
-2026-02-01 buy in an IRA subaccount: inherits the opt-out
+2026-02-01 buy in an IRA subaccount
     assets:ira:cash   -$600
     assets:ira:stocks  10 AAPL @ $60
 $ hledger -f- bal --lots -N
                $-600  assets:ira:cash
              10 AAPL  assets:ira:stocks
-             10 AAPL  assets:ira:{2026-01-15, $50}
-               $-500  assets:checking
 
 # ** 5. A subaccount can re-enable lot tracking with its own lots: method
 # tag (the nearest declaration wins). The tag value is case insensitive.
@@ -159,3 +150,44 @@ $ hledger -f- print -x date:2026-02
     assets:vault                                   5 AAPL @@ $250
 
 >=
+
+# ** 9. Lot annotations are not allowed in an opted-out account.
+<
+account assets:ira  ; lots: NONE
+
+2026-01-15 buy
+    assets:ira       10 AAPL {$50}
+    assets:checking
+$ hledger -f- check
+>2 /-:4:
+(.*
+)*assets:ira is declared with lots: NONE, so its postings can't have lot annotations\./
+>=1
+
+# ** 10. But --ignore-lots silences this error, like other lot errors.
+$ hledger -f- bal -N --ignore-lots
+             10 AAPL  assets:ira
+               $-500  assets:checking
+
+# ** 11. Nor are lot subaccount names allowed; and likewise in subaccounts which inherit the opt-out.
+<
+account assets:ira  ; lots: NONE
+
+2026-01-15 buy
+    assets:ira:stocks:{2026-01-15, $50}    10 AAPL
+    assets:checking
+$ hledger -f- check
+>2 /assets:ira:stocks inherits lots: NONE from assets:ira, so its postings can't have lot annotations\./
+>=1
+
+# ** 12. Unless the subaccount re-enables lot tracking.
+<
+account assets:ira  ; lots: NONE
+account assets:ira:stocks  ; lots: FIFO
+
+2026-01-15 buy
+    assets:ira:stocks    10 AAPL {$50}
+    assets:checking
+$ hledger -f- bal --lots -N
+             10 AAPL  assets:ira:stocks:{2026-01-15, $50}
+               $-500  assets:checking

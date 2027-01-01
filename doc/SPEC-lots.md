@@ -137,7 +137,7 @@ without introducing new ones. It splits the lot pipeline in two:
 
 - The post-balancing checking and calculation stages are skipped entirely:
   `journalClassifyLotPostings`, `journalCheckLotsTagValues`,
-  `journalCheckLotsMethodCoherence`, `journalCalculateLots`,
+  `journalCheckNoLotsAccounts`, `journalCheckLotsMethodCoherence`, `journalCalculateLots`,
   `journalAddOrCheckGainPostings`. Capital gains are not inferred or
   checked, lot subaccounts are not added, and lot-related errors (malformed
   `lots:` tags, missing lot cost, ambiguous selectors, dispose-before-acquire,
@@ -389,10 +389,12 @@ below); a value is required (a valueless account lots: tag, or lots: NONE
 on a commodity declaration, is an error, reported by
 journalCheckLotsTagValues).
 
-Precedence is by specificity: a posting's explicit cost basis annotation
-beats the account opt-out (such postings are still lot-tracked), which
-beats the commodity's lots tag; and the nearest account declaration wins,
-so a subaccount can re-enable tracking with its own lots: method tag.
+The account opt-out beats the commodity's lots tag, and the nearest account
+declaration wins, so a subaccount can re-enable tracking with its own lots:
+method tag. A lot annotation or lot subaccount name written in an opted-out
+account is an error (`journalCheckNoLotsAccounts`). (Until 2027-01 explicit
+annotations overrode the opt-out; this was surprising, had no good use case,
+and allowed tracked and untracked units to be mixed in one account.)
 Opted-out postings are invisible to lot classification and counterpart
 detection (`optedOut` in Lots.hs's classification, gain inference,
 auto-split, the unclassified-posting error, and the method coherence
@@ -1267,10 +1269,12 @@ Post-balancing:
 5. **journalCheckLotsTagValues** — validate `lots:` tag values on commodity/account
    declarations. On commodities an empty value is valid (lotful, default FIFO);
    on accounts a reduction method value or NONE is required.
-6. **journalCheckLotsMethodCoherence** — reject a global (*ALL) reduction
+6. **journalCheckNoLotsAccounts** — reject lot annotations and lot subaccount names
+   in accounts opted out with `lots: NONE` (ignoring balancer-copied bases and virtual postings).
+7. **journalCheckLotsMethodCoherence** — reject a global (*ALL) reduction
    method mixed with any different method among the accounts holding a
    commodity (see Reduction methods).
-7. **journalCalculateLots** — walk transactions in date order, evaluate lot selectors,
+8. **journalCalculateLots** — walk transactions in date order, evaluate lot selectors,
    apply reduction methods, add explicit lot subaccounts, infer cost basis for bare
    disposals, normalise transacted cost, and record in-kind disposals without a price
    at cost basis (`transactionPriceInKindDisposals`).
@@ -1279,7 +1283,7 @@ Post-balancing:
    a later same-date transaction adds a commodity to an account which the failed one
    takes it from but which holds none of it, the error names that later transaction
    (`laterSupplyHint`).
-8. **journalAddOrCheckGainPostings** — for disposals with no gain posting yet, add
+9. **journalAddOrCheckGainPostings** — for disposals with no gain posting yet, add
    the gain posting sized at the disposal gain. Also validates that any
    user-written (tagged) gain amount matches the disposal gain — including in a
    non-disposal, eg a transfer, where the gain is zero.
@@ -1438,7 +1442,7 @@ Possible future work, from design discussions (2026-08):
 
 - **Per-account lot tracking opt-out.** Implemented 2026-08: an account
   `lots: NONE` tag opts the account and its subaccounts out of lot
-  tracking, with precedence by specificity (see Lotful commodities).
+  tracking (see Lotful commodities).
 
 - **Tax boundary declarations and checks.** Users could tag accounts as
   tax-sheltered (a jurisdiction-neutral, user-declared boundary, in the same

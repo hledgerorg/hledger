@@ -103,6 +103,7 @@ module Hledger.Data.Lots (
   transactionAutoSplitFeeOutflows,
   journalCalculateLots,
   journalCheckAcquireBasis,
+  journalCheckNoLotsAccounts,
   journalCheckLotsMethodCoherence,
   journalAveragePoolTotals,
   journalAveragePoolCosts,
@@ -146,7 +147,7 @@ import Hledger.Data.AccountName (accountNameType, parentAccountNames, splitLotSu
 import Hledger.Data.AccountType (LotDirection(..), accountTypeLotDirection, isAssetType, isEquityType, isLiabilityType, lotDirectionSign)
 import Hledger.Data.Amount (AmountFormat(..), mixed, mixedAmountStripCosts, amountRoundedQuantity, amountSetFullPrecisionUpTo, amountSetPrecisionMin, amountSetQuantity, amountsRaw, divideAmountAndUpdatePrecision, isNegativeAmount, maNegate, maSum, mapMixedAmount, mixedAmount, mixedAmountCost, mixedAmountCostBasis, mixedAmountIsZero, multiplyQuantities, nullmixedamt, noCostFmt, oneLineNoCostFmt, showAmountWith, showAmountsDistinctly, showMixedAmountOneLine, showMixedAmountsDistinctly)
 import Hledger.Data.Errors (makeAccountTagErrorExcerpt, makeCommodityTagErrorExcerpt, isGeneratedPosting, makePostingAccountErrorExcerpt, makePostingErrorExcerpt, makeTransactionErrorExcerpt, transactionAsWritten, writtenPostings)
-import Hledger.Data.Journal (journalAccountLotsTags, journalAccountType, journalAccountUsesNoLots, journalBaseGainAccount, journalCommodityLotsMethod, journalCommodityStylesWith, journalCommodityUsesLots, journalInheritedAccountTags, journalLotfulCommodities, journalMapPostings, journalMapTransactions, journalPostings, journalTieTransactions, parseReductionMethod)
+import Hledger.Data.Journal (accountUsesNoLotsWith, journalAccountLotsTags, journalAccountType, journalAccountUsesNoLots, journalBaseGainAccount, journalCommodityLotsMethod, journalCommodityStylesWith, journalCommodityUsesLots, journalInheritedAccountTags, journalLotfulCommodities, journalMapPostings, journalMapTransactions, journalPostings, journalTieTransactions, parseReductionMethod)
 import Hledger.Data.Posting (atcostDisposalTagName, isAcquirePosting, isDisposePosting, isGainPosting, conversionPostingTagName, generatedPostingTagName, hasAmount, isReal, lotParentAssertionTagName, lotsplitPostingTagName, nullposting, originalPosting, postingAddHiddenAndMaybeVisibleTag, postingCostIsRedundant, postingRemoveHiddenAndVisibleTag, postingDate, postingHasTag, feesplitPostingTagName)
 import Hledger.Data.Transaction (transactionCommodityStyles, txnTieKnot)
 import Hledger.Data.Types
@@ -668,8 +669,9 @@ transactionAutoSplitFeeOutflows verbosetags lookupAccountType commodityIsLotful 
     -- A fee counterpart is in an account holding no lots (not a liability
     -- account either: those hold short lots).
     isNonAsset acct = isNothing (lotDirectionOf lookupAccountType acct)
-    -- An account with a lots: NONE tag doesn't participate in lot tracking,
-    -- unless the posting carries explicit cost basis annotations.
+    -- An account with a lots: NONE tag doesn't participate in lot tracking.
+    -- (Explicit cost basis annotations there are an error, but one which
+    -- --ignore-lots silences, so entries with them must still balance as usual.)
     optedOut p = accountUsesNoLots (lotBaseAccount (paccount p))
                  && not (any (isJust . acostbasis) (amountsRaw (pamount p)))
 
@@ -759,10 +761,10 @@ transactionClassifyLotPostings verbosetags lookupAccountType commodityIsLotful a
 
     -- An account with a lots: NONE tag doesn't participate in lot tracking:
     -- its postings are not classified and are invisible to counterpart
-    -- detection - unless they carry explicit cost basis annotations
-    -- (the more specific declaration wins).
+    -- detection. (If they have lot annotations, 'journalCheckNoLotsAccounts'
+    -- will report that.)
     optedOut :: Posting -> Bool
-    optedOut p = accountUsesNoLots (lotBaseAccount (paccount p)) && not (hasCostBasis p)
+    optedOut p = accountUsesNoLots (lotBaseAccount (paccount p))
 
     -- Is this posting in a Short (liability) account, holding short lots ?
     -- Short lots take no part in transfer detection (transferring them is
@@ -1472,6 +1474,34 @@ journalCheckAcquireBasis j = do
         (f, l, _mcols, ex) = makePostingAccountErrorExcerpt t idx
         (basisStr, transactedStr) =
           showAmountsDistinctly oneLineNoCostFmt{displayZeroCommodity=True} basis transacted
+
+-- | Check that no posting in an account which is opted out of lot tracking
+-- (by its own or a parent's lots: NONE tag) has a lot annotation or a lot
+-- subaccount name. Annotations copied there by the transaction balancer
+-- ('hasBalancerCopiedBasis') don't count, and virtual postings are ignored,
+-- as elsewhere in lot tracking.
+journalCheckNoLotsAccounts :: Journal -> Either String Journal
+journalCheckNoLotsAccounts j = do
+  sequence_ [ Left $ err t i p | t <- jtxns j, (i, p) <- zip [0..] (tpostings t), isReal p
+            , hasLotNotation p, usesNoLots $ lotBaseAccount $ paccount p ]
+  Right j
+  where
+    lotstags   = journalAccountLotsTags j
+    usesNoLots = accountUsesNoLotsWith lotstags
+    hasLotNotation p =
+         isJust (lotSubaccountName $ paccount p)
+      || (any (isJust . acostbasis) (amountsRaw $ pamount p) && not (hasBalancerCopiedBasis p))
+    err t i p = printf "%s:%d:\n%s\n" f l (T.unpack ex) ++ T.unpack (T.unlines
+      [acct <> " " <> reason <> ", so its postings can't have lot annotations."
+      ,"Please remove the {} annotation or lot subaccount name here,"
+      ,"or remove lots: NONE to track this account's lots."
+      ])
+      where
+        (f, l, _, ex) = makePostingAccountErrorExcerpt t i
+        acct   = lotBaseAccount $ paccount p
+        reason = case filter (`M.member` lotstags) $ acct : parentAccountNames acct of
+          a:_ | a /= acct -> "inherits lots: NONE from " <> a
+          _               -> "is declared with lots: NONE"
 
 -- | For each disposal transaction with a transacted price, add a realised-gain
 -- posting to a 'Gain'-type account (default @revenues:gain@) with

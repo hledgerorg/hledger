@@ -896,8 +896,7 @@ journalAccountLotsTags Journal{jdeclaredaccounttags} =
 -- | Does this account opt out of lot tracking, via a NONE-valued lots: tag
 -- on its own or an ancestor's declaration ? The nearest declaration wins,
 -- so a subaccount can re-enable tracking with its own lots: method tag.
--- Postings with explicit cost basis annotations are still lot-tracked
--- regardless (the more specific declaration wins).
+-- Lot annotations are not allowed in such accounts ('journalCheckNoLotsAccounts').
 journalAccountUsesNoLots :: Journal -> AccountName -> Bool
 journalAccountUsesNoLots = accountUsesNoLotsWith . journalAccountLotsTags
 
