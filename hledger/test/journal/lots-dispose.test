@@ -2267,3 +2267,56 @@ $ hledger -f- print -x date:2026-02
     revenues:gain                                 $0.00
 
 >=
+
+# ** 109. Dispose postings select their lots in the order written. An unselective one written first
+# can take lots a later selective one needed; the error explains.
+<
+commodity AAPL  ; lots:
+
+2026-01-01 buy
+    assets:cash     $-250
+    assets:a         5 AAPL {$50}
+
+2026-01-02 buy
+    assets:cash     $-180
+    assets:a         3 AAPL {$60}
+
+2026-02-01 sell
+    assets:a        -3 AAPL @ $70
+    assets:a        -5 AAPL {$50} @ $70
+    assets:cash      $560
+    revenues:gain
+
+$ hledger -f- print -x --lots date:2026-02
+>2 /need 5 but only 2 available
+(.*
+)*An earlier posting in this transaction also takes AAPL from this account.
+Postings select their lots in the order written; to let this one select first, write it first./
+>=1
+
+# ** 110. With the selective posting first, both are satisfied.
+<
+commodity AAPL  ; lots:
+
+2026-01-01 buy
+    assets:cash     $-250
+    assets:a         5 AAPL {$50}
+
+2026-01-02 buy
+    assets:cash     $-180
+    assets:a         3 AAPL {$60}
+
+2026-02-01 sell
+    assets:a        -5 AAPL {$50} @ $70
+    assets:a        -3 AAPL @ $70
+    assets:cash      $560
+    revenues:gain
+
+$ hledger -f- print -x --lots date:2026-02
+2026-02-01 sell
+    assets:a:{2026-01-01, $50}                    -5 AAPL {2026-01-01, $50} @ $70
+    assets:a:{2026-01-02, $60}                    -3 AAPL {2026-01-02, $60} @ $70
+    assets:cash                                 $560
+    revenues:gain                              $-130
+
+>=

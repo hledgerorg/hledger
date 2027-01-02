@@ -675,9 +675,15 @@ is skipped when:
   destination, as long as the total from/to quantities are equal - a quantity
   mismatch is a load-time error (#2692). Each source posting selects its lots
   (from its own account, with its own selector), and the selected lots are
-  distributed across the destination postings in sorted group order, splitting
+  distributed across the destination postings, splitting
   lots at destination boundaries; lot identity is preserved
   (`processTransferGroup` in Lots.hs).
+  Both happen in posting order: sources select in the order written, and the first
+  destination receives the first lots selected. (Formerly both sides were sorted by their
+  annotations, unannotated first, so an unselective source always selected before a
+  selective one and could take the lots it needed, whichever was written first.)
+  So destination annotations must be written in the order their lots are sent,
+  or the "does not match the source lot" error is raised.
   Formerly, a from>to quantity difference was consumed from the source silently (an
   implicit fee disposal); that is now handled only by the explicit fee auto-split -
   see "Auto-splitting lot transfer fees" below - which requires the fee recorded as
@@ -1424,6 +1430,14 @@ postings), or re-read from `print -x` output (which shows the fee fragment
 first), selects the same lots; and a lot transferred in, or acquired, can be
 disposed later in the same transaction. Posting order only matters when
 postings in the same account and commodity share a transaction.
+
+This is the one ordering rule; there is deliberately no "most specific selector first" rule.
+When an unselective posting (`-3 AAPL`) is written before a selective one (`-5 AAPL {$50}`)
+and takes lots the latter needed, the "Insufficient lots" error says that an earlier posting
+in the transaction took from the same account, and suggests writing the selective one first.
+(Ordering by selector specificity was considered: it would make that entry work either way,
+but it has no good answer for overlapping selectors like `{2026-01-01}` and `{$50}`,
+and it makes a posting's lots depend on the postings written after it.)
 
 Auto-splitting also works when the outflow amount is inferred by balancing
 (eg from a balance assignment): after resolving a transaction's balance

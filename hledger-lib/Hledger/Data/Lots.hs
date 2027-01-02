@@ -2469,7 +2469,7 @@ reduceLotTransferToEquity styles verbosetags j t ls i p =
             qty       = abs (aquantity a)
             acct      = lotBaseAccount (paccount p)
             (method, methodSource) = resolveReductionMethodWithSource j p commodity
-        selected <- selectLots (method, methodSource) (postingErrPrefix t i) "transfer" (tdate t) dir acct commodity qty cb
+        selected <- selectLots (method, methodSource) t i "transfer" (tdate t) dir acct commodity qty cb
                       (lotStateForDirection j dir commodity ls)
         ps <- mapM (mkLotPosting acct a method) selected
         let consumed = [(lotId, qty') | (lotId, _, qty') <- selected]
@@ -2512,9 +2512,9 @@ partitionTransferPostings = go [] [] []
 -- quantities equal (#2692). Transfer postings need not pair up one to one:
 -- one source posting can feed several destinations, or several sources one
 -- destination, as long as the totals match. Within each group, froms and
--- tos are sorted by cost basis fields (date, label, cost) so explicit
--- per-lot annotations align. Cost basis mismatches are caught later by
--- validation, not here.
+-- tos keep their posting order: sources select their lots in that order,
+-- and destinations receive the selected lots in that order.
+-- Cost basis mismatches are caught later by validation, not here.
 groupIndexedTransferPostings :: Transaction -> [(Int, Posting)] -> [(Int, Posting)]
   -> Either String [(CommoditySymbol, [(Int, Posting)], [(Int, Posting)])]
 groupIndexedTransferPostings _ [] [] = Right []
@@ -2546,14 +2546,6 @@ groupIndexedTransferPostings t froms tos = do
                           ++ "In a lot transfer, each posting should have just one commodity;\n"
                           ++ "please write these amounts on separate postings."
 
-    -- Sort key for aligning explicit per-lot annotations within a commodity group.
-    postingSortKey :: (Int, Posting) -> (Maybe Day, Maybe T.Text, Maybe (CommoditySymbol, Quantity))
-    postingSortKey (_, p) =
-      case [cb | a <- amountsRaw (pamount p), Just cb <- [acostbasis a]] of
-        [cb] -> (cbDate cb, cbLabel cb,
-                 fmap (\a -> (acommodity a, aquantity a)) (cbCost cb))
-        _    -> (Nothing, Nothing, Nothing)
-
     checkCommodityGroup fromGroups toGroups comm = do
       let fs = M.findWithDefault [] comm fromGroups
           ts = M.findWithDefault [] comm toGroups
@@ -2584,7 +2576,7 @@ groupIndexedTransferPostings t froms tos = do
                             ++ "  adding up to the missing quantity\n"
                             ++ "- or split the sending posting into a transfer part and fee part(s)\n"
                             ++ "  matching the fee expense(s)."
-          Right (comm, sortOn postingSortKey fs, sortOn postingSortKey ts)
+          Right (comm, fs, ts)
 
 -- | Extract a per-unit cost Amount from an AmountCost, normalising TotalCost by quantity.
 -- (A TotalCost carries the amount's sign, so dividing by the signed quantity
@@ -2800,7 +2792,7 @@ processDisposePosting styles verbosetags j t lotState i p = do
           Left $ showPos ++ "SPECID requires a lot selector on dispose postings"
                  ++ "\nUsing SPECID (" ++ methodSource ++ ")."
 
-        selected <- selectLots (method, methodSource) (postingErrPrefix t i) "disposal" (tdate t) dir scopeAcct commodity posQty cb
+        selected <- selectLots (method, methodSource) t i "disposal" (tdate t) dir scopeAcct commodity posQty cb
                       (lotStateForDirection j dir commodity lotState)
 
         let baseAcct = lotBaseAccount (paccount p)
@@ -2948,7 +2940,7 @@ processTransferGroup styles verbosetags j t lotState0 (commodity, ifroms, itos) 
           -- Transfers are always per-account (scoped to source), but ordering follows the method.
           (method, methodSource) = resolveReductionMethodWithSource j fromP commodity
           fromBaseAcct = lotBaseAccount (paccount fromP)
-      selected <- selectLots (method, methodSource) (postingErrPrefix t i) "transfer" (tdate t) Long fromBaseAcct commodity fromQty fromCb
+      selected <- selectLots (method, methodSource) t i "transfer" (tdate t) Long fromBaseAcct commodity fromQty fromCb
                     (lotStateForDirection j Long commodity st)
       let st' = reduceLotState fromBaseAcct commodity [(lid, qty) | (lid, _, qty) <- selected] st
       return $ lotDbg t ("transferred out " ++ show fromQty ++ " " ++ T.unpack commodity
@@ -3126,10 +3118,10 @@ lotStateForDirection j dir commodity =
 -- The lot direction is that of the account (the lot state should already be
 -- restricted to that direction, see 'lotStateForDirection'); it is used to
 -- suggest a liability account when a long account has no lots to dispose of.
-selectLots :: (ReductionMethod, String) -> String -> String -> Day -> LotDirection -> AccountName -> CommoditySymbol
+selectLots :: (ReductionMethod, String) -> Transaction -> Int -> String -> Day -> LotDirection -> AccountName -> CommoditySymbol
            -> Quantity -> CostBasis -> LotState
            -> Either String [(LotId, Amount, Quantity)]
-selectLots (method, methodSource) posStr operation date direction account commodity qty selector lotState = do
+selectLots (method, methodSource) t idx operation date direction account commodity qty selector lotState = do
     when (method == SPECID && isWildcardSelector selector) $
       Left $ posStr ++ "SPECID requires an explicit lot selector" ++ methodline
     let allLots = M.findWithDefault M.empty commodity lotState
@@ -3163,7 +3155,7 @@ selectLots (method, methodSource) posStr operation date direction account commod
               -- for a generic outflow the lot details wouldn't help
               ++ (if isWildcardSelector selector then ""
                   else "\nLots matching " ++ T.unpack (showLotName selector) ++ ":"
-                        ++ showLotList matchingLots)
+                        ++ showLotList matchingLots ++ earlierPostingHint)
               ++ showOtherAccountLots allLots
     let base = methodBaseOrdering method
         orderedLots = case base of
@@ -3179,6 +3171,20 @@ selectLots (method, methodSource) posStr operation date direction account commod
       validateGlobalCompliance method posStr account commodity qty selector lotState selected
     Right selected
   where
+    posStr = postingErrPrefix t idx
+
+    -- Postings select their lots in the order written, so an earlier posting in
+    -- this transaction may have taken lots which this posting's selector needed.
+    earlierPostingHint
+      | any takesFromHere (take idx (tpostings t)) =
+          "\nAn earlier posting in this transaction also takes " ++ T.unpack commodity ++ " from this account."
+          ++ "\nPostings select their lots in the order written; to let this one select first, write it first."
+      | otherwise = ""
+      where
+        takesFromHere p = (isDisposePosting p || isTransferFromPosting p)
+          && lotBaseAccount (paccount p) == account
+          && any ((== commodity) . acommodity) (amountsRaw (pamount p))
+
     -- The reduction method and where it came from; appended to the errors
     -- where the method matters (the availability errors omit it).
     methodline = "\nUsing " ++ show method ++ " (" ++ methodSource ++ ")."

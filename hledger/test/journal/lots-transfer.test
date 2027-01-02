@@ -1323,3 +1323,106 @@ $ hledger -f- bal -B
                 $122  expenses:fees
 --------------------
                    0  
+
+# ** 60. Transfer-from postings select their lots in the order written:
+# a selective posting written first gets its lots, and an unselective one takes the rest.
+<
+commodity AAPL  ; lots:
+
+2026-01-01 buy
+    assets:cash     $-250
+    assets:a         5 AAPL {$50}
+
+2026-01-02 buy
+    assets:cash     $-180
+    assets:a         3 AAPL {$60}
+
+2026-02-01 move
+    assets:a        -5 AAPL {$50}
+    assets:a        -3 AAPL
+    assets:b         8 AAPL
+
+$ hledger -f- print -x --lots date:2026-02
+2026-02-01 move
+    assets:a:{2026-01-01, $50}                    -5 AAPL {2026-01-01, $50}
+    assets:a:{2026-01-02, $60}                    -3 AAPL {2026-01-02, $60}
+    assets:b:{2026-01-01, $50}                     5 AAPL {2026-01-01, $50}
+    assets:b:{2026-01-02, $60}                     3 AAPL {2026-01-02, $60}
+
+>=
+
+# ** 61. Written the other way round, the unselective posting selects first (FIFO: the $50 lot),
+# leaving too little for the selective one. The error explains.
+<
+commodity AAPL  ; lots:
+
+2026-01-01 buy
+    assets:cash     $-250
+    assets:a         5 AAPL {$50}
+
+2026-01-02 buy
+    assets:cash     $-180
+    assets:a         3 AAPL {$60}
+
+2026-02-01 move
+    assets:a        -3 AAPL
+    assets:a        -5 AAPL {$50}
+    assets:b         8 AAPL
+
+$ hledger -f- print -x --lots date:2026-02
+>2 /need 5 but only 2 available
+(.*
+)*An earlier posting in this transaction also takes AAPL from this account.
+Postings select their lots in the order written; to let this one select first, write it first./
+>=1
+
+# ** 62. Transfer-to postings receive the lots in the order sent;
+# annotated ones written in the same order as the sources match up.
+<
+commodity AAPL  ; lots:
+
+2026-01-01 buy
+    assets:cash     $-250
+    assets:a         5 AAPL {$50}
+
+2026-01-02 buy
+    assets:cash     $-180
+    assets:a         3 AAPL {$60}
+
+2026-02-01 move
+    assets:a        -3 AAPL {$60}
+    assets:a        -5 AAPL {$50}
+    assets:c         3 AAPL {$60}
+    assets:b         5 AAPL {$50}
+
+$ hledger -f- print -x --lots date:2026-02
+2026-02-01 move
+    assets:a:{2026-01-02, $60}                    -3 AAPL {2026-01-02, $60}
+    assets:a:{2026-01-01, $50}                    -5 AAPL {2026-01-01, $50}
+    assets:c:{2026-01-02, $60}                     3 AAPL {2026-01-02, $60}
+    assets:b:{2026-01-01, $50}                     5 AAPL {2026-01-01, $50}
+
+>=
+
+# ** 63. Annotated transfer-to postings written in a different order from the sources are an error.
+<
+commodity AAPL  ; lots:
+
+2026-01-01 buy
+    assets:cash     $-250
+    assets:a         5 AAPL {$50}
+
+2026-01-02 buy
+    assets:cash     $-180
+    assets:a         3 AAPL {$60}
+
+2026-02-01 move
+    assets:a        -3 AAPL {$60}
+    assets:a        -5 AAPL {$50}
+    assets:b         5 AAPL {$50}
+    assets:c         3 AAPL {$60}
+
+$ hledger -f- print -x --lots date:2026-02
+>2 /Destination lot info \{\$50\} does not match the source lot \{2026-01-02, \$60\}.
+Transfers must preserve the source lot's identity./
+>=1

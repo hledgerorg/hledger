@@ -7872,6 +7872,12 @@ even on the same date; hledger doesn't reorder entries to make lots available.
 When this goes wrong, the "no lots available" error names a later entry on the same date
 which would have supplied the lots, if there is one.
 
+Within an entry, postings select their lots in the order they are written.
+So when several postings take the same commodity from the same account, write the ones
+that name their lots first (eg `-5 AAPL {$50}` before a plain `-3 AAPL`),
+otherwise the plain one may take the lots the other needed.
+Likewise in a transfer, the first receiving posting receives the first lots sent.
+
 ### Acquire
 
 A positive lot posting in an asset account creates a new lot.
