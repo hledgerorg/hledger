@@ -519,7 +519,7 @@ commodity XYZ  ; lots:
     revenues:gain
 $ hledger -f- print -x desc:cover
 2026-02-02 cover at 90
-    liabilities:broker:XYZ                        10 XYZ {2026-01-02, "0001", $100} @ $90
+    liabilities:broker:XYZ                        10 XYZ {2026-01-02, $100} @ $90
     assets:broker:cash                         $-900
     revenues:gain                              $-100
 

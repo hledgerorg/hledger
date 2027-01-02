@@ -294,6 +294,18 @@ hledger adds NNNN labels based on parse/processing order;
 if such acquisitions do have user-provided labels, hledger checks that the resulting lot ids are unique
 (across all accounts, to be safe) and reports an error otherwise.
 
+An opening balance (a transfer from equity, eg from `close --clopen --lots`) restores a lot rather than creating one,
+so it keeps the lot id as written when that is a lot seen before:
+- a lot fully consumed earlier (eg by the closing balances entry, when both years' files are read together).
+  Only such a lot's id is remembered, not its cost, so this match is on date and label alone.
+- a lot held in other accounts with the same cost: another part of the same lot, as after a partial transfer.
+  (Under AVERAGE methods the cost is not compared, since pool costs can differ between accounts.)
+
+Otherwise it is treated like an acquisition: a lot id that is already in use gets a generated label if it has none,
+or is a "duplicate lot id" error if it has one - eg when the costs differ, or when the lot is restored twice in one account.
+(Formerly opening balances were always treated like acquisitions, so a lot split across accounts
+became two lots when reopened, or was rejected if labelled; and a lot closed and reopened in one file gained a label.)
+
 Whether lot tracking is per-account or across-all-accounts depends on jurisdiction and time period.
 This needs to be, and is, configurable, currently by the lots: tag's value.
 Eg in the US, tax rules require that before tax year 2025, lots are tracked across all accounts,

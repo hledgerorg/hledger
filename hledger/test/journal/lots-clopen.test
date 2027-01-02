@@ -292,7 +292,7 @@ commodity AAPL  ; lots: AVERAGE
 
 $ hledger -f- print -x desc:sell
 2026-05-01 sell
-    assets:stocks                                 -3 AAPL {2026-01-15, "0001", $55} @ $80
+    assets:stocks                                 -3 AAPL {2026-01-15, $55} @ $80
     assets:cash                                 $240
     revenues:gain                               $-75
 
@@ -372,3 +372,120 @@ $ hledger -f- close --clopen --lots -e 2026-04 assets:a assets:b
     equity:opening/closing balances
 
 >=
+
+# ** 16. An opening balances entry restores lots under the ids written, rather than creating new ones.
+# A lot closed and reopened in the same file keeps its id (it gains no label).
+<
+commodity AAPL  ; lots:
+
+2026-01-01 buy
+    assets:cash     $-250
+    assets:a         5 AAPL {$50}
+
+2026-12-31 closing balances
+    assets:a        -5 AAPL {2026-01-01, $50}
+    equity:opening/closing balances
+
+2027-01-01 opening balances
+    equity:opening/closing balances
+    assets:a         5 AAPL {2026-01-01, $50}
+
+$ hledger -f- bal --lots assets:a -N
+              5 AAPL  assets:a:{2026-01-01, $50}
+
+# ** 17. A lot held in two accounts (part of it was transferred) is restored as one lot,
+# when the new year's file is read alone.
+<
+commodity AAPL  ; lots:
+
+2027-01-01 opening balances
+    equity:opening/closing balances
+    assets:a:{2026-01-01, $50}     3 AAPL
+    assets:b:{2026-01-01, $50}     2 AAPL
+
+$ hledger -f- bal --lots assets -N
+              3 AAPL  assets:a:{2026-01-01, $50}
+              2 AAPL  assets:b:{2026-01-01, $50}
+
+# ** 18. Likewise with a label; this was a "duplicate lot id" error.
+<
+commodity AAPL  ; lots:
+
+2027-01-01 opening balances
+    equity:opening/closing balances
+    assets:a:{2026-01-01, "0001", $50}     3 AAPL
+    assets:a:{2026-01-01, "0002", $60}     2 AAPL
+    assets:b:{2026-01-01, "0001", $50}     2 AAPL
+
+$ hledger -f- bal --lots assets -N
+              3 AAPL  assets:a:{2026-01-01, "0001", $50}
+              2 AAPL  assets:a:{2026-01-01, "0002", $60}
+              2 AAPL  assets:b:{2026-01-01, "0001", $50}
+
+# ** 19. And close --clopen --lots output for such a lot can be read back, with the old year's entries.
+<
+commodity AAPL  ; lots:
+
+2026-01-01 buy
+    assets:cash     $-250
+    assets:a         5 AAPL {"x", $50}
+
+2026-02-01 move part
+    assets:a        -2 AAPL
+    assets:b         2 AAPL
+
+2026-12-31 closing balances
+    assets:a:{2026-01-01, "x", $50}    -3 AAPL
+    assets:b:{2026-01-01, "x", $50}    -2 AAPL
+    assets:cash                       $250
+    equity:opening/closing balances
+
+2027-01-01 opening balances
+    equity:opening/closing balances
+    assets:a:{2026-01-01, "x", $50}     3 AAPL
+    assets:b:{2026-01-01, "x", $50}     2 AAPL
+    assets:cash                      $-250
+
+$ hledger -f- bal --lots assets:a assets:b -N
+              3 AAPL  assets:a:{2026-01-01, "x", $50}
+              2 AAPL  assets:b:{2026-01-01, "x", $50}
+
+# ** 20. Opening balances with the same lot id but different costs are different lots:
+# without labels, the second gets a generated label.
+<
+commodity AAPL  ; lots:
+
+2027-01-01 opening balances
+    equity:opening/closing balances
+    assets:a         3 AAPL {2026-01-01, $50}
+    assets:b         2 AAPL {2026-01-01, $60}
+
+$ hledger -f- bal --lots assets -N
+              3 AAPL  assets:a:{2026-01-01, $50}
+              2 AAPL  assets:b:{2026-01-01, "0001", $60}
+
+# ** 21. With the same label, they are an error.
+<
+commodity AAPL  ; lots:
+
+2027-01-01 opening balances
+    equity:opening/closing balances
+    assets:a         3 AAPL {2026-01-01, "x", $50}
+    assets:b         2 AAPL {2026-01-01, "x", $60}
+
+$ hledger -f- bal --lots assets -N
+>2 /duplicate lot id: \{2026-01-01, "x", \$60\} for commodity AAPL/
+>=1
+
+# ** 22. So is the same lot restored twice in one account.
+<
+commodity AAPL  ; lots:
+
+2027-01-01 opening balances
+    equity:opening/closing balances
+    assets:a         3 AAPL {2026-01-01, "x", $50}
+    assets:a         2 AAPL {2026-01-01, "x", $50}
+
+$ hledger -f- bal --lots assets -N
+>2 /duplicate lot id: \{2026-01-01, "x", \$50\} for commodity AAPL/
+>=1
