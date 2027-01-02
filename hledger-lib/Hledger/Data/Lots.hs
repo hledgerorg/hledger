@@ -2646,10 +2646,23 @@ processAcquirePosting styles j needsLabels txnDate t lotState idx p = do
             lotLabel'  = cbLabel cb <|> if needsLabel then Just (generateLabel commodity date lotState) else Nothing
             -- If the lot id already exists (e.g. an equity transfer-to on the same date
             -- as a regular acquire, not predicted by findDatesNeedingLabels), auto-generate
-            -- a label to disambiguate.
+            -- a label to disambiguate. Unless this posting restores that same lot.
             existingLots = M.findWithDefault M.empty commodity lotState
             lotId0     = LotId date lotLabel'
+            -- A transfer from equity (an opening balance, eg from close --clopen --lots)
+            -- restores a lot rather than creating one, so it keeps the id as written
+            -- when that is a lot seen before: either one fully consumed earlier (a tombstone,
+            -- whose cost is no longer known and so can't be compared), or one held in other
+            -- accounts with the same cost - another part of the same lot, as after a transfer.
+            -- (Under AVERAGE methods costs are pool costs, which can differ between accounts.)
+            restoresLot = isTransferToPosting p && case M.lookup lotId0 existingLots of
+              Nothing    -> False
+              Just accts -> M.notMember baseAcct accts && all sameCost accts
+            sameCost a = methodIsAverage method
+              || fmap costKey (acostbasis a >>= cbCost) == Just (costKey lotBasis)
+            costKey c = (acommodity c, aquantity c)
             (lotId, lotLabel'')
+              | restoresLot = (lotId0, lotLabel')
               | isNothing (cbLabel cb) && M.member lotId0 existingLots
                 = let l = generateLabel commodity date lotState
                   in (LotId date (Just l), Just l)
@@ -2716,8 +2729,9 @@ processAcquirePosting styles j needsLabels txnDate t lotState idx p = do
         -- Only a live lot (with account entries) is a duplicate; a tombstone
         -- (fully disposed lot, see 'reduceLotState') may be revived by an
         -- explicitly-labelled acquisition, eg re-opening balances after
-        -- close --clopen --lots.
-        when (maybe False (not . M.null) (M.lookup lotId existingLots)) $
+        -- close --clopen --lots. And an opening balance may restore another
+        -- part of a lot held in other accounts (see restoresLot).
+        when (not restoresLot && maybe False (not . M.null) (M.lookup lotId existingLots)) $
           Left $ postingErrPrefix t idx ++ "duplicate lot id: " ++ T.unpack lotName
                   ++ " for commodity " ++ T.unpack commodity
 
